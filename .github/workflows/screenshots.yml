@@ -136,12 +136,16 @@ jobs:
           shoot 60-morning-top morning-top 12
           shoot 61-morning-bottom morning-bottom 12
           shoot 62-morning-yesterday morning-yesterday 13
+          shoot 63-morning-end-green morning-end-green 12
+          shoot 64-morning-end-lowenergy morning-end-lowenergy 12
           shoot 65-checkin-locked checkin-locked 12
           shootfr 60-morning-top-fr morning-top 12
           # Today's focus (2026-11-12, the owner-approved matrix; 2026-11-13: Home no longer carries the card). The Today's focus page the
           # morning check-in ends on (P1, P5 with the practitioner line, G1), the habit-choice sheet over it, an action opened from it with
           # its two focus buttons, the kickoff morning routine (first step, finish), the evening follow-up at the top of the daily check-in
           # (with everything the morning proposed), and Home's During the day list with the green "Kickoff morning routine" row.
+          shoot 70-focus-p1 focus-p1 13
+          shoot 71-focus-p5 focus-p5 13
           shoot 72-focus-g1 focus-g1 13
           shoot 73-focus-sheet focus-sheet 14
           shoot 74-focus-action focus-action 12
