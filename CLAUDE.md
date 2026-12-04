@@ -20,6 +20,9 @@
 9. Business/health calculations stay server-side (edge functions / RPCs); Swift only formats. (PRD §41.)
 10. Accessibility: Dynamic Type, labels on icons, status never by colour alone. (PRD §50.)
 
+## Security
+This repository is public. Read `SECURITY.md` before touching `supabase/functions/`, migrations, seeds, tests with data, or `.github/workflows/`.
+
 ## Do not
 - Wrap the web app in a WebView, add Capacitor, or add the Supabase Swift SDK.
 - Change the bundle id after the first App Store Connect upload.
