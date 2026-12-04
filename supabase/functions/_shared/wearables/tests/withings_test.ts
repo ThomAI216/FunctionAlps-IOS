@@ -123,7 +123,7 @@ Deno.test("afterConnect subscribes every appli (W §10); unsubscribe revokes exa
   })
 })
 
-Deno.test("parseWebhook: unsigned form trigger → window + derived eventId; unlink → revoked; empty (HEAD probe) → []", async () => {
+Deno.test("parseWebhook: unsigned form trigger → window + derived eventId; unlink → a pull, never a revocation; empty (HEAD probe) → []", async () => {
   const fx = await fixture("notification.form.json")
   const req = new Request("https://f/wearable-vendor-webhook/withings", { method: "POST" })
   const url = new URL(req.url)
@@ -131,7 +131,7 @@ Deno.test("parseWebhook: unsigned form trigger → window + derived eventId; unl
     vendorUserId: "12345", kind: "appli.44.update", eventId: "44:12345:1789250400:1789277400", windowStart: "2026-09-12", windowEnd: "2026-09-13", revoked: false,
   }])
   const unlink = (await withings.parseWebhook(req, fx.unlink, url)) as { revoked?: boolean; eventId?: string | null }[]
-  assertEquals([unlink[0].revoked, unlink[0].eventId], [true, "46:12345::"])
+  assertEquals([unlink[0].revoked, unlink[0].eventId], [false, "46:12345::"])
   assertEquals(await withings.parseWebhook(req, fx.head_probe, url), [])
 })
 

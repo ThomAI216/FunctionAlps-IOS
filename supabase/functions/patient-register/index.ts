@@ -56,6 +56,7 @@
 // the vault write fails so a patient is never nameless.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2"
+import { pickOnboardingFields } from "./onboarding-fields.ts"
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -352,7 +353,9 @@ Deno.serve(async (req: Request) => {
     })
   }
 
-  const { firstName, lastName, email, onboardingData } = body
+  const { firstName, lastName, email } = body
+  // Written below with the service role, which bypasses column grants: copy only member-settable fields.
+  const onboardingData = pickOnboardingFields(body.onboardingData)
   if (!firstName || !lastName || !email || !email.trim()) {
     return new Response(JSON.stringify({ error: "firstName, lastName, email required" }), {
       status: 400, headers: { ...CORS, "Content-Type": "application/json" },

@@ -10,13 +10,13 @@ import { drainQueue, enqueueAccountWindow } from "../_shared/wearables/worker.ts
 import { polarRegisterWebhook } from "../_shared/wearables/polar.ts"
 import { vendorReadiness } from "../_shared/wearables/readiness.ts"
 import { errorSummary, log } from "../_shared/wearables/log.ts"
+import { hasSharedSecret } from "../_shared/shared-secret.ts"
 
 const FN = "wearable-reconcile"
-const REPORT_SECRET = Deno.env.get("REPORT_SECRET")
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405)
-  if (!REPORT_SECRET || req.headers.get("x-report-secret") !== REPORT_SECRET) return json({ error: "Unauthorized" }, 401)
+  if (!hasSharedSecret(req)) return json({ error: "Unauthorized" }, 401)
   // Ops probe (`{"probe":"polar-credentials"}`): does Polar accept the client credentials held in the function
   // secrets? Answers the HTTP status of the app-level webhook list plus the registered webhooks' id/events/url —
   // never a secret, never a body. Lets the owner tell "wrong values in Supabase" from "wrong values typed locally".

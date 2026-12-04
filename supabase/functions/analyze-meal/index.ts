@@ -48,6 +48,7 @@ import {
 import { bytesToBase64, photoPathsFor } from "../_shared/meals/identify-parts.ts"
 import { isPhotoOnlyInput, withMealHabits } from "../_shared/meals/habits.ts"
 import { sanitiseStatedItems } from "../_shared/meals/stated-items.ts"
+import { admitAnalyzeRequest, type AnalyzeBody } from "../_shared/meals/meal-request.ts"
 
 // Same bucket the client uploads to and the retry worker reads from.
 const PHOTO_BUCKET = Deno.env.get("MEAL_PHOTO_BUCKET") ?? "meal-images"
@@ -82,32 +83,17 @@ const json = (body: unknown, status = 200) =>
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS })
+
+  // Gateway JWT verification is off for this function, so every path checks the
+  // caller here: a signed-in user, a bounded body, and only this project's storage
+  // URLs — before any model call. `items` is the member's structured foods and
+  // portions (`[{ name, grams, volume_measure? }]`, see `_shared/stated-items.ts`);
+  // `reanalyze` re-reads this row's photos from storage.
+  const admission = await admitAnalyzeRequest(req)
+  if (!admission.ok) return json({ error: admission.error }, admission.status)
   if (!IDENTIFY_CONFIGURED) return json({ error: IDENTIFY_NOT_CONFIGURED }, 500)
 
-  let body: {
-    imageBase64?: string
-    imageBase64s?: string[]
-    imageUrl?: string
-    description?: string
-    /**
-     * ADDITIVE, 2026-08-21. The foods and portions the MEMBER stated, structured
-     * — `[{ name, grams, volume_measure? }]`. `description` keeps working
-     * unchanged and is what the photo flow and every shipped client still send;
-     * this is the voice flow's way of saying a quantity WITHOUT flattening it
-     * into prose the model has to re-parse. See `_shared/stated-items.ts`.
-     */
-    items?: unknown
-    mealType?: string
-    mealLogId?: string
-    /** Patient-initiated do-over: re-read this row's photos from storage and
-     *  start the attempt budget again. */
-    reanalyze?: boolean
-  }
-  try {
-    body = await req.json()
-  } catch {
-    return json({ error: "Invalid JSON" }, 400)
-  }
+  const body: AnalyzeBody = admission.body
   const { imageBase64, imageBase64s, imageUrl, description, mealLogId, reanalyze } = body
   // Validated at the boundary, never trusted: names are trimmed and stripped of
   // a glued-on portion, grams must be a positive number, and the list is capped.

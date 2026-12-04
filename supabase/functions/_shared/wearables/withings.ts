@@ -203,6 +203,9 @@ export const withings: VendorAdapter = {
     }
   },
 
+  // A notification is a short form post; anything larger is not one.
+  webhookMaxBytes: 16 * 1024,
+
   parseWebhook(_req, rawBody): WebhookEvent[] {
     // Unsigned form-encoded trigger (W §10/§11, P20): userid, appli, startdate, enddate, [date, deviceid, action]. Nothing here is a
     // health value; the worker pulls the window with the user's token. Non-POST (Withings' HEAD reachability check) reaches us as an empty body → [].
@@ -212,9 +215,10 @@ export const withings: VendorAdapter = {
     // VERIFY: the notification carries no stable event id (W §10 field list; provenance doc: "notification hash only schedules pull"),
     // so the dedupe key is the tuple appli:userid:startdate:enddate — a re-delivery of the same window collapses, a new window does not.
     const eventId = `${p.appli ?? "?"}:${p.userid}:${p.startdate ?? p.date ?? ""}:${p.enddate ?? p.date ?? ""}`
-    // VERIFY: appli 46 (user info) with `action=unlink`/`delete` as the revocation signal is from the notification reference, not the corpus.
-    const revoked = p.action === "unlink" || (p.appli === "46" && p.action === "delete")
-    return [{ vendorUserId: String(p.userid), kind: `appli.${p.appli ?? "?"}.${p.action ?? "update"}`, eventId, windowStart: p.date?.slice(0, 10) ?? day(p.startdate), windowEnd: p.date?.slice(0, 10) ?? day(p.enddate), revoked }]
+    // An unlink (`action=unlink`, or appli 46 `action=delete`) is NOT acted on here: the notification is unsigned, so anyone could
+    // send it. It schedules a pull like every other notification; the worker calls Withings with the member's own token, and a
+    // connection that was really revoked fails the refresh and is marked reconnect_required there.
+    return [{ vendorUserId: String(p.userid), kind: `appli.${p.appli ?? "?"}.${p.action ?? "update"}`, eventId, windowStart: p.date?.slice(0, 10) ?? day(p.startdate), windowEnd: p.date?.slice(0, 10) ?? day(p.enddate), revoked: false }]
   },
 
   async fetchRange(tokens, start, end, _ctx: AccountContext) {

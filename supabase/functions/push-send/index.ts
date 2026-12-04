@@ -9,8 +9,8 @@
 // Content-free by rule: title/body carry no health data — the route is the payload.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
+import { hasSharedSecret } from "../_shared/shared-secret.ts"
 
-const REPORT_SECRET = Deno.env.get("REPORT_SECRET")
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } })
 
 const admin = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } })
@@ -105,7 +105,7 @@ async function deliver(db: ReturnType<typeof admin>, id: string): Promise<Record
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405)
-  if (!REPORT_SECRET || req.headers.get("x-report-secret") !== REPORT_SECRET) return json({ error: "forbidden" }, 403)
+  if (!hasSharedSecret(req)) return json({ error: "forbidden" }, 403)
   let body: { notification_id?: string; sweep?: boolean } = {}
   try { body = await req.json() } catch { /* empty */ }
   const db = admin()

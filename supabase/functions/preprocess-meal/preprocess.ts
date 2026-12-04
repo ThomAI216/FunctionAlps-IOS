@@ -80,12 +80,18 @@ function stripFences(s: string): string {
   return s.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/i, "").trim()
 }
 
+export const MAX_TRANSCRIPT_CHARS = 4000
+
 export type PreprocessInput = { transcript?: string; mealType?: string; locale?: string }
 export type PreprocessResult = { status: number; body: Record<string, unknown> }
 
 export async function preprocessTranscript(input: PreprocessInput): Promise<PreprocessResult> {
   if (!API_KEY) return { status: 500, body: { error: "INFOMANIAK_AI_API_KEY not configured in Supabase secrets" } }
-  const { transcript, mealType, locale } = input
+  const { locale } = input
+  // Bounded before it reaches the model: a long transcript is cut, never refused, and a meal
+  // type the app does not send is ignored rather than placed in the prompt.
+  const transcript = typeof input.transcript === "string" ? input.transcript.slice(0, MAX_TRANSCRIPT_CHARS) : undefined
+  const mealType = typeof input.mealType === "string" && /^[A-Za-z][A-Za-z _-]{0,23}$/.test(input.mealType) ? input.mealType : undefined
   if (!transcript || transcript.trim().length < 3) {
     return { status: 400, body: { error: "Transcript is too short or empty" } }
   }

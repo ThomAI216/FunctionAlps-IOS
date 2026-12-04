@@ -9,16 +9,16 @@ import { CORS, type AccountRow, LIVE_STATUSES, json, resolvePatientId, serviceCl
 import { drainQueue, enqueueAccountWindow } from "../_shared/wearables/worker.ts"
 import { ouraMaintain } from "../_shared/wearables/oura.ts"
 import { errorSummary, log } from "../_shared/wearables/log.ts"
+import { hasSharedSecret } from "../_shared/shared-secret.ts"
 
 const FN = "wearable-vendor-sync"
-const REPORT_SECRET = Deno.env.get("REPORT_SECRET")
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS })
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405)
   const db = serviceClient()
 
-  if (REPORT_SECRET && req.headers.get("x-report-secret") === REPORT_SECRET) {
+  if (hasSharedSecret(req)) {
     const drained = await drainQueue(db, { limit: 25, fnName: FN })
     // Oura's application-level webhook subscriptions expire: keep them alive once an hour (Phase 2 flags this).
     let oura: unknown = null

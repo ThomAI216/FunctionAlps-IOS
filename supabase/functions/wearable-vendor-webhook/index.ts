@@ -9,6 +9,27 @@ import { adapter } from "../_shared/wearables/registry.ts"
 import { errorSummary, log, timer } from "../_shared/wearables/log.ts"
 
 const FN = "wearable-vendor-webhook"
+// Pushed summaries (Garmin) can be large; an adapter sets a tighter `webhookMaxBytes` where its notifications are small.
+const DEFAULT_MAX_BODY_BYTES = 16 * 1024 * 1024
+
+async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (Number(req.headers.get("content-length") ?? "0") > max) return null
+  if (!req.body) return new Uint8Array()
+  const reader = req.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) { await reader.cancel().catch(() => {}); return null }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const c of chunks) { out.set(c, at); at += c.byteLength }
+  return out
+}
 
 Deno.serve(async (req) => {
   const t = timer()
@@ -16,7 +37,8 @@ Deno.serve(async (req) => {
   const vendorKey = url.pathname.split("/").filter(Boolean).pop()
   const a = adapter(vendorKey)
   if (!a) return new Response("unknown vendor", { status: 404 })
-  const bytes = req.method === "POST" ? new Uint8Array(await req.arrayBuffer()) : new Uint8Array()
+  const bytes = req.method === "POST" ? await readCapped(req, a.webhookMaxBytes ?? DEFAULT_MAX_BODY_BYTES) : new Uint8Array()
+  if (!bytes) return new Response("payload too large", { status: 413 })
   const rawBody = bytes.length ? new TextDecoder().decode(bytes) : ""
 
   if (req.method === "GET" || req.method === "HEAD") {
@@ -45,9 +67,10 @@ Deno.serve(async (req) => {
     const key = receiptKey(ev, bodyHash, i)
     const { data: account } = await db.from("wearable_vendor_accounts").select("*").eq("vendor", a.key).eq("vendor_user_id", ev.vendorUserId).maybeSingle()
     const acc = account as AccountRow | null
-    if (rawId === null) rawId = await storeRaw(db, acc?.patient_id ?? null, a.key, "vendor_webhook", parsed, { vendorUserId: ev.vendorUserId, payloadHash: bodyHash, vendorEventId: ev.eventId ?? null })
-    if (!(await recordReceipt(db, a.key, key, bodyHash, ev.eventId ?? null, rawId))) { duplicates++; continue }
+    // Looked up first: a body about a vendor user we do not hold is neither stored nor receipted.
     if (!acc) { unknown++; log("info", "webhook.no_account", { fn: FN, vendor: a.key, kind: ev.kind }); continue }
+    if (rawId === null) rawId = await storeRaw(db, acc.patient_id, a.key, "vendor_webhook", parsed, { vendorUserId: ev.vendorUserId, payloadHash: bodyHash, vendorEventId: ev.eventId ?? null })
+    if (!(await recordReceipt(db, a.key, key, bodyHash, ev.eventId ?? null, rawId))) { duplicates++; continue }
     accepted++
     await markAccount(db, acc.id, { last_webhook_at: new Date().toISOString() })
     if (ev.revoked) {

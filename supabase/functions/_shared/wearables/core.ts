@@ -119,7 +119,8 @@ export interface WebhookEvent {
   windowEnd?: string
   /** Some vendors push the data itself; the adapter can hand rows back directly. */
   rows?: RowBatch
-  /** Deauthorisation from the vendor side: mark the account revoked, pull nothing. */
+  /** Deauthorisation from the vendor side: mark the account revoked, pull nothing. Only adapters whose deliveries are
+   *  SIGNED may set it; an unsigned notification can only schedule a pull, which the member's own token then verifies. */
   revoked?: boolean
 }
 
@@ -148,6 +149,8 @@ export interface VendorAdapter {
   afterConnect?(tokens: TokenSet, ctx: { patientId: string; webhookUrl: string; vendorUserId: string | null }): Promise<Partial<ExchangeResult> & { meta?: Record<string, unknown> }>
   /** Verify + parse an inbound webhook. Return [] for a valid ping that carries nothing. Throw on a bad signature. */
   parseWebhook(req: Request, rawBody: string, url: URL): Promise<WebhookEvent[] | "challenge"> | WebhookEvent[] | "challenge"
+  /** Largest webhook body accepted from this vendor; the endpoint's default applies when unset. */
+  webhookMaxBytes?: number
   /** Answer a verification handshake (some vendors GET a challenge). */
   challengeResponse?(url: URL, rawBody: string): Response | null
   /** Pull the days [start, end] (inclusive, YYYY-MM-DD) and map them to catalogue rows. */

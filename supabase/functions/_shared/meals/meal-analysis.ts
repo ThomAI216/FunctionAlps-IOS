@@ -208,7 +208,6 @@ const SOVEREIGN_UPSTREAM: Upstream = {
 }
 const UPSTREAM: Upstream = IDENTIFY_PROVIDER === "openai" ? OPENAI_UPSTREAM : SOVEREIGN_UPSTREAM
 const API_KEY = UPSTREAM.key
-const TEXT_MODEL = UPSTREAM.textModel
 
 // WHICH SOURCE PRICES THE IDENTIFIED FOODS.
 //   sovereign — THE DEFAULT (Thomas, 2026-11-10: "put everything in a sovereign environment"). The numbers come from
@@ -226,7 +225,6 @@ export const PRICING_SOURCE: PricingSource = PRICING_CHOICE === "openai" && PRIC
   ? "database"
   : "sovereign"
 const PRICING_MODEL = Deno.env.get("OPENAI_PRICING_MODEL") ?? Deno.env.get("OPENAI_MEAL_MODEL") ?? "gpt-5.4-mini"
-const VISION_MODEL = UPSTREAM.visionModel
 
 // THE FALLBACK IS ALWAYS SOVEREIGN. When the primary answers 429 or 5xx, the SAME
 // request goes once more to a model on the Infomaniak product:
@@ -240,17 +238,15 @@ const VISION_MODEL = UPSTREAM.visionModel
 // model; an empty value switches the fallback off; a value equal to a sovereign primary
 // is ignored (same dice). No Infomaniak key, no fallback.
 type Target = { upstream: Upstream; model: string }
-function fallbackTarget(kind: "vision" | "text"): Target | null {
+function fallbackTarget(kind: "vision" | "text", primary: Upstream): Target | null {
   const sovereignPrimary = kind === "vision" ? SOVEREIGN_UPSTREAM.visionModel : SOVEREIGN_UPSTREAM.textModel
   const secondSovereign = kind === "vision" ? "Qwen/Qwen3.8-27B-FP8" : "google/gemma-4-31B-it"
   const raw = Deno.env.get(kind === "vision" ? "SOVEREIGN_VISION_FALLBACK_MODEL" : "SOVEREIGN_TEXT_FALLBACK_MODEL")
-  const model = raw === undefined ? (UPSTREAM.openai ? sovereignPrimary : secondSovereign) : raw.trim()
+  const model = raw === undefined ? (primary.openai ? sovereignPrimary : secondSovereign) : raw.trim()
   if (!model || !SOVEREIGN_UPSTREAM.key) return null
-  if (!UPSTREAM.openai && model === sovereignPrimary) return null
+  if (!primary.openai && model === sovereignPrimary) return null
   return { upstream: SOVEREIGN_UPSTREAM, model }
 }
-const VISION_FALLBACK = fallbackTarget("vision")
-const TEXT_FALLBACK = fallbackTarget("text")
 
 // The two Infomaniak models the sovereign pricing asks, in order: Qwen 3.8 (text), then gemma as the second door.
 // SOVEREIGN_PRICING_MODEL overrides the first.
@@ -378,8 +374,24 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
     : base64s.slice(0, MAX_IDENTIFY_IMAGES).map((b) => `data:image/jpeg;base64,${b}`)
   const userParts = buildIdentifyUserParts({ description, imageUrls, statedItems: stated })
 
-  let model = imageUrls.length ? VISION_MODEL : TEXT_MODEL
-  const fallback = imageUrls.length ? VISION_FALLBACK : TEXT_FALLBACK
+  // The meal exception lets OpenAI see the photo and food names, never the member's own words.
+  // A typed description without a structured list is therefore identified on the sovereign
+  // upstream, whatever MEAL_AI_PROVIDER says (buildIdentifyUserParts drops it when a list exists).
+  const freeText = !stated.length && Boolean(description?.trim())
+  const primary: Upstream = freeText && UPSTREAM.openai ? SOVEREIGN_UPSTREAM : UPSTREAM
+  if (!primary.key) {
+    return {
+      ok: false,
+      response: { status: 500, body: { error: `${primary.keyName} not configured in Supabase secrets` } },
+      technical: sanitiseError(`${primary.keyName} not configured`, "NOT_CONFIGURED"),
+      permanent: false,
+      rateLimited: false,
+      retryAfterS: null,
+      elapsed_ms: 0,
+    }
+  }
+  let model = imageUrls.length ? primary.visionModel : primary.textModel
+  const fallback = fallbackTarget(imageUrls.length ? "vision" : "text", primary)
 
   // RELIABILITY IS PRIORITISED OVER LATENCY here, by explicit decision.
   //
@@ -413,7 +425,7 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
   // ONE attempt with a longer deadline (a vision answer takes seconds, not ~1.2s),
   // and a single late hedge as insurance instead of three calls on every slow
   // photo. 20s keeps the whole request inside the app's 30s request timeout.
-  const openai = IDENTIFY_PROVIDER === "openai"
+  const openai = primary.openai
   const MODEL_DEADLINE_MS = Number(Deno.env.get("ANALYZE_MEAL_TIMEOUT_MS") ?? (openai ? "20000" : "9000"))
   const HEDGE_AFTER_MS = Number(Deno.env.get("ANALYZE_MEAL_HEDGE_MS") ?? (openai ? "10000" : "1800"))
   const HEDGE_2_AFTER_MS = Number(Deno.env.get("ANALYZE_MEAL_HEDGE_2_MS") ?? (openai ? "Infinity" : "3600"))
@@ -495,7 +507,7 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
   // The primary's refusal, kept for the error text when the fallback fails too.
   let primaryRefusal: { model: string; status: number } | null = null
   try {
-    resp = await raceModel({ upstream: UPSTREAM, model }, delays)
+    resp = await raceModel({ upstream: primary, model }, delays)
     // 429 or 5xx from the primary: the same request, once, to the sovereign
     // fallback — while there is budget for it. A 4xx that is not 429 means the
     // REQUEST is wrong and would be just as wrong there.

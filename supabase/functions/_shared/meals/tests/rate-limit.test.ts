@@ -134,12 +134,13 @@ Deno.test("MEAL_AI_PROVIDER=openai: a 429 from OpenAI sends the photo to Infoman
   assertEquals(result.model, "google/gemma-4-31B-it")
 })
 
+// Stated food names, not typed words: a typed description never goes to OpenAI (free-text-routing.test.ts).
 Deno.test("MEAL_AI_PROVIDER=openai: a text meal falls back to Infomaniak's chat model", async () => {
   const { calls, result } = await identifyWith(
     { MEAL_AI_PROVIDER: "openai", OPENAI_API_KEY: "sk", INFOMANIAK_AI_API_KEY: "ik" },
     "openai-text",
     (model) => model === "gpt-5.4-mini" ? new Response("down", { status: 503 }) : ok(),
-    { description: "two eggs and toast" },
+    { statedItems: [{ name: "eggs", grams: 100 }, { name: "toast", grams: 40 }] },
   )
   assertEquals(calls.map((c) => c.model), ["gpt-5.4-mini", "Qwen/Qwen3.8-27B-FP8"])
   assert(result.ok)

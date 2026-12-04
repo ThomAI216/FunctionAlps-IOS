@@ -54,8 +54,7 @@ import {
 } from "../_shared/meals/meal-analysis.ts"
 import { bytesToBase64, photoPathsFor } from "../_shared/meals/identify-parts.ts"
 import { isPhotoOnlyInput, withMealHabits } from "../_shared/meals/habits.ts"
-
-const SECRET = Deno.env.get("REPORT_SECRET") ?? ""
+import { hasSharedSecret } from "../_shared/shared-secret.ts"
 
 // The private bucket meal photos live in. `lib/meal-log/upload-photo.ts` writes
 // `<authUid>/<ts>.jpg` into it and stores that PATH — not a URL — on
@@ -76,18 +75,6 @@ const BUDGET_MS = Number(Deno.env.get("RETRY_WORKER_BUDGET_MS") ?? "100000")
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } })
 
-// Compare the secret without leaking WHERE it first differs. Length is compared
-// first and does leak, which is immaterial for a shared secret of fixed length.
-function secretMatches(provided: string | null): boolean {
-  if (!SECRET || !provided) return false
-  const a = new TextEncoder().encode(SECRET)
-  const b = new TextEncoder().encode(provided)
-  if (a.length !== b.length) return false
-  let diff = 0
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i]
-  return diff === 0
-}
-
 type Row = {
   id: string
   patient_id: string | null
@@ -103,7 +90,7 @@ type Row = {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null)
   // FAIL-CLOSED: no secret configured is a refusal, not an open door.
-  if (!secretMatches(req.headers.get("x-report-secret"))) return json({ error: "unauthorized" }, 401)
+  if (!hasSharedSecret(req)) return json({ error: "unauthorized" }, 401)
   if (!IDENTIFY_CONFIGURED) return json({ error: IDENTIFY_NOT_CONFIGURED }, 500)
 
   const db = createServiceRoleClient()
