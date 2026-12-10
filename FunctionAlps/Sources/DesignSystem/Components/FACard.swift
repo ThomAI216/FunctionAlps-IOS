@@ -178,7 +178,7 @@ struct FABrandMark: View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
                 .fill(FAColor.brand)
-            FAMarkGlyph(color: .white, size: size * 0.62)
+            FAOrbMark(size: size * 0.72, tone: .white)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

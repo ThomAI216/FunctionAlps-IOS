@@ -1,4 +1,8 @@
-"""Compose the 1024x1024 App Store icon from webapp/public/brand/logo-mark.png.
+"""Compose the 1024x1024 App Store icon: the FunctionAlps orb on cream (the mountain until 2026-12).
+Source: the orb icon of the website, WEBSITE public/favicon-512.png (rasterised from public/favicon.svg,
+the same maths as FAOrbMark / WaveLogo). The shipped icon uses FILL_RATIO 0.74:
+  python3 Scripts/make_icon.py ../FunctionAlps-WEBSITE/public/favicon-512.png \
+      Sources/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png 0.74
 Pure Python (no PIL): PNG decode (all filters, palette/RGB/RGBA/gray), alpha
 bbox crop, box-sampled resize, composite on cream, PNG encode.
 usage: make_icon.py SRC DST FILL_RATIO

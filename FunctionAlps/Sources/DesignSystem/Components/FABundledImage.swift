@@ -27,30 +27,25 @@ struct FABundledImage: View {
     }
 }
 
-/// The FunctionAlps mark — the peak and its reflection — as a one-colour glyph that takes any tint
-/// (`Assets.xcassets/FAMark`, a template image made from the practice's white mark, CLINICAL
-/// `public/brand/mark-white.webp`). Used where a small logo carries a colour: the check-in slider's thumb.
-struct FAMarkGlyph: View {
-    var color: Color
-    var size: CGFloat
-
-    var body: some View {
-        Image("FAMark")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .foregroundStyle(color)
-            .accessibilityHidden(true)
-    }
-}
-
-/// The FA logo at the size the Expo login uses (200×96, contain).
+/// The FunctionAlps logo: the orb above the serif wordmark and SWISS HEALTH, the lockup of the website and of
+/// `Resources/Media/fa-logo.webp`, with the orb drawn live so it flows (still under Reduce Motion).
+/// `height` is the whole lockup's height, as the Expo login's 200×96 logo was.
 struct FALogo: View {
     var height: CGFloat = 96
     var body: some View {
-        FABundledImage(name: "fa-logo")
-            .frame(height: height)
-            .accessibilityLabel("FunctionAlps")
+        VStack(spacing: height * 0.04) {
+            FAOrbMark(size: height * 0.58)
+            Text(verbatim: "FunctionAlps")
+                .font(FATypography.display(height * 0.21, relativeTo: .title))
+                .foregroundStyle(FAColor.ink)
+            Text(verbatim: "SWISS HEALTH")
+                .font(.system(size: height * 0.075, weight: .regular, design: .serif))
+                .tracking(height * 0.02)
+                .foregroundStyle(Color(red: 0xAC / 255, green: 0x29 / 255, blue: 0x29 / 255))
+        }
+        .frame(height: height)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("FunctionAlps")
     }
 }
