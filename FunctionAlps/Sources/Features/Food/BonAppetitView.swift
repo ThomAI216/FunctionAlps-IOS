@@ -16,7 +16,7 @@ struct BonAppetitView: View {
         ZStack {
             Color.clear.faWall()
             VStack(spacing: 16) {
-                FAMarkGlyph(color: FAColor.forestSoft, size: 54)
+                FAOrbMark(size: 58)
                     .scaleEffect(shown ? 1 : 0.6)
                     .rotationEffect(.degrees(shown || reduceMotion ? 0 : -25))
                 Text(phrase.title)

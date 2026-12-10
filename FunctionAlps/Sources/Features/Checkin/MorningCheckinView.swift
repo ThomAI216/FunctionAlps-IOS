@@ -141,7 +141,7 @@ private struct MorningCheckinScreen: View {
         FACard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 10) {
-                    FAMarkGlyph(color: FAColor.inkSecondary, size: 16).padding(.top, 2).accessibilityHidden(true)
+                    FAOrbMark(size: 16, tone: .color(FAColor.inkSecondary), animated: false).padding(.top, 2).accessibilityHidden(true)
                     Text(String(localized: "morning.yesterday.prompt", defaultValue: "You didn’t do yesterday’s check-in. Do it now to keep your momentum?"))
                         .font(FATypography.callout).foregroundStyle(FAColor.ink)
                         .fixedSize(horizontal: false, vertical: true)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Continuous 0–100 slider, higher = better: red (left) → green (right) veil, a 5-word state
-/// translation above the bar, the score on the right. The thumb carries the FunctionAlps mark in the state's
+/// translation above the bar, the score on the right. The thumb carries the FunctionAlps orb (`FAOrbMark`, flowing) in the state's
 /// colour — red, orange, yellow, purple, blue, green as the value moves (owner, 2026-10-12: the logo, not mountains; 2026-11-10: the warm side yellow → orange → red, red only when really low, the yellow's text a deeper gold so it reads). Untouched = NO thumb and "Tap to rate": a thumb parked
 /// at centre read as an answer, members left it there, tapped Save and nothing was recorded (2026-09-28).
 struct FunctionalSliderView: View {
@@ -64,7 +64,7 @@ struct FunctionalSliderView: View {
                         ZStack {
                             Circle().fill(FAColor.cream)
                             Circle().strokeBorder(color, lineWidth: 1.5)
-                            FAMarkGlyph(color: textColor, size: thumb * 0.68)
+                            FAOrbMark(size: thumb * 0.74, tone: .color(textColor))
                         }
                         .frame(width: thumb, height: thumb)
                         .shadow(color: .black.opacity(0.15), radius: 3, y: 1)

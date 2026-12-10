@@ -72,7 +72,7 @@ The practice's supplements on the phone: **Home → "Supplements today"** (under
     - Cards are back to the gentle pillar gradient and its sheen: the fluted-glass topic covers are no longer drawn (`PillarCover`, and the episode player's poster in `ShowPlayerView`; covers still read, `cover:` kept). Resource bands are back to 56 pt.
     - Track, episode and reader use the standard iOS navigation bar and back button. The three small custom back controls are gone.
     - The reader's "Connected to this" pushes onto the current tab. The floating bar hides for a reader on any tab.
-  - **Check-in sliders:** the thumb carries the FunctionAlps mark (`Assets.xcassets/FAMark`, template), in the state's colour.
+  - **Check-in sliders:** the thumb carries the FunctionAlps orb (`FAOrbMark`, flowing), in the state's colour.
 - **Ideas parked (owner, 2026-09-30).** Screen time (evening/morning use vs mood): Apple's Family Controls entitlement is for apps whose primary purpose is family controls or digital wellbeing, and forbids sending usage off the device — for now the practitioner asks members to look at Settings → Screen Time in consultation. HealthKit candidates: time in daylight, caffeine, alcoholic drinks. Blood glucose: not via HealthKit — a dedicated CGM integration (Abbott or another provider) later.
 - **Planned: consumption tracking: hydration, caffeine, any drink (owner, 2026-10-05).** Members log what they drink and consume through the day: water, coffee, tea, energy drinks, alcohol, and other consumptions. Not built yet; nothing designed in the database.
   - **What exists today:**
@@ -155,3 +155,17 @@ The Food tab gains a switch at the top, **Logging · Plan · Groceries** (`FASeg
 - **Staging**: no staging Supabase project exists; `Staging.xcconfig` points at CM OS.
 - **Where this folder lives** long-term (APP repo vs new IOS repo) — see `README.md`.
 - **Consent gate before external TestFlight testers** (legal record is only written by the gate).
+
+## The orb replaces the mountain (owner, 2026-12-10)
+
+The brand mark is the orb of the 2026-12 rebrand (the website's `WaveLogo`), no longer the mountain. `FAOrbMark`
+(`DesignSystem/Components/FAOrbMark.swift`) draws it live with `Canvas` in a `TimelineView` (30 fps), the website's
+maths (`FAOrbMath.wave`, tested in `BrandMarkTests.swift › OrbMathTests`), one clock for every orb; Reduce Motion
+shows the website's opening frame. Tones: `.brand` (the green, lightened with depth), `.color(_:)` (one colour, the
+dots keep their depth opacity), `.white`. **Flowing:** the logo on launch and sign-in (`FALogo`: orb, wordmark, SWISS
+HEALTH), the check-in slider thumb (in the state's colour), the morning-end and bon-appétit marks, the personal-track
+hero watermark, the fallback brand tile. **Still:** the 16 pt glyph beside "You didn't do yesterday's check-in".
+Redrawn as the orb, same names and sizes: the App Store icon (`AppIcon-1024`, on cream; `Scripts/make_icon.py`),
+`FAMark` (template, now unused by views), `Resources/Media/fa-*.webp` (the meal placeholders' six colours and the two
+lockups).
+

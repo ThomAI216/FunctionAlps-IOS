@@ -25,7 +25,7 @@ struct MorningEndView: View {
             Color.clear.faWall()
             VStack(spacing: 16) {
                 Spacer(minLength: 0)
-                FAMarkGlyph(color: FAColor.forestSoft, size: 54)
+                FAOrbMark(size: 58)
                     .scaleEffect(shown ? 1 : 0.6)
                     .rotationEffect(.degrees(shown || reduceMotion ? 0 : -25))
                     .accessibilityHidden(true)
