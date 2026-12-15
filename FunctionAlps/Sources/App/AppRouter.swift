@@ -175,6 +175,9 @@ final class AppRouter {
     ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
     ///   training/<session uuid> (a prescribed training session) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
+        // A universal link (report resource link, https://members.functionalps.ch/open/library/<slug>) is mapped
+        // locally to the existing route: no network, the token in `?t=` is for the web page only.
+        if let mapped = Self.universalLinkRoute(url) { open(mapped); return }
         guard url.scheme == "functionalps" else { return }
         let parts = ([url.host].compactMap { $0 } + url.pathComponents.filter { $0 != "/" })
         let rate = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "rate" && $0.value == "1" } ?? false
@@ -293,6 +296,18 @@ final class AppRouter {
 
     /// A personal track id is a UUID; anything else is not a track link.
     nonisolated static func isTrackId(_ raw: String) -> Bool { UUID(uuidString: raw) != nil }
+
+    /// `https://members.functionalps.ch/open/library/<slug>[?t=…]` → `functionalps://library/<slug>`; nil for anything else
+    /// (another host or path, a malformed slug). Associated Domains: `applinks:members.functionalps.ch`.
+    nonisolated static func universalLinkRoute(_ url: URL) -> URL? {
+        guard url.scheme?.lowercased() == "https", url.host?.lowercased() == "members.functionalps.ch" else { return nil }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        guard parts.count == 3, parts[0] == "open", parts[1] == "library" else { return nil }
+        let slug = parts[2]
+        guard !slug.isEmpty, slug.count <= 128, slug.first != "-",
+              slug.allSatisfy({ ($0 >= "a" && $0 <= "z") || ($0 >= "0" && $0 <= "9") || $0 == "-" }) else { return nil }
+        return URL(string: "functionalps://library/\(slug)")
+    }
 
     /// The meal id a `meal/<id>` route names, nil otherwise.
     nonisolated static func mealId(from url: URL) -> String? {
