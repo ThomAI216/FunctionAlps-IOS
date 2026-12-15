@@ -98,6 +98,25 @@ final class DocumentsService {
         hasDraftPlan = (try? await backend.hasDraftPlan()) ?? false
     }
 
+    /// The listed consultation report with this id (nil before the list is loaded or for an id the member has no report for).
+    func entry(reportId: String) -> ConsultationReportEntry? {
+        consultEntries.first { $0.report.reportId.lowercased() == reportId.lowercased() }
+    }
+
+    /// The report's structured document (`member_report_doc`). nil: the function answered `null`. A 401 signs the member out,
+    /// like the list does; any other error is the caller's to show.
+    func reportDoc(reportId: String) async throws -> ReportDocPayload? {
+        do {
+            return try await backend.memberReportDoc(reportId: reportId)
+        } catch let error as AppError {
+            if case .unauthorized = error {
+                forget()
+                await auth.handleUnauthorized()
+            }
+            throw error
+        }
+    }
+
     /// What a tap on a consultation report does: its release when there is one (file or link, as any document),
     /// else the report's page on the members site. Never opens anything the database did not send.
     func resolve(_ entry: ConsultationReportEntry) async throws -> DocumentDestination {

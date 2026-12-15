@@ -77,6 +77,9 @@ struct DocumentsView: View {
         .onChange(of: model.showPlan) { _, show in
             if show { model.showPlan = false; router.push(.carePlan) }
         }
+        .onChange(of: model.reportToShow) { _, id in
+            if let id { model.reportToShow = nil; router.push(.reportDoc(id)) }
+        }
         .alert(
             String(localized: "documents.open.error.title", defaultValue: "Couldn't open this document"),
             isPresented: Binding(get: { model.openError != nil }, set: { if !$0 { model.dismissError() } })

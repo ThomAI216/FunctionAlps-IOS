@@ -84,6 +84,8 @@ enum Route: Hashable {
     case labMarker(releaseId: String, markerId: String)
     /// What the care team released to the member: reports, lab reports, resources, invoices.
     case documents
+    /// One consultation report as a structured page (Documents → "Your consultation reports"), by its report id.
+    case reportDoc(String)
     // Trends rework (2026-11-10): one signal's page, one device's page (`TrendsEngine.appleHealthKey` or a vendor key),
     // and the patterns the practitioner shared.
     case trendSignal(TrendSignal)
@@ -531,6 +533,7 @@ struct MainTabView: View {
         case .gutSignal(let s): SignalDetailView(kind: .gut(s))
         case .labResults: LabResultsView()
         case .documents: DocumentsView()
+        case .reportDoc(let id): ReportDocView(reportId: id)
         case .labResult(let id): LabResultView(releaseId: id)
         case .labMarker(let releaseId, let markerId): LabMarkerView(releaseId: releaseId, markerId: markerId)
         case .trendSignal(let signal): TrendSignalDetailView(signal: signal)

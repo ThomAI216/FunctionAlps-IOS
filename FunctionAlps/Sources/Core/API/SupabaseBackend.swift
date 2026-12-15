@@ -1924,6 +1924,15 @@ struct SupabaseBackend: FunctionAlpsBackend {
         try await rest.rpc("member_consultation_reports", body: EmptyBody())
     }
 
+    private struct ReportIdBody: Encodable, Sendable { let pReportId: String }
+
+    /// SECURITY DEFINER, patient from the JWT; answers jsonb or `null`. Decoded verbatim (no snake-case conversion: table
+    /// cells are keyed by the document's own keys), see `ReportDocPayload`.
+    func memberReportDoc(reportId: String) async throws -> ReportDocPayload? {
+        let data = try await rest.rpcRaw("member_report_doc", body: ReportIdBody(pReportId: reportId))
+        return try ReportDocPayload.decode(data)
+    }
+
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile? {
         let data = try await rest.rpcRaw("member_document_file", body: ReleaseBody(pReleaseId: releaseId))
         return try DocumentFile.decode(data)

@@ -17,6 +17,9 @@ final class DocumentsViewModel {
     var page: Page?
     /// Set when a tap resolves to the app's own plan page; the view pushes it and clears it.
     var showPlan = false
+    /// Set when a consultation report is tapped: the view pushes its structured page (`Route.reportDoc`) and clears it.
+    /// The PDF (its release) stays one tap away on that page ("Open PDF").
+    var reportToShow: String?
     private(set) var openError: AppError?
 
     private let service: DocumentsService
@@ -48,23 +51,11 @@ final class DocumentsViewModel {
 
     func dismissError() { openError = nil }
 
-    /// Opens a consultation report: its release (or its page), then records the open.
+    /// Opens a consultation report: the structured page is the default (it records the open once it shows); its PDF
+    /// is that page's "Open PDF".
     func open(_ entry: ConsultationReportEntry) async {
         guard openingId == nil else { return }
-        openingId = entry.id
-        openError = nil
-        defer { openingId = nil }
-        do {
-            switch try await service.resolve(entry) {
-            case .browser(let url): page = Page(url: url)
-            case .plan: showPlan = true
-            }
-            if let doc = entry.document { await service.markSeen(doc) }
-        } catch let error as AppError {
-            openError = error
-        } catch {
-            openError = .unknown(detail: String(describing: error))
-        }
+        reportToShow = entry.report.reportId.lowercased()
     }
 
     /// A tapped push (`functionalps://documents/report/<id>`): opens that report once the list is loaded. An id the
