@@ -73,7 +73,7 @@ struct ReportDoc: Sendable, Equatable, Decodable {
         version = try? c.decodeIfPresent(Int.self, forKey: .v)
         kind = try? c.decodeIfPresent(String.self, forKey: .kind)
         language = try? c.decodeIfPresent(String.self, forKey: .language)
-        let lossy = (try? c.decodeIfPresent([Lossy<ReportBlock>].self, forKey: .blocks)) ?? []
+        let lossy = (try? c.decodeIfPresent([ReportLossy<ReportBlock>].self, forKey: .blocks)) ?? []
         blocks = lossy.compactMap(\.value)
     }
 
@@ -122,25 +122,25 @@ enum ReportBlockContent: Sendable, Equatable, Decodable {
         let type = (try? c.decode(String.self, forKey: .type)) ?? ""
         switch type {
         case "prose":
-            let p = (try? c.decodeIfPresent([Lossy<ReportParagraph>].self, forKey: .paragraphs)) ?? []
+            let p = (try? c.decodeIfPresent([ReportLossy<ReportParagraph>].self, forKey: .paragraphs)) ?? []
             self = .prose(p.compactMap(\.value))
         case "lines":
-            let items = (try? c.decodeIfPresent([Lossy<ReportLine>].self, forKey: .items)) ?? []
+            let items = (try? c.decodeIfPresent([ReportLossy<ReportLine>].self, forKey: .items)) ?? []
             let next = try? c.decodeIfPresent(ReportNext.self, forKey: .next)
             self = .lines(items.compactMap(\.value), next: next)
         case "table":
-            let cols = (try? c.decodeIfPresent([Lossy<ReportColumn>].self, forKey: .columns)) ?? []
-            let rows = (try? c.decodeIfPresent([Lossy<ReportRow>].self, forKey: .rows)) ?? []
+            let cols = (try? c.decodeIfPresent([ReportLossy<ReportColumn>].self, forKey: .columns)) ?? []
+            let rows = (try? c.decodeIfPresent([ReportLossy<ReportRow>].self, forKey: .rows)) ?? []
             self = .table(columns: cols.compactMap(\.value), rows: rows.compactMap(\.value))
         case "plan":
             switch (try? c.decode(String.self, forKey: .plan)) ?? "" {
             case "meal":
                 let snap = try? c.decodeIfPresent(ReportMealSnapshot.self, forKey: .snapshot)
-                let recipes = (try? c.decodeIfPresent([Lossy<ReportRow>].self, forKey: .recipes)) ?? []
-                let reasons = (try? c.decodeIfPresent([Lossy<ReportReason>].self, forKey: .reasons)) ?? []
+                let recipes = (try? c.decodeIfPresent([ReportLossy<ReportRow>].self, forKey: .recipes)) ?? []
+                let reasons = (try? c.decodeIfPresent([ReportLossy<ReportReason>].self, forKey: .reasons)) ?? []
                 self = .mealPlan(ReportMealPlan(snapshot: snap, recipes: recipes.compactMap(\.value), reasons: reasons.compactMap(\.value)))
             case "exercise":
-                let s = (try? c.decodeIfPresent([Lossy<ReportSession>].self, forKey: .sessions)) ?? []
+                let s = (try? c.decodeIfPresent([ReportLossy<ReportSession>].self, forKey: .sessions)) ?? []
                 self = .exercisePlan(s.compactMap(\.value))
             default: self = .unknown
             }
@@ -288,8 +288,8 @@ struct ReportMealSnapshot: Sendable, Equatable, Decodable {
         name = try? c.decodeIfPresent(String.self, forKey: .name)
         days = (try? c.decode(Int.self, forKey: .days)) ?? 7
         weeks = try? c.decodeIfPresent(Int.self, forKey: .weeks)
-        moments = ((try? c.decodeIfPresent([Lossy<Moment>].self, forKey: .moments)) ?? []).compactMap(\.value)
-        cells = ((try? c.decodeIfPresent([Lossy<Cell>].self, forKey: .cells)) ?? []).compactMap(\.value)
+        moments = ((try? c.decodeIfPresent([ReportLossy<Moment>].self, forKey: .moments)) ?? []).compactMap(\.value)
+        cells = ((try? c.decodeIfPresent([ReportLossy<Cell>].self, forKey: .cells)) ?? []).compactMap(\.value)
         diets = (try? c.decodeIfPresent([String].self, forKey: .diets)) ?? []
         paused = (try? c.decodeIfPresent([String].self, forKey: .paused)) ?? []
     }
@@ -328,12 +328,12 @@ struct ReportSession: Sendable, Equatable, Identifiable, Decodable {
         title = try c.decode(String.self, forKey: .title)
         goal = try? c.decodeIfPresent(String.self, forKey: .goal)
         estMinutes = (try? c.decodeIfPresent(Double.self, forKey: .estMinutes)).map { Int($0) }
-        blocks = ((try? c.decodeIfPresent([Lossy<Block>].self, forKey: .blocks)) ?? []).compactMap(\.value)
+        blocks = ((try? c.decodeIfPresent([ReportLossy<Block>].self, forKey: .blocks)) ?? []).compactMap(\.value)
     }
 }
 
 /// Decodes one element or yields nil, so a bad element never fails its array.
-struct Lossy<T: Decodable & Sendable>: Decodable, Sendable {
+struct ReportLossy<T: Decodable & Sendable>: Decodable, Sendable {
     let value: T?
     init(from decoder: Decoder) throws { value = try? T(from: decoder) }
 }
