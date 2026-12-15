@@ -212,6 +212,8 @@ protocol FunctionAlpsBackend: Sendable {
     func memberDocuments() async throws -> [MemberDocument]
     /// Where one release's frozen copy lives (`member_document_file`); nil when the release is not the caller's or not live.
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile?
+    /// `member_consultation_reports()`: the member's sent + approved consultation reports with their consultation's facts (no text).
+    func memberConsultationReports() async throws -> [ConsultationReport]
     /// A short-lived signed URL for an object of a document bucket (`document-releases`, `invoices`); other buckets throw.
     func signedDocumentURL(bucket: String, path: String) async throws -> URL
     /// `member_mark_document_seen(p_release_id)` — stamps the first and last open.

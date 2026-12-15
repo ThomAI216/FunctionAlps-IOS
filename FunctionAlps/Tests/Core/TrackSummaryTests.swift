@@ -78,7 +78,10 @@ struct TrackSummaryTests {
         #expect(NotificationRouting.route(data: coalesced)?.absoluteString == NotificationRouting.trackSummary)
         #expect(NotificationRouting.route(data: try json(#"{"route": "functionalps://messages", "collapse": "messages"}"#))?.absoluteString == "functionalps://messages")
         #expect(NotificationRouting.route(data: try json(#"{"route": "https://example.com", "items": []}"#)) == nil)
-        #expect(NotificationRouting.route(data: try json(#"{"items": [{"kind": "report", "report_id": "r", "report_event": "new_report"}]}"#)) == nil)
+        // A released consultation report: its id opens it in Documents; no usable id → the Documents page.
+        let rid = "0b9c3a52-6f1e-4c1a-9d57-3f1f0a1d2e3b"
+        #expect(NotificationRouting.route(data: try json(#"{"items": [{"kind": "report", "report_id": "\#(rid)", "report_event": "new_report"}]}"#))?.absoluteString == "functionalps://documents/report/\(rid)")
+        #expect(NotificationRouting.route(data: try json(#"{"items": [{"kind": "report", "report_id": "r", "report_event": "new_report"}]}"#))?.absoluteString == "functionalps://documents")
         #expect(NotificationRouting.route(data: nil) == nil)
         // A shared bank resource: by its own route, else by the item's slug (library/<slug>, never library/show/).
         let bank = try json(#"{"items": [{"kind": "bank_resource", "title": "T", "slug": "card-sleep-basics", "href": "/dashboard/bibliotheque/card-sleep-basics", "from": "Alessandra"}], "count": 1}"#)

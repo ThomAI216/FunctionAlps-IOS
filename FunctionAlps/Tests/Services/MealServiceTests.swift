@@ -99,6 +99,7 @@ final class RecordingBackend: FunctionAlpsBackend, @unchecked Sendable {
     func labResults() async throws -> [LabResultRow] { [] }
     func memberDocuments() async throws -> [MemberDocument] { [] }
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile? { nil }
+    func memberConsultationReports() async throws -> [ConsultationReport] { [] }
     func signedDocumentURL(bucket: String, path: String) async throws -> URL { URL(string: "https://example.invalid/\(bucket)/\(path)")! }
     func markDocumentSeen(releaseId: String) async throws {}
     func hasDraftPlan() async throws -> Bool { false }

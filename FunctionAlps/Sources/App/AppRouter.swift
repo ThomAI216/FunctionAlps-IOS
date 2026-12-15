@@ -169,7 +169,7 @@ final class AppRouter {
 
     /// `functionalps://…` from a notification or a link: switch tab, then push.
     ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
-    ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
+    ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
     ///   habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
         guard url.scheme == "functionalps" else { return }
@@ -251,7 +251,12 @@ final class AppRouter {
         case "profile": tab = .profile; profilePath = []
         case "messages": tab = .profile; profilePath = [.messages]
         case "careplan": tab = .profile; profilePath = [.carePlan]
-        case "documents": tab = .profile; profilePath = [.documents]
+        case "documents":
+            // documents · documents/report/<id> — the Documents page, or one consultation report on it (the "your report is
+            // ready" push lands there). A malformed id lands on Documents, never on a dead page.
+            tab = .profile; profilePath = [.documents]
+            let rest = Array(parts.dropFirst())
+            if rest.first == "report", rest.count > 1, Self.isTrackId(rest[1]) { pendingReportId = rest[1].lowercased() }
         case "results":
             // results · results/<releaseId> — the "your results are ready" push lands on the release itself.
             tab = .profile; profilePath = [.labResults]
@@ -291,6 +296,8 @@ final class AppRouter {
 
     /// Set by a `meal/<id>?rate=1` route; the meal page opens the reaction sheet and clears it.
     var pendingRateMealId: String?
+    /// Set by `documents/report/<id>`; the Documents page opens that consultation report once loaded and clears it.
+    var pendingReportId: String?
     /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the photo chooser and clears it.
     var pendingCapture = false
 

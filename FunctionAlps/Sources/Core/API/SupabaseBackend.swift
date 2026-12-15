@@ -1889,6 +1889,10 @@ struct SupabaseBackend: FunctionAlpsBackend {
 
     private struct ReleaseBody: Encodable, Sendable { let pReleaseId: String }
 
+    func memberConsultationReports() async throws -> [ConsultationReport] {
+        try await rest.rpc("member_consultation_reports", body: EmptyBody())
+    }
+
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile? {
         let data = try await rest.rpcRaw("member_document_file", body: ReleaseBody(pReleaseId: releaseId))
         return try DocumentFile.decode(data)

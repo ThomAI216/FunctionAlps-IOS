@@ -24,7 +24,21 @@ struct DocumentsView: View {
         .task {
             if model == nil { model = DocumentsViewModel(service: dependencies.documents) }
             await model?.load()
+            await openPendingReport()
         }
+        .onChange(of: router.pendingReportId) { _, id in
+            guard id != nil else { return }
+            Task { await openPendingReport() }
+        }
+    }
+
+    /// A push tap (`functionalps://documents/report/<id>`) leaves the id on the router; the list opens that report once
+    /// it is loaded, then clears it so Back does not reopen it.
+    private func openPendingReport() async {
+        guard let model, let id = router.pendingReportId else { return }
+        if case .loading = model.state { return }
+        router.pendingReportId = nil   // consumed, or nothing to open (empty / failed list): never left for a later visit
+        if case .loaded = model.state { await model.openReport(id: id) }
     }
 
     @ViewBuilder
@@ -79,7 +93,17 @@ struct DocumentsView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 10) {
                     let docs = model.visible
-                    if docs.isEmpty {
+                    let entries = model.consultEntries
+                    if !entries.isEmpty {
+                        Text(String(localized: "documents.consult.header", defaultValue: "Your consultation reports"))
+                            .font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(ProfilePalette.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(entries) { entry in
+                            ConsultReportCard(entry: entry, isOpening: model.openingId == entry.id) { Task { await model.open(entry) } }
+                        }
+                    }
+                    if docs.isEmpty && entries.isEmpty {
                         FAEmptyState(
                             title: String(localized: "documents.filter.empty.title", defaultValue: "Nothing here"),
                             message: String(localized: "documents.filter.empty.message", defaultValue: "No documents of this kind yet."),
@@ -96,6 +120,61 @@ struct DocumentsView: View {
             }
             .refreshable { await model.load(force: true) }
         }
+    }
+}
+
+/// One consultation report: the "report" colour block, the title, the consultation's date, practitioner, mode and
+/// length, "New" on the right. Same card shape as a document; tapping opens the report's release.
+private struct ConsultReportCard: View {
+    let entry: ConsultationReportEntry
+    let isOpening: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let tint = Color(hex: DocumentKind.report.tintHex)
+        let title = ConsultationReportsLogic.title(entry.report)
+        let subtitle = ConsultationReportsLogic.subtitle(entry.report)
+        Button(action: action) {
+            HStack(spacing: 0) {
+                ZStack {
+                    tint
+                    if isOpening {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: DocumentKind.report.symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                    }
+                }
+                .frame(width: 60).frame(maxHeight: .infinity)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(FATypography.sans(15, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                        .multilineTextAlignment(.leading).lineLimit(3)
+                    if !subtitle.isEmpty {
+                        Text(subtitle).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
+                    }
+                    Text(DocumentKind.report.label).font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(tint)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if entry.isNew {
+                    Text(String(localized: "documents.new", defaultValue: "New"))
+                        .font(FATypography.sans(11, .bold, relativeTo: .caption2)).foregroundStyle(.white)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Color(hex: 0xC48B35), in: Capsule())
+                        .padding(.trailing, 12).frame(maxHeight: .infinity)
+                }
+            }
+            .frame(minHeight: 76)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: Color(hex: 0x1A1A16, opacity: 0.08), radius: 3, y: 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(isOpening)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, subtitle, entry.isNew ? String(localized: "documents.new", defaultValue: "New") : ""].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
     }
 }
 

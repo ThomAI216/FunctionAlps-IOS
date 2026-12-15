@@ -54,6 +54,51 @@ struct DocumentsServiceTests {
         #expect(!service.hasDraftPlan)
     }
 
+    @Test func consultationReportsJoinTheirReleaseAndOpenIt() async {
+        let a = ConsultationReportsTests.a
+        let backend = StubBackend(); backend.patientId = "p"
+        backend.documents = [
+            MemberDocument(id: "rel-a", kind: .report, title: "Report", sentAt: Date(timeIntervalSince1970: 1_700_000_000), hasFile: true, linkPath: "/dashboard/reports/\(a)"),
+            report("r2", seen: true),
+        ]
+        backend.consultReports = [ConsultationReport(reportId: a, reportKind: "client_final", durationMinutes: 30)]
+        backend.documentFile = DocumentFile(storageBucket: "document-releases", storagePath: "p/a.pdf")
+        let service = make(backend)
+        await service.load()
+        let model = DocumentsViewModel(service: service)
+        #expect(model.consultEntries.map(\.id) == [a])
+        #expect(model.visible.map(\.id) == ["r2"], "the claimed release is not listed twice")
+        #expect(model.count(for: .reports) == 2 && model.count(for: .all) == 2)
+        await model.openReport(id: a.uppercased())
+        #expect(model.page?.url.absoluteString == "https://signed.invalid/p/a.pdf")
+        #expect(backend.seen == ["rel-a"])
+        #expect(model.consultEntries[0].isNew == false, "New goes at once")
+        model.filter = .resources
+        #expect(model.consultEntries.isEmpty, "the section sits on All and Reports only")
+    }
+
+    @Test func aFailedConsultationReportsReadKeepsTheListWhole() async {
+        let backend = StubBackend(); backend.patientId = "p"
+        backend.documents = [report("a")]
+        backend.consultReportsFail = true
+        let service = make(backend)
+        await service.load()
+        #expect(service.documents.count == 1 && service.consultEntries.isEmpty)
+        if case .loaded = service.state {} else { Issue.record("expected .loaded, got \(service.state)") }
+    }
+
+    @Test func aReportWithNoReleaseOpensItsPageOnTheMembersSite() async throws {
+        let a = ConsultationReportsTests.a
+        let backend = StubBackend(); backend.patientId = "p"
+        backend.consultReports = [ConsultationReport(reportId: a)]
+        let service = make(backend)
+        await service.load()
+        let entry = try #require(service.consultEntries.first)
+        #expect(entry.document == nil)
+        let destination = try await service.resolve(entry)
+        #expect(destination == .browser(URL(string: "https://members.functionalps.ch/dashboard/reports/\(a)")!))
+    }
+
     @Test func tappingAFileSignsItThenMarksItSeen() async {
         let backend = StubBackend(); backend.patientId = "p"
         backend.documents = [report()]

@@ -78,6 +78,14 @@ struct DocumentsBackendTests {
         #expect(String(decoding: request.body ?? Data(), as: UTF8.self).contains("\"p_release_id\":\"rel-1\""))
     }
 
+    @Test func consultationReportsUseTheMemberFunction() async throws {
+        let transport = MockTransport()
+        transport.enqueue(status: 200, json: ConsultationReportsTests.json)
+        let reports = try await make(transport).memberConsultationReports()
+        #expect(reports.count == 2)
+        #expect(transport.requests[0].url.path.hasSuffix("/rest/v1/rpc/member_consultation_reports"))
+    }
+
     @Test func draftPlanReadsABooleanScalar() async throws {
         let transport = MockTransport()
         transport.enqueue(status: 200, json: "true")

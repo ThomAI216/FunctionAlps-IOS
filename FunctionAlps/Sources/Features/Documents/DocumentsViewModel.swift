@@ -25,17 +25,57 @@ final class DocumentsViewModel {
 
     var state: Loadable<[MemberDocument]> { service.state }
 
-    /// The list for the current filter, newest first. Empty while a filter matches nothing (own empty state).
-    var visible: [MemberDocument] { DocumentsLogic.filtered(service.documents, by: filter) }
+    /// The consultation reports, own section on top of "All" and "Reports".
+    var consultEntries: [ConsultationReportEntry] { filter.showsConsultReports ? service.consultEntries : [] }
 
-    /// Counts the filters can show; `nil`-free so the strip never reflows.
-    func count(for filter: DocumentFilter) -> Int { service.documents.filter { filter.includes($0.kind) }.count }
+    /// The list for the current filter, newest first. A report shown in the consultation section is not repeated.
+    /// Empty while a filter matches nothing (own empty state).
+    var visible: [MemberDocument] {
+        let claimed = ConsultationReportsLogic.claimedDocumentIds(service.consultEntries)
+        return DocumentsLogic.filtered(service.documents, by: filter).filter { !claimed.contains($0.id) }
+    }
+
+    /// Counts the filters can show; `nil`-free so the strip never reflows. A consultation report counts once.
+    func count(for filter: DocumentFilter) -> Int {
+        let claimed = ConsultationReportsLogic.claimedDocumentIds(service.consultEntries)
+        let plain = service.documents.filter { filter.includes($0.kind) && !claimed.contains($0.id) }.count
+        return plain + (filter.showsConsultReports ? service.consultEntries.count : 0)
+    }
 
     var unseen: Int { DocumentsLogic.unseenCount(service.documents) }
 
     func load(force: Bool = false) async { await service.load(force: force) }
 
     func dismissError() { openError = nil }
+
+    /// Opens a consultation report: its release (or its page), then records the open.
+    func open(_ entry: ConsultationReportEntry) async {
+        guard openingId == nil else { return }
+        openingId = entry.id
+        openError = nil
+        defer { openingId = nil }
+        do {
+            switch try await service.resolve(entry) {
+            case .browser(let url): page = Page(url: url)
+            case .plan: showPlan = true
+            }
+            if let doc = entry.document { await service.markSeen(doc) }
+        } catch let error as AppError {
+            openError = error
+        } catch {
+            openError = .unknown(detail: String(describing: error))
+        }
+    }
+
+    /// A tapped push (`functionalps://documents/report/<id>`): opens that report once the list is loaded. An id the
+    /// member has no report for just leaves her on the Documents page.
+    func openReport(id: String) async {
+        func find() -> ConsultationReportEntry? { service.consultEntries.first { $0.id.lowercased() == id.lowercased() } }
+        // A report released a moment ago is not in a list loaded before the push: read it again once.
+        if find() == nil { await service.load(force: true) }
+        guard let entry = find() else { return }
+        await open(entry)
+    }
 
     /// Opens a document: resolves it, presents it, then records the open (never before it showed).
     func open(_ doc: MemberDocument) async {
@@ -55,4 +95,9 @@ final class DocumentsViewModel {
             openError = .unknown(detail: String(describing: error))
         }
     }
+}
+
+extension DocumentFilter {
+    /// The consultation reports sit on "All" and "Reports".
+    var showsConsultReports: Bool { self == .all || self == .reports }
 }

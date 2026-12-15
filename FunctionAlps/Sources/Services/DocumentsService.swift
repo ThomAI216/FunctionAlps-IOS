@@ -11,6 +11,10 @@ final class DocumentsService {
     private(set) var isRefreshing = false
     /// A plan exists but is still a draft. Fails closed: any error reads as "no".
     private(set) var hasDraftPlan = false
+    /// The member's consultation reports (`member_consultation_reports()`), newest consultation first, each joined with
+    /// the release that opens it. Fails soft: when the function cannot be read the section is simply absent and the
+    /// reports stay in the plain list (nothing is hidden by a failed read).
+    private(set) var consultEntries: [ConsultationReportEntry] = []
 
     private let backend: any FunctionAlpsBackend
     private let members: MemberService
@@ -44,6 +48,7 @@ final class DocumentsService {
             patientId = member.patientId
             state = .loading
             hasDraftPlan = false
+            consultEntries = []
         }
     }
 
@@ -57,7 +62,17 @@ final class DocumentsService {
             isRefreshing = !firstLoad
             defer { isRefreshing = false }
             let docs = DocumentsLogic.sorted(try await backend.memberDocuments())
-            state = docs.isEmpty ? .empty : .loaded(docs)
+            var reports: [ConsultationReport] = []
+            do {
+                reports = try await backend.memberConsultationReports()
+            } catch let error as AppError {
+                if case .unauthorized = error { throw error }
+                Log.error(error, in: Log.data, context: "documents.consultReports")
+            } catch {
+                Log.error(.unknown(detail: String(describing: error)), in: Log.data, context: "documents.consultReports")
+            }
+            consultEntries = ConsultationReportsLogic.entries(reports: reports, documents: docs)
+            state = docs.isEmpty && consultEntries.isEmpty ? .empty : .loaded(docs)
         } catch MemberService.MemberError.notRegistered {
             patientId = nil
             state = .empty
@@ -81,6 +96,14 @@ final class DocumentsService {
         guard let member = try? await members.currentMember(forceRefresh: true) else { return }
         adopt(member)
         hasDraftPlan = (try? await backend.hasDraftPlan()) ?? false
+    }
+
+    /// What a tap on a consultation report does: its release when there is one (file or link, as any document),
+    /// else the report's page on the members site. Never opens anything the database did not send.
+    func resolve(_ entry: ConsultationReportEntry) async throws -> DocumentDestination {
+        if let doc = entry.document { return try await resolve(doc) }
+        guard let url = DocumentsLogic.webURL(linkPath: ConsultationReportsLogic.linkPath(reportId: entry.report.reportId)) else { throw AppError.notFound }
+        return .browser(url)
     }
 
     /// What a tap on `doc` does: reads the release's file row, signs the object when there is one, and says
@@ -110,12 +133,16 @@ final class DocumentsService {
         guard case .loaded(let docs) = state else { return }
         let stamp = now()
         state = .loaded(docs.map { $0.id == doc.id ? $0.seen(at: stamp) : $0 })
+        consultEntries = consultEntries.map {
+            $0.document?.id == doc.id ? ConsultationReportEntry(report: $0.report, document: $0.document?.seen(at: stamp)) : $0
+        }
     }
 
     func forget() {
         patientId = nil
         state = .loading
         hasDraftPlan = false
+        consultEntries = []
     }
 }
 
