@@ -35,3 +35,13 @@ Written as the **domain** contract the Swift client codes against. Each operatio
 
 ## 4. Error contract
 HTTP status → `AppError` (`Core/Errors/AppError.swift`): 400/409/422 validation (PostgREST/GoTrue message extracted), 401 unauthorized (refresh + retry once), 403 forbidden, 404 notFound, 5xx server, transport → offline/network. Bodies from GoTrue (`{error_code,msg}` / `{error,error_description}`) and PostgREST (`{code,message,details,hint}`) are both parsed.
+
+## Training sessions (2026-12-15, sports module S3–S5; CLINICAL migration `377_sports_library_sessions.sql`)
+
+| Operation | Endpoint | Notes |
+|---|---|---|
+| Read a prescribed session | `POST /rest/v1/rpc/member_training_session` `{p_session_id}` → jsonb (or `null`) | The member's own frozen session, ready, behind a visible care-plan item: blocks in order, each with the exercise's name / how / safety / cues (en + fr), `youtube_url` / `video_url` / `thumb_url`, primary and secondary muscle keys, and the variation of the block's level. `null` = not available. Read with `rpcRaw` (`SupabaseBackend.trainingSession`). |
+| Log a run | `POST /rest/v1/rpc/member_log_training_run` `{p_session_id, p_started_at, p_completed_at?, p_blocks_done, p_rpe? 1–10, p_enjoyment? 1–5, p_comment}` → run uuid | The member's one write. The server takes patient and clinic from the session. It does NOT tick `habit_completions`: the app does that through the normal completion path (`HabitsService.markDoneToday`). |
+| Session id of a habit | `habits.training_session_id` (uuid, nullable), selected via `HabitRow.trainingColumns` | `HabitRow.linkedTrainingSessionId` also accepts a jsonb `meta.training_session_id`. |
+
+Deep link: `functionalps://training/<session uuid>`; a notification item `{kind: "training_session", session_id}` routes there too.

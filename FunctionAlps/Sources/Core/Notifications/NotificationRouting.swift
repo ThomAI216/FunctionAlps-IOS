@@ -25,6 +25,8 @@ enum NotificationRouting {
                 }
                 // A bank resource shared with the member: its kb_nodes slug opens the library reader (`library/<slug>`,
                 // NOT `library/show/<slug>`, which is a show episode). Older rows carry no `route`; this covers them.
+                // A prescribed training session: its id opens the session (the sports module).
+                if i["kind"]?.stringValue == "training_session", let id = i["session_id"]?.stringValue, let url = TrainingLogic.route(sessionId: id) { return url }
                 if i["kind"]?.stringValue == "bank_resource", let slug = i["slug"]?.stringValue, let url = libraryRoute(slug: slug) { return url }
             }
         }

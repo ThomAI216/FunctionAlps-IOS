@@ -143,6 +143,8 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func removeOwnHabit(id: String) async throws {}
     func ladderCards() async throws -> [ActionCardRow] { ShowcaseLibrary.isOn ? ShowcaseLibrary.cards : Array(ShowcaseData.cards.values) }
     func levelUp(habitId: String) async throws {}
+    func trainingSession(id: String) async throws -> TrainingSession? { ShowcaseTraining.session(id: id) }
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { "showcase-run" }
     func nextAppointment(after: Date) async throws -> AppointmentRow? { nil }
     func clientCarePlan() async throws -> ClientCarePlanRaw { .empty }
     func lastAppointment(before: Date) async throws -> AppointmentRow? {

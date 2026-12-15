@@ -308,6 +308,15 @@ protocol FunctionAlpsBackend: Sendable {
     /// (3 times in 7 days, one change per routine per week, not locked, own habits never onto prescription cards)
     /// and refuses with a validation error naming the rule.
     func levelUp(habitId: String) async throws
+
+    // MARK: Training sessions (the sports module: CLINICAL migration 377)
+
+    /// `member_training_session(p_session_id)`: the member's own prescribed session with its blocks, exercise words and
+    /// media. Nil when the server answers null (not theirs, not ready, or its care-plan item not visible). Default: none.
+    func trainingSession(id: String) async throws -> TrainingSession?
+    /// `member_log_training_run(...)`: one run of the member's own session (rpe 1–10 and enjoyment 1–5 optional). Returns
+    /// the run's id. The server takes the patient and the clinic from the session, never from the caller.
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String
     /// The member's next call with the practice — a patient-visible, not-cancelled appointment from `after` on
     /// (RLS `appointments_member_self_select`); nil when none is booked.
     func nextAppointment(after: Date) async throws -> AppointmentRow?
@@ -502,6 +511,9 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 /// Reads only Trends needs: a backend that does not model them answers "nothing logged", never an error.
 extension FunctionAlpsBackend {
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
+    // Sports module: defaults so test doubles need no edits.
+    func trainingSession(id: String) async throws -> TrainingSession? { nil }
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { throw AppError.unknown(detail: "training not supported") }
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? { nil }
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws {}
     func eveningFollowup(patientId: String, day: String) async throws -> EveningFollowup? { nil }

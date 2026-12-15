@@ -37,6 +37,8 @@ final class AppDependencies {
     let documents: DocumentsService
     /// The clinician's habits for today, with the check-off.
     let habits: HabitsService
+    /// The member's prescribed training sessions (the sports module): read, shared by the overview, the exercise pages and the player, and the run log.
+    let training: TrainingService
     /// The client's care plan as the practice shared it (programmes, objectives, wins, complaints, hypotheses) —
     /// shared by Today's card, the Plan page and its screens.
     let clientPlan: ClientCarePlanService
@@ -102,6 +104,7 @@ final class AppDependencies {
         #else
         self.habits = HabitsService(backend: backend, auth: auth)
         #endif
+        self.training = TrainingService(backend: backend, auth: auth)
         self.clientPlan = ClientCarePlanService(backend: backend, members: members, auth: auth)
         self.track = TrackService(backend: backend, auth: auth, members: members)
         let unlocks = UnlockService(backend: backend, members: members, freshness: freshness)

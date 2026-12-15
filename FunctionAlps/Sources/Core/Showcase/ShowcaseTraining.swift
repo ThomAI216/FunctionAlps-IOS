@@ -1,0 +1,39 @@
+#if DEBUG
+import Foundation
+
+/// A sample prescribed training session for the debug/showcase build (`functionalps://training/<any id>`): three
+/// blocks, a timed one with rests, a reps one and a short timed finisher. Sample words, no network, no real member.
+enum ShowcaseTraining {
+    static let sessionId = "5a1e0000-0000-4000-8000-000000000001"
+
+    static func session(id: String) -> TrainingSession {
+        let squat = TrainingExercise(
+            id: "ex-squat", name: "Bodyweight squat", nameFr: "Squat au poids du corps", pattern: "squat", equipment: [],
+            primaryMuscles: ["quads", "glutes"], secondaryMuscles: ["hamstrings", "calves", "abs"],
+            howMd: "1. Stand with your feet shoulder-width apart.\n2. Sit your hips back and down.\n3. Stand back up through your whole foot.",
+            howMdFr: "1. Tenez-vous debout, pieds écartés de la largeur des épaules.\n2. Poussez les hanches vers l’arrière et le bas.\n3. Remontez en poussant dans tout le pied.",
+            safetyMd: "- Stop if you feel pain in your knees.", safetyMdFr: "- Arrêtez si vous ressentez une douleur aux genoux.",
+            cues: ["Chest up", "Knees follow your toes"], cuesFr: ["Poitrine haute", "Les genoux suivent les orteils"])
+        let pushUp = TrainingExercise(
+            id: "ex-push", name: "Incline push-up", nameFr: "Pompe inclinée", pattern: "push", equipment: ["bench"],
+            primaryMuscles: ["chest", "triceps"], secondaryMuscles: ["front_delts", "abs"],
+            howMd: "1. Hands on a stable surface, body in one line.\n2. Lower your chest towards it.\n3. Press away.",
+            howMdFr: "1. Mains sur une surface stable, le corps en ligne.\n2. Descendez la poitrine vers elle.\n3. Repoussez.",
+            safetyMd: "- Keep your lower back from sagging.", safetyMdFr: "- Évitez que le bas du dos se creuse.",
+            cues: ["Body in one line"], cuesFr: ["Corps en ligne"])
+        let plank = TrainingExercise(
+            id: "ex-plank", name: "Plank", nameFr: "Gainage", pattern: "core", equipment: [],
+            primaryMuscles: ["abs", "obliques"], secondaryMuscles: ["lower_back", "front_delts"],
+            howMd: "1. Forearms on the floor, elbows under shoulders.\n2. Hold your body in one line.",
+            howMdFr: "1. Avant-bras au sol, coudes sous les épaules.\n2. Gardez le corps en ligne.",
+            safetyMd: "", safetyMdFr: "", cues: ["Breathe"], cuesFr: ["Respirez"])
+        return TrainingSession(id: id, title: "Strength, first week", goal: "Build a base", estMinutes: 12, blocks: [
+            TrainingBlock(id: "b1", position: 1, level: "beginner", mode: "time", workSec: 30, sets: 3, restSec: 90, exercise: squat,
+                          variation: TrainingVariation(level: "beginner", name: "Chair squat", nameFr: "Squat sur chaise",
+                                                       howMd: "1. Sit down onto a chair and stand back up.", howMdFr: "1. Asseyez-vous sur une chaise et relevez-vous.")),
+            TrainingBlock(id: "b2", position: 2, level: "intermediate", mode: "reps", reps: 10, sets: 2, restSec: 60, exercise: pushUp),
+            TrainingBlock(id: "b3", position: 3, level: "beginner", mode: "time", workSec: 40, sets: 1, restSec: 0, exercise: plank),
+        ])
+    }
+}
+#endif

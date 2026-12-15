@@ -1054,7 +1054,7 @@ struct SupabaseBackend: FunctionAlpsBackend {
         ])
         let header = headers.first
         let habits: [HabitRow] = try await rest.select("habits", query: [
-            PG.select("id,care_plan_item_id,title,description,frequency_rule,status,source,pillar,slot,appears_after_habit_id,easy_title,easy_description,rev_title,rev_description,created_at,habit_bank_id,level_since,level_locked,general_why,resources"),
+            PG.select("id,care_plan_item_id,title,description,frequency_rule,status,source,pillar,slot,appears_after_habit_id,easy_title,easy_description,rev_title,rev_description,created_at,habit_bank_id,level_since,level_locked,general_why,resources" + (HabitRow.trainingColumns.map { "," + $0 } ?? "")),
             PG.eq("patient_id", patientId), PG.neq("status", "cancelled"), PG.order("created_at"),
         ])
         let completions: [HabitCompletionRow] = try await rest.select("habit_completions", query: [
@@ -1148,6 +1148,37 @@ struct SupabaseBackend: FunctionAlpsBackend {
 
     func levelUp(habitId: String) async throws {
         let _: LevelUpReply = try await rest.rpc("member_level_up", body: LevelUpBody(pHabit: habitId))
+    }
+
+    // MARK: Training sessions (member_training_session · member_log_training_run)
+
+    private struct TrainingSessionBody: Encodable, Sendable { let pSessionId: String }
+    private struct TrainingRunBody: Encodable, Sendable {
+        let pSessionId: String
+        let pStartedAt: String
+        let pCompletedAt: String?
+        let pBlocksDone: Int
+        let pRpe: Int?
+        let pEnjoyment: Int?
+        let pComment: String
+    }
+
+    func trainingSession(id: String) async throws -> TrainingSession? {
+        // The function answers jsonb: the session object, or `null` for anything the member may not see.
+        let data = try await rest.rpcRaw("member_training_session", body: TrainingSessionBody(pSessionId: id))
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty || text == "null" { return nil }
+        return try JSON.decode(TrainingSession.self, from: data)
+    }
+
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String {
+        let body = TrainingRunBody(
+            pSessionId: run.sessionId, pStartedAt: ISO8601.string(run.startedAt), pCompletedAt: run.completedAt.map(ISO8601.string),
+            pBlocksDone: run.blocksDone, pRpe: run.rpe, pEnjoyment: run.enjoyment, pComment: run.comment)
+        guard let id = try await rest.rpcScalar("member_log_training_run", body: body) else {
+            throw AppError.decoding(detail: "member_log_training_run: no run id")
+        }
+        return id
     }
 
     func nextAppointment(after: Date) async throws -> AppointmentRow? {

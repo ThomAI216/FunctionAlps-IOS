@@ -92,6 +92,9 @@ enum Route: Hashable {
     /// "About <signal>": the practice's explanation of one signal (`SignalAboutKey`: sleep · energy · focus · mood · stress ·
     /// digestion · score), from its Trends row, its page, or the Functional score card.
     case signalAbout(String)
+    /// A prescribed training session (the sports module), by its `training_sessions` id; one of its exercises by block id.
+    case training(String)
+    case trainingExercise(sessionId: String, blockId: String)
 }
 
 @MainActor
@@ -170,7 +173,7 @@ final class AppRouter {
     /// `functionalps://…` from a notification or a link: switch tab, then push.
     ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
     ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
-    ///   habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
+    ///   training/<session uuid> (a prescribed training session) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
         guard url.scheme == "functionalps" else { return }
         let parts = ([url.host].compactMap { $0 } + url.pathComponents.filter { $0 != "/" })
@@ -280,6 +283,10 @@ final class AppRouter {
             }
             #endif
         case "health": tab = .home; homePath = [.health]
+        case "training":
+            // training/<session uuid> — one prescribed session. A malformed id lands on Home, never on a dead page.
+            tab = .home; homePath = []
+            if let id = parts.dropFirst().first, Self.isTrackId(id) { homePath.append(.training(id.lowercased())) }
         default: break   // e.g. wearables/callback — owned by the OAuth session, not a navigation
         }
     }
@@ -515,6 +522,8 @@ struct MainTabView: View {
         case .trendDevice(let key): WearableSourceDetailView(deviceKey: key)
         case .trendPatterns: MemberPatternsView()
         case .signalAbout(let key): SignalAboutView(key: key)
+        case .training(let id): SessionOverviewView(sessionId: id)
+        case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)
         }
     }
 }

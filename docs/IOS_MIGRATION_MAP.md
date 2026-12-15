@@ -169,3 +169,8 @@ Redrawn as the orb, same names and sizes: the App Store icon (`AppIcon-1024`, on
 `FAMark` (template, now unused by views), `Resources/Media/fa-*.webp` (the meal placeholders' six colours and the two
 lockups).
 
+
+## Training sessions (2026-12-15, sports module; new in iOS, no Expo counterpart)
+
+Built, unverified by a local build (CI only): `Models/Training.swift`, `Services/TrainingService.swift`, `Core/Training/` (`IntervalEngine`, `TrainingLogic`, `SVGPath`, `BodyMap`, generated `BodyMapData`), `Features/Training/` (session overview, exercise page with tutorial, level switch, safety and muscle map, full-screen player, finish sheet with RPE / enjoyment / note), showcase fixture `ShowcaseTraining`. Entry: an action card whose habit carries `training_session_id` ("Open the session") and `functionalps://training/<id>`. Tests: `IntervalEngineTests`, `SVGPathTests`, `TrainingLogicTests`, `TrainingBackendTests`.
+Open: no sound cues (haptics only); no local notification when a set ends with the app backgrounded; Apple Health workouts later (plan S6).

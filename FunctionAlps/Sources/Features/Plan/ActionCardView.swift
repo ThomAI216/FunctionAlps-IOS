@@ -156,9 +156,18 @@ struct ActionCardView: View {
         let completionId = HabitEngine.completionId(plan.completions, habit: habit.id, on: plan.day)
 
         cardBody(content, slot: habit.slotValue, face: shown)
+        if let sessionId = habit.linkedTrainingSessionId { trainingEntry(sessionId) }
         if let ladder = dependencies.habits.ladder(for: habit) { evolution(ladder, habit: habit, plan: plan) }
         if dueToday { actions(habit: habit, completionId: completionId, plan: plan) }
         if habit.isSelfInitiated { removeButton(habit) }
+    }
+
+    /// A prescribed training session: the habit opens it (overview, exercises, guided player).
+    private func trainingEntry(_ sessionId: String) -> some View {
+        FAButton(title: String(localized: "training.open", defaultValue: "Open the session")) {
+            router.push(.training(sessionId.lowercased()))
+        }
+        .padding(.top, 4)
     }
 
     @ViewBuilder
@@ -674,6 +683,8 @@ private struct BreathPacer: View {
     @State private var running = false
     @State private var remaining = 0
     @State private var expanded = false
+    /// When the timer ends: the countdown is computed from it, so a locked phone loses nothing (`Countdown`, shared with the session player).
+    @State private var countdown: Countdown?
 
     var body: some View {
         FACard {
@@ -685,7 +696,7 @@ private struct BreathPacer: View {
                     .scaleEffect(running ? (expanded ? 1.0 : 0.78) : 0.86)
                     .animation(running ? .easeInOut(duration: 5).repeatForever(autoreverses: true) : .easeOut(duration: 0.4), value: expanded)
                     .accessibilityHidden(true)
-                Text(running ? clock(remaining) : String(localized: "action.breath.follow", defaultValue: "Follow the steps with the circle"))
+                Text(running ? Countdown.clock(remaining) : String(localized: "action.breath.follow", defaultValue: "Follow the steps with the circle"))
                     .font(running ? FATypography.display(22, relativeTo: .title2) : FATypography.sans(13, relativeTo: .subheadline))
                     .foregroundStyle(running ? FAColor.ink : FAColor.inkSecondary)
                     .monospacedDigit()
@@ -694,6 +705,7 @@ private struct BreathPacer: View {
                          : String(localized: "action.breath.start", defaultValue: "Start") + (minutes.map { " · " + String(localized: "action.minutes", defaultValue: "\($0) min") } ?? "")) {
                     running.toggle()
                     expanded = running
+                    countdown = running ? Countdown(from: Date(), seconds: (minutes ?? 3) * 60) : nil
                     remaining = (minutes ?? 3) * 60
                 }
             }
@@ -701,15 +713,14 @@ private struct BreathPacer: View {
         }
         .task(id: running) {
             guard running else { return }
-            while running, remaining > 0, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                remaining -= 1
+            while running, let countdown, !Task.isCancelled {
+                remaining = countdown.remaining(at: Date())
+                if countdown.isDone(at: Date()) { break }
+                try? await Task.sleep(for: .milliseconds(500))
             }
-            if remaining <= 0 { running = false; expanded = false }
+            if running, !Task.isCancelled { running = false; expanded = false }
         }
     }
-
-    private func clock(_ seconds: Int) -> String { String(format: "%d:%02d", max(0, seconds) / 60, max(0, seconds) % 60) }
 }
 
 private extension ActionCardView.Source {
