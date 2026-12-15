@@ -19,7 +19,17 @@ struct SVGPathTests {
     @Test func compactNumbers() {
         // "-.5.3" is -0.5 then 0.3; "1-2" is 1 then -2; an exponent is one number.
         let s = SVGPath.parse("M0 0l-.5.3 1-2 1e1 1E-1")
-        #expect(s == [.move(.zero), .line(CGPoint(x: -0.5, y: 0.3)), .line(CGPoint(x: 0.5, y: -1.7)), .line(CGPoint(x: 10.5, y: -1.6))])
+        // Relative moves accumulate in floating point (-1.7 + 0.1 is -1.5999…), so points compare within a tolerance.
+        let expected: [CGPoint] = [.zero, CGPoint(x: -0.5, y: 0.3), CGPoint(x: 0.5, y: -1.7), CGPoint(x: 10.5, y: -1.6)]
+        let points: [CGPoint] = s.compactMap { seg in
+            switch seg { case .move(let p), .line(let p): return p; default: return nil }
+        }
+        #expect(s.count == 4)
+        #expect(points.count == expected.count)
+        for (p, e) in zip(points, expected) {
+            #expect(abs(p.x - e.x) < 1e-9 && abs(p.y - e.y) < 1e-9)
+        }
+        if case .move = s[0] {} else { Issue.record("the first segment must be a move") }
     }
 
     @Test func cubicAndSmoothCubic() {
