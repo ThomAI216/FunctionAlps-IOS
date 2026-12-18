@@ -1,6 +1,6 @@
 # Plan: the care team's summary of "Tell us about your day"
 
-Status: **plan, nothing built or applied** (2026-12-18). Slice 1 (the two note cards, 5-minute voice, the words filling
+Status: **built on branch `claude/vigilant-bohr-ubeb9w` in FunctionAlps-IOS and FunctionAlps-CLINICAL; the migration is NOT applied** (2026-12-18). Slice 1 (the two note cards, 5-minute voice, the words filling
 the check-in through `checkin-extract`) is on branch `claude/vigilant-bohr-ubeb9w`.
 
 ## What it is
@@ -90,12 +90,27 @@ Every item has a verbatim quote. Up to 12 items. An empty note or small talk giv
 - `delete-account` / `member_self_erase`: covered by the cascade. Check it on a demo patient's dry run.
 - Cost: one short Qwen call per saved note, plus one more if it is edited.
 
+## What was built (2026-12-18)
+
+- **FunctionAlps-IOS:** `supabase/migrations/20261218_checkin_note_summaries.sql` (table, policies, the SECURITY
+  DEFINER `checkin_notes_to_summarize()`, the pg_cron job); `supabase/functions/checkin-note-summarize/` (+ tests,
+  in the edge-functions CI and in `NO_JWT`). Dry run on CM OS inside a rolled-back transaction: 9 columns, the
+  policies (the demo fence added by its event trigger), the function and the cron job all created; nothing kept.
+- **FunctionAlps-CLINICAL:** the prep page's "In the patient's words" reads the moment note and shows the read under
+  it (`lib/consult-page/load-patient-words.ts`, `patient-words.ts`, `patient-words-card.tsx`), tests, wiki, dev-map.
+- **Found on the way:** the iOS note is stored on `patient_checkin_moments.note`, never on
+  `patient_daily_checkins.notes`, and no CLINICAL surface read it, so app members' daily notes were invisible to the
+  care team. On 2026-12-18, 74 of the 81 day-row notes belonged to the six demo patients; the other 7 were one real
+  patient's, from an older client. Fixed by the same CLINICAL change.
+- **Not done:** the app-patient detail page (`components/app-patients/app-patient-detail.tsx`) is not imported
+  anywhere, so it got nothing. The 14-day roll-up waits, as planned.
+
 ## Steps, in order
 
-1. This repo: migration file + `checkin-note-summarize` (+ tests) + the pg_cron schedule in the migration. Merge to `main`
-   deploys the function. **Apply the migration only on your go.**
-2. CLINICAL: the loader reads `checkin_note_summaries`, the two surfaces show the items with the AI-derived label;
-   tests; wiki (`data/tables.md`, the flow page, `dev-map`).
+1. ✅ This repo: migration file + `checkin-note-summarize` (+ tests) + the pg_cron schedule in the migration. Merge to
+   `main` deploys the function. **Apply the migration only on your go.**
+2. ✅ CLINICAL: the loader reads `checkin_note_summaries`, the prep page shows the items with the AI-derived label;
+   tests; wiki (`data/tables.md`, the flow page, `function-db-map`), `dev-map`.
 3. You: the consent line; then try it on your own account and look at the prep page.
 
 ## Choices to make (recommended first)
