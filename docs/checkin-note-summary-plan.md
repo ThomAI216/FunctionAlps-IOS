@@ -1,6 +1,6 @@
 # Plan: the care team's summary of "Tell us about your day"
 
-Status: **built on branch `claude/vigilant-bohr-ubeb9w` in FunctionAlps-IOS and FunctionAlps-CLINICAL; the migration is NOT applied** (2026-12-18). Slice 1 (the two note cards, 5-minute voice, the words filling
+Status: **built on branch `claude/vigilant-bohr-ubeb9w` in FunctionAlps-IOS and FunctionAlps-CLINICAL; the migration is APPLIED to CM OS (2026-12-18, Thomas's go; recorded `20261218191815`). The sweep function is not deployed until the IOS branch is merged to `main`.** Slice 1 (the two note cards, 5-minute voice, the words filling
 the check-in through `checkin-extract`) is on branch `claude/vigilant-bohr-ubeb9w`.
 
 ## What it is
@@ -108,7 +108,7 @@ Every item has a verbatim quote. Up to 12 items. An empty note or small talk giv
 ## Steps, in order
 
 1. ✅ This repo: migration file + `checkin-note-summarize` (+ tests) + the pg_cron schedule in the migration. Merge to
-   `main` deploys the function. **Apply the migration only on your go.**
+   `main` deploys the function. Migration applied 2026-12-18 on your go.
 2. ✅ CLINICAL: the loader reads `checkin_note_summaries`, the prep page shows the items with the AI-derived label;
    tests; wiki (`data/tables.md`, the flow page, `function-db-map`), `dev-map`.
 3. You: the consent line; then try it on your own account and look at the prep page.
@@ -118,3 +118,15 @@ Every item has a verbatim quote. Up to 12 items. An empty note or small talk giv
 1. **Storage:** new clinician-only table (recommended) · or `ai_outputs`, with a lead approving every summary.
 2. **Trigger:** server sweep every 15 minutes (recommended) · or the phone after Save.
 3. **Where first:** prep page + app-patient detail (recommended) · or also the 14-day roll-up now.
+
+## After the apply (2026-12-18)
+
+- Live: the table, policies (staff read, service role, demo fence), `checkin_notes_to_summarize()` (service role
+  only) and the cron job `checkin-note-summarize-sweep` (every 15 minutes, active). Security advisor: nothing on these.
+- **Until IOS is merged**, the cron calls a function that is not deployed yet. It only calls when a note is waiting
+  (none today: no member has saved a moment note yet), and a 404 changes nothing; the first run after the deploy
+  catches up on the last two days.
+- CLINICAL's `lib/types/database.ts` was **not** regenerated: the live schema is ≈4,900 lines ahead of it (other
+  work), and the regenerated file breaks `tsc` in `lib/consult-workplace/report-email.ts` and
+  `lib/recipes/service.ts`. The new reader does not need it (untyped admin client). Whoever owns those files
+  regenerates and fixes them together.

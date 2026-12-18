@@ -1,7 +1,6 @@
 -- 20261218_checkin_note_summaries — the care team's read of the member's daily note ("Tell us about your day").
--- Plan: docs/checkin-note-summary-plan.md. NOT APPLIED until Thomas gives the go (shared CM OS production).
--- Apply the CM OS way: BEGIN … ROLLBACK dry run, then apply, then get_advisors(security), then regenerate the
--- CLINICAL types. Additive only.
+-- Plan: docs/checkin-note-summary-plan.md. APPLIED to CM OS 2026-12-18 on Thomas's go (recorded 20261218191815),
+-- after a rolled-back dry run; security advisor clean for these objects. Additive only.
 --
 -- Why its own table, not a column on patient_checkin_moments: members can SELECT and UPDATE their own moment
 -- rows, so a column there would be readable and forgeable by the member. This table has NO member policy:
