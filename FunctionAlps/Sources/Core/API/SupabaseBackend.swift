@@ -619,6 +619,12 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return reply.transcript?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
+    private struct CheckinExtractBody: Encodable, Sendable { let note: String; let locale: String; let menu: NoteExtraction.Menu }
+
+    func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal {
+        try await functions.invoke("checkin-extract", body: CheckinExtractBody(note: note, locale: locale, menu: menu), snakeCase: false)
+    }
+
     /// Explicit null clears the note (a synthesized encoder would drop the key instead).
     private struct NoteBody: Encodable, Sendable {
         let patientNote: String?

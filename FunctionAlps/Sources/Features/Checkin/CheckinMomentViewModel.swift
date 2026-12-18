@@ -201,6 +201,7 @@ final class CheckinMomentViewModel {
     /// the slot, so a retry after a failed gut write costs nothing and duplicates nothing.
     func save() async -> Bool {
         saveError = nil
+        foldDraftIntoNote()
         nothingAnswered = false
         let dailyAnswers = CheckinService.withoutSleep(answers)
         let gutHasContent = gut.map { GutEngine.hasAnyAnswer($0.answers) || $0.redFlags.any } ?? false
@@ -238,7 +239,80 @@ final class CheckinMomentViewModel {
     /// Something to save on this screen: a moment's answers, the digestion, or a changed night.
     var hasAnythingToSave: Bool {
         let gutHasContent = gut.map { GutEngine.hasAnyAnswer($0.answers) || $0.redFlags.any } ?? false
-        return CheckinEngine.answersHaveContent(slot: slot, answers: CheckinService.withoutSleep(answers), catalogPills: catalogPills, note: note) || gutHasContent || sleepNeedsSave
+        let draft = moreDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        return CheckinEngine.answersHaveContent(slot: slot, answers: CheckinService.withoutSleep(answers), catalogPills: catalogPills, note: note ?? (draft.isEmpty ? nil : draft))
+            || gutHasContent || sleepNeedsSave
+    }
+
+    // MARK: "Tell us about your day" (owner, 2026-12-18)
+
+    /// The day's story is the evening's one note (`gut.notes`): told at the top, added to at the bottom.
+    var tellsTheDay: Bool { gut != nil }
+    private(set) var extracting = false
+    /// "Anything else?" typed but not yet added: folded into the note on Save, so a forgotten "Add" loses nothing.
+    var moreDraft = ""
+    /// Every path filled from the note so far (`NoteExtraction.Applied.filled`); empty = nothing filled, or undone.
+    private(set) var filledFromNote: [String] = []
+    private(set) var extractFailed = false
+    /// The note as last read, so "Fill in from this" only shows when there is something new to read.
+    private(set) var lastExtractedNote = ""
+
+    var noteChangedSinceFill: Bool {
+        let now = (gut?.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return now.count >= 12 && now != lastExtractedNote
+    }
+
+    /// Reads the whole note and fills only what the member has not answered. Never saves; a failure leaves
+    /// every answer as it was (the words are still in the note for the care team).
+    func fillFromNote() async {
+        guard let gut, !extracting, !lock.isLocked else { return }
+        let note = gut.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard note.count >= 12 else { return }
+        extracting = true
+        extractFailed = false
+        defer { extracting = false }
+        do {
+            let proposal = try await checkins.extractFromNote(note, includeDigestion: sectionList.contains(.digestion))
+            lastExtractedNote = note
+            let applied = NoteExtraction.apply(proposal, answers: answers, gut: gut.answers)
+            guard !applied.filled.isEmpty else { return }
+            answers = applied.answers
+            gut.answers = applied.gut
+            filledFromNote += applied.filled
+        } catch let error as AppError {
+            Log.error(error, in: Log.data, context: "checkin.extract")
+            if case .unauthorized = error { await auth.handleUnauthorized() }
+            extractFailed = true
+        } catch {
+            Log.data.error("checkin.extract: \(String(describing: error), privacy: .public)")
+            extractFailed = true
+        }
+    }
+
+    /// "Anything else?" at the bottom: the words join the day's note, then the note is read again.
+    func addToNote(_ words: String) async {
+        let more = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let gut, !more.isEmpty else { return }
+        let current = gut.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        gut.notes = current.isEmpty ? more : current + "\n\n" + more
+        await fillFromNote()
+    }
+
+    private func foldDraftIntoNote() {
+        let more = moreDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let gut, !more.isEmpty else { return }
+        let current = gut.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        gut.notes = current.isEmpty ? more : current + "\n\n" + more
+        moreDraft = ""
+    }
+
+    /// Clears what the note filled (the note stays, and so does everything the member answered themselves).
+    func undoFill() {
+        guard let gut, !filledFromNote.isEmpty else { return }
+        let cleared = NoteExtraction.remove(filledFromNote, answers: answers, gut: gut.answers)
+        answers = cleared.answers
+        if let g = cleared.gut { gut.answers = g }
+        filledFromNote = []
     }
 
     /// The evening's one note: it rides with the moment AND with the digestion detail, so the practitioner

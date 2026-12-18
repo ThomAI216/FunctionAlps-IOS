@@ -27,9 +27,13 @@ final class SpeechDictation: NSObject {
     private var fileURL: URL?
     /// Recording stops itself after this long — a forgotten mic must not run for an hour.
     static let maxSeconds: TimeInterval = 90
+    /// "Tell us about your day" (owner, 2026-12-18: "the person can say way more"): five minutes, ~1.2 MB of AAC.
+    static let storySeconds: TimeInterval = 300
+    private let recordLimit: TimeInterval
 
-    init(purpose: Purpose = .meal, transcribe: @escaping @Sendable (Data, String) async throws -> String) {
+    init(purpose: Purpose = .meal, maxSeconds: TimeInterval = SpeechDictation.maxSeconds, transcribe: @escaping @Sendable (Data, String) async throws -> String) {
         self.purpose = purpose
+        self.recordLimit = maxSeconds
         self.transcribe = transcribe
     }
 
@@ -64,7 +68,7 @@ final class SpeechDictation: NSObject {
             ]
             let rec = try AVAudioRecorder(url: url, settings: settings)
             rec.delegate = self
-            guard rec.record(forDuration: Self.maxSeconds) else { throw CocoaError(.fileWriteUnknown) }
+            guard rec.record(forDuration: recordLimit) else { throw CocoaError(.fileWriteUnknown) }
             recorder = rec
             fileURL = url
             listening = true

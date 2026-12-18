@@ -32,6 +32,9 @@ protocol FunctionAlpsBackend: Sendable {
     /// `preprocess-meal` (Infomaniak text model): the words → food items with grams; fillers dropped,
     /// names kept in the spoken language, questions in the app language.
     func preprocessMeal(transcript: String, mealType: String?, locale: String) async throws -> MealPreprocess
+    /// `checkin-extract` (Infomaniak text model, sovereign): the member's words about their day + the check-in's menu →
+    /// the answers those words give. Default (test doubles): nothing proposed.
+    func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal
     func updateMealNote(mealId: String, note: String?) async throws
     func deleteMeal(id: String) async throws
     /// The day review re-slots a photo after its row was minted with the slot the order guessed.
@@ -514,6 +517,7 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 /// Reads only Trends needs: a backend that does not model them answers "nothing logged", never an error.
 extension FunctionAlpsBackend {
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
+    func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal { NoteExtraction.Proposal() }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
     // Sports module: defaults so test doubles need no edits.
     func trainingSession(id: String) async throws -> TrainingSession? { nil }
