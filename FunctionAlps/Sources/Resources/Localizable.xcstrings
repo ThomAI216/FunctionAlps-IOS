@@ -58135,6 +58135,262 @@
           }
         }
       }
+    },
+    "story.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us about your day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racontez-nous votre journée"
+          }
+        }
+      }
+    },
+    "story.subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talk or type, as much as you like. We fill in what we can below, and your care team reads every word."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlez ou écrivez, autant que vous voulez. Nous remplissons ce que nous pouvons ci-dessous, et votre équipe de soins lit chaque mot."
+          }
+        }
+      }
+    },
+    "story.placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How did you sleep, eat, move, feel? What stood out today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment avez-vous dormi, mangé, bougé, comment vous sentez-vous ? Qu'est-ce qui a marqué votre journée ?"
+          }
+        }
+      }
+    },
+    "story.voice.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rather talk? Tap the mic and tell us, up to five minutes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plutôt parler ? Touchez le micro et racontez, jusqu'à cinq minutes."
+          }
+        }
+      }
+    },
+    "story.voice.listening": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening… take your time, tap again when you're done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vous écoute… prenez votre temps, touchez à nouveau quand vous avez fini"
+          }
+        }
+      }
+    },
+    "story.voice.start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us about your day by voice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racontez votre journée à voix haute"
+          }
+        }
+      }
+    },
+    "story.extracting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading what you said…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de ce que vous avez dit…"
+          }
+        }
+      }
+    },
+    "story.fill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill in the check-in from this"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplir le check-in à partir de ce texte"
+          }
+        }
+      }
+    },
+    "story.filled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We filled in %lld answers from what you said. Check them below, anything can be changed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nous avons rempli %lld réponses à partir de ce que vous avez dit. Vérifiez-les ci-dessous, tout peut être modifié."
+          }
+        }
+      }
+    },
+    "story.undo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        }
+      }
+    },
+    "story.extractFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't read it just now. Your words are kept in your note; fill in below as usual."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nous n'avons pas pu le lire pour l'instant. Vos mots restent dans votre note ; remplissez ci-dessous comme d'habitude."
+          }
+        }
+      }
+    },
+    "story.more.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anything else about today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre chose sur aujourd'hui ?"
+          }
+        }
+      }
+    },
+    "story.more.subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A meal, a symptom, a worry, a good moment. Small things help your care team see the pattern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un repas, un symptôme, un souci, un bon moment. Les petites choses aident votre équipe de soins à voir ce qui se répète."
+          }
+        }
+      }
+    },
+    "story.more.placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type it here, or tap the mic"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez-le ici, ou touchez le micro"
+          }
+        }
+      }
+    },
+    "story.more.add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter"
+          }
+        }
+      }
+    },
+    "story.more.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to your note at the top."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à votre note en haut."
+          }
+        }
+      }
     }
   }
 }

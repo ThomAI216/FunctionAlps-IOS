@@ -11,7 +11,11 @@ struct CheckinSectionsView: View {
     private let catalogOwned: Set<String> = ["fuelled", "drained", "day_intent", "day_priority"]
 
     var body: some View {
+        // The day in the member's own words first (owner, 2026-12-18): it fills what it can in the cards below…
+        if model.tellsTheDay, let gut = model.gut { DayStoryCard(model: model, gut: gut) }
         ForEach(model.sections, id: \.self) { s in section(s) }
+        // …and one more nudge at the end, added to the same note.
+        if model.tellsTheDay { AnythingElseCard(model: model) }
     }
 
     @ViewBuilder
