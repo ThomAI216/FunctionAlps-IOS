@@ -200,8 +200,11 @@ struct MetricDots: View {
 struct MetricPillsRow: View {
     let pills: [MetricPill]
 
+    /// Two per row: four across a half-width tile cut every label to "Eve…" (CI screenshot, 2026-12-19).
+    private let columns = [GridItem(.flexible(), spacing: 5), GridItem(.flexible(), spacing: 5)]
+
     var body: some View {
-        HStack(spacing: 5) {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 5) {
             ForEach(pills) { pill in
                 HStack(spacing: 3) {
                     if pill.done {
@@ -211,9 +214,9 @@ struct MetricPillsRow: View {
                         .font(FATypography.sans(11, .medium, relativeTo: .caption2))
                         .foregroundStyle(FAColor.forest)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.75)
                 }
-                .padding(.horizontal, 7)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
                 .background(pill.done ? FAColor.forestMist : Color.clear, in: Capsule())
                 .overlay { if !pill.done { Capsule().stroke(FAColor.forest.opacity(0.3), lineWidth: 1) } }
