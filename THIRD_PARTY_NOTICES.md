@@ -18,3 +18,13 @@ Medicine at the University of Bristol. Reproduced as a service to the medical pr
 ©2017 Norgine group of companies." The illustrations are © Norgine; the scale is Lewis & Heaton, 1997. The crop must
 not be cut further so as to drop the attribution. Use in a commercial app beyond that service to the profession is
 for the practice to confirm with Norgine.
+
+## Anatomy renders (`FunctionAlps/Sources/Resources/Media/body_*.webp`)
+The body images on the training and Home screens (a translucent body, front and back, and one layer per muscle group
+that lights up when an exercise works it) are renders of the **Z-Anatomy** 3D models (https://www.z-anatomy.com,
+models by Gauthier Kervyn and the Z-Anatomy project, distributed with the Z-Anatomy PC app by Lluís Vinent Juanico,
+https://github.com/LluisV/Z-Anatomy), themselves derived from **BodyParts3D** (© The Database Center for Life Science,
+CC BY-SA 2.1 JP). Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Changes: rendered with
+Blender in FunctionAlps's own materials (frosted skin, shaded muscles, the worked muscle in orange), cropped and
+compressed; muscles grouped into the app's 22 muscle keys. Under the licence, these rendered images (and only them)
+may be reused by anyone under CC BY-SA 4.0 with this attribution.
