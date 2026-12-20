@@ -42,6 +42,7 @@ struct LibraryChipRail: View {
     let active: LibraryViewModel.Anchor
     let showForYou: Bool
     let showWatch: Bool
+    var showWorkouts: Bool = false
     let onSelect: (LibraryViewModel.Anchor) -> Void
 
     var body: some View {
@@ -49,6 +50,7 @@ struct LibraryChipRail: View {
             if showForYou { chip(.forYou, String(localized: "library.chip.forYou", defaultValue: "For you")) }
             chip(.track, String(localized: "library.chip.track", defaultValue: "Track"))
             if showWatch { chip(.watch, String(localized: "library.chip.watch", defaultValue: "Watch")) }
+            if showWorkouts { chip(.workouts, String(localized: "training.library.chip", defaultValue: "Workouts")) }
         }
     }
 

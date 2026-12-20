@@ -18,6 +18,14 @@ final class TrainingService {
 
     private(set) var phases: [String: Phase] = [:]
 
+    enum LibraryPhase: Equatable {
+        case idle, loading
+        case loaded([WorkoutLibraryItem])
+        case failed(String)
+    }
+    /// The clinic's workout library (`member_workout_library`), shown in the Library tab.
+    private(set) var library: LibraryPhase = .idle
+
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
 
@@ -54,6 +62,23 @@ final class TrainingService {
             if session(sessionId) == nil { phases[k] = .failed(error.userMessage) }
         } catch {
             if session(sessionId) == nil { phases[k] = .failed(String(describing: error)) }
+        }
+    }
+
+    /// Loads the library; a loaded one stays on screen while it refreshes.
+    func loadLibrary(force: Bool = false) async {
+        if !force, case .loaded = library { return }
+        if case .loading = library { return }
+        var hadItems = false
+        if case .loaded = library { hadItems = true } else { library = .loading }
+        do {
+            library = .loaded(try await backend.workoutLibrary())
+        } catch let error as AppError {
+            Log.error(error, in: Log.data, context: "training.library")
+            if case .unauthorized = error { await auth.handleUnauthorized(); return }
+            if !hadItems { library = .failed(error.userMessage) }
+        } catch {
+            if !hadItems { library = .failed(String(describing: error)) }
         }
     }
 

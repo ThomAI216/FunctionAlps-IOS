@@ -94,6 +94,96 @@ enum TrainingLogic {
         return url
     }
 
+    // MARK: Video workouts (migration 383)
+
+    /// What the overview shows for a session: the follow-along video (when it has one), the built exercises (when it has
+    /// blocks), and which primary action ends it. Pure, so the three shapes are tested.
+    struct OverviewPlan: Equatable, Sendable {
+        let showsVideo: Bool
+        let showsExercises: Bool
+        /// Blocks → the interval player; none → "I did this workout" straight to the feedback sheet.
+        let primary: Primary
+        enum Primary: Equatable, Sendable { case startSession, markDone }
+    }
+
+    static func overviewPlan(_ session: TrainingSession) -> OverviewPlan {
+        OverviewPlan(showsVideo: videoID(of: session) != nil, showsExercises: !session.blocks.isEmpty,
+                     primary: session.blocks.isEmpty ? .markDone : .startSession)
+    }
+
+    /// The YouTube id of the session's own follow-along video, nil when it has none (or a non-YouTube address).
+    static func videoID(of session: TrainingSession) -> String? { youtubeID(session.youtubeUrl) }
+
+    /// The practice's description as paragraphs (blank-line separated, trimmed).
+    static func paragraphs(_ markdown: String) -> [String] {
+        markdown.replacingOccurrences(of: "\r\n", with: "\n")
+            .components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The run of a workout with no blocks ("I did this workout"): 0 blocks, completed now.
+    static func videoRun(sessionId: String, openedAt: Date, now: Date, rpe: Int?, enjoyment: Int?, comment: String) -> TrainingRunWrite {
+        TrainingRunWrite(sessionId: sessionId, startedAt: min(openedAt, now), completedAt: now, blocksDone: 0,
+                         rpe: rpe, enjoyment: enjoyment, comment: comment)
+    }
+
+    // MARK: Workout categories
+
+    static let focusKeys = ["full_body", "upper_body", "lower_body", "core", "mobility", "cardio", "stretching"]
+
+    static func focusTitle(_ key: String) -> String {
+        switch key {
+        case "full_body": String(localized: "training.focus.full_body", defaultValue: "Full body")
+        case "upper_body": String(localized: "training.focus.upper_body", defaultValue: "Upper body")
+        case "lower_body": String(localized: "training.focus.lower_body", defaultValue: "Lower body")
+        case "core": String(localized: "training.focus.core", defaultValue: "Core")
+        case "mobility": String(localized: "training.focus.mobility", defaultValue: "Mobility")
+        case "cardio": String(localized: "training.focus.cardio", defaultValue: "Cardio")
+        case "stretching": String(localized: "training.focus.stretching", defaultValue: "Stretching")
+        default: key.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+
+    static func audienceTitle(_ audience: String) -> String {
+        switch audience {
+        case "women": String(localized: "training.audience.women", defaultValue: "Women")
+        case "men": String(localized: "training.audience.men", defaultValue: "Men")
+        default: String(localized: "training.audience.all", defaultValue: "All")
+        }
+    }
+
+    /// Level + focus tags for a card or the overview (level first), in the member's language.
+    static func tags(level: String?, focus: [String]) -> [String] {
+        var out: [String] = []
+        if let level, let l = TrainingLevel(rawValue: level) { out.append(l.title) }
+        out += focus.map(focusTitle)
+        return out
+    }
+
+    /// The Library's filter: nil = no filter on that facet. A workout for "all" shows under every audience chip.
+    struct WorkoutFilter: Equatable, Sendable {
+        var level: TrainingLevel?
+        var focus: String?
+        var audience: String?   // "women" | "men" | nil (All)
+        var isActive: Bool { level != nil || focus != nil || audience != nil }
+    }
+
+    static func filter(_ items: [WorkoutLibraryItem], by f: WorkoutFilter) -> [WorkoutLibraryItem] {
+        items.filter { item in
+            if let level = f.level, item.level != level.rawValue { return false }
+            if let focus = f.focus, !item.focus.contains(focus) { return false }
+            if let audience = f.audience, item.audience != "all", item.audience != audience { return false }
+            return true
+        }
+    }
+
+    /// The focus keys that at least one item carries (so the rail never offers an empty chip), in the canonical order.
+    static func availableFocus(_ items: [WorkoutLibraryItem]) -> [String] {
+        let present = Set(items.flatMap(\.focus))
+        return focusKeys.filter(present.contains)
+    }
+
     // MARK: Numbers
 
     /// `1:30` for 90, `0:30` for 30.

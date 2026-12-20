@@ -3,8 +3,35 @@ import SwiftUI
 /// After the run: "how hard" (RPE 1–10), "how good" (1–5) and an optional note, saved with `member_log_training_run`.
 /// A skipped sheet still records the run. When the whole session was done, the habit that prescribes it is ticked too.
 struct SessionFinishView: View {
-    let model: SessionPlayerModel
+    let session: TrainingSession
+    /// The heading before saving, the line under it, whether the whole session counts as done, and how the run is built.
+    let title: String
+    let summary: String
+    let wholeDone: Bool
+    let makeRun: @MainActor (Int?, Int?, String) -> TrainingRunWrite?
     let onClose: () -> Void
+
+    init(model: SessionPlayerModel, onClose: @escaping () -> Void) {
+        session = model.session
+        title = model.engine.reachedEnd ? String(localized: "training.finished", defaultValue: "Session complete")
+            : String(localized: "training.stopped", defaultValue: "Session ended")
+        summary = String(localized: "training.summary", defaultValue: "\(Countdown.clock(model.durationSeconds())) · \(model.engine.blocksDone) of \(model.session.blocks.count) exercises")
+        wholeDone = model.engine.reachedEnd && model.engine.blocksDone == model.session.blocks.count
+        makeRun = { rpe, enjoyment, comment in model.runWrite(rpe: rpe, enjoyment: enjoyment, comment: comment) }
+        self.onClose = onClose
+    }
+
+    /// A workout with no blocks (one follow-along video): "I did this workout", logged with 0 blocks, completed now.
+    init(videoWorkout session: TrainingSession, openedAt: Date, onClose: @escaping () -> Void) {
+        self.session = session
+        title = String(localized: "training.video.finishTitle", defaultValue: "Nice work")
+        summary = session.title
+        wholeDone = true
+        makeRun = { rpe, enjoyment, comment in
+            TrainingLogic.videoRun(sessionId: session.id, openedAt: openedAt, now: Date(), rpe: rpe, enjoyment: enjoyment, comment: comment)
+        }
+        self.onClose = onClose
+    }
 
     @Environment(AppDependencies.self) private var dependencies
     @State private var rpe: Int?
@@ -50,11 +77,9 @@ struct SessionFinishView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(saved ? String(localized: "training.saved", defaultValue: "Session saved")
-                 : model.engine.reachedEnd ? String(localized: "training.finished", defaultValue: "Session complete")
-                 : String(localized: "training.stopped", defaultValue: "Session ended"))
+            Text(saved ? String(localized: "training.saved", defaultValue: "Session saved") : title)
                 .font(FATypography.display(28, relativeTo: .largeTitle)).foregroundStyle(FAColor.ink).accessibilityAddTraits(.isHeader)
-            Text(String(localized: "training.summary", defaultValue: "\(Countdown.clock(model.durationSeconds())) · \(model.engine.blocksDone) of \(model.session.blocks.count) exercises"))
+            Text(summary)
                 .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(FAColor.inkSecondary)
         }
     }
@@ -87,18 +112,17 @@ struct SessionFinishView: View {
 
     private func save(skipSheet: Bool) async {
         guard !saving else { return }
-        guard let run = model.runWrite(rpe: skipSheet ? nil : rpe, enjoyment: skipSheet ? nil : enjoyment, comment: skipSheet ? "" : note) else {
+        guard let run = makeRun(skipSheet ? nil : rpe, skipSheet ? nil : enjoyment, skipSheet ? "" : note) else {
             onClose(); return   // never started: nothing to record
         }
         saving = true; error = nil
         defer { saving = false }
-        if let failure = await dependencies.training.logRun(run, totalBlocks: model.session.blocks.count) {
+        if let failure = await dependencies.training.logRun(run, totalBlocks: session.blocks.count) {
             error = failure
             return
         }
         // The whole session done: tick the habit that prescribes it (the same completion Home writes).
-        if model.engine.reachedEnd, model.engine.blocksDone == model.session.blocks.count,
-           let plan = dependencies.habits.plan, let habit = TrainingLogic.habit(for: model.session.id, in: plan) {
+        if wholeDone, let plan = dependencies.habits.plan, let habit = TrainingLogic.habit(for: session.id, in: plan) {
             await dependencies.habits.markDoneToday(habitId: habit.id)
         }
         saved = true
