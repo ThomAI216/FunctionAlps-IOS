@@ -71,6 +71,24 @@ final class LocalNotifications {
         try? await center.add(UNNotificationRequest(identifier: Self.prefix + p.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
     }
 
+    /// Makes the pending `workout-*` requests equal the plan for `entries`: stale ones removed, wanted ones (re)added.
+    /// The `fa.` planner never sees these ids, so neither side touches the other's requests.
+    func applyWorkouts(_ entries: [ScheduledWorkout], now: Date = Date()) async {
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let plan = WorkoutReminders.plan(entries: entries, pendingIds: pending, now: now)
+        if !plan.removeIds.isEmpty { center.removePendingNotificationRequests(withIdentifiers: plan.removeIds) }
+        for r in plan.add {
+            let content = UNMutableNotificationContent()
+            content.title = r.title
+            content.body = r.body
+            content.sound = .default
+            content.threadIdentifier = "workouts"
+            content.userInfo = ["route": r.route, "kind": "workout", "entry_id": r.entryId, "session_id": r.sessionId]
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: r.fireAt)
+            try? await center.add(UNNotificationRequest(identifier: r.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+        }
+    }
+
     func cancel(id: String) {
         center.removePendingNotificationRequests(withIdentifiers: [Self.prefix + id])
         center.removeDeliveredNotifications(withIdentifiers: [Self.prefix + id])

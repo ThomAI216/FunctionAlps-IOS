@@ -146,6 +146,8 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func trainingSession(id: String) async throws -> TrainingSession? { ShowcaseTraining.session(id: id) }
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { "showcase-run" }
     func workoutLibrary() async throws -> [WorkoutLibraryItem] { ShowcaseTraining.library }
+    func scheduledWorkouts(from: String, to: String) async throws -> [ScheduledWorkout] { ShowcaseTraining.schedule }
+    func completeCalendarEntry(entryId: String, runId: String) async throws -> Bool { true }
     func nextAppointment(after: Date) async throws -> AppointmentRow? { nil }
     func clientCarePlan() async throws -> ClientCarePlanRaw { .empty }
     func lastAppointment(before: Date) async throws -> AppointmentRow? {

@@ -5,6 +5,13 @@ import SwiftUI
 /// Every word is the practice's (CLAUDE.md rule 6); the app lays them out.
 struct SessionOverviewView: View {
     let sessionId: String
+    /// The calendar entry this session was opened from (Home, a reminder); finishing it marks the entry done.
+    let entryId: String?
+
+    init(sessionId: String, entryId: String? = nil) {
+        self.sessionId = sessionId
+        self.entryId = entryId
+    }
 
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -49,8 +56,8 @@ struct SessionOverviewView: View {
         .fullScreenCover(item: $cover) { which in
             if let session = training.session(sessionId) {
                 switch which {
-                case .run: TrainingRunFlow(session: session) { cover = nil }
-                case .videoDone: SessionFinishView(videoWorkout: session, openedAt: openedAt) { cover = nil }
+                case .run: TrainingRunFlow(session: session, entryId: entryId) { cover = nil }
+                case .videoDone: SessionFinishView(videoWorkout: session, openedAt: openedAt, entryId: entryId) { cover = nil }
                 }
             }
         }

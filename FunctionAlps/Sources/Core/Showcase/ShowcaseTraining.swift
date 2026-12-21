@@ -21,6 +21,18 @@ enum ShowcaseTraining {
                            level: "intermediate", audience: "women", focus: ["mobility", "stretching"]),
     ]
 
+    /// Three sample calendar entries this week (no network): today at 18:00, tomorrow with no set time, and one in three days.
+    static var schedule: [ScheduledWorkout] {
+        [
+            ScheduledWorkout(id: "7c1e0000-0000-4000-8000-000000000001", sessionId: sessionId, scheduledOn: ShowcaseData.day(0), startTime: "18:00",
+                             title: "Strength, first week", estMinutes: 12, blockCount: 3),
+            ScheduledWorkout(id: "7c1e0000-0000-4000-8000-000000000002", sessionId: videoId, scheduledOn: ShowcaseData.day(1), startTime: nil,
+                             title: "Full body, gentle start", estMinutes: 20, hasVideo: true),
+            ScheduledWorkout(id: "7c1e0000-0000-4000-8000-000000000003", sessionId: "5a1e0000-0000-4000-8000-000000000003", scheduledOn: ShowcaseData.day(3),
+                             startTime: "07:30", title: "Mobility flow", estMinutes: 15, hasVideo: true, blockCount: 4),
+        ]
+    }
+
     static func session(id: String) -> TrainingSession {
         if id.lowercased() == videoId {
             return TrainingSession(

@@ -1185,6 +1185,26 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return try JSON.decode([WorkoutLibraryItem].self, from: data)
     }
 
+    private struct ScheduledWorkoutsBody: Encodable, Sendable { let pFrom: String; let pTo: String }
+    private struct CompleteEntryBody: Encodable, Sendable { let pEntryId: String; let pRunId: String }
+    /// Decodes one row or none, so a malformed row never drops the others.
+    private struct LossyScheduled: Decodable, Sendable {
+        let value: ScheduledWorkout?
+        init(from decoder: Decoder) throws { value = try? ScheduledWorkout(from: decoder) }
+    }
+
+    func scheduledWorkouts(from: String, to: String) async throws -> [ScheduledWorkout] {
+        // jsonb array (or null when empty): raw, so `null` is an empty calendar, not a decoding error.
+        let data = try await rest.rpcRaw("member_scheduled_workouts", body: ScheduledWorkoutsBody(pFrom: from, pTo: to))
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty || text == "null" { return [] }
+        return try JSON.decode([LossyScheduled].self, from: data).compactMap(\.value)
+    }
+
+    func completeCalendarEntry(entryId: String, runId: String) async throws -> Bool {
+        try await rest.rpcScalar("member_complete_calendar_entry", body: CompleteEntryBody(pEntryId: entryId, pRunId: runId)) == "true"
+    }
+
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String {
         let body = TrainingRunBody(
             pSessionId: run.sessionId, pStartedAt: ISO8601.string(run.startedAt), pCompletedAt: run.completedAt.map(ISO8601.string),

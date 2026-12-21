@@ -51,6 +51,9 @@ struct HomeView: View {
             // Returning from a pushed screen (a saved check-in, a deleted meal): refresh in place, but only when
             // a write marked Home stale or its data is older than a minute.
             if let model { Task { await model.loadIfStale() } }
+            // The workout calendar (cached a minute): the next-session card, "Your week" and the workout reminders.
+            let schedule = dependencies.schedule
+            Task { await schedule.load() }
         }
         .onChange(of: model?.state.value?.today) { _, today in
             // Every fresh Today re-plans the phone's reminders (done moments dropped, logged meals dropped).
@@ -148,6 +151,7 @@ struct HomeView: View {
                         checkinSlot: dependencies.checkins.currentSlot,
                         supplementId: dependencies.supplements.rows().first(where: { !$0.taken })?.supplementId
                             ?? dependencies.supplements.rows().first?.supplementId)
+                    HomeWeekCard()
                     HomeStoryCard(slot: dependencies.checkins.currentSlot)
                     HomeMealCard(today: content.today) { capture.openPhotoChooser() }
 
@@ -196,6 +200,7 @@ struct HomeView: View {
                 await model.load(refresh: true, force: true)
                 await dependencies.clientPlan.load(force: true)
                 await dependencies.track.load()
+                await dependencies.schedule.load(force: true)
             }
             #if DEBUG
             .task {

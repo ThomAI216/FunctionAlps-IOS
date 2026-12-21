@@ -10,8 +10,11 @@ struct SessionFinishView: View {
     let wholeDone: Bool
     let makeRun: @MainActor (Int?, Int?, String) -> TrainingRunWrite?
     let onClose: () -> Void
+    /// The calendar entry the workout was opened from, if any: marked done once the run is saved.
+    let entryId: String?
 
-    init(model: SessionPlayerModel, onClose: @escaping () -> Void) {
+    init(model: SessionPlayerModel, entryId: String? = nil, onClose: @escaping () -> Void) {
+        self.entryId = entryId
         session = model.session
         title = model.engine.reachedEnd ? String(localized: "training.finished", defaultValue: "Session complete")
             : String(localized: "training.stopped", defaultValue: "Session ended")
@@ -22,7 +25,8 @@ struct SessionFinishView: View {
     }
 
     /// A workout with no blocks (one follow-along video): "I did this workout", logged with 0 blocks, completed now.
-    init(videoWorkout session: TrainingSession, openedAt: Date, onClose: @escaping () -> Void) {
+    init(videoWorkout session: TrainingSession, openedAt: Date, entryId: String? = nil, onClose: @escaping () -> Void) {
+        self.entryId = entryId
         self.session = session
         title = String(localized: "training.video.finishTitle", defaultValue: "Nice work")
         summary = session.title
@@ -117,10 +121,13 @@ struct SessionFinishView: View {
         }
         saving = true; error = nil
         defer { saving = false }
-        if let failure = await dependencies.training.logRun(run, totalBlocks: session.blocks.count) {
+        let result = await dependencies.training.logRunReturningId(run, totalBlocks: session.blocks.count)
+        if let failure = result.error {
             error = failure
             return
         }
+        // Opened from the calendar: tick that entry with this run (fail-soft; the run is already saved).
+        if let entryId, let runId = result.runId { await dependencies.schedule.complete(entryId: entryId, runId: runId) }
         // The whole session done: tick the habit that prescribes it (the same completion Home writes).
         if wholeDone, let plan = dependencies.habits.plan, let habit = TrainingLogic.habit(for: session.id, in: plan) {
             await dependencies.habits.markDoneToday(habitId: habit.id)
@@ -132,16 +139,18 @@ struct SessionFinishView: View {
 /// One run: the player until the session ends, then the finish sheet. Presented full-screen over the session overview.
 struct TrainingRunFlow: View {
     let onClose: () -> Void
+    let entryId: String?
     @State private var model: SessionPlayerModel
 
-    init(session: TrainingSession, onClose: @escaping () -> Void) {
+    init(session: TrainingSession, entryId: String? = nil, onClose: @escaping () -> Void) {
         self.onClose = onClose
+        self.entryId = entryId
         _model = State(initialValue: SessionPlayerModel(session: session))
     }
 
     var body: some View {
         if model.engine.isFinished && model.hasStarted {
-            SessionFinishView(model: model, onClose: onClose)
+            SessionFinishView(model: model, entryId: entryId, onClose: onClose)
         } else {
             SessionPlayerView(model: model, onClose: onClose)
         }

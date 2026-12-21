@@ -189,13 +189,14 @@ struct HomeMealCard: View {
 
 // MARK: - Hero: next training session
 
-/// The training session the practice prescribed for today, when there is one (a habit due today that carries a
-/// `training_session_id`, read through the Training service the session screens share). Nothing shows until it has loaded.
+/// The training session for today: a workout the practice scheduled on the member's calendar for today wins (the earliest one
+/// whose time has not passed, else the first); otherwise the habit due today that carries a `training_session_id`. Read
+/// through the Training service the session screens share; nothing shows until it has loaded.
 struct HomeNextSessionCard: View {
     @Environment(AppDependencies.self) private var dependencies
 
     /// The habit that prescribes today's session: active, due today, not yet done.
-    private var sessionId: String? {
+    private var habitSessionId: String? {
         guard let plan = dependencies.habits.plan else { return nil }
         let done = HabitEngine.doneIds(plan.completions, on: plan.day)
         return plan.activeHabits.first {
@@ -204,20 +205,37 @@ struct HomeNextSessionCard: View {
         }?.linkedTrainingSessionId
     }
 
-    var body: some View {
-        Group {
-            if let id = sessionId, let session = dependencies.training.session(id) {
-                HomeNextSessionContent(session: session)
+    /// What the card shows: the scheduled workout (with its entry) when its session is readable, else the habit's session.
+    private var resolved: (session: TrainingSession, entry: ScheduledWorkout?)? {
+        let training = dependencies.training
+        if let entry = dependencies.schedule.nextToday() {
+            switch training.phase(for: entry.sessionId) {
+            case .loaded(let session): return (session, entry)
+            case .idle, .loading: return nil   // wait for it rather than flash the habit's session
+            case .unavailable, .failed: break  // not readable: fall back to the habit's session
             }
         }
-        .task(id: sessionId) {
-            if let id = sessionId { await dependencies.training.load(sessionId: id) }
+        if let id = habitSessionId, let session = training.session(id) { return (session, nil) }
+        return nil
+    }
+
+    var body: some View {
+        Group {
+            if let resolved {
+                HomeNextSessionContent(session: resolved.session, entry: resolved.entry)
+            }
+        }
+        .task(id: (dependencies.schedule.nextToday()?.sessionId ?? "") + "|" + (habitSessionId ?? "")) {
+            if let id = dependencies.schedule.nextToday()?.sessionId, !id.isEmpty { await dependencies.training.load(sessionId: id) }
+            if let id = habitSessionId { await dependencies.training.load(sessionId: id) }
         }
     }
 }
 
 private struct HomeNextSessionContent: View {
     let session: TrainingSession
+    /// The calendar entry the session comes from, when scheduled: its time shows and finishing it ticks the entry.
+    let entry: ScheduledWorkout?
 
     private static let posterior: Set<String> = ["hamstrings", "glutes", "calves", "lats", "upper_back", "lower_back", "traps", "rear_delts", "triceps"]
 
@@ -237,8 +255,21 @@ private struct HomeNextSessionContent: View {
         return back * 2 > primary.count ? .back : .front
     }
 
+    private var destination: Route {
+        if let entry { return .trainingEntry(sessionId: session.id.lowercased(), entryId: entry.id.lowercased()) }
+        return .training(session.id)
+    }
+
+    private func chip(_ text: String) -> some View {
+        Text(text)
+            .font(FATypography.sans(12, .semibold, relativeTo: .caption))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Color.white.opacity(0.16), in: Capsule())
+    }
+
     var body: some View {
-        NavigationLink(value: Route.training(session.id)) {
+        NavigationLink(value: destination) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(String(localized: "home.glass.hero.eyebrow", defaultValue: "Next session").uppercased())
@@ -248,12 +279,11 @@ private struct HomeNextSessionContent: View {
                         .font(FATypography.display(24, relativeTo: .title2))
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let minutes = session.estMinutes {
-                        Text(String(localized: "home.glass.hero.minutes", defaultValue: "\(minutes) min"))
-                            .font(FATypography.sans(12, .semibold, relativeTo: .caption))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(Color.white.opacity(0.16), in: Capsule())
+                    HStack(spacing: 6) {
+                        if let entry { chip(ScheduleLogic.timeText(entry) ?? String(localized: "home.glass.hero.today", defaultValue: "Today")) }
+                        if let minutes = session.estMinutes {
+                            chip(String(localized: "home.glass.hero.minutes", defaultValue: "\(minutes) min"))
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

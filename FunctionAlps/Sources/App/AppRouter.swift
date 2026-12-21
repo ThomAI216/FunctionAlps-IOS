@@ -96,6 +96,8 @@ enum Route: Hashable {
     case signalAbout(String)
     /// A prescribed training session (the sports module), by its `training_sessions` id; one of its exercises by block id.
     case training(String)
+    /// The same session opened from a calendar entry (Home's next session / "Your week", a workout reminder): finishing it marks the entry done.
+    case trainingEntry(sessionId: String, entryId: String)
     case trainingExercise(sessionId: String, blockId: String)
 }
 
@@ -175,7 +177,7 @@ final class AppRouter {
     /// `functionalps://…` from a notification or a link: switch tab, then push.
     ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
     ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
-    ///   training/<session uuid> (a prescribed training session) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
+    ///   training/<session uuid>[?entry=<calendar entry uuid>] (a prescribed training session, optionally from the workout calendar) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
         // A universal link (report resource link, https://members.functionalps.ch/open/library/<slug>) is mapped
         // locally to the existing route: no network, the token in `?t=` is for the web page only.
@@ -291,7 +293,11 @@ final class AppRouter {
         case "training":
             // training/<session uuid> — one prescribed session. A malformed id lands on Home, never on a dead page.
             tab = .home; homePath = []
-            if let id = parts.dropFirst().first, Self.isTrackId(id) { homePath.append(.training(id.lowercased())) }
+            // training/<session uuid>?entry=<calendar entry uuid> — the same, from the member's calendar (a workout reminder lands here).
+            if let id = parts.dropFirst().first, Self.isTrackId(id) {
+                if let entry = ScheduleLogic.entryId(in: url) { homePath.append(.trainingEntry(sessionId: id.lowercased(), entryId: entry)) }
+                else { homePath.append(.training(id.lowercased())) }
+            }
         default: break   // e.g. wearables/callback — owned by the OAuth session, not a navigation
         }
     }
@@ -541,6 +547,7 @@ struct MainTabView: View {
         case .trendPatterns: MemberPatternsView()
         case .signalAbout(let key): SignalAboutView(key: key)
         case .training(let id): SessionOverviewView(sessionId: id)
+        case .trainingEntry(let sessionId, let entryId): SessionOverviewView(sessionId: sessionId, entryId: entryId)
         case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)
         }
     }
