@@ -94,6 +94,18 @@ final class HabitsService {
         }
     }
 
+    /// Check a habit off for today unless it already is (a finished training session does this for the habit that
+    /// prescribes it). The same optimistic write as `toggle`. Returns whether the habit is done today afterwards; false
+    /// too when the day's plan is not loaded (the check-off is then left to the member on Home).
+    @discardableResult
+    func markDoneToday(habitId: String) async -> Bool {
+        guard case .loaded(let plan) = phase else { return false }
+        if HabitEngine.completionId(plan.completions, habit: habitId, on: plan.day) != nil { return true }
+        await toggle(HabitAction(id: habitId, title: "", detail: nil, slot: nil, completionId: nil, streak: 0))
+        guard let now = self.plan else { return false }
+        return HabitEngine.completionId(now.completions, habit: habitId, on: now.day) != nil
+    }
+
     // MARK: - The action bank (foundation cards a member may add themselves) and the next call
 
     enum BankPhase: Equatable {

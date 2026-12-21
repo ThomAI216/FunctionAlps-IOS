@@ -84,8 +84,7 @@ struct PlanTodayCard: View {
         let actions = routine.actions
         // The morning routine opens with the check-in; missed, it stays on the day's card until 17:00 (not counted there).
         let withCheckin = HabitEngine.showsMorningCheckin(routine.slot, hour: hour, done: morningCheckinDone)
-        var count = HabitEngine.routineCount(routine, morningCheckinDone: morningCheckinDone)
-        if let kickoff { count = (done: count.done + (kickoff.done ? 1 : 0), total: count.total + 1) }   // missed still counts as to do
+        let count = PlanTodayLogic.progress(routine: routine, morningCheckinDone: morningCheckinDone, kickoff: kickoff)   // missed still counts as to do
         let remaining = count.total - count.done
         let headline = routine.slot.routineTitle
         // Nothing in this routine today (a weekly action on its off day, or a routine left empty): say so plainly.

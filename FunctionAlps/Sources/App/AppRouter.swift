@@ -84,6 +84,8 @@ enum Route: Hashable {
     case labMarker(releaseId: String, markerId: String)
     /// What the care team released to the member: reports, lab reports, resources, invoices.
     case documents
+    /// One consultation report as a structured page (Documents → "Your consultation reports"), by its report id.
+    case reportDoc(String)
     // Trends rework (2026-11-10): one signal's page, one device's page (`TrendsEngine.appleHealthKey` or a vendor key),
     // and the patterns the practitioner shared.
     case trendSignal(TrendSignal)
@@ -92,6 +94,9 @@ enum Route: Hashable {
     /// "About <signal>": the practice's explanation of one signal (`SignalAboutKey`: sleep · energy · focus · mood · stress ·
     /// digestion · score), from its Trends row, its page, or the Functional score card.
     case signalAbout(String)
+    /// A prescribed training session (the sports module), by its `training_sessions` id; one of its exercises by block id.
+    case training(String)
+    case trainingExercise(sessionId: String, blockId: String)
 }
 
 @MainActor
@@ -169,9 +174,12 @@ final class AppRouter {
 
     /// `functionalps://…` from a notification or a link: switch tab, then push.
     ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
-    ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
-    ///   habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
+    ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
+    ///   training/<session uuid> (a prescribed training session) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
+        // A universal link (report resource link, https://members.functionalps.ch/open/library/<slug>) is mapped
+        // locally to the existing route: no network, the token in `?t=` is for the web page only.
+        if let mapped = Self.universalLinkRoute(url) { open(mapped); return }
         guard url.scheme == "functionalps" else { return }
         let parts = ([url.host].compactMap { $0 } + url.pathComponents.filter { $0 != "/" })
         let rate = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "rate" && $0.value == "1" } ?? false
@@ -251,7 +259,12 @@ final class AppRouter {
         case "profile": tab = .profile; profilePath = []
         case "messages": tab = .profile; profilePath = [.messages]
         case "careplan": tab = .profile; profilePath = [.carePlan]
-        case "documents": tab = .profile; profilePath = [.documents]
+        case "documents":
+            // documents · documents/report/<id> — the Documents page, or one consultation report on it (the "your report is
+            // ready" push lands there). A malformed id lands on Documents, never on a dead page.
+            tab = .profile; profilePath = [.documents]
+            let rest = Array(parts.dropFirst())
+            if rest.first == "report", rest.count > 1, Self.isTrackId(rest[1]) { pendingReportId = rest[1].lowercased() }
         case "results":
             // results · results/<releaseId> — the "your results are ready" push lands on the release itself.
             tab = .profile; profilePath = [.labResults]
@@ -275,12 +288,28 @@ final class AppRouter {
             }
             #endif
         case "health": tab = .home; homePath = [.health]
+        case "training":
+            // training/<session uuid> — one prescribed session. A malformed id lands on Home, never on a dead page.
+            tab = .home; homePath = []
+            if let id = parts.dropFirst().first, Self.isTrackId(id) { homePath.append(.training(id.lowercased())) }
         default: break   // e.g. wearables/callback — owned by the OAuth session, not a navigation
         }
     }
 
     /// A personal track id is a UUID; anything else is not a track link.
     nonisolated static func isTrackId(_ raw: String) -> Bool { UUID(uuidString: raw) != nil }
+
+    /// `https://members.functionalps.ch/open/library/<slug>[?t=…]` → `functionalps://library/<slug>`; nil for anything else
+    /// (another host or path, a malformed slug). Associated Domains: `applinks:members.functionalps.ch`.
+    nonisolated static func universalLinkRoute(_ url: URL) -> URL? {
+        guard url.scheme?.lowercased() == "https", url.host?.lowercased() == "members.functionalps.ch" else { return nil }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        guard parts.count == 3, parts[0] == "open", parts[1] == "library" else { return nil }
+        let slug = parts[2]
+        guard !slug.isEmpty, slug.count <= 128, slug.first != "-",
+              slug.allSatisfy({ ($0 >= "a" && $0 <= "z") || ($0 >= "0" && $0 <= "9") || $0 == "-" }) else { return nil }
+        return URL(string: "functionalps://library/\(slug)")
+    }
 
     /// The meal id a `meal/<id>` route names, nil otherwise.
     nonisolated static func mealId(from url: URL) -> String? {
@@ -291,6 +320,8 @@ final class AppRouter {
 
     /// Set by a `meal/<id>?rate=1` route; the meal page opens the reaction sheet and clears it.
     var pendingRateMealId: String?
+    /// Set by `documents/report/<id>`; the Documents page opens that consultation report once loaded and clears it.
+    var pendingReportId: String?
     /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the photo chooser and clears it.
     var pendingCapture = false
 
@@ -502,12 +533,15 @@ struct MainTabView: View {
         case .gutSignal(let s): SignalDetailView(kind: .gut(s))
         case .labResults: LabResultsView()
         case .documents: DocumentsView()
+        case .reportDoc(let id): ReportDocView(reportId: id)
         case .labResult(let id): LabResultView(releaseId: id)
         case .labMarker(let releaseId, let markerId): LabMarkerView(releaseId: releaseId, markerId: markerId)
         case .trendSignal(let signal): TrendSignalDetailView(signal: signal)
         case .trendDevice(let key): WearableSourceDetailView(deviceKey: key)
         case .trendPatterns: MemberPatternsView()
         case .signalAbout(let key): SignalAboutView(key: key)
+        case .training(let id): SessionOverviewView(sessionId: id)
+        case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)
         }
     }
 }

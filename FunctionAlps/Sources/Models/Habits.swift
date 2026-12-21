@@ -106,12 +106,57 @@ struct HabitRow: Decodable, Sendable, Equatable, Identifiable {
     var generalWhy: String? = nil
     /// The habit's own links (`habits.resources`), added to its card's.
     var resources: HabitLinks? = nil
+    /// The training session this habit prescribes (the sports module: CLINICAL's care-plan item kind `training_session`),
+    /// read from a top-level `training_session_id` when `habits` carries one.
+    /// CLINICAL confirmed the column: `habits.training_session_id` (uuid, nullable), selected via `HabitRow.trainingColumns`.
+    /// The jsonb `meta` fallback below is kept only as a lenient second source.
+    var trainingSessionId: String? = nil
+    /// A jsonb `meta` column, read leniently, for the case where the link travels there as `{"training_session_id": …}`.
+    var meta: HabitMeta? = nil
+
+    /// Extra `habits` columns the training link needs in the select list. The column must exist in CM OS before this build
+    /// ships: selecting a missing column fails the whole habits read (set to nil to turn the link off).
+    static let trainingColumns: String? = "training_session_id"
+
+    /// The training session this habit opens, from either place; nil for any other habit.
+    var linkedTrainingSessionId: String? {
+        for raw in [trainingSessionId, meta?.trainingSessionId] {
+            if let id = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty { return id }
+        }
+        return nil
+    }
 
     var slotValue: HabitSlot? { slot.flatMap(HabitSlot.init(rawValue:)) }
     var isActive: Bool { status == "active" }
     var isSelfInitiated: Bool { source == "self_initiated" }
     /// `YYYY-MM-DD` of `createdAt`.
     var createdDay: String { String(createdAt.prefix(10)) }
+}
+
+/// The jsonb `meta` of a habit, read for one key only (`training_session_id`); anything else in it is ignored and a
+/// malformed value reads as empty, so a stray row never fails the whole plan.
+struct HabitMeta: Decodable, Sendable, Equatable {
+    var trainingSessionId: String?
+
+    init(trainingSessionId: String? = nil) { self.trainingSessionId = trainingSessionId }
+
+    private struct Key: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { return nil }
+    }
+
+    init(from decoder: Decoder) throws {
+        guard let container = try? decoder.container(keyedBy: Key.self) else { return }
+        // The decoder's snake-case conversion may or may not have run: look for both spellings.
+        for name in ["trainingSessionId", "training_session_id"] {
+            if let key = Key(stringValue: name), let value = try? container.decodeIfPresent(String.self, forKey: key) {
+                trainingSessionId = value
+                return
+            }
+        }
+    }
 }
 
 /// A habit's own links, `habits.resources`: `[{ kind, title, url, source, minutes }]` (the Expo app's
@@ -407,6 +452,8 @@ enum HabitEngine {
         shown.levelLocked = habit.levelLocked
         shown.generalWhy = habit.generalWhy
         shown.resources = habit.resources
+        shown.trainingSessionId = habit.trainingSessionId
+        shown.meta = habit.meta
         return shown
     }
 

@@ -32,6 +32,9 @@ protocol FunctionAlpsBackend: Sendable {
     /// `preprocess-meal` (Infomaniak text model): the words → food items with grams; fillers dropped,
     /// names kept in the spoken language, questions in the app language.
     func preprocessMeal(transcript: String, mealType: String?, locale: String) async throws -> MealPreprocess
+    /// `checkin-extract` (Infomaniak text model, sovereign): the member's words about their day + the check-in's menu →
+    /// the answers those words give. Default (test doubles): nothing proposed.
+    func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal
     func updateMealNote(mealId: String, note: String?) async throws
     func deleteMeal(id: String) async throws
     /// The day review re-slots a photo after its row was minted with the slot the order guessed.
@@ -212,6 +215,11 @@ protocol FunctionAlpsBackend: Sendable {
     func memberDocuments() async throws -> [MemberDocument]
     /// Where one release's frozen copy lives (`member_document_file`); nil when the release is not the caller's or not live.
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile?
+    /// `member_consultation_reports()`: the member's sent + approved consultation reports with their consultation's facts (no text).
+    func memberConsultationReports() async throws -> [ConsultationReport]
+    /// `member_report_doc(p_report_id)`: the report's frozen, client-safe document (`ReportDoc` v2) with its resource links.
+    /// nil when the report is not the member's, not sent or not approved (the function answers `null`).
+    func memberReportDoc(reportId: String) async throws -> ReportDocPayload?
     /// A short-lived signed URL for an object of a document bucket (`document-releases`, `invoices`); other buckets throw.
     func signedDocumentURL(bucket: String, path: String) async throws -> URL
     /// `member_mark_document_seen(p_release_id)` — stamps the first and last open.
@@ -306,6 +314,17 @@ protocol FunctionAlpsBackend: Sendable {
     /// (3 times in 7 days, one change per routine per week, not locked, own habits never onto prescription cards)
     /// and refuses with a validation error naming the rule.
     func levelUp(habitId: String) async throws
+
+    // MARK: Training sessions (the sports module: CLINICAL migration 377)
+
+    /// `member_training_session(p_session_id)`: the member's own prescribed session with its blocks, exercise words and
+    /// media. Nil when the server answers null (not theirs, not ready, or its care-plan item not visible). Default: none.
+    func trainingSession(id: String) async throws -> TrainingSession?
+    /// `member_log_training_run(...)`: one run of the member's own session (rpe 1–10 and enjoyment 1–5 optional). Returns
+    /// the run's id. The server takes the patient and the clinic from the session, never from the caller.
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String
+    /// `member_workout_library()`: the clinic's library workouts (video, built or both), for every member (migration 383).
+    func workoutLibrary() async throws -> [WorkoutLibraryItem]
     /// The member's next call with the practice — a patient-visible, not-cancelled appointment from `after` on
     /// (RLS `appointments_member_self_select`); nil when none is booked.
     func nextAppointment(after: Date) async throws -> AppointmentRow?
@@ -499,7 +518,13 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 
 /// Reads only Trends needs: a backend that does not model them answers "nothing logged", never an error.
 extension FunctionAlpsBackend {
+    func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
+    func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal { NoteExtraction.Proposal() }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
+    // Sports module: defaults so test doubles need no edits.
+    func trainingSession(id: String) async throws -> TrainingSession? { nil }
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { throw AppError.unknown(detail: "training not supported") }
+    func workoutLibrary() async throws -> [WorkoutLibraryItem] { [] }
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? { nil }
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws {}
     func eveningFollowup(patientId: String, day: String) async throws -> EveningFollowup? { nil }

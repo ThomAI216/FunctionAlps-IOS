@@ -124,6 +124,21 @@ struct NotificationPlannerTests {
         #expect(back.apnsToken == nil)                                 // the token is never touched by a prefs save
     }
 
+    @Test("Universal links: members.functionalps.ch/open/library/<slug> maps to library/<slug>")
+    func universalLinks() {
+        func map(_ s: String) -> String? { AppRouter.universalLinkRoute(URL(string: s)!)?.absoluteString }
+        #expect(map("https://members.functionalps.ch/open/library/sleep-basics") == "functionalps://library/sleep-basics")
+        #expect(map("https://members.functionalps.ch/open/library/sleep-basics?t=abc123") == "functionalps://library/sleep-basics")
+        #expect(map("https://MEMBERS.functionalps.ch/open/library/iron/") == "functionalps://library/iron")
+        #expect(map("https://members.functionalps.ch/open/library") == nil)
+        #expect(map("https://members.functionalps.ch/open/library/a/b") == nil)
+        #expect(map("https://members.functionalps.ch/dashboard/bibliotheque/iron") == nil)
+        #expect(map("https://evil.example/open/library/iron") == nil)
+        #expect(map("http://members.functionalps.ch/open/library/iron") == nil)
+        #expect(map("https://members.functionalps.ch/open/library/Bad_Slug") == nil)
+        #expect(map("functionalps://library/iron") == nil)
+    }
+
     @Test("Deep links: meal id parsing")
     func mealId() {
         #expect(AppRouter.mealId(from: URL(string: "functionalps://meal/abc?rate=1")!) == "abc")

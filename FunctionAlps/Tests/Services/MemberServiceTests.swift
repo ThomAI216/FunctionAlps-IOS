@@ -107,6 +107,13 @@ final class StubBackend: FunctionAlpsBackend, @unchecked Sendable {
     private(set) var seen: [String] = []
     func memberDocuments() async throws -> [MemberDocument] { documentsCalls += 1; if documentsFail { throw AppError.notFound }; return documents }
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile? { documentFile }
+    var consultReports: [ConsultationReport] = []
+    var consultReportsFail = false
+    func memberConsultationReports() async throws -> [ConsultationReport] { if consultReportsFail { throw AppError.notFound }; return consultReports }
+    var reportDoc: ReportDocPayload?
+    var reportDocFail = false
+    private(set) var reportDocCalls: [String] = []
+    func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { reportDocCalls.append(reportId); if reportDocFail { throw AppError.notFound }; return reportDoc }
     func signedDocumentURL(bucket: String, path: String) async throws -> URL { signed.append("\(bucket)/\(path)"); return URL(string: "https://signed.invalid/\(path)")! }
     func markDocumentSeen(releaseId: String) async throws { seen.append(releaseId) }
     func hasDraftPlan() async throws -> Bool { draftPlan }

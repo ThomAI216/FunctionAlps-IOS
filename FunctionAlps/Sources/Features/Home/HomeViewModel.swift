@@ -28,17 +28,23 @@ final class HomeViewModel {
     @ObservationIgnored private var loadedAt: Date?
     @ObservationIgnored private var loadedVersion = 0
     @ObservationIgnored private var scoresTask: Task<Void, Never>?
+    @ObservationIgnored private var wearablesTask: Task<Void, Never>?
+    /// Hours per night, oldest first (≤ 14), and last night's hours — read after the first paint, fail-soft: empty / nil on any miss.
+    private(set) var sleepNights: [Double] = []
+    private(set) var lastNightSleep: Double?
 
     private let members: MemberService
     private let dashboard: DashboardService
     private let auth: AuthService
     private let messaging: MessagingService?
     private let freshness: DataFreshness?
+    private let wearables: WearableService?
     private let now: @Sendable () -> Date
 
     init(members: MemberService, dashboard: DashboardService, auth: AuthService, messaging: MessagingService? = nil,
-         freshness: DataFreshness? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+         freshness: DataFreshness? = nil, wearables: WearableService? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.freshness = freshness
+        self.wearables = wearables
         self.now = now
         self.members = members
         self.dashboard = dashboard
@@ -74,6 +80,7 @@ final class HomeViewModel {
             loadedAt = now()
             loadedVersion = versionAtStart
             loadScores()
+            loadWearables(patientId: member.patientId)
         } catch MemberService.MemberError.notRegistered {
             blocker = .notRegistered
             state = .empty
@@ -99,6 +106,90 @@ final class HomeViewModel {
             self.scoresLoading = false
         }
     }
+
+    /// The sleep tile's nights and last night, from what the wearables hold (server rows of any source; Apple Health on this
+    /// phone for last night). Never blocks or fails Home: on any miss the arrays stay as they were.
+    private func loadWearables(patientId: String) {
+        guard let wearables else { return }
+        wearablesTask?.cancel()
+        wearablesTask = Task { [weak self] in
+            async let recent = wearables.recentDays(patientId: patientId)
+            async let local = wearables.lastNightSleepHours()
+            let days = await recent.sorted { $0.date < $1.date }
+            let nights = days.compactMap(\.sleepHours).filter { $0 > 0 }
+            let last = await local
+            guard !Task.isCancelled, let self else { return }
+            self.sleepNights = Array(nights.suffix(HomeTiles.maxPoints))
+            self.lastNightSleep = last ?? nights.last
+        }
+    }
+
+    /// The six glass tiles, built from what Home already holds. Reads the habits / supplements / wearable snapshot the caller
+    /// passes, so the view re-renders when they change.
+    func tiles(content: Content, routine: RoutineSummary?, supplements: [SupplementLogic.Row], snapshot: HealthSnapshot?,
+               calendar: Calendar = .current) -> [HomeTile] {
+        let today = content.today
+        #if DEBUG
+        if Showcase.isOn { return HomeTiles.build(Self.showcaseInput()) }
+        #endif
+        var input = HomeTilesInput(today: today.day)
+        input.checkinHistory = HomeTilesInput.days(from: today.history, today: today.checkin)
+        if let routine { input.routineDone = routine.done; input.routineTotal = routine.total; input.routineStreak = routine.streak }
+        input.supplements = HomeTilesInput.supplements(from: supplements)
+        input.sleepNights = sleepNights
+        input.lastNightSleepHours = lastNightSleep
+        let nowDate = now()
+        input.weekdayIndex = HomeTilesInput.weekdayIndex(of: nowDate, calendar: calendar)
+        if let steps = snapshot?.stat(.steps) {
+            input.stepsToday = steps.today
+            input.stepsWeek = Self.stepsWeek(series: steps.series, now: nowDate, calendar: calendar)
+        }
+        return HomeTiles.build(input)
+    }
+
+    /// The routine's "X of Y done" and its best running streak, for the actions tile.
+    struct RoutineSummary: Equatable, Sendable {
+        let done: Int
+        let total: Int
+        let streak: Int
+    }
+
+    /// Mon…Sun of this week from the snapshot's last eight days (oldest first, today last); days not yet lived stay nil.
+    static func stepsWeek(series: [Double?], now: Date, calendar: Calendar) -> [Double?] {
+        guard !series.isEmpty else { return [] }
+        let todayIndex = HomeTilesInput.weekdayIndex(of: now, calendar: calendar)
+        var week = [Double?](repeating: nil, count: 7)
+        for (i, value) in series.enumerated() {
+            let back = series.count - 1 - i
+            guard back <= todayIndex else { continue }   // before this Monday
+            week[todayIndex - back] = value
+        }
+        return week
+    }
+
+    #if DEBUG
+    /// The showcase member's tiles (Marie, no network): filled, so the screenshots show every chart.
+    private static func showcaseInput() -> HomeTilesInput {
+        var input = HomeTilesInput(today: ShowcaseData.day(0))
+        let energies = [55, 60, 48, 66, 70, 62, 58, 74, 68, 72, 64, 70, 76, 72]
+        input.checkinHistory = energies.enumerated().map { i, e in
+            .init(day: ShowcaseData.day(i - (energies.count - 1)), energy: e, gut: i == energies.count - 1 ? 78 : 70)
+        }
+        input.routineDone = 5; input.routineTotal = 8; input.routineStreak = 4
+        input.supplements = [
+            .init(momentId: SupplementMoment.morning.rawValue, label: SupplementMoment.morning.displayName, taken: true),
+            .init(momentId: SupplementMoment.noon.rawValue, label: SupplementMoment.noon.displayName, taken: true),
+            .init(momentId: SupplementMoment.evening.rawValue, label: SupplementMoment.evening.displayName, taken: false),
+            .init(momentId: SupplementMoment.bedtime.rawValue, label: SupplementMoment.bedtime.displayName, taken: false),
+        ]
+        input.sleepNights = [6.8, 7.1, 6.4, 7.5, 7.0, 6.2, 7.8, 7.4, 6.9, 7.2, 6.6, 7.6, 7.0, 7.2]
+        input.lastNightSleepHours = 7.2
+        input.stepsToday = 6420
+        input.stepsWeek = [8200, 9100, 5400, 7600, 6420, nil, nil]
+        input.weekdayIndex = 4
+        return input
+    }
+    #endif
 
     var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())

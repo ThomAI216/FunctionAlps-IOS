@@ -619,6 +619,12 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return reply.transcript?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
+    private struct CheckinExtractBody: Encodable, Sendable { let note: String; let locale: String; let menu: NoteExtraction.Menu }
+
+    func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal {
+        try await functions.invoke("checkin-extract", body: CheckinExtractBody(note: note, locale: locale, menu: menu), snakeCase: false)
+    }
+
     /// Explicit null clears the note (a synthesized encoder would drop the key instead).
     private struct NoteBody: Encodable, Sendable {
         let patientNote: String?
@@ -1054,7 +1060,7 @@ struct SupabaseBackend: FunctionAlpsBackend {
         ])
         let header = headers.first
         let habits: [HabitRow] = try await rest.select("habits", query: [
-            PG.select("id,care_plan_item_id,title,description,frequency_rule,status,source,pillar,slot,appears_after_habit_id,easy_title,easy_description,rev_title,rev_description,created_at,habit_bank_id,level_since,level_locked,general_why,resources"),
+            PG.select("id,care_plan_item_id,title,description,frequency_rule,status,source,pillar,slot,appears_after_habit_id,easy_title,easy_description,rev_title,rev_description,created_at,habit_bank_id,level_since,level_locked,general_why,resources" + (HabitRow.trainingColumns.map { "," + $0 } ?? "")),
             PG.eq("patient_id", patientId), PG.neq("status", "cancelled"), PG.order("created_at"),
         ])
         let completions: [HabitCompletionRow] = try await rest.select("habit_completions", query: [
@@ -1148,6 +1154,45 @@ struct SupabaseBackend: FunctionAlpsBackend {
 
     func levelUp(habitId: String) async throws {
         let _: LevelUpReply = try await rest.rpc("member_level_up", body: LevelUpBody(pHabit: habitId))
+    }
+
+    // MARK: Training sessions (member_training_session · member_log_training_run)
+
+    private struct TrainingSessionBody: Encodable, Sendable { let pSessionId: String }
+    private struct TrainingRunBody: Encodable, Sendable {
+        let pSessionId: String
+        let pStartedAt: String
+        let pCompletedAt: String?
+        let pBlocksDone: Int
+        let pRpe: Int?
+        let pEnjoyment: Int?
+        let pComment: String
+    }
+
+    func trainingSession(id: String) async throws -> TrainingSession? {
+        // The function answers jsonb: the session object, or `null` for anything the member may not see.
+        let data = try await rest.rpcRaw("member_training_session", body: TrainingSessionBody(pSessionId: id))
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty || text == "null" { return nil }
+        return try JSON.decode(TrainingSession.self, from: data)
+    }
+
+    func workoutLibrary() async throws -> [WorkoutLibraryItem] {
+        // jsonb array (or null when empty): read raw so `null` is an empty library, not a decoding error.
+        let data = try await rest.rpcRaw("member_workout_library", body: EmptyBody())
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty || text == "null" { return [] }
+        return try JSON.decode([WorkoutLibraryItem].self, from: data)
+    }
+
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String {
+        let body = TrainingRunBody(
+            pSessionId: run.sessionId, pStartedAt: ISO8601.string(run.startedAt), pCompletedAt: run.completedAt.map(ISO8601.string),
+            pBlocksDone: run.blocksDone, pRpe: run.rpe, pEnjoyment: run.enjoyment, pComment: run.comment)
+        guard let id = try await rest.rpcScalar("member_log_training_run", body: body) else {
+            throw AppError.decoding(detail: "member_log_training_run: no run id")
+        }
+        return id
     }
 
     func nextAppointment(after: Date) async throws -> AppointmentRow? {
@@ -1888,6 +1933,19 @@ struct SupabaseBackend: FunctionAlpsBackend {
     }
 
     private struct ReleaseBody: Encodable, Sendable { let pReleaseId: String }
+
+    func memberConsultationReports() async throws -> [ConsultationReport] {
+        try await rest.rpc("member_consultation_reports", body: EmptyBody())
+    }
+
+    private struct ReportIdBody: Encodable, Sendable { let pReportId: String }
+
+    /// SECURITY DEFINER, patient from the JWT; answers jsonb or `null`. Decoded verbatim (no snake-case conversion: table
+    /// cells are keyed by the document's own keys), see `ReportDocPayload`.
+    func memberReportDoc(reportId: String) async throws -> ReportDocPayload? {
+        let data = try await rest.rpcRaw("member_report_doc", body: ReportIdBody(pReportId: reportId))
+        return try ReportDocPayload.decode(data)
+    }
 
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile? {
         let data = try await rest.rpcRaw("member_document_file", body: ReleaseBody(pReleaseId: releaseId))

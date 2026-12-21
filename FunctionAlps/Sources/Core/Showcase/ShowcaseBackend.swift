@@ -92,6 +92,7 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func labResults() async throws -> [LabResultRow] { [] }
     func memberDocuments() async throws -> [MemberDocument] { [] }
     func memberDocumentFile(releaseId: String) async throws -> DocumentFile? { nil }
+    func memberConsultationReports() async throws -> [ConsultationReport] { [] }
     func signedDocumentURL(bucket: String, path: String) async throws -> URL { URL(string: "https://example.invalid/\(bucket)/\(path)")! }
     func markDocumentSeen(releaseId: String) async throws {}
     func hasDraftPlan() async throws -> Bool { false }
@@ -142,6 +143,9 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func removeOwnHabit(id: String) async throws {}
     func ladderCards() async throws -> [ActionCardRow] { ShowcaseLibrary.isOn ? ShowcaseLibrary.cards : Array(ShowcaseData.cards.values) }
     func levelUp(habitId: String) async throws {}
+    func trainingSession(id: String) async throws -> TrainingSession? { ShowcaseTraining.session(id: id) }
+    func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { "showcase-run" }
+    func workoutLibrary() async throws -> [WorkoutLibraryItem] { ShowcaseTraining.library }
     func nextAppointment(after: Date) async throws -> AppointmentRow? { nil }
     func clientCarePlan() async throws -> ClientCarePlanRaw { .empty }
     func lastAppointment(before: Date) async throws -> AppointmentRow? {

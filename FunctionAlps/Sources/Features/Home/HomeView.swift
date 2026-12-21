@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Home (owner's layout, 2026-09-30): the Foundation Track's day while the member is on it (2026-10-06) →
-/// "My health plan" (objective, phase, goals, priorities) → today's actions
-/// → the two squares (log a meal · the evening check-in) → the doctor signpost when raised → "Worth a look
-/// together" → messages. A place to understand and act, not a scoreboard: the scores and Apple Health's charts
+/// Home (owner's layout, 2026-09-30; glass top 2026-12-19): the doctor signpost when raised, then the member's pill, "Your day,
+/// at a glance", today's training session when one is prescribed, the six glass tiles, "Tell us about your day" and "Log a meal"
+/// → the Foundation Track's day while the member is on it (2026-10-06) → "My health plan" (objective, phase, goals, priorities)
+/// → today's actions → supplements → "Worth a look together" → messages. A place to understand and act, not a scoreboard: the scores and Apple Health's charts
 /// live in Trends. One check-in a day, in the evening, with digestion inside it.
 struct HomeView: View {
     @Environment(AppDependencies.self) private var dependencies
@@ -34,7 +34,7 @@ struct HomeView: View {
         }
         .task {
             if model == nil {
-                let m = HomeViewModel(members: dependencies.members, dashboard: dependencies.dashboard, auth: dependencies.auth, messaging: dependencies.messaging, freshness: dependencies.freshness)
+                let m = HomeViewModel(members: dependencies.members, dashboard: dependencies.dashboard, auth: dependencies.auth, messaging: dependencies.messaging, freshness: dependencies.freshness, wearables: dependencies.wearables)
                 model = m
                 await m.load()
             }
@@ -94,6 +94,28 @@ struct HomeView: View {
         return nil
     }
 
+    /// "Day N of M" while the member is on the Foundation Track (the pill's second line); nil off it.
+    private var trackLine: String? {
+        guard let day = trackDay else { return nil }
+        let days = dependencies.track.status?.days ?? 14
+        guard day >= 1, day <= days else { return nil }
+        return String(localized: "home.glass.trackDay", defaultValue: "Foundation Track · Day \(day) of \(days)")
+    }
+
+    /// The routine card's "X of Y done" and best streak (the same count `PlanTodayCard` shows), for the actions tile.
+    private func routineSummary(_ content: HomeViewModel.Content) -> HomeViewModel.RoutineSummary? {
+        let habits = dependencies.habits
+        guard case .loaded = habits.phase else { return nil }
+        let focus = dependencies.focus
+        guard let routine = habits.routineNow(band: focus.focus?.readiness?.bandValue) else { return nil }
+        let checkinDone = content.today.isDone(.morning)
+        let kickoff = KickoffRowLogic.row(focus: focus.focus, slot: routine.slot, morningCheckinDone: checkinDone,
+                                          run: focus.kickoffRun, wakeTime: morningWakeTime(content.today))
+        let count = PlanTodayLogic.progress(routine: routine, morningCheckinDone: checkinDone, kickoff: kickoff)
+        guard count.total > 0 else { return nil }
+        return HomeViewModel.RoutineSummary(done: count.done, total: count.total, streak: routine.actions.map(\.streak).max() ?? 0)
+    }
+
     @ViewBuilder
     private func content(_ model: HomeViewModel) -> some View {
         switch model.state {
@@ -113,6 +135,22 @@ struct HomeView: View {
             ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 12) {
+                    // Safety first: the doctor signpost leads the page whenever the check-in raised a red flag.
+                    if content.today.checkin?.redFlags.any == true {
+                        RedFlagSignpostCard()
+                    }
+                    HomeProfilePill(name: content.member.displayName, salutation: model.greeting, trackLine: trackLine)
+                    HomeGlassHeading()
+                    HomeNextSessionCard()
+                    HomeTilesGrid(
+                        tiles: model.tiles(content: content, routine: routineSummary(content), supplements: dependencies.supplements.rows(),
+                                           snapshot: dependencies.wearables.snapshot),
+                        checkinSlot: dependencies.checkins.currentSlot,
+                        supplementId: dependencies.supplements.rows().first(where: { !$0.taken })?.supplementId
+                            ?? dependencies.supplements.rows().first?.supplementId)
+                    HomeStoryCard(slot: dependencies.checkins.currentSlot)
+                    HomeMealCard(today: content.today) { capture.openPhotoChooser() }
+
                     FoundationTrackCard { questionnaire = TrackQuestionnaireRef(id: $0) }
                     // During the Foundation Track (Thomas, 2026-11-06): the day's read on Home, no "My health plan"
                     // without a plan, the routine from day 2, and on day 1 a banner over the two squares.
@@ -140,23 +178,7 @@ struct HomeView: View {
                         TrackFeatureBanner()
                     }
 
-                    HStack(spacing: 12) {
-                        Button { capture.openPhotoChooser() } label: {
-                            MealScanCard()
-                        }
-                        .buttonStyle(.plain)
-                        .aspectRatio(1, contentMode: .fit)
-
-                        EveningCheckinCard(today: content.today, now: dependencies.checkins.currentSlot)
-                            .aspectRatio(1, contentMode: .fit)
-                    }
-                    .frame(maxHeight: 230)
-
                     HomeSupplementsCard().id("showcase.supplements")
-
-                    if content.today.checkin?.redFlags.any == true {
-                        RedFlagSignpostCard()
-                    }
 
                     ProtocolReviewCard()
                     MessagesCard(unread: content.today.unreadClinicianMessages, team: content.careTeam, last: content.lastMessage,

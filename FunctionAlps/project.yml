@@ -96,6 +96,11 @@ targets:
         # APNs (push from CM OS: practitioner message · approved report · care-plan change · meal needs input).
         # ⚠ The App ID must have the Push Notifications capability enabled before the next release push (same rule as HealthKit).
         aps-environment: production
+        # Universal links for report resource links (https://members.functionalps.ch/open/library/<slug>).
+        # ⚠ The App ID must have the Associated Domains capability enabled (same rule as HealthKit and Push);
+        # the AASA is served by FunctionAlps-MEMBERS at /.well-known/apple-app-site-association.
+        com.apple.developer.associated-domains:
+          - applinks:members.functionalps.ch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(FA_BUNDLE_ID)

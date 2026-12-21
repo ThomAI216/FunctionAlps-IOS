@@ -105,7 +105,7 @@ private struct LibraryScreen: View {
             }
         }
         if !groups.isEmpty || !reads.isEmpty || !videos.isEmpty {
-            LibraryChipRail(active: reads.isEmpty && model.anchor == .forYou ? .track : model.anchor, showForYou: !reads.isEmpty, showWatch: !videos.isEmpty) { anchor in
+            LibraryChipRail(active: reads.isEmpty && model.anchor == .forYou ? .track : model.anchor, showForYou: !reads.isEmpty, showWatch: !videos.isEmpty, showWorkouts: true) { anchor in
                 model.anchor = anchor
                 withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(anchor.rawValue, anchor: .top) }
             }
@@ -114,6 +114,7 @@ private struct LibraryScreen: View {
         if !groups.isEmpty { trackSection(groups).id(LibraryViewModel.Anchor.track.rawValue) }
         if !reads.isEmpty { habitsSection(reads).id(LibraryViewModel.Anchor.forYou.rawValue) }
         if !videos.isEmpty { watchSection(videos).id(LibraryViewModel.Anchor.watch.rawValue) }
+        LibraryWorkoutsSection().id(LibraryViewModel.Anchor.workouts.rawValue)
         if model.hasPrescribed { prescribedSection }
     }
 

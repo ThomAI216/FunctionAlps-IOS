@@ -129,8 +129,8 @@ struct CheckinSaveErrorCard: View {
     }
 }
 
-/// The gut check-in, inside the evening reflection: comfort, stool and food reactions, the red flags,
-/// and the one note that travels with both the moment and the day's digestion detail.
+/// The gut check-in, inside the evening reflection: comfort, stool and food reactions and the red flags. The one note
+/// that travels with both the moment and the day's digestion detail is told at the top and bottom of the screen.
 struct DigestionSections: View {
     @Bindable var model: GutCheckinViewModel
 
@@ -142,19 +142,12 @@ struct DigestionSections: View {
             }
             GutRedFlagsCard(flags: $model.redFlags)
                 .id("showcase.flags")
-            noteBlock
+            // The day's note is no longer here: it is "Tell us about your day" at the top of the screen and
+            // "Anything else about today?" at the bottom (`DayStoryViews.swift`), both the same note.
         }
     }
 
     private func binding(_ key: GutDimKey) -> Binding<GutAnswers> {
         Binding(get: { model.answers[key] ?? .empty }, set: { model.answers[key] = $0 })
-    }
-
-    private var noteBlock: some View {
-        VoiceNoteBlock(
-            addTitle: String(localized: "checkin.note.add", defaultValue: "Add a note about your day (optional)"),
-            placeholder: String(localized: "checkin.note.placeholder", defaultValue: "Anything worth remembering about today — meals, symptoms, stress, timing."),
-            text: $model.notes, open: $model.notesOpen
-        )
     }
 }
