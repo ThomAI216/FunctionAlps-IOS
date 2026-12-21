@@ -15,10 +15,10 @@ struct HomeWeekCard: View {
     var body: some View {
         let sections = dependencies.schedule.week()
         if !sections.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            FACard {
+              VStack(alignment: .leading, spacing: 10) {
                 Text(String(localized: "home.week.title", defaultValue: "Your week"))
-                    .font(FATypography.sans(17, .semibold, relativeTo: .headline))
-                    .foregroundStyle(FAColor.ink)
+                    .font(FATypography.headline).foregroundStyle(FAColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     let rows = sections.flatMap { section in section.entries.map { Row(section: section, entry: $0) } }
@@ -27,10 +27,9 @@ struct HomeWeekCard: View {
                         WeekRow(section: row.section, entry: row.entry)
                     }
                 }
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 18).padding(.vertical, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .faDeepGlass(cornerRadius: 28)
         }
     }
 }
