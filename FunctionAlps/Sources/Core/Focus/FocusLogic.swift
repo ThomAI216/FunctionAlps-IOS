@@ -195,6 +195,14 @@ enum PlanTodayLogic {
         return onTrack ? .hidden : .placeholder
     }
 
+    /// "X of Y done" for the routine card and Home's actions tile: the routine's count (`HabitEngine.routineCount`) plus the
+    /// kickoff row when one shows (missed still counts as to do).
+    static func progress(routine: HabitEngine.RoutineNow, morningCheckinDone: Bool, kickoff: KickoffRow?) -> (done: Int, total: Int) {
+        var count = HabitEngine.routineCount(routine, morningCheckinDone: morningCheckinDone)
+        if let kickoff { count = (done: count.done + (kickoff.done ? 1 : 0), total: count.total + 1) }
+        return count
+    }
+
     static func showsNoActionsArea(onTrack: Bool, withCheckin: Bool, hasPlanHabits: Bool) -> Bool {
         withCheckin && !hasPlanHabits && !onTrack
     }

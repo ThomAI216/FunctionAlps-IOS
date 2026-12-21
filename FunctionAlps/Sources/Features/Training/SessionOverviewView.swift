@@ -8,7 +8,10 @@ struct SessionOverviewView: View {
 
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @State private var playing = false
+    @State private var cover: Cover?
+    @State private var openedAt = Date()
+
+    private enum Cover: Identifiable { case run, videoDone; var id: Int { self == .run ? 0 : 1 } }
 
     private var locale: String { TodayFocus.locale() }
 
@@ -43,16 +46,22 @@ struct SessionOverviewView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { await training.load(sessionId: sessionId) }
         .refreshable { await training.load(sessionId: sessionId, force: true) }
-        .fullScreenCover(isPresented: $playing) {
+        .fullScreenCover(item: $cover) { which in
             if let session = training.session(sessionId) {
-                TrainingRunFlow(session: session) { playing = false }
+                switch which {
+                case .run: TrainingRunFlow(session: session) { cover = nil }
+                case .videoDone: SessionFinishView(videoWorkout: session, openedAt: openedAt) { cover = nil }
+                }
             }
         }
     }
 
     @ViewBuilder
     private func content(_ session: TrainingSession) -> some View {
-        if let first = session.blocks.first {
+        let plan = TrainingLogic.overviewPlan(session)
+        if plan.showsVideo, let id = TrainingLogic.videoID(of: session) {
+            TrainingMediaView(media: .youtube(id: id), thumbnail: nil, title: session.title)
+        } else if let first = session.blocks.first {
             TrainingMediaView(media: TrainingLogic.media(for: first), thumbnail: TrainingLogic.thumbnail(for: first),
                               title: TrainingLogic.name(first, locale: locale))
         }
@@ -63,19 +72,35 @@ struct SessionOverviewView: View {
                 Text(goal).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(FAColor.inkSecondary)
             }
             HStack(spacing: 8) {
-                chip(String(localized: "action.minutes", defaultValue: "\(TrainingLogic.minutes(session)) min"), symbol: "clock")
-                chip(String(localized: "training.exercises.count", defaultValue: "\(session.blocks.count) exercises"), symbol: "list.number")
+                if plan.showsExercises || (session.estMinutes ?? 0) > 0 {
+                    chip(String(localized: "action.minutes", defaultValue: "\(TrainingLogic.minutes(session)) min"), symbol: "clock")
+                }
+                if plan.showsExercises {
+                    chip(String(localized: "training.exercises.count", defaultValue: "\(session.blocks.count) exercises"), symbol: "list.number")
+                }
+                ForEach(TrainingLogic.tags(level: session.level, focus: session.focus), id: \.self) { tag in
+                    chip(tag, symbol: "tag")
+                }
             }
             .padding(.top, 4)
         }
-        if session.blocks.isEmpty {
-            FACard {
-                FAEmptyState(title: String(localized: "training.empty.title", defaultValue: "No exercises yet"),
-                             message: String(localized: "training.empty.message", defaultValue: "Your practitioner hasn't added exercises to this session."),
-                             systemImage: "figure.strengthtraining.traditional")
+        ForEach(Array(TrainingLogic.paragraphs(session.descriptionMd).enumerated()), id: \.offset) { _, paragraph in
+            Text(TrainingLogic.inline(paragraph)).font(FATypography.sans(14.5, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if !session.takeaways.isEmpty { takeaways(session.takeaways) }
+        if plan.primary == .markDone {
+            if !plan.showsVideo {
+                FACard {
+                    FAEmptyState(title: String(localized: "training.empty.title", defaultValue: "No exercises yet"),
+                                 message: String(localized: "training.empty.message", defaultValue: "Your practitioner hasn't added exercises to this session."),
+                                 systemImage: "figure.strengthtraining.traditional")
+                }
+            } else {
+                FAButton(title: String(localized: "training.video.done", defaultValue: "I did this workout")) { cover = .videoDone }
             }
         } else {
-            FAButton(title: String(localized: "training.start", defaultValue: "Start the session")) { playing = true }
+            FAButton(title: String(localized: "training.start", defaultValue: "Start the session")) { cover = .run }
             VStack(alignment: .leading, spacing: 8) {
                 TrainingLabel(text: String(localized: "training.exercises", defaultValue: "Exercises")).padding(.top, 6)
                 FACard(padded: false) {
@@ -87,6 +112,22 @@ struct SessionOverviewView: View {
                     }
                 }
             }
+        }
+    }
+
+    private func takeaways(_ lines: [String]) -> some View {
+        FACard {
+            VStack(alignment: .leading, spacing: 10) {
+                TrainingLabel(text: String(localized: "training.video.takeaways", defaultValue: "What to take from it"))
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(FAColor.forest).accessibilityHidden(true)
+                        Text(TrainingLogic.inline(line)).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

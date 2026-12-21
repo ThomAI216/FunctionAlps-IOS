@@ -1177,6 +1177,14 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return try JSON.decode(TrainingSession.self, from: data)
     }
 
+    func workoutLibrary() async throws -> [WorkoutLibraryItem] {
+        // jsonb array (or null when empty): read raw so `null` is an empty library, not a decoding error.
+        let data = try await rest.rpcRaw("member_workout_library", body: EmptyBody())
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty || text == "null" { return [] }
+        return try JSON.decode([WorkoutLibraryItem].self, from: data)
+    }
+
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String {
         let body = TrainingRunBody(
             pSessionId: run.sessionId, pStartedAt: ISO8601.string(run.startedAt), pCompletedAt: run.completedAt.map(ISO8601.string),

@@ -31,17 +31,39 @@ struct TrainingSession: Decodable, Sendable, Equatable, Identifiable {
     let estMinutes: Int?
     let carePlanItemId: String?
     let blocks: [TrainingBlock]
+    /// A follow-along YouTube video (migration 383); a "video workout" may have no blocks at all.
+    let youtubeUrl: String?
+    /// The practice's description (markdown, may be empty) and "what to take from it" lines.
+    let descriptionMd: String
+    let takeaways: [String]
+    /// True for a workout from the clinic's library (not prescribed to this member).
+    let inLibrary: Bool
+    /// Categories (migration 383): `beginner|intermediate|advanced` or nil, `all|women|men`, up to 3 focus keys.
+    let level: String?
+    let audience: String
+    let focus: [String]
 
-    init(id: String, title: String, goal: String? = nil, estMinutes: Int? = nil, carePlanItemId: String? = nil, blocks: [TrainingBlock]) {
+    init(id: String, title: String, goal: String? = nil, estMinutes: Int? = nil, carePlanItemId: String? = nil, blocks: [TrainingBlock],
+         youtubeUrl: String? = nil, descriptionMd: String = "", takeaways: [String] = [], inLibrary: Bool = false,
+         level: String? = nil, audience: String = "all", focus: [String] = []) {
         self.id = id
         self.title = title
         self.goal = goal
         self.estMinutes = estMinutes
         self.carePlanItemId = carePlanItemId
         self.blocks = blocks
+        self.youtubeUrl = youtubeUrl
+        self.descriptionMd = descriptionMd
+        self.takeaways = takeaways
+        self.inLibrary = inLibrary
+        self.level = level
+        self.audience = audience
+        self.focus = focus
     }
 
-    private enum CodingKeys: String, CodingKey { case id, title, goal, estMinutes, carePlanItemId, blocks }
+    private enum CodingKeys: String, CodingKey {
+        case id, title, goal, estMinutes, carePlanItemId, blocks, youtubeUrl, descriptionMd, takeaways, inLibrary, level, audience, focus
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -51,6 +73,14 @@ struct TrainingSession: Decodable, Sendable, Equatable, Identifiable {
         estMinutes = try? c.decodeIfPresent(Int.self, forKey: .estMinutes)
         carePlanItemId = try? c.decodeIfPresent(String.self, forKey: .carePlanItemId)
         blocks = ((try? c.decodeIfPresent([TrainingBlock].self, forKey: .blocks)) ?? []).sorted { $0.position < $1.position }
+        youtubeUrl = try? c.decodeIfPresent(String.self, forKey: .youtubeUrl)
+        descriptionMd = (try? c.decodeIfPresent(String.self, forKey: .descriptionMd)) ?? ""
+        takeaways = ((try? c.decodeIfPresent([String].self, forKey: .takeaways)) ?? [])
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        inLibrary = (try? c.decodeIfPresent(Bool.self, forKey: .inLibrary)) ?? false
+        level = try? c.decodeIfPresent(String.self, forKey: .level)
+        audience = (try? c.decodeIfPresent(String.self, forKey: .audience)) ?? "all"
+        focus = (try? c.decodeIfPresent([String].self, forKey: .focus)) ?? []
     }
 
     /// The block with this id, for the exercise page.
@@ -219,4 +249,64 @@ struct TrainingRunWrite: Sendable, Equatable {
     /// 1–5, "how good"; nil = skipped.
     let enjoyment: Int?
     let comment: String
+}
+
+/// One workout of the clinic's library (`member_workout_library()`, CLINICAL migration 383): a follow-along video, a built
+/// session, or both. Opens as the same session overview (`Route.training(id)`).
+struct WorkoutLibraryItem: Decodable, Sendable, Equatable, Identifiable {
+    let id: String
+    let title: String
+    let goal: String?
+    let estMinutes: Int?
+    let youtubeUrl: String?
+    let takeawaysCount: Int
+    let blockCount: Int
+    let primaryMuscles: [String]
+    let level: String?
+    let audience: String
+    let focus: [String]
+
+    enum Kind: Sendable, Equatable { case video, built, both }
+
+    init(id: String, title: String, goal: String? = nil, estMinutes: Int? = nil, youtubeUrl: String? = nil,
+         takeawaysCount: Int = 0, blockCount: Int = 0, primaryMuscles: [String] = [],
+         level: String? = nil, audience: String = "all", focus: [String] = []) {
+        self.level = level
+        self.audience = audience
+        self.focus = focus
+        self.id = id
+        self.title = title
+        self.goal = goal
+        self.estMinutes = estMinutes
+        self.youtubeUrl = youtubeUrl
+        self.takeawaysCount = takeawaysCount
+        self.blockCount = blockCount
+        self.primaryMuscles = primaryMuscles
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, title, goal, estMinutes, youtubeUrl, takeawaysCount, blockCount, primaryMuscles, level, audience, focus }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        goal = try? c.decodeIfPresent(String.self, forKey: .goal)
+        estMinutes = try? c.decodeIfPresent(Int.self, forKey: .estMinutes)
+        youtubeUrl = try? c.decodeIfPresent(String.self, forKey: .youtubeUrl)
+        takeawaysCount = (try? c.decodeIfPresent(Int.self, forKey: .takeawaysCount)) ?? 0
+        blockCount = (try? c.decodeIfPresent(Int.self, forKey: .blockCount)) ?? 0
+        primaryMuscles = (try? c.decodeIfPresent([String].self, forKey: .primaryMuscles)) ?? []
+        level = try? c.decodeIfPresent(String.self, forKey: .level)
+        audience = (try? c.decodeIfPresent(String.self, forKey: .audience)) ?? "all"
+        focus = (try? c.decodeIfPresent([String].self, forKey: .focus)) ?? []
+    }
+
+    var hasVideo: Bool { TrainingLogic.webURL(youtubeUrl) != nil }
+
+    /// Video when it has a video and no blocks; both when it has both; built otherwise.
+    var kind: Kind {
+        if hasVideo && blockCount == 0 { return .video }
+        if hasVideo { return .both }
+        return .built
+    }
 }

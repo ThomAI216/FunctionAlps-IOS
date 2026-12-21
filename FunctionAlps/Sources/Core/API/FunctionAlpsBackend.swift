@@ -323,6 +323,8 @@ protocol FunctionAlpsBackend: Sendable {
     /// `member_log_training_run(...)`: one run of the member's own session (rpe 1–10 and enjoyment 1–5 optional). Returns
     /// the run's id. The server takes the patient and the clinic from the session, never from the caller.
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String
+    /// `member_workout_library()`: the clinic's library workouts (video, built or both), for every member (migration 383).
+    func workoutLibrary() async throws -> [WorkoutLibraryItem]
     /// The member's next call with the practice — a patient-visible, not-cancelled appointment from `after` on
     /// (RLS `appointments_member_self_select`); nil when none is booked.
     func nextAppointment(after: Date) async throws -> AppointmentRow?
@@ -522,6 +524,7 @@ extension FunctionAlpsBackend {
     // Sports module: defaults so test doubles need no edits.
     func trainingSession(id: String) async throws -> TrainingSession? { nil }
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { throw AppError.unknown(detail: "training not supported") }
+    func workoutLibrary() async throws -> [WorkoutLibraryItem] { [] }
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? { nil }
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws {}
     func eveningFollowup(patientId: String, day: String) async throws -> EveningFollowup? { nil }

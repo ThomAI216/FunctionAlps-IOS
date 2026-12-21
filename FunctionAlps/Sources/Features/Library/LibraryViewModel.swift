@@ -15,7 +15,7 @@ final class LibraryViewModel {
         case unauthorized
     }
 
-    enum Anchor: String { case forYou, track, watch }
+    enum Anchor: String { case forYou, track, watch, workouts }
 
     private(set) var phase: Phase = .loading
     private(set) var catalog: LibraryCatalog?

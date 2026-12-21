@@ -6,7 +6,30 @@ import Foundation
 enum ShowcaseTraining {
     static let sessionId = "5a1e0000-0000-4000-8000-000000000001"
 
+    static let videoId = "5a1e0000-0000-4000-8000-000000000002"
+
+    /// Sample library workouts (no network): a video-only one, a built one and one with both.
+    static let library: [WorkoutLibraryItem] = [
+        WorkoutLibraryItem(id: videoId, title: "Full body, gentle start", goal: "Follow along", estMinutes: 20,
+                           youtubeUrl: "https://www.youtube.com/watch?v=example0001", takeawaysCount: 3, blockCount: 0,
+                           primaryMuscles: ["quads", "glutes"], level: "beginner", audience: "all", focus: ["full_body"]),
+        WorkoutLibraryItem(id: sessionId, title: "Strength, first week", goal: "Build a base", estMinutes: 12,
+                           takeawaysCount: 0, blockCount: 3, primaryMuscles: ["quads", "chest"],
+                           level: "beginner", audience: "all", focus: ["lower_body", "core"]),
+        WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000003", title: "Mobility flow", estMinutes: 15,
+                           youtubeUrl: "https://www.youtube.com/watch?v=example0002", takeawaysCount: 2, blockCount: 4,
+                           level: "intermediate", audience: "women", focus: ["mobility", "stretching"]),
+    ]
+
     static func session(id: String) -> TrainingSession {
+        if id.lowercased() == videoId {
+            return TrainingSession(
+                id: id, title: "Full body, gentle start", goal: "Follow along", estMinutes: 20, blocks: [],
+                youtubeUrl: "https://www.youtube.com/watch?v=example0001",
+                descriptionMd: "A calm full-body routine you can follow in your living room.\n\nMove at your own pace and **stop** if something hurts.",
+                takeaways: ["Keep your breathing steady", "Choose a pace you could hold for a conversation", "Rest whenever you need to"],
+                inLibrary: true, level: "beginner", audience: "all", focus: ["full_body"])
+        }
         let squat = TrainingExercise(
             id: "ex-squat", name: "Bodyweight squat", nameFr: "Squat au poids du corps", pattern: "squat", equipment: [],
             primaryMuscles: ["quads", "glutes"], secondaryMuscles: ["hamstrings", "calves", "abs"],
@@ -33,7 +56,7 @@ enum ShowcaseTraining {
                                                        howMd: "1. Sit down onto a chair and stand back up.", howMdFr: "1. Asseyez-vous sur une chaise et relevez-vous.")),
             TrainingBlock(id: "b2", position: 2, level: "intermediate", mode: "reps", reps: 10, sets: 2, restSec: 60, exercise: pushUp),
             TrainingBlock(id: "b3", position: 3, level: "beginner", mode: "time", workSec: 40, sets: 1, restSec: 0, exercise: plank),
-        ])
+        ], level: "beginner", focus: ["lower_body", "core"])
     }
 }
 #endif
