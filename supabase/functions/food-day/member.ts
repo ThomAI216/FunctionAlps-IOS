@@ -1,5 +1,7 @@
 // What the three food functions read about the member, all under the member's own session (row level security), never
-// with a service key. A read that fails throws: the request is then refused, never answered on half the facts.
+// with a service key. A read that fails throws: the request is then refused, never answered on half the facts
+// (the workout calendar excepted, see readCalendar).
+import { readScheduled, type Scheduled } from "./calendar.ts"
 import { type DayChange, type Life, validChange, validLife, weekdayOf } from "./life.ts"
 import type { Amounts } from "./rhythm.ts"
 
@@ -66,6 +68,18 @@ export async function readChanges(db: Db, patient: string, from: string, to: str
     if (change) changes.set(row.day, change)
   }
   return changes
+}
+
+/** The practice's workouts per date; null when they cannot be read. The one read the day can do without: it never throws. */
+export async function readCalendar(db: Db, from: string, to: string): Promise<Map<string, Scheduled[]> | null> {
+  try {
+    const rows = await must(db.rpc("member_scheduled_workouts", { p_from: from, p_to: to }))
+    if (rows === null || Array.isArray(rows)) return readScheduled(rows ?? [])
+  } catch {
+    // Said below: a fixed message, never the failure's own words.
+  }
+  console.error("[food-day] workout calendar not read")
+  return null
 }
 
 /** The saved targets as whole numbers, or null when protein, carbs or fat is missing. */

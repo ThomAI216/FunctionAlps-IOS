@@ -13,9 +13,13 @@ app can draw up to two **cards** from the member's own data: recipes, a nutrient
   `food.ts` the food context, `cards.ts` the cards, `intents.ts` the obvious questions, `store.ts` the reads, `tests/`.
 - Model: Infomaniak, same product, key and model variables as `checkin-extract`. Never OpenAI.
 - Sent to the model: the last 8 turns at most, the topic, today's meals (slot and numbers), today's and the previous
-  7 days' macro and micronutrient totals, the four saved targets, the time of day, today's trainings (kind, time, minutes;
-  only when the member confirmed their week) and whether a meal plan exists. No name, email, dish names, notes, diagnosis, labs,
+  7 days' macro and micronutrient totals, the four saved targets, the time of day, today's trainings (kind, time, minutes)
+  and whether a meal plan exists. No name, email, dish names, notes, diagnosis, labs,
   symptoms, medication or care plan. What the member types in the question is sent as written.
+- Today's trainings are today as `food-day` works it out: the practice's calendar and the member's own change included, not the
+  usual weekday. Never a workout's title, who set it, why the day differs, the night, how they feel, anything from a wearable, or a
+  supplement. When today, or the practice's calendar, cannot be read, nothing is said about training. A usual week the member never
+  saved is not a fact: then only the practice's workouts are said, and never "No training today", unless they set today themselves.
 
 ## The cards
 The reply is `{kind, answer, suggestions, cards}`. The model never writes a card: it asks for one from a closed list, the code
@@ -26,7 +30,7 @@ picks the card of an obvious question, in English and French.
 | Request | Card (`type`) | Filled from | Opens |
 |---|---|---|---|
 | `recipes` {query, meal, tags, max_minutes, nutrient, pantry_first} | `recipes`, up to 5 | `member_recipes` (exclusions left out there) | the recipe; heart |
-| `nutrient` {key} | `nutrient` | today's and the week's meals | the nutrient's page |
+| `nutrient` {key} | `nutrient` | today's and the week's meals; beside them `member_supplement_nutrients` for today | the nutrient's page |
 | `macro` {key} · `today` | `macro` · `today` | today's meals, saved targets | the macro pages |
 | `next_meal` | `next_meal` | `member_meal_plan` | the recipe; "I ate this", swap |
 | `swap_dinner` | `swap` (no planned dinner: `recipes`) | `member_meal_plan`, `member_swap_candidates` | the swap sheet |
@@ -40,6 +44,10 @@ picks the card of an obvious question, in English and French.
 - Nothing logged today: the number cards become `log_meal`. A missing value is null ("No data"), never zero.
 - **No card under a referral, an emergency, an answer the post-check replaced, or a question worded medically.** The phone also
   drops cards under anything but an ordinary answer.
+- **What supplements brought** is an optional field of the nutrient card, `from_supplements: {amount, unit, from: [names]}`: from the
+  member's own ticks today, never added to the food's amount or percentage, never in the prompt. Joined only on the same key and the
+  same unit, so vitamin D or iron, but not omega-3, EPA or DHA (the meals say `omega3_g`, `epa_mg`, `dha_mg`; the supplements
+  `omega3_total_g`, `epa_g`, `dha_g`). A failed read leaves the field out.
 - An older app ignores `cards`; this app ignores a type it does not know.
 - A new card: `cards.ts` (request, fill, test), the prompt's list, `CoachCard`, a view in `Features/Coach/Cards/`.
 
@@ -66,7 +74,7 @@ its type only). The limit keeps one row per member, day and feature with a count
 2. Consent and privacy text check: the AI notice (`ai_analysis`) and privacy policy do not mention a coach. Check the
    medical-device position and the AI Act transparency line with it. The iOS app has no "AI off" switch today.
 3. Apply the "Food that fits your life" migration (`docs/FOOD_LIFE.md`: `member_ai_take`, `member_recipes` and the others) and
-   deploy `food-day`. `member_ai_take` holds the coach's daily limit. Check
+   deploy `food-day` (first: without its `calendar_unread` the prompt could miss a scheduled workout). `member_ai_take` holds the coach's daily limit. Check
    `member_ai_usage` is in the data export and goes with the account.
 4. Keep `.github/workflows/edge-functions.yml` green (it type-checks and tests the function; it does not deploy).
 5. Deploy. **A push to `main` that touches the function deploys it by itself** (`deploy-edge-functions.yml`); it then

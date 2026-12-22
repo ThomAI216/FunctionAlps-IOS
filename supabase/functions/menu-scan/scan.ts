@@ -1,13 +1,14 @@
 // menu-scan — a photo of a restaurant menu → its dishes, and which of them fit this member's day. Contract: docs/FOOD_LIFE.md.
 //
 // The model only reads: names and prices as printed, plus plain features of each dish. Code decides the fit, from the
-// member's own day (../food-day/rhythm.ts) and from what they avoid (exclusions.ts). `avoid` means "ask the kitchen";
-// nothing here ever says a dish is safe. The photo goes to Infomaniak once and is not stored or logged.
+// member's own day (../food-day/day.ts, the practice's calendar included) and from what they avoid (exclusions.ts).
+// `avoid` means "ask the kitchen"; nothing here ever says a dish is safe. The photo goes to Infomaniak once and is not
+// stored or logged.
 import { type AiOptions, askModel, lang, passGates } from "../food-day/ai.ts"
-import type { Result } from "../food-day/day.ts"
+import { memberDays, type Result } from "../food-day/day.ts"
 import { localNow, oneOf, safeTimeZone } from "../food-day/life.ts"
-import { baseAmounts, type Db, isAdult, readBirthDate, readChanges, readLife } from "../food-day/member.ts"
-import { buildDays, mayInform, type Moment, momentOf } from "../food-day/rhythm.ts"
+import type { Db } from "../food-day/member.ts"
+import { mayInform, type Moment, momentOf } from "../food-day/rhythm.ts"
 import { type Exclusion, type Feature, FEATURES, mustAvoid, readExclusions, type Seen } from "./exclusions.ts"
 
 export const LIMITS = { imageBytes: 6 * 1024 * 1024, bodyChars: 8_600_000, dishes: 30, name: 120, price: 20 }
@@ -100,8 +101,7 @@ export async function runMenuScan(raw: unknown, db: Db, options: AiOptions = {})
   const gate = await passGates(db, "menu", lang(input.locale), async (patient, profile) => {
     exclusions = await readExclusions(db, profile?.dietary_pattern ?? null)
     const { date, minute } = localNow(options.now ?? new Date(), safeTimeZone(input.time_zone))
-    const [life, changes, birth] = await Promise.all([readLife(db), readChanges(db, patient, date, date), readBirthDate(db, patient)])
-    const { days: [today], reason } = buildDays({ life, base: baseAmounts(profile), adult: isAdult(profile, birth, date), dates: [date], changes })
+    const { life, answer: { days: [today], reason } } = await memberDays(db, patient, { dates: [date], today: date, profile })
     moment = momentOf(life, today, minute, mayInform(reason))
     return null
   })

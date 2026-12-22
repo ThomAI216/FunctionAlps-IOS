@@ -1,6 +1,7 @@
 // The rules of "food that fits your life": one ordinary week, the member's saved amounts → each day's meals, times,
 // amounts, limits and notes. Pure: no clock, no network, no database, no AI. The approved mockup's `rhythmDay`, made
 // general (any meals, any trainings, nights that end after midnight). Rules and their order: docs/FOOD_LIFE.md.
+import { type DayTraining, overlay, type Scheduled } from "./calendar.ts"
 import {
   clock, DAY, type DayChange, type Life, type LifeDay, type LifeTraining, type LifeWork, minutes, type Place, type Slot, type TrainingFood, weekdayOf,
 } from "./life.ts"
@@ -16,7 +17,8 @@ export type FoodDay = {
   wake: string
   sleep: string
   work: LifeWork | null
-  training: LifeTraining[]
+  /** The practice's workouts of that date included: they carry `by_practice` and a `title`, typed ones carry neither. */
+  training: DayTraining[]
   meals: DayMeal[]
   target: Amounts | null
   base: Amounts | null
@@ -24,7 +26,8 @@ export type FoodDay = {
   notes: DayNote[]
   change: DayChange | null
 }
-export type FoodDays = { days: FoodDay[]; amounts_move: boolean; reason: Reason | null }
+/** `calendar_unread` is there only when the practice's calendar could not be read: the days then show the usual week alone. */
+export type FoodDays = { days: FoodDay[]; amounts_move: boolean; reason: Reason | null; calendar_unread?: true }
 
 /**
  * The closed list of note codes, most useful first: when a day has more than five, the first five stay.
@@ -270,21 +273,24 @@ const shapes = (plan: Plan) => plan.reason === null || plan.reason === "no_targe
 /** Food around a session or a late night may be talked about: not when a practitioner looks first, and not under 18 (times only). */
 export const mayInform = (reason: Reason | null) => reason !== "practitioner" && reason !== "under_18"
 
-function targetOf(plan: Plan, usual: LifeDay, day: LifeDay, week: number[]): { target: Amounts | null; extra: number } {
+function targetOf(plan: Plan, usual: LifeDay, day: LifeDay, week: number[], custom: boolean): { target: Amounts | null; extra: number } {
   if (!plan.base) return { target: null, extra: 0 }
   if (plan.reason) return { target: plan.base, extra: 0 }
   let carbs = week[usual.weekday - 1]
   // A training put on a rest day: never less than the usual amount.
   if (day !== usual && day.training.some(counts)) carbs = Math.max(carbs, plan.base.carbs_g)
-  const extra = longDayExtra(day.training)
+  // Nor does the practice's calendar ever take food away: a usual long day keeps its extra. Only the member's own day may drop it.
+  const extra = Math.max(longDayExtra(day.training), custom ? 0 : longDayExtra(usual.training))
   carbs += extra
   return { target: { ...plan.base, carbs_g: carbs, kcal: plan.base.kcal + 4 * (carbs - plan.base.carbs_g) }, extra }
 }
 
-function buildDay(plan: Plan, date: string, change: DayChange | null, week: number[]): FoodDay {
+function buildDay(plan: Plan, date: string, change: DayChange | null, scheduled: Scheduled[], week: number[]): FoodDay {
   const { life } = plan
   const usual = life.days[weekdayOf(date) - 1]
-  const day = change?.kind === "custom" && change.day ? change.day : usual
+  // A day the member set themselves wins over the practice's calendar.
+  const custom = change?.kind === "custom" ? change.day ?? null : null
+  const day = custom ?? overlay(usual, scheduled)
   const axis = axisOf(day), sessions = sessionsOf(day, axis), key = keyOf(sessions)
   const meeting = change?.kind === "late_meeting" && change.at ? axis.on(change.at) : null
   const meals = layMeals(day, axis, sessions, meeting)
@@ -302,7 +308,7 @@ function buildDay(plan: Plan, date: string, change: DayChange | null, week: numb
   // Eating out keeps every meal's amounts, however late the table is.
   const light = squeezed && change?.kind !== "eating_out" ? dinner : null
 
-  const { target, extra } = targetOf(plan, usual, day, week)
+  const { target, extra } = targetOf(plan, usual, day, week, custom !== null)
   const amounts = target ? amountsFor(meals, target, plan.reason === null, light) : null
 
   if (change?.kind === "eating_out") eatOut(meals, change.at ? axis.on(change.at) : null, sessions)
@@ -324,7 +330,8 @@ function buildDay(plan: Plan, date: string, change: DayChange | null, week: numb
     case "guests": note("guests", dinner?.t ?? null, change.people ?? null); break
     case "no_time": note("no_time"); break
   }
-  if (extra > 0) note("long_day_more", sessions.filter((s) => isLong(s.training)).sort((a, b) => b.training.minutes - a.training.minutes)[0].start, extra)
+  const long = sessions.filter((s) => isLong(s.training)).sort((a, b) => b.training.minutes - a.training.minutes)[0]
+  if (extra > 0 && long) note("long_day_more", long.start, extra)
   if (light && mayInform(plan.reason)) note("dinner_late_light", light.t)
   if (dinner?.moved) note("dinner_moved", dinner.t)
   if (mayInform(plan.reason)) {
@@ -396,12 +403,15 @@ export function reasonFor(life: Life, base: Amounts | null, adult: boolean): Rea
   return base ? null : "no_targets"
 }
 
-export function buildDays(input: { life: Life; base: Amounts | null; adult: boolean; dates: string[]; changes: Map<string, DayChange> }): FoodDays {
+export function buildDays(input: {
+  life: Life; base: Amounts | null; adult: boolean; dates: string[]; changes: Map<string, DayChange>; calendar?: Map<string, Scheduled[]> | null
+}): FoodDays {
   const { life, base, adult } = input
   const plan: Plan = { life, base, reason: reasonFor(life, base, adult) }
+  // The balance between days is the usual week's: a workout put on one date moves nothing on the others.
   const week = base ? weekCarbs(life.days, base.carbs_g) : []
   return {
-    days: input.dates.map((date) => buildDay(plan, date, input.changes.get(date) ?? null, week)),
+    days: input.dates.map((date) => buildDay(plan, date, input.changes.get(date) ?? null, input.calendar?.get(date) ?? [], week)),
     amounts_move: plan.reason === null, reason: plan.reason,
   }
 }

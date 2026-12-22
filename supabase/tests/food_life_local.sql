@@ -1,5 +1,5 @@
--- Local test of migrations/20261222_food_life.sql. NEVER run it on a real database: it creates roles, a stub schema and
--- invented people, and commits them. It refuses to start in a database that already has a public.patients table.
+-- Local test of migrations/20261222_food_life.sql and 20261222190000_food_life_calendar.sql. NEVER run it on a real database:
+-- it creates roles, a stub schema and invented people, and commits them. It refuses to start in a database that already has a public.patients table.
 --
 -- Needs: PostgreSQL 16 on a unix socket, an empty database, the `functionalps-clinical` repository beside this one. The plan,
 -- recipe, grocery and exclusion schema is not copied here: it is the applied SQL itself (p2-sql/apply 1 to 8) on top of
@@ -9,6 +9,7 @@
 --   psql -X -q -d food_life -v ON_ERROR_STOP=1 \
 --     -v p2=/path/to/functionalps-clinical/.claude/programmes/menus-meal-plan/p2-sql \
 --     -v migration=/path/to/FunctionAlps-IOS/supabase/migrations/20261222_food_life.sql \
+--     -v calendar=/path/to/FunctionAlps-IOS/supabase/migrations/20261222190000_food_life_calendar.sql \
 --     -f supabase/tests/food_life_local.sql
 --
 -- Prints the failed checks, then the count; ends with an error when one failed. Roles stay in the cluster: use a throwaway one.
@@ -81,7 +82,7 @@ select _id(k), n, fr, 'x', 'test', kcal, p, 10, 5, f, mg from (values
   ('mystery', 'Mystery root', null, 80, 5, 3, 5), ('beef', 'Beef, top sirloin, steak, separable lean only, trimmed to 1/8" fat, choice, raw', null, 200, 22, 0, 23), ('milk', 'Milk, whole, 3.25% milkfat', null, 61, 3, 0, 10)
 ) v(k, n, fr, kcal, p, f, mg);
 
--- ══ 2. The migration, twice, each in one transaction as it will be applied ══════════════════════
+-- ══ 2. The migrations, twice, each in one transaction as it will be applied ═════════════════════
 create table public._before as select oid, proacl::text as acl, prosrc from pg_proc where pronamespace = 'public'::regnamespace;
 begin;
 \i :migration
@@ -90,6 +91,12 @@ create table public._prices_once as select count(*) as n from public.food_price_
 update public.food_price_estimates set chf_per_kg = 39, checked = true, source = 'checked by hand' where food_item_id = _id('salmon');
 begin;
 \i :migration
+commit;
+begin;
+\i :calendar
+commit;
+begin;
+\i :calendar
 commit;
 
 -- ══ 3. Harness and people ═══════════════════════════════════════════════════════════════════════
@@ -321,16 +328,18 @@ insert into public.track_questionnaire_response (patient_id, questionnaire_id, a
 insert into public._workouts values (_id('C'), patient_local_today(_id('C')) + 1, '07:00', 'Easy run', 40), (_id('C'), patient_local_today(_id('C')) + 1, null, 'Upper body', null);
 insert into public.track_questionnaire_response (patient_id, questionnaire_id, answers) values (_id('B'), 'q1', '{"wake_time_workdays":"","bedtime_workdays":null,"work_schedule_type":"shifts"}'), (_id('D'), 'q1', '[1,2]');
 select _as('uC');
-select _t('defaults: filled from answers, and says which', $q$ select _is_life(p) and not (p ->> 'saved')::boolean and p -> 'from_answers' = '["sleep","meals","work","training","coffee"]'
+select _t('defaults: filled from answers, and says which', $q$ select _is_life(p) and not (p ->> 'saved')::boolean and p -> 'from_answers' = '["sleep","meals","work","coffee"]'
     and p #>> '{life,days,0,wake}' = '06:15' and p #>> '{life,days,6,wake}' = '07:45' and p #>> '{life,days,0,sleep}' = '22:45' and p #>> '{life,last_coffee}' = '13:00' and p #>> '{life,days,0,work,kind}' = 'office' and p #>> '{life,days,5,work,kind}' = 'off'
     and (select e ->> 'at' = '19:30' from jsonb_array_elements(p #> '{life,days,0,meals}') e where e ->> 'slot' = 'dinner')
     and (select e ->> 'at' = '12:15' from jsonb_array_elements(p #> '{life,days,0,meals}') e where e ->> 'slot' = 'lunch') from member_food_life() p $q$);
-select _t('defaults: workouts on their weekday', $q$ select p #> array['life','days',(extract(isodow from patient_local_today(_id('C')) + 1)::int - 1)::text,'training'] = '[{"kind":"endurance","at":"07:00","minutes":40,"effort":"medium"},{"kind":"strength","at":"18:00","minutes":45,"effort":"medium"}]' from member_food_life() p $q$);
-select _t('defaults are themselves a valid week to save', $q$ select _is_life(member_food_life_save(member_food_life() -> 'life')) $q$);
+select _t('the practice''s calendar answers this member', $q$ select jsonb_array_length(member_scheduled_workouts(patient_local_today(_id('C')), patient_local_today(_id('C')) + 6)) = 2 $q$);
+select _t('defaults: its workouts are not part of the usual week', $q$ select jsonb_array_length(p #> '{life,days}') = 7 and not exists (select 1 from jsonb_array_elements(p #> '{life,days}') d where d -> 'training' <> '[]') from member_food_life() p $q$);
+select _t('defaults are themselves a valid week to save', $q$ select _is_life(p) and not exists (select 1 from jsonb_array_elements(p #> '{life,days}') d where d -> 'training' <> '[]') from member_food_life_save(member_food_life() -> 'life') p $q$);
 select _as('uB');
 select _t('defaults: blank answers are not answers', $q$ select _is_life(p) and p -> 'from_answers' = '[]' from member_food_life() p $q$);
 select _as('uD');
 select _t('defaults: an answer sheet in an unknown form does not break the page', $q$ select _is_life(member_food_life()) $q$);
+select _x('defaults: not for a member to call', $q$ select _food_life_defaults(_id('D')) $q$, '42501');
 select _as(null);
 delete from public.member_food_life;
 

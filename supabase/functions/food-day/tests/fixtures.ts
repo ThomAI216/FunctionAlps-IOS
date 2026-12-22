@@ -12,6 +12,10 @@ export function life(days: Record<number, Partial<LifeDay>> = {}, more: Partial<
   }
 }
 export const BASE = { kcal: 1850, protein_g: 95, carbs_g: 210, fat_g: 70 }
+/** A row of `member_scheduled_workouts` (CLINICAL migration 385). */
+export const workout = (scheduled_on: string, title: string, start_time: string | null = null, est_minutes: number | null = null, status = "sent") => ({
+  id: "e1", session_id: "s1", scheduled_on, start_time, status, note: "for your knee", title, est_minutes, has_video: false, block_count: 3,
+})
 /** 2026-12-21 is a Monday. */
 export const MONDAY = "2026-12-21"
 export const NOW = new Date("2026-12-21T09:00:00Z")
@@ -28,12 +32,14 @@ export type World = {
   life: unknown
   /** `member_menu_avoid`; an Error makes it fail. */
   avoid: unknown
+  /** `member_scheduled_workouts`, rows as the RPC answers them; an Error makes it fail. */
+  calendar: unknown
   /** Rows per table; an Error makes the read fail. */
   tables: Record<string, Record<string, unknown>[] | Error>
 }
 export function world(more: Partial<World> = {}): World {
   return {
-    patient: "p1", consents: [{ consent_key: "health_data_processing", accepted: true }], take: true, life: life(), avoid: [], ...more,
+    patient: "p1", consents: [{ consent_key: "health_data_processing", accepted: true }], take: true, life: life(), avoid: [], calendar: [], ...more,
     tables: { nb_patient_app_profiles: [{ patient_id: "p1", ...PROFILE }], patients: [{ id: "p1", date_of_birth: "1985-04-02" }], member_day_changes: [], ...more.tables },
   }
 }
@@ -51,6 +57,12 @@ export function fakeDb(w: World): { db: Db; log: string[] } {
         case "member_pending_consents": return "p_locale" in args && args.p_include_drafts === false ? ok(w.consents) : fail("bad arguments")
         case "member_ai_take": return ok(w.take)
         case "member_menu_avoid": return w.avoid instanceof Error ? fail(w.avoid.message) : ok(w.avoid)
+        case "member_scheduled_workouts": {
+          if (typeof args.p_from !== "string" || typeof args.p_to !== "string") return fail("bad arguments")
+          if (w.calendar instanceof Error) return fail(w.calendar.message)
+          const [from, to] = [args.p_from, args.p_to]
+          return ok(Array.isArray(w.calendar) ? w.calendar.filter((r) => !r?.scheduled_on || r.scheduled_on >= from && r.scheduled_on <= to) : w.calendar)
+        }
         case "member_food_life": return ok({ life: w.life, saved: true, from_answers: [] })
         default: return fail(`no function ${name}`)
       }

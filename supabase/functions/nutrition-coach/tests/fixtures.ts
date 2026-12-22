@@ -44,6 +44,10 @@ const ANSWERS: { [K in keyof CardSource]: unknown } = {
   groceries: { period_start: "2026-12-22", period_end: "2026-12-28", aisles: [{ code: "produce", items: [{ name: "Spinach", have: true }, { name: "Carrots", checked: true }, { name: "Pears" }] }], custom: [{ label: "Coffee", checked: false }] },
   foodLife: LIFE,
   foodDays: FOOD_DAYS,
+  supplements: [{ day: "2026-12-22", nutrients: [
+    { key: "iron_mg", amount: 14, unit: "mg", from: ["Iron bisglycinate", 3, " "] }, { key: "vitamin_d_mcg", amount: 1, unit: "mg", from: ["D3"] },
+    { key: "omega3_total_g", amount: 1.1, unit: "g", from: ["Omega 3"] }, { key: "epa_g", amount: 0.33, unit: "g", from: ["Omega 3"] },
+  ] }],
   budget: { from: "2026-12-22", to: "2026-12-28", weekly_chf: 180, estimate_chf: 204.2, spent_chf: 62.5, swaps: [{ from_title: "Salmon", title: "Lentil soup", saves_chf: 20.4 }], meals: [{ title: "x" }] },
   prep: { day: "2026-12-27", minutes: 60, dishes: [{ recipe_id: "r-2", title: "Lentil soup", portions: 4, steps: ["Rinse"] }] },
 }

@@ -13,6 +13,17 @@ Order when two things pull apart: 1 safety and the practitioner's plan · 2 slee
 - "About" on every price. Estimates are rough (`food_price_estimates.checked = false`) until someone checks them; what the member paid wins.
 - Patient words and photos go to Infomaniak only, are read once and are not stored or logged.
 
+## The practice's workout calendar
+Laid over the usual week **by date** (`food-day/calendar.ts`, read with `member_scheduled_workouts`), never written into it. `food-day`, `menu-scan` and Orbi see the same day.
+- Status `sent`, `scheduled` or `done` counts; `skipped`, `cancelled` and any other does not.
+- An entry replaces one typed training of that weekday: one that starts within 2 hours, else one of the same kind. Otherwise it stands beside. Four a day at most, the practice's first.
+- No set time: the training it replaces, else the usual time of that weekday's first training, else 18:00. No length: 45 minutes. Effort: the replaced one's, else medium.
+- The kind comes from words in the title; none we know = `strength`, which promises no extra food and never talks of fuel.
+- A `custom` day of the member wins: no calendar that day.
+- The balance between days stays the usual week's. A workout on a rest day gives the usual amount; a scheduled workout never gives less than that day would have had, even a short one in the place of a usual long one.
+- In the answer such a training also has `by_practice: true` and, when the workout has one, `title` (max 80). Both are dropped when they come back in a saved week or a custom day.
+- The calendar cannot be read: the days are answered without it, with `calendar_unread: true` beside `days` (absent otherwise).
+
 ## Wire shapes
 Snake_case JSON of the Swift types in `Sources/Models/FoodLife.swift` and `Sources/Models/Pantry.swift` (they ARE the contract). Optional = the key may be missing or null.
 Encoding leaves out nil keys, so every optional RPC parameter needs `default null`. Times "HH:mm", days "yyyy-MM-dd", weekday 1 = Monday.
@@ -35,7 +46,7 @@ Every patient table: `patient_id uuid not null references patients(id) on delete
 ## RPCs (SECURITY DEFINER, `set search_path`, execute for `authenticated` only, member from `current_member_patient_id()`, else 42501)
 | RPC | Answers |
 |---|---|
-| `member_food_life()` | `FoodLifeRead`; nothing saved = defaults filled from the track questionnaire, intake, profile, scheduled workouts |
+| `member_food_life()` | `FoodLifeRead`; nothing saved = defaults filled from the track questionnaire, intake, profile; no training (from `20261222190000_food_life_calendar.sql` on: before it, the coming week's scheduled workouts) |
 | `member_food_life_save(p_life jsonb)` | validates every field, stores only known keys, answers `FoodLifeRead` |
 | `member_day_change(p_day date, p_change jsonb default null)` | `{"ok":true}`; null clears; day from yesterday to +60 |
 | `member_pantry()` | syncs (below), then `Pantry` with up to 6 `cook_now` |
@@ -59,7 +70,7 @@ food are matched with `food_item_meta.shopping_food_id`. Below zero stops at zer
 ## Edge functions (all as the signed-in member, never a service key)
 | Function | In → out |
 |---|---|
-| `food-day` | `{from?, days 1…14, preview?: FoodLife, time_zone}` → `FoodDays`. No AI. |
+| `food-day` | `{from?, days 1…14, preview?: FoodLife, time_zone}` → `FoodDays`, the practice's calendar included. No AI. |
 | `food-life-extract` | `{text, life, asked[], locale}` → `FoodLifeTalk`. The model only fills fields; the next question comes from a fixed list in code. |
 | `menu-scan` | `{image_base64, locale, time_zone}` → `MenuScan`. The model reads dishes and plain features; code decides the fit. What the member avoids comes only from `member_menu_avoid()` (an error or no list = 503, before the model) and the profile's `dietary_pattern`. `nothing_noted: true` when both say nothing: the app says to tell the restaurant about any allergy. |
 | `nutrition-coach` | question → `{kind, answer, suggestions, cards}`; the server fills each card from the member's own data. |

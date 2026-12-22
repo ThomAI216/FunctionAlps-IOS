@@ -1,6 +1,6 @@
 // The cards: what may be asked, how each is filled from the member's data, and what happens when a read fails or lies.
 import { assert, assertEquals } from "jsr:@std/assert@1"
-import { type Card, type CardRequest, type CardSource, fillCards, readOnce, validRequests, within } from "../cards.ts"
+import { type Card, type CardRequest, type CardSource, dayFacts, fillCards, readOnce, validRequests, within } from "../cards.ts"
 import type { MealRow } from "../food.ts"
 import { memberStore } from "../store.ts"
 import { FOOD_DAYS, LIFE, meal, NOW, PLAN, recipe, source, STRENGTH, TARGETS, usualDay } from "./fixtures.ts"
@@ -57,9 +57,46 @@ Deno.test("macro and today: sums of what is known; unknown stays unknown", async
 
 Deno.test("nutrient: today, how many meals say so, and the week on the days that have a value", async () => {
   const week = [...TODAY, meal("2026-12-20T11:00:00Z", 1, { micronutrient_totals: { iron_mg: 8 } }), meal("2026-12-19T11:00:00Z", 1, { micronutrient_totals: { iron_mg: 4 } }), meal("2026-12-18T11:00:00Z", 1, { micronutrient_totals: {} })]
-  assertEquals(await fill({ type: "nutrient", key: "iron" }, {}, week), { type: "nutrient", key: "iron", amount: 3.46, meals_with: 1, meals_total: 2, week_average: 6, week_days: 2 })
+  assertEquals(await fill({ type: "nutrient", key: "iron" }, {}, week), { type: "nutrient", key: "iron", amount: 3.46, meals_with: 1, meals_total: 2, week_average: 6, week_days: 2, from_supplements: { amount: 14, unit: "mg", from: ["Iron bisglycinate"] } })
   assertEquals(await fill({ type: "nutrient", key: "zinc" }), { type: "nutrient", key: "zinc", amount: 0, meals_with: 1, meals_total: 2, week_average: null, week_days: 0 })
   assertEquals((await fill({ type: "nutrient", key: "dha" }, {}, []))?.amount, null)
+})
+
+Deno.test("nutrient: what today's supplements brought stands beside the food; another key, unit or day, or a failed read, says nothing", async () => {
+  const said = async (key: string, over: Partial<Record<keyof CardSource, unknown>> = {}) => (await fill({ type: "nutrient", key }, over))!
+  assertEquals((await said("iron")).amount, 3.46, "the food's own number is the food's alone")
+  // Vitamin D in another unit, omega-3 and EPA under another key: never joined by guessing.
+  for (const key of ["vitamin_d3", "omega3", "epa", "zinc"]) assert(!("from_supplements" in await said(key)), key)
+  const line = { key: "iron_mg", amount: 14, unit: "mg", from: ["Iron"] }
+  for (const supplements of [new Error("42883"), null, "x", [], [{ day: "2026-12-21", nutrients: [line] }], [{ day: "2026-12-22", nutrients: [{ ...line, amount: 0 }] }], [{ day: "2026-12-22" }]]) {
+    const got = await said("iron", { supplements })
+    assertEquals([got.amount, "from_supplements" in got], [3.46, false], JSON.stringify(supplements))
+  }
+})
+
+const asDay = (more: Record<string, unknown>, top: Record<string, unknown> = {}) => ({ days: [{ ...FOOD_DAYS.days[0], ...more }], ...top })
+const PRACTICE = { kind: "endurance", at: "07:00", minutes: 40, effort: "medium", title: "Easy run", by_practice: true }
+const told = async (over: Partial<Record<keyof CardSource, unknown>>) => (await dayFacts(source([], undefined, over), "Europe/Zurich", NOW)).training
+
+Deno.test("facts for the prompt: today as food-day works it out, by kind, time and minutes only", async () => {
+  assertEquals(await told({}), [{ kind: "strength", at: "18:00", minutes: 60 }])
+  // The usual Tuesday trains at 18:00; the practice moved it, or the member dropped it.
+  assertEquals(await told({ foodDays: asDay({ training: [PRACTICE], change: { kind: "slept_badly" } }) }), [{ kind: "endurance", at: "07:00", minutes: 40 }])
+  assertEquals(await told({ foodDays: asDay({ training: [] }) }), [])
+})
+
+Deno.test("facts for the prompt: what is not known for sure is not said, 'no training' least of all", async () => {
+  const unsaved = { ...LIFE, saved: false }
+  for (const foodDays of [new Error("down"), null, { days: [] }, asDay({ date: "2026-12-23" }), asDay({ training: "x" }), asDay({ training: [] }, { calendar_unread: true }), asDay({}, { calendar_unread: true }), asDay({ training: [{ ...STRENGTH, kind: "golf" }] })]) {
+    assertEquals(await told({ foodDays }), null, JSON.stringify(foodDays))
+  }
+  // A usual week nobody confirmed is no fact; the practice's workouts and a day the member set are.
+  for (const foodLife of [unsaved, new Error("down")]) {
+    assertEquals(await told({ foodLife }), null)
+    assertEquals(await told({ foodLife, foodDays: asDay({ training: [] }) }), null)
+    assertEquals(await told({ foodLife, foodDays: asDay({ training: [PRACTICE, STRENGTH] }) }), [{ kind: "endurance", at: "07:00", minutes: 40 }])
+    assertEquals(await told({ foodLife, foodDays: asDay({ training: [], change: { kind: "custom" } }) }), [])
+  }
 })
 
 Deno.test("next meal: the first one not eaten that still fits the member", async () => {
@@ -145,10 +182,12 @@ Deno.test("store: the RPC names and arguments; an error in the reply throws", as
   assertEquals(await store.takeQuestion(), true)
   await store.cards.recipes({ ...RECIPES, tags: [] }, 5)
   await store.cards.foodDays("Europe/Zurich")
+  await store.cards.supplements("2026-12-22")
   assertEquals(calls, [
     ["member_ai_take", { p_feature: "coach" }],
     ["member_recipes", { p_query: null, p_meal: "dinner", p_tags: null, p_max_minutes: 20, p_nutrient: null, p_pantry_first: false, p_limit: 5 }],
     ["food-day", { body: { days: 7, time_zone: "Europe/Zurich" } }],
+    ["member_supplement_nutrients", { p_from: "2026-12-22", p_to: "2026-12-22" }],
   ])
   error = { message: "42883" }
   let threw = 0

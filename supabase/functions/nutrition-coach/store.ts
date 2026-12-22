@@ -56,6 +56,7 @@ export function memberStore(db: SupabaseClient): CoachStore {
         if (error) throw new Error("food-day failed")
         return data
       },
+      supplements: (day) => call("member_supplement_nutrients", { p_from: day, p_to: day }),
       budget: () => call("member_food_budget"),
       prep: () => call("member_prep_plan"),
     },

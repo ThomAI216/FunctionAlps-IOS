@@ -1,50 +1,18 @@
 // The rhythm rules. node:assert is built into Deno, so these run without a download.
 import assert from "node:assert/strict"
 import { addDays, clock, type DayChange, type Life, type LifeDay, type LifeMeal, minutes, TRAINING_FOODS, validLife } from "../life.ts"
-import { type Amounts, buildDays, type FoodDay, longDayExtra, momentOf, NOTE_CODES, reasonFor, split, weekCarbs } from "../rhythm.ts"
+import { type Amounts, buildDays, type FoodDay, longDayExtra, momentOf, reasonFor, split, weekCarbs } from "../rhythm.ts"
 import { BASE, day, life, MONDAY, training } from "./fixtures.ts"
+import { check, times } from "./invariants.ts"
 
 const build = (l: Life, more: { base?: Amounts | null; adult?: boolean; change?: DayChange; date?: string } = {}) => {
   const date = more.date ?? MONDAY
   return buildDays({ life: l, base: more.base === undefined ? BASE : more.base, adult: more.adult ?? true, dates: [date], changes: new Map(more.change ? [[date, more.change]] : []) })
 }
 const monday = (d: Partial<LifeDay>, more: Partial<Life> = {}, rest: Parameters<typeof build>[1] = {}) => build(life({ 1: d }, more), rest).days[0]
-const times = (d: FoodDay) => d.meals.map((m) => `${m.slot} ${m.at}${m.role ? ` ${m.role}` : ""}`)
 const codes = (d: FoodDay) => d.notes.map((n) => n.code)
 const note = (d: FoodDay, code: string) => d.notes.find((n) => n.code === code)
 const FOUR: LifeMeal[] = [{ slot: "breakfast", at: "08:00" }, { slot: "lunch", at: "12:30" }, { slot: "snack", at: "16:30" }, { slot: "dinner", at: "19:30" }]
-
-/** Minutes from the day's own midnight: past 24 h for what comes after it. */
-function axis(d: { wake: string; sleep: string }, at: string): number {
-  const wake = minutes(d.wake)!, bed = minutes(d.sleep)! <= wake ? minutes(d.sleep)! + 1440 : minutes(d.sleep)!, t = minutes(at)!
-  return t < wake && t + 1440 <= bed ? t + 1440 : t
-}
-
-/** Everything that must hold on any day, whatever the member told us. */
-function check(d: FoodDay, label: string) {
-  assert.ok(!/NaN|undefined|Infinity/.test(JSON.stringify(d)), label)
-  if (d.target) {
-    for (const key of ["kcal", "protein_g", "carbs_g", "fat_g"] as const) {
-      assert.equal(d.meals.reduce((a, m) => a + m.amounts![key], 0), d.target[key], `${label} ${key}`)
-      for (const m of d.meals) assert.ok(Number.isInteger(m.amounts![key]) && m.amounts![key] >= 0, label)
-    }
-  }
-  const at = d.meals.map((m) => axis(d, m.at))
-  for (const t of d.training.filter((x) => x.kind !== "yoga" && x.kind !== "walk")) {
-    const start = axis(d, t.at)
-    for (const m of at) assert.ok(m < start || m >= start + t.minutes, `${label}: a meal at ${clock(m)} inside ${t.at} + ${t.minutes}`)
-  }
-  assert.equal(new Set(at).size, at.length, `${label}: two meals at once ${times(d)}`)
-  // In the order they are eaten, and before bed. Not asked of a day with more than five hours of training, nor
-  // of a table booked or a meal the member themselves eats after bedtime.
-  const bed = axis(d, d.sleep) <= minutes(d.wake)! ? axis(d, d.sleep) + 1440 : axis(d, d.sleep)
-  if (d.training.reduce((a, t) => a + t.minutes, 0) <= 300) {
-    d.meals.forEach((m, i) => assert.ok(i === 0 || at[i] > at[i - 1] && (at[i] < bed || m.place === "restaurant" || (m.moved_from ? axis(d, m.moved_from) >= bed : m.slot !== "snack")), `${label}: order ${times(d)}`))
-  }
-  assert.ok(d.notes.length <= 5 && d.notes.every((n) => NOTE_CODES.includes(n.code)), label)
-  assert.ok(d.meals.filter((m) => m.role === "before").length <= 1 && d.meals.filter((m) => m.role === "after").length <= 1, label)
-  for (const m of d.meals) assert.notEqual(m.moved_from, m.at, label)
-}
 
 Deno.test("split: whole parts that add up, whatever the weights", () => {
   for (let total = 0; total < 60; total++) for (const w of [[1], [1, 1, 1], [0.25, 0.3, 0.1, 0.35], [0, 0], [5, 0, 1]]) assert.equal(split(total, w).reduce((a, b) => a + b, 0), total)

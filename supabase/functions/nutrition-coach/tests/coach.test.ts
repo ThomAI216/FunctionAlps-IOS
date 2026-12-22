@@ -5,7 +5,7 @@ import { DOSE_ASK, postcheckHit, precheck, PRECHECK, type Reason, SUPPLEMENT } f
 import { cleanHistory, readReply, systemPrompt, TOPICS, validInput } from "../coach.ts"
 import type { CoachStore } from "../coach.ts"
 import { contextText, NUTRIENT_FIELDS } from "../food.ts"
-import { card, meal, NOW, source, TARGETS } from "./fixtures.ts"
+import { card, FOOD_DAYS, meal, NOW, source, STRENGTH, TARGETS } from "./fixtures.ts"
 
 const user = (text: string) => ({ role: "user" as const, text })
 
@@ -194,6 +194,16 @@ Deno.test("turn: the card the model asks for is filled from the member's data; t
   const prompt = JSON.parse(sent[0].body).messages[0].content
   assert(prompt.includes("Training today: strength at 18:00 for 60 min."))
   assert(!prompt.includes("Baked salmon"), "recipes never reach the model")
+})
+
+Deno.test("turn: the prompt has today's training by kind, time and minutes; never its title, who set it, the night, or a supplement", async () => {
+  const foodDays = { days: [{ ...FOOD_DAYS.days[0], change: { kind: "slept_badly" }, notes: [{ code: "slept_badly" }], training: [{ ...STRENGTH, at: "07:00", title: "Knee rehab, block two", by_practice: true }] }] }
+  const { result, sent } = await run("day", "Which foods bring iron?", { cards: source([], undefined, { foodDays }) }, true, { answer: "Lentils do.", cards: [{ type: "nutrient", key: "iron" }] })
+  assert(sent[0].body.includes("Training today: strength at 07:00 for 60 min."))
+  assert(!/knee|practice|slept|sleep|wake|bisglycinate|by_/i.test(JSON.parse(sent[0].body).messages[0].content.split("Now: ")[1]))
+  assertEquals((card(result.body, 0).from_supplements as { amount: number }).amount, 14)
+  const unread = await run("unread-day", "Protein ideas?", { cards: source([], undefined, { foodDays: { days: [{ ...FOOD_DAYS.days[0], training: [] }], calendar_unread: true } }) })
+  assert(!/training today/i.test(unread.sent[0].body))
 })
 
 Deno.test("turn: no card asked for, or only a bad one: the obvious question still gets its card", async () => {

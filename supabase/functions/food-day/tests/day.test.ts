@@ -20,7 +20,7 @@ Deno.test("answers the days from today in the member's own time zone, every requ
   assert.deepEqual(Object.keys(body.days[0]).sort(), ["base", "change", "date", "limits", "meals", "notes", "sleep", "target", "training", "wake", "weekday", "work"])
   assert.deepEqual(Object.keys(body.days[0].meals[0]).sort(), ["amounts", "at", "moved_from", "place", "role", "slot"])
   assert.deepEqual(body.days[0].base, { kcal: 1850, protein_g: 95, carbs_g: 210, fat_g: 70 })
-  assert.deepEqual(log.sort(), ["current_member_patient_id", "member_day_changes", "member_food_life", "nb_patient_app_profiles", "patients"])
+  assert.deepEqual(log.sort(), ["current_member_patient_id", "member_day_changes", "member_food_life", "member_scheduled_workouts", "nb_patient_app_profiles", "patients"])
 })
 
 Deno.test("dates: late in Zurich is still the evening before in New York; the month and the leap year turn", async () => {

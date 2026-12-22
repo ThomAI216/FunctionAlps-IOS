@@ -1,6 +1,6 @@
 // menu-scan: the photo check, what the model may say, the fit for this member's day, and above all what they avoid.
 import assert from "node:assert/strict"
-import { AI_ON, fakeDb, fakeModel, HANGS, life, PROFILE, training, withEnv, type World, world } from "../../food-day/tests/fixtures.ts"
+import { AI_ON, day, fakeDb, fakeModel, HANGS, life, PROFILE, training, withEnv, workout, type World, world } from "../../food-day/tests/fixtures.ts"
 import { type Exclusion, foodTerms, mustAvoid, readExclusions, type Seen } from "../exclusions.ts"
 import { checkImage, decide, type Dish, LIMITS, type Read, readDishes, runMenuScan } from "../scan.ts"
 
@@ -165,6 +165,24 @@ Deno.test("the hour counts: carbs before an 18:00 session, light at night", asyn
   // The practitioner looks first: nothing is said about training.
   const careful = await scan([MENU], { now: "2026-12-21T15:00:00Z", more: { life: life({ 1: { training: [training("18:00")] } }, { safety: "practitioner" }) } })
   assert.ok(!careful.body.dishes.some((d) => d.marks.some((m) => m.startsWith("carbs"))))
+})
+
+Deno.test("the practice's calendar counts like the usual week, on its date, until the member says otherwise; unread, the scan goes on", async () => {
+  const at = async (now: string, more: Partial<World>) => (await scan([MENU], { now, more })).body.dishes[1].marks.filter((m) => m.startsWith("carbs"))
+  const calendar = [workout("2026-12-21", "Upper body", "18:00", 45)], afternoon = "2026-12-21T15:00:00Z"
+  assert.deepEqual(await at(afternoon, { calendar }), ["carbs_before"])
+  assert.deepEqual(await at("2026-12-22T15:00:00Z", { calendar }), [])
+  assert.deepEqual(await at(afternoon, { calendar: [workout("2026-12-21", "Upper body", "18:00", 45, "skipped")] }), [])
+  // Moved to the morning by the practice: the usual evening is over.
+  assert.deepEqual(await at(afternoon, { calendar: [workout("2026-12-21", "Upper body", "07:00")], life: life({ 1: { training: [training("18:00")] } }) }), [])
+  assert.deepEqual(await at(afternoon, { calendar, tables: { member_day_changes: [{ patient_id: "p1", day: "2026-12-21", change: { kind: "custom", day: day(1) } }] } }), [])
+  const real = console.error
+  console.error = () => {}
+  try {
+    assert.deepEqual(await at(afternoon, { calendar: new Error("down"), life: life({ 1: { training: [training("18:00")] } }) }), ["carbs_before"])
+  } finally {
+    console.error = real
+  }
 })
 
 Deno.test("SAFETY: the list cannot be read, or is no list: refused before the model and before the count", async () => {

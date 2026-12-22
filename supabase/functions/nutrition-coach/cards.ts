@@ -95,6 +95,8 @@ export interface CardSource {
   foodLife(): Promise<unknown>
   /** The days as the `food-day` function works them out, from today. */
   foodDays(timeZone: string): Promise<unknown>
+  /** What the supplements ticked that day brought, per nutrient. For the nutrient card only, never for the prompt. */
+  supplements(day: string): Promise<unknown>
   budget(): Promise<unknown>
   prep(): Promise<unknown>
 }
@@ -115,6 +117,7 @@ export function readOnce(source: CardSource): CardSource {
     groceries: () => once("groceries", () => source.groceries()),
     foodLife: () => once("life", () => source.foodLife()),
     foodDays: (timeZone) => once("days", () => source.foodDays(timeZone)),
+    supplements: (day) => once(`supplements ${day}`, () => source.supplements(day)),
     budget: () => once("budget", () => source.budget()),
     prep: () => once("prep", () => source.prep()),
   }
@@ -135,6 +138,10 @@ export async function within<T>(ms: number, work: Promise<T>): Promise<T> {
 // ---- reading what comes back: known fields, bounded -----------------------------------------------------------------
 
 type Row = Record<string, unknown>
+const CARD_TIMEOUT_MS = 4000
+/** Shorter, so the member's usual day can still take its place. */
+const FOOD_DAY_TIMEOUT_MS = 2500
+const SUPPLEMENTS_TIMEOUT_MS = 2000
 const row = (v: unknown): Row | null => (v && typeof v === "object" && !Array.isArray(v) ? v as Row : null)
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.map(row).filter((r): r is Row => r !== null) : [])
 const text = (v: unknown, max = 160): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null)
@@ -191,16 +198,28 @@ function endOf(t: Training): string {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`
 }
 
+/** Today's trainings as `food-day` works them out, or null when they are not known for sure: then nothing is said. */
+function trainingToday(answer: Row | null, saved: boolean, today: string): DayFacts["training"] {
+  const found = rows(answer?.days).find((d) => d.date === today)
+  // Without the practice's calendar "no training" could be wrong, and so could the usual hour.
+  if (!found || !Array.isArray(found.training) || answer?.calendar_unread === true) return null
+  // A usual week nobody confirmed is not a fact; what the practice scheduled and a day the member set are.
+  const sure = saved || row(found.change)?.kind === "custom"
+  const told = rows(found.training).filter((t) => sure || t.by_practice === true)
+  const known = trainings(told)
+  if (known.length !== told.length || (known.length === 0 && !sure)) return null
+  // Kind, time and minutes, nothing else: no title, no "by the practice", nothing about the night or why the day differs.
+  return known.map(({ kind, at, minutes }) => ({ kind, at, minutes }))
+}
+
 /** What the prompt may say about the day around the food. A read that fails is simply not mentioned. */
 export async function dayFacts(source: CardSource, timeZone: string, now: Date): Promise<DayFacts> {
-  const today = dayOf(now.toISOString(), timeZone)
-  const [life, plan] = await Promise.allSettled([within(2000, source.foodLife()), within(2000, source.plan())])
-  const read = life.status === "fulfilled" ? row(life.value) : null
-  // Defaults nobody confirmed are not facts.
-  const known = read !== null && (read.saved === true || (Array.isArray(read.from_answers) && read.from_answers.includes("training")))
-  const weekday = rows(row(read?.life)?.days).find((d) => d.weekday === weekdayOf(today))
+  const [days, life, plan] = await Promise.allSettled([
+    within(FOOD_DAY_TIMEOUT_MS, source.foodDays(timeZone)), within(2000, source.foodLife()), within(2000, source.plan()),
+  ])
+  const saved = life.status === "fulfilled" && row(life.value)?.saved === true
   return {
-    training: known && weekday ? trainings(weekday.training).slice(0, 3).map(({ kind, at, minutes }) => ({ kind, at, minutes })) : null,
+    training: days.status === "fulfilled" ? trainingToday(row(days.value), saved, dayOf(now.toISOString(), timeZone)) : null,
     hasPlan: plan.status === "fulfilled" ? rows(row(plan.value)?.days).length > 0 : null,
   }
 }
@@ -226,16 +245,33 @@ function macroOf(key: MacroKey, done: MealRow[], targets: Targets | null) {
   return { key, amount: amount === null ? null : round(amount), target: (m.target ? num(targets?.[m.target]) : null) || null }
 }
 
-function nutrientCard(key: string, ctx: CardContext, today: DayMeals): Card {
+/** Beside the food, never added to it. Only the very same nutrient in the very same unit; a failed read says nothing. */
+async function fromSupplements(field: string, ctx: CardContext): Promise<{ amount: number; unit: string; from: string[] } | null> {
+  const today = dayOf(ctx.now.toISOString(), ctx.timeZone), unit = field.slice(field.lastIndexOf("_") + 1)
+  try {
+    const days = rows(await within(SUPPLEMENTS_TIMEOUT_MS, ctx.source.supplements(today)))
+    const line = rows(days.find((d) => d.day === today)?.nutrients).find((n) => n.key === field && n.unit === unit)
+    const amount = num(line?.amount)
+    if (!line || !amount) return null
+    return { amount, unit, from: (Array.isArray(line.from) ? line.from : []).map((n) => text(n, 80)).filter((n) => n !== null).slice(0, 8) }
+  } catch {
+    console.error("[nutrition-coach] supplements not read")
+    return null
+  }
+}
+
+async function nutrientCard(key: string, ctx: CardContext, today: DayMeals): Promise<Card> {
   const field = NUTRIENT_FIELDS[key]
   const values = today.done.map((m) => num(m.micronutrient_totals?.[field]))
   const amount = sumOf(values)
   const earlier = earlierMeals(ctx.meals, ctx.timeZone, ctx.now)
   const daysWith = new Set(earlier.done.filter((m) => num(m.micronutrient_totals?.[field]) !== null).map((m) => dayOf(m.logged_at, ctx.timeZone))).size
   const week = sumOf(earlier.done.map((m) => m.micronutrient_totals?.[field]))
+  const supplements = await fromSupplements(field, ctx)
   return {
     type: "nutrient", key, amount: amount === null ? null : Math.round(amount * 100) / 100, meals_with: values.filter((v) => v !== null).length, meals_total: today.done.length,
     week_average: week === null || daysWith === 0 ? null : round(week / daysWith), week_days: daysWith,
+    ...(supplements ? { from_supplements: supplements } : {}),
   }
 }
 
@@ -286,10 +322,6 @@ async function groceriesCard(ctx: CardContext): Promise<Card | null> {
     next: left.map((l) => l.name).filter((n) => n !== null).slice(0, 4),
   }
 }
-
-const CARD_TIMEOUT_MS = 4000
-/** Shorter, so the member's usual day can still take its place. */
-const FOOD_DAY_TIMEOUT_MS = 2500
 
 /** Today as `food-day` works it out ("today is different" included), else the member's usual day. */
 async function dayCard(ctx: CardContext): Promise<Card | null> {
@@ -360,7 +392,7 @@ async function fill(request: CardRequest, ctx: CardContext): Promise<Card | null
   const today = todaysMeals(ctx.meals, ctx.timeZone, ctx.now)
   switch (request.type) {
     case "recipes": return await recipesCard(request, ctx)
-    case "nutrient": return nutrientCard(request.key, ctx, today)
+    case "nutrient": return await nutrientCard(request.key, ctx, today)
     case "macro": return numbersCard(today, (done) => {
       const macro = macroOf(request.key, done, ctx.targets)
       return macro.amount === null ? null : { type: "macro", ...macro }
