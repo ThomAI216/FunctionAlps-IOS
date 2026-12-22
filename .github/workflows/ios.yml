@@ -73,6 +73,11 @@ jobs:
           xcodebuild -version
           swift --version
 
+      # Intel Macs come without Apple's Metal toolchain, which the shader (Slosh.metal) needs.
+      - name: Metal toolchain
+        working-directory: .
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -180,6 +185,11 @@ jobs:
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
+
+      # Intel Macs come without Apple's Metal toolchain, which the shader (Slosh.metal) needs.
+      - name: Metal toolchain
+        working-directory: .
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Install tools
         run: |
