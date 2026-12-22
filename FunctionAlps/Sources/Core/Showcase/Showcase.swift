@@ -58,6 +58,7 @@ enum Showcase {
         case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
         /// The workout page at its close-ups, and the page after a workout: the questions, then saved.
+        case movementLab = "movement-lab", movementReview = "movement-review"
         case workoutAreas = "workout-areas", workoutDone = "workout-done", workoutSaved = "workout-saved"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
     }
@@ -158,6 +159,7 @@ enum Showcase {
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
+        case .movementLab, .movementReview: "functionalps://movement"
         case .workoutPage: "functionalps://training/\(ShowcaseTraining.sessionId)"
         case .workoutVideo, .workoutAreas, .workoutDone, .workoutSaved: "functionalps://training/\(ShowcaseTraining.videoId)"
         case .supplementPage: "functionalps://supplement/\(ShowcaseData.supplementPageId)"

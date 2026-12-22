@@ -86,6 +86,10 @@ enum Route: Hashable {
     case labResults
     case labResult(String)
     case labMarker(releaseId: String, markerId: String)
+    /// The camera movement test (MotionKit), and one of its exercises. Not linked from any member screen: Settings opens it from a
+    /// long press on the version line.
+    case motionLab
+    case motionTest(MotionExercise.Kind)
     /// What the care team released to the member: reports, lab reports, resources, invoices.
     case documents
     /// One consultation report as a structured page (Documents → "Your consultation reports"), by its report id.
@@ -313,6 +317,9 @@ final class AppRouter {
                 if parts[1] == "read" { homePath = [.read(parts[2])] }
             }
             #endif
+        #if DEBUG
+        case "movement": tab = .profile; profilePath = [.motionLab]   // the screenshots' way in
+        #endif
         case "health": tab = .home; homePath = [.health]
         case "training":
             // training/<session uuid> — one prescribed session. A malformed id lands on Home, never on a dead page.
@@ -381,6 +388,8 @@ final class AppRouter {
         }
         if case .read = top { return true }
         if case .libraryVideo = top { return true }
+        if case .motionLab = top { return true }
+        if case .motionTest = top { return true }   // the camera screen owns the bottom edge
         if case .feel = top { return true }   // its Save button sits at the bottom of the page
         return false
     }
@@ -570,6 +579,8 @@ struct MainTabView: View {
         case .reportDoc(let id): ReportDocView(reportId: id)
         case .labResult(let id): LabResultView(releaseId: id)
         case .labMarker(let releaseId, let markerId): LabMarkerView(releaseId: releaseId, markerId: markerId)
+        case .motionLab: MotionLabView()
+        case .motionTest(let kind): MotionTrackingView(exercise: MotionExercise(kind: kind))
         case .trendSignal(let signal): TrendSignalDetailView(signal: signal)
         case .trendDevice(let key): WearableSourceDetailView(deviceKey: key)
         case .trendPatterns: MemberPatternsView()
