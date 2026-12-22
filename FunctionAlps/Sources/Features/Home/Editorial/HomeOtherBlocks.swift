@@ -37,7 +37,7 @@ struct HomeWorkoutBlock: View {
     }
 }
 
-/// The five signals: grey and asking until the member answers, then in the colour and movement of their own answer.
+/// The six signals: grey and asking until the member answers, then in the colour and movement of their own answer.
 /// A tap opens the check-in on that signal.
 struct HomeSignalsBlock: View {
     let theme: HomeTheme
@@ -51,6 +51,7 @@ struct HomeSignalsBlock: View {
             HStack(spacing: 12) { card(.energy); card(.sleep) }
             card(.focus)
             HStack(spacing: 12) { card(.mood); card(.digestion) }
+            card(.stress)
         }
     }
 
@@ -62,6 +63,7 @@ struct HomeSignalsBlock: View {
         switch kind {
         case .focus: shown = "\(value ?? 0)"; unit = ""
         case .digestion: shown = "\((value ?? 0) * 10)"; unit = ""
+        case .stress: shown = value.map { "\(kind.shown($0))" } ?? ""; unit = ""
         case .sleep where hours != nil: shown = SignalText.average(hours ?? 0); unit = "h"
         default: shown = "\(value ?? 0)"; unit = "/10"
         }
