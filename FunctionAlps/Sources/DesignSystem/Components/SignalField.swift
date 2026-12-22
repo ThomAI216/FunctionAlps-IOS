@@ -9,7 +9,9 @@ extension Color {
 /// One clock for the instruments and the grounds behind them, so they keep the same beat.
 enum SignalClock {
     private static let zero = Date()
-    static func time(_ date: Date) -> Double { date.timeIntervalSince(zero) }
+    /// Everything on the cards runs at this share of its first speed (owner, 2026-12-22: slower, also in the red).
+    private static let tempo = 0.7
+    static func time(_ date: Date) -> Double { date.timeIntervalSince(zero) * tempo }
 }
 
 /// Holds a card's breath between two frames.

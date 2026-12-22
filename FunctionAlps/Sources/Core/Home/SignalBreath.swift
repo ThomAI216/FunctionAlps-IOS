@@ -1,7 +1,7 @@
 import Foundation
 
-/// How a signal's coloured ground breathes: at the pace of its own instrument, so the two move together, and faster and deeper the lower
-/// the score. The beat is carried on from moment to moment, so moving a slider changes the pace without a jump. Pure.
+/// How a signal's coloured ground breathes: at the pace of its own instrument, so the two move together, deeper and only a little
+/// faster the lower the score. The beat is carried on from moment to moment, so moving a slider changes the pace without a jump. Pure.
 struct SignalBreath: Sendable, Equatable {
     /// 2π per breath.
     private(set) var phase: Double
@@ -28,7 +28,7 @@ struct SignalBreath: Sendable, Equatable {
     }
 
     /// The lowest score breathes this much faster than a good one.
-    static let hurry = 1.2
+    static let hurry = 0.25
 
     mutating func advance(kind: SignalKind, score: Double, to time: Double) {
         let passed: Double = min(0.25, max(0, time - last))
