@@ -31,7 +31,7 @@ private struct CheckinCurvesCard: View {
             (String(localized: "marker.mood", defaultValue: "Mood"), Color(hex: 0xDB2777), c?.mood, 0.30, 0.13),
             (String(localized: "marker.sleep", defaultValue: "Sleep"), Color(hex: 0x6366F1), c?.sleep, 0.76, 0.27),
             (String(localized: "marker.energy", defaultValue: "Energy"), Color(hex: 0xD97706), c?.energy, 0.27, 0.42),
-            (String(localized: "marker.calm", defaultValue: "Calmness"), Color(hex: 0xE11D48), c?.calmness, 0.70, 0.55),
+            (String(localized: "marker.calm", defaultValue: "Calmness"), Color(hex: SignalPalette.stressTint), c?.calmness, 0.70, 0.55),
             (String(localized: "marker.digestion", defaultValue: "Digestion"), PulseWaves.digestionGreen, c?.gutOverall, 0.36, 0.66),
         ]
     }
@@ -95,7 +95,7 @@ struct PulseWaves: View {
     /// Digestion's accent — a clear green, set apart from the four warm/violet markers.
     static let digestionGreen = Color(hex: 0x22C55E)
     @State private var progress: [Double] = [0, 0, 0, 0, 0]
-    private static let colors: [Color] = [Color(hex: 0xDB2777), Color(hex: 0x6366F1), Color(hex: 0xD97706), Color(hex: 0xE11D48), digestionGreen]
+    private static let colors: [Color] = [Color(hex: 0xDB2777), Color(hex: 0x6366F1), Color(hex: 0xD97706), Color(hex: SignalPalette.stressTint), digestionGreen]
     private static let waves: [(amp: Double, base: Double, k: Double, phase: Double, opacity: Double)] = [
         (0.16, 0.40, 2.0, 0.0, 0.85), (0.20, 0.50, 1.4, 1.9, 0.8), (0.14, 0.60, 2.6, 3.6, 0.8), (0.18, 0.70, 1.8, 5.0, 0.75),
         (0.15, 0.55, 2.3, 2.7, 0.95),
