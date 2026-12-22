@@ -54,6 +54,8 @@ struct HomeView: View {
             let schedule = dependencies.schedule
             Task { await schedule.load() }
         }
+        // A check-in finishes saving after its page has closed: Home is already on screen by then.
+        .onChange(of: router.homeChanges) { _, _ in if let model { Task { await model.loadIfStale() } } }
         .onChange(of: model?.state.value?.today) { _, today in
             // Every fresh Today re-plans the phone's reminders (done moments dropped, logged meals dropped).
             guard let today, let patientId = model?.state.value?.member.patientId else { return }

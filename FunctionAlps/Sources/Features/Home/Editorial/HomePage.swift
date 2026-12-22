@@ -38,7 +38,7 @@ struct HomePage: View {
                     HomeHero(theme: theme, moment: moment, greeting: greeting, name: content.member.firstName, date: now, trackDay: trackDay,
                              values: values, pills: pills(rows), onPill: open)
                         .background(alignment: .bottom) { Color(hex: 0x16301F).frame(height: 1200) }   // pulling down shows the picture's own green
-                    sheet(cards, workout: workout, rows: rows)
+                    sheet(cards, moment: moment, workout: workout, rows: rows)
                 }
                 #if DEBUG
                 .background(alignment: .top) { ShowcasePageMarks() }
@@ -59,6 +59,8 @@ struct HomePage: View {
             }
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .todayBottom, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeEveningBottom, anchor: .bottom) }
+            .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaiting, anchor: .bottom) }
+            .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaitingEvening, anchor: .bottom) }
             #endif
         }
         .background { theme.sheetBottom.ignoresSafeArea() }
@@ -97,7 +99,7 @@ struct HomePage: View {
 
     // MARK: The sheet
 
-    private func sheet(_ cards: [HomeCard], workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
+    private func sheet(_ cards: [HomeCard], moment: HomeMoment, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 14) {
             Capsule().fill(theme.tint.opacity(0.22)).frame(width: 36, height: 4).accessibilityHidden(true)
             notices
@@ -106,7 +108,7 @@ struct HomePage: View {
                     if let hint = card.hint {
                         Text(hint).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
                     }
-                    block(card, workout: workout, rows: rows)
+                    block(card, moment: moment, workout: workout, rows: rows)
                 }
             }
             extras
@@ -125,19 +127,19 @@ struct HomePage: View {
     }
 
     @ViewBuilder
-    private func block(_ card: HomeCard, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
+    private func block(_ card: HomeCard, moment: HomeMoment, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         switch card.block {
         case .workout:
-            if let workout { HomeWorkoutBlock(theme: theme, entry: workout) }
+            if let workout { HomeWorkoutBlock(entry: workout) }
         case .routine:
-            HomeRoutineBlock(theme: theme, now: HabitSlot.current(hour: hour), rows: rows, waiting: isWaiting, failed: failedToRead,
-                             onRetry: retry, onToggle: toggle)
+            HomeRoutineBlock(now: HabitSlot.current(hour: hour), rows: rows, waiting: isWaiting, failed: failedToRead,
+                             onRetry: retry) { HomeRows.toggle($0, dependencies) }
         case .fuel:
-            HomeFuelBlock(theme: theme, scanTitle: scanTitle, bars: bars, onScan: onScan)
+            HomeFuelBlock(scanTitle: scanTitle, bars: bars, onScan: onScan)
         case .tell:
-            HomeTellBlock(theme: theme) { router.push(.checkin(.evening)) }
+            HomeOrbiBlock(theme: theme, moment: moment) { router.openCheckin(listening: true) }
         case .signals:
-            HomeSignalsBlock(theme: theme, values: values, sleepHours: model.lastNightSleep)
+            HomeSignalsBlock(theme: theme, values: values, sleepHours: model.lastNightSleep) { router.openCheckin(card: $0) }
         }
     }
 
@@ -210,19 +212,6 @@ struct HomePage: View {
         Task {
             if case .failed = habits.phase { await habits.retry() }
             if track.contentError != nil { await track.retry() }
-        }
-    }
-
-    private func toggle(_ row: HomeActionRow) {
-        switch row.kind {
-        case .checkin, .kickoff: break
-        case .habit(let action):
-            // The row on screen may be a tick old: toggle what the plan holds now.
-            let habits = dependencies.habits
-            Task { await habits.toggle(action) }
-        case .track(let action):
-            let track = dependencies.track
-            Task { await track.toggle(action) }
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One signal as a coloured card with its instrument. All words come from the caller.
-/// `score == nil` means no answer yet: the okay palette, muted, with a still instrument.
+/// `score == nil` means no answer yet: a grey card that breathes and asks `question` in place of a number; its colour comes with the answer.
 struct SignalCard: View {
     let kind: SignalKind
     let title: String
@@ -9,19 +9,27 @@ struct SignalCard: View {
     let value: String
     let unit: String
     let word: String
+    /// What the card asks while it waits.
+    var question = ""
     var hours: Double? = nil
     var dark = false
 
-    private var drawn: Double { score ?? 5 }
+    private var waiting: Bool { score == nil }
+    private var drawn: Double {
+        guard let score else { return 7 }
+        return kind == .sleep ? SignalPalette.nightScore(score, hours: hours) : score
+    }
     private var shown: String { score == nil ? "–" : value }
     private var height: CGFloat { kind == .focus ? 176 : 168 }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         ZStack(alignment: .topLeading) {
-            SignalField(kind: kind, score: drawn, dark: dark)
-            if kind != .energy, score != nil {
-                SignalPulse(kind: kind, score: drawn)
+            if waiting {
+                SignalWaitingGround(kind: kind, dark: dark).transition(.opacity)
+            } else {
+                SignalField(kind: kind, score: drawn, dark: dark).transition(.opacity)
+                if kind != .energy { SignalPulse(kind: kind, score: drawn) }
             }
             content
         }
@@ -29,14 +37,15 @@ struct SignalCard: View {
         .frame(height: height)
         .clipShape(shape)
         .overlay { edge(shape) }
-        .saturation(score == nil ? 0.55 : 1)
-        .foregroundStyle(Color.white)
+        .foregroundStyle(waiting ? (dark ? Color(hex: 0xDCE3DD) : Color(hex: 0x2A3B34)) : Color.white)
+        .animation(.easeOut(duration: 0.7), value: waiting)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
     }
 
     private var spoken: String {
+        if waiting { return "\(title), \(question)" }
         let amount: String = unit.isEmpty ? shown : "\(shown) \(unit)"
         return "\(title), \(amount), \(word)"
     }
@@ -52,14 +61,14 @@ struct SignalCard: View {
             case .digestion: digestion
             case .energy: standard(instrumentTop: 61)
             case .sleep: standard(instrumentTop: 46)
-            case .mood: standard(instrumentTop: 48)
+            case .mood, .motivation: standard(instrumentTop: 48)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var instrument: some View {
-        SignalInstrument(kind: kind, score: drawn, hours: score == nil ? nil : hours, still: score == nil)
+        SignalInstrument(kind: kind, score: drawn, hours: hours, waiting: waiting, dark: dark)
     }
 
     /// Number inside the ring on the right, the word large at bottom left.
@@ -67,14 +76,15 @@ struct SignalCard: View {
         ZStack(alignment: .topLeading) {
             ZStack {
                 instrument
-                number(shown, size: 42, height: 42)
-                    .frame(maxWidth: 84)
+                if !waiting { number(shown, size: 42, height: 42).frame(maxWidth: 84) }
             }
             .padding(.top, 22)
             .padding(.trailing, 14)
             .frame(maxWidth: .infinity, alignment: .topTrailing)
 
-            number(word, size: 42, height: 44)
+            Group {
+                if waiting { ask(size: 24).frame(maxWidth: 170, alignment: .leading) } else { number(word, size: 42, height: 44) }
+            }
                 .padding(.leading, 19)
                 .padding(.trailing, 19)
                 .padding(.bottom, 16)
@@ -88,7 +98,7 @@ struct SignalCard: View {
             instrument
             VStack(spacing: 0) {
                 number(shown, size: 38, height: 38)
-                line(word, size: 14, height: 17)
+                line(waiting ? question : word, size: 14, height: 17)
             }
             .frame(maxWidth: 84)
         }
@@ -102,6 +112,12 @@ struct SignalCard: View {
                 .padding(.leading, 20)
                 .padding(.top, instrumentTop)
 
+            if waiting {
+                ask(size: 19)
+                    .padding(.horizontal, 19)
+                    .padding(.bottom, 19)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            } else {
             HStack(alignment: .bottom, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     number(shown, size: 42, height: 44)
@@ -116,7 +132,17 @@ struct SignalCard: View {
             .padding(.trailing, 20)
             .padding(.bottom, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
         }
+    }
+
+    private func ask(size: CGFloat) -> some View {
+        Text(verbatim: question)
+            .font(FATypography.sans(size, .regular, relativeTo: .title3))
+            .tracking(-0.4)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .multilineTextAlignment(.leading)
     }
 
     private func number(_ text: String, size: CGFloat, height: CGFloat) -> some View {
@@ -224,7 +250,7 @@ private func previewCard(_ kind: SignalKind, score: Double) -> SignalCard {
     case .digestion:
         value = "\(Int(score * 10))"
         unit = ""
-    case .energy, .mood: break
+    case .energy, .mood, .motivation: break
     }
     let word: String = score < 4 ? "Low" : score < 7 ? "Okay" : "Good"
     return SignalCard(kind: kind, title: kind.rawValue.capitalized, score: score, value: value, unit: unit, word: word, hours: hours)

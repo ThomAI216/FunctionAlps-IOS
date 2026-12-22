@@ -1,40 +1,5 @@
 import Foundation
 
-/// Lock after save (owner-validated 2026-11-12): once a check-in has been saved for a day, its controls are read-only. A
-/// tap on a locked control asks "Change your check-in for <weekday d MMM>?"; Change unlocks the screen for editing, and
-/// saving again locks it. Pure state, no UI.
-struct CheckinLock: Sendable, Equatable {
-    /// A check-in already exists for this day (loaded, or just saved).
-    private(set) var saved = false
-    /// The member said "Change" and has not saved since.
-    private(set) var unlocked = false
-
-    init(saved: Bool = false) { self.saved = saved }
-
-    /// Controls are read-only.
-    var isLocked: Bool { saved && !unlocked }
-
-    /// A tap landed on a locked control: the screen must ask before anything changes.
-    var tapNeedsConfirmation: Bool { isLocked }
-
-    /// A check-in for this day was found (opening the screen on a saved day).
-    mutating func loaded(saved: Bool) {
-        self.saved = saved
-        unlocked = false
-    }
-
-    /// "Change" was confirmed. Does nothing on a day with no saved check-in (nothing is locked there).
-    mutating func unlock() {
-        if saved { unlocked = true }
-    }
-
-    /// A save succeeded: the screen is read-only again.
-    mutating func didSave() {
-        saved = true
-        unlocked = false
-    }
-}
-
 /// The day as the member reads it: "Thursday 12 Nov" (the order and the words follow the app's language).
 enum CheckinDayLabel {
     /// `dayString` is `YYYY-MM-DD`. Nil when it is not a day.

@@ -32,14 +32,19 @@ struct CheckinService: Sendable {
         try await backend.checkinMoments(patientId: patientId, day: day)
     }
 
+    /// The check-ins of every day from `since` on, by day.
+    func momentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] {
+        try await backend.checkinMomentsRange(patientId: patientId, since: since)
+    }
+
     /// The day row (what the day holds as a whole — a wearable may have given it a night the check-in never saw).
     func dailyCheckin(patientId: String, day: String) async throws -> DailyCheckin? {
         try await backend.dailyCheckin(patientId: patientId, day: day)
     }
 
     /// "Tell us about your day": the answers the member's own words give (`checkin-extract`, sovereign). Nothing is saved here.
-    func extractFromNote(_ note: String, includeDigestion: Bool) async throws -> NoteExtraction.Proposal {
-        try await backend.checkinExtract(note: note, locale: ConsentLogic.locale(), menu: NoteExtraction.menu(includeDigestion: includeDigestion))
+    func extractFromNote(_ note: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal {
+        try await backend.checkinExtract(note: note, locale: ConsentLogic.locale(), menu: menu)
     }
 
     /// "Feeling for the day" — nil when none was saved for `day`.

@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Today's workout, from an hour before its time until it is done.
 struct HomeWorkoutBlock: View {
-    let theme: HomeTheme
     let entry: ScheduledWorkout
 
     private var title: String { entry.title.isEmpty ? String(localized: "home.week.workout", defaultValue: "Workout") : entry.title }
@@ -20,16 +19,17 @@ struct HomeWorkoutBlock: View {
         NavigationLink(value: Route.trainingEntry(sessionId: entry.sessionId, entryId: entry.id)) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(theme.ink)
-                    Text(detail).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(theme.muted)
+                    Text(title).font(FATypography.sans(21, relativeTo: .title3)).tracking(-0.3).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(detail).font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(Color.white.opacity(0.78))
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: "play.fill").font(.system(size: 17)).foregroundStyle(Color.white)
-                    .frame(width: 48, height: 48).background(theme.play, in: Circle()).accessibilityHidden(true)
+                Image(systemName: "play.fill").font(.system(size: 17)).foregroundStyle(Color(hex: 0x1C2434))
+                    .frame(width: 48, height: 48).background(Color.white, in: Circle()).accessibilityHidden(true)
             }
-            .padding(.vertical, 14).padding(.leading, 18).padding(.trailing, 14)
-            .modifier(HomeGlass(theme: theme, radius: 22))
+            .padding(.vertical, 14).padding(.horizontal, 22)
+            .frame(minHeight: 112)
+            .modifier(HomeDeepCard(look: .workout))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -37,25 +37,19 @@ struct HomeWorkoutBlock: View {
     }
 }
 
-/// The five signals. Their colour and movement follow the member's own answer; a tap opens the check-in.
+/// The five signals: grey and asking until the member answers, then in the colour and movement of their own answer.
+/// A tap opens the check-in on that signal.
 struct HomeSignalsBlock: View {
     let theme: HomeTheme
     let values: FeelingValues
     /// Last night's hours, when the check-in or a watch knows them.
     let sleepHours: Double?
+    let onOpen: (SignalKind) -> Void
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(String(localized: "home.signals.title", defaultValue: "Your signals"))
-                    .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).textCase(.uppercase).tracking(0.6).foregroundStyle(theme.ink2)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                Text(String(localized: "home.signals.hint", defaultValue: "Tap one to check in"))
-                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
-            }
-            card(.focus)
             HStack(spacing: 12) { card(.energy); card(.sleep) }
+            card(.focus)
             HStack(spacing: 12) { card(.mood); card(.digestion) }
         }
     }
@@ -69,11 +63,11 @@ struct HomeSignalsBlock: View {
         case .focus: shown = "\(value ?? 0)"; unit = ""
         case .digestion: shown = "\((value ?? 0) * 10)"; unit = ""
         case .sleep where hours != nil: shown = SignalText.average(hours ?? 0); unit = "h"
-        default: shown = "\(value ?? 0)"; unit = value == nil ? "" : "/10"
+        default: shown = "\(value ?? 0)"; unit = "/10"
         }
-        return NavigationLink(value: Route.feel) {
+        return Button { onOpen(kind) } label: {
             SignalCard(kind: kind, title: SignalText.title(kind), score: value.map(Double.init), value: shown, unit: unit,
-                       word: value.map { SignalText.word(kind, $0) } ?? "", hours: hours, dark: theme.dark)
+                       word: value.map { SignalText.word(kind, $0) } ?? "", question: SignalText.question(kind), hours: hours, dark: theme.dark)
         }
         .buttonStyle(.plain)
         .accessibilityHint(String(localized: "home.checkin.cta", defaultValue: "Check in"))

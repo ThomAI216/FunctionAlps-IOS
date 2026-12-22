@@ -104,7 +104,13 @@ jobs:
           shoot 00d-home-evening home-evening 13
           shoot 00e-home-evening-bottom home-evening-bottom 14
           shoot 00f-home-bottom today-bottom 14
+          shoot 00f2-home-waiting home-waiting 14
+          shoot 00f3-home-waiting-evening home-waiting-evening 14
           shoot 00g-feel feel 12
+          shoot 00g2-morning morning-top 12
+          shoot 00g3-morning-rest morning-bottom 13
+          shoot 00g4-after focus-page-p1 13
+          shoot 00g5-mood-open checkin-mood 13
           shoot 00h-feel-evening feel-evening 12
           shoot 00i-actions habits 13
           shoot 00j-workout workout-page 12
@@ -115,7 +121,6 @@ jobs:
           # sliders, the stool card, the Bristol chart, the red-flag card with the voice note.
           shoot 01-today today 12
           shoot 30-checkin-sleep checkin-sleep 10
-          shoot 30b-checkin-sleep-drag checkin-sleep-drag 10
           shoot 31-checkin-wearable checkin-wearable 10
           shoot 02-checkin checkin
           shoot 32-checkin-stool checkin-stool 11
@@ -146,12 +151,10 @@ jobs:
           shoot 53-about-digestion signal-about-digestion 12
           shootfr 50-about-energy-fr signal-about-energy 12
           # The new MORNING check-in (2026-11-12, owner-validated): sleep + "Feeling for the day" (energy low pills, motivation good
-          # pills), the reveal row / done button / yesterday prompt, yesterday revealed, the two end screens, and a saved daily
-          # check-in showing the lock question.
+          # pills), the note and the yesterday prompt, and yesterday's own page.
           shoot 60-morning-top morning-top 12
           shoot 61-morning-bottom morning-bottom 12
           shoot 62-morning-yesterday morning-yesterday 13
-          shoot 65-checkin-locked checkin-locked 12
           shootfr 60-morning-top-fr morning-top 12
           # Today's focus (2026-11-12, the owner-approved matrix; 2026-11-13: Home no longer carries the card). The Today's focus page the
           # morning check-in ends on (P1, P5 with the practitioner line, G1), the habit-choice sheet over it, an action opened from it with
