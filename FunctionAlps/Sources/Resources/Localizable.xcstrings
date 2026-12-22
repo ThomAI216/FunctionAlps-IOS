@@ -52946,38 +52946,6 @@
         }
       }
     },
-    "focus.page.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning check-in done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-in du matin terminé"
-          }
-        }
-      }
-    },
-    "focus.page.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here is what your morning points to for today."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voici ce que votre matinée indique pour aujourd'hui."
-          }
-        }
-      }
-    },
     "focus.page.home": {
       "localizations": {
         "en": {
