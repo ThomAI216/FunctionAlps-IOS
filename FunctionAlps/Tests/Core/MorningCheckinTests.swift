@@ -145,23 +145,7 @@ struct MorningCheckinTests {
         #expect(backend.calls == ["submit:morning:2026-09-01"])   // the MORNING slot, on the day asked
     }
 
-    // MARK: Lock after save
-
-    @Test("A saved check-in is read-only until the member says Change; saving locks it again")
-    func lockLogic() {
-        var lock = CheckinLock()
-        #expect(!lock.isLocked && !lock.tapNeedsConfirmation)       // nothing saved: nothing is locked
-        lock.unlock()
-        #expect(!lock.isLocked)                                     // unlocking a day with no check-in does nothing
-        lock.loaded(saved: true)
-        #expect(lock.isLocked && lock.tapNeedsConfirmation)         // opened on a saved day
-        lock.unlock()
-        #expect(!lock.isLocked && !lock.tapNeedsConfirmation)       // "Change"
-        lock.didSave()
-        #expect(lock.isLocked)                                      // saved again: locked again
-        lock.loaded(saved: false)
-        #expect(!lock.isLocked)
-    }
+    // MARK: Day labels
 
     @Test("The question names the day; the day before a date is computed in the member's calendar")
     func dayLabels() {
@@ -209,21 +193,7 @@ struct MorningCheckinTests {
         #expect(DayFeeling(day: "2026-11-12", pills: ["mood_helped": ["got_daylight"]]).hasAnswer)
     }
 
-    @Test("The morning asks last night and the feeling; the daily check-in still asks last night first")
-    @MainActor
-    func sections() {
-        #expect(CheckinMomentViewModel.sections(for: .morning) == [.sleep, .dayFeeling])
-        #expect(CheckinMomentViewModel.sections(for: .evening).first == .sleep)
-    }
-
     // MARK: Yesterday's catch-up (owner, 2026-11-12)
-
-    @Test("The caught-up day asks its digestion, before what fuelled / drained; its night only when unanswered")
-    @MainActor
-    func yesterdaySectionsIncludeDigestion() {
-        #expect(MorningCheckinViewModel.yesterdaySections(sleepUnanswered: false) == [.markers, .digestion, .context])
-        #expect(MorningCheckinViewModel.yesterdaySections(sleepUnanswered: true) == [.sleep, .markers, .digestion, .context])
-    }
 
     private var utcCalendar: Calendar {
         var utc = Calendar(identifier: .gregorian)
@@ -263,9 +233,9 @@ struct MorningCheckinTests {
         let morning = utc.date(from: DateComponents(year: 2026, month: 11, day: 12, hour: 6, minute: 30)) ?? Date()
         let lateYesterday = utc.date(from: DateComponents(year: 2026, month: 11, day: 11, hour: 23, minute: 59)) ?? Date()
         let tomorrow = utc.date(from: DateComponents(year: 2026, month: 11, day: 13, hour: 1)) ?? Date()
-        #expect(!MorningCheckinViewModel.yesterdayApplies(startedAt: morning, today: "2026-11-12", calendar: utc))
-        #expect(MorningCheckinViewModel.yesterdayApplies(startedAt: lateYesterday, today: "2026-11-12", calendar: utc))
-        #expect(!MorningCheckinViewModel.yesterdayApplies(startedAt: tomorrow, today: "2026-11-12", calendar: utc))
-        #expect(MorningCheckinViewModel.yesterdayApplies(startedAt: nil, today: "2026-11-12", calendar: utc))
+        #expect(!CheckinPageModel.yesterdayApplies(startedAt: morning, today: "2026-11-12", calendar: utc))
+        #expect(CheckinPageModel.yesterdayApplies(startedAt: lateYesterday, today: "2026-11-12", calendar: utc))
+        #expect(!CheckinPageModel.yesterdayApplies(startedAt: tomorrow, today: "2026-11-12", calendar: utc))
+        #expect(CheckinPageModel.yesterdayApplies(startedAt: nil, today: "2026-11-12", calendar: utc))
     }
 }

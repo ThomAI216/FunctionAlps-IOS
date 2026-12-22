@@ -12,7 +12,7 @@ struct HomeLayoutTests {
         #expect(blocks(8) == [.routine, .fuel, .tell, .signals])
         #expect(blocks(12) == [.fuel, .routine, .tell, .signals])
         #expect(blocks(17, workout: true) == [.workout, .routine, .fuel, .tell, .signals])
-        #expect(blocks(20) == [.routine, .tell, .fuel, .signals])
+        #expect(blocks(20) == [.routine, .fuel, .tell, .signals])
         // After 18:00 the evening look and order stay, with the workout on top.
         #expect(HomeLayout.moment(hour: 19, workout: true) == .evening)
         #expect(blocks(19, workout: true).first == .workout)
@@ -56,7 +56,6 @@ struct HomeLayoutTests {
         #expect((1...10).map(FeelingValues.wordIndex) == [0, 0, 1, 1, 2, 2, 3, 3, 4, 4])
         #expect((1...10).allSatisfy { FeelingValues.step(FeelingValues.stored($0)) == $0 })
         #expect(FeelingValues.step(0) == 1)
-        #expect(DayPace.allCases.allSatisfy { DayPace.from(motivation: $0.motivation) == $0 })
     }
 
     @Test func aFinishedPartHandsOverToTheNextWithSomethingLeft() {
@@ -71,15 +70,5 @@ struct HomeLayoutTests {
         #expect(bars.map(\.kind) == [.protein, .carbs, .fats, .fibre, .micros])
         #expect(bars[1].fraction == 1)
         #expect(bars[4].value == nil)
-    }
-
-    @Test func linesStayInsideTheCard() {
-        for kind in SignalKind.allCases {
-            for t in stride(from: 0.0, through: 60, by: 1.7) {
-                for x in stride(from: 0.0, through: TellWaves.width, by: 25) {
-                    #expect((14...148).contains(TellWaves.y(kind, x: x, time: t)))
-                }
-            }
-        }
     }
 }

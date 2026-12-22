@@ -4770,38 +4770,6 @@
         }
       }
     },
-    "checkin.digestion": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your digestion today"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre digestion aujourd'hui"
-          }
-        }
-      }
-    },
-    "checkin.digestion.yesterday": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your digestion yesterday"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre digestion hier"
-          }
-        }
-      }
-    },
     "checkin.editing": {
       "localizations": {
         "en": {
@@ -4862,86 +4830,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment abordez-vous la journée ?"
-          }
-        }
-      }
-    },
-    "checkin.lastNight": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last night"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La nuit dernière"
-          }
-        }
-      }
-    },
-    "checkin.lock.change": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier"
-          }
-        }
-      }
-    },
-    "checkin.lock.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asks before it lets you change your answers"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demande confirmation avant de modifier vos réponses"
-          }
-        }
-      }
-    },
-    "checkin.lock.note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved for %@ · tap anything to change it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistré pour le %@ · touchez pour modifier"
-          }
-        }
-      }
-    },
-    "checkin.lock.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change your check-in for %@?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier votre check-in du %@ ?"
           }
         }
       }
@@ -5122,38 +5010,6 @@
         }
       }
     },
-    "checkin.nothingAnswered": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is answered yet"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rien n’est encore renseigné"
-          }
-        }
-      }
-    },
-    "checkin.nothingAnswered.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move at least one slider or pick an answer, then tap Save."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déplacez au moins un curseur ou choisissez une réponse, puis touchez Enregistrer."
-          }
-        }
-      }
-    },
     "checkin.priority": {
       "localizations": {
         "en": {
@@ -5166,38 +5022,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "À quoi sert cette journée ?"
-          }
-        }
-      }
-    },
-    "checkin.saveFailed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't save this moment"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d'enregistrer ce moment"
-          }
-        }
-      }
-    },
-    "checkin.saveFailed.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your answers are still here · tap Save to try again."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos réponses sont toujours là · touchez Enregistrer pour réessayer."
           }
         }
       }
@@ -7806,38 +7630,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soucieux"
-          }
-        }
-      }
-    },
-    "feeling.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How you feel right now, before the day starts."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment vous vous sentez maintenant, avant que la journée commence."
-          }
-        }
-      }
-    },
-    "feeling.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feeling for the day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sentiment pour la journée"
           }
         }
       }
@@ -23938,22 +23730,6 @@
         }
       }
     },
-    "morning.done": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning check-in done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-in du matin terminé"
-          }
-        }
-      }
-    },
     "morning.end.add": {
       "localizations": {
         "en": {
@@ -23998,70 +23774,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revient à l'accueil"
-          }
-        }
-      }
-    },
-    "morning.note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is required: the button works with whatever you answered."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rien n'est obligatoire : le bouton fonctionne avec ce que vous avez répondu."
-          }
-        }
-      }
-    },
-    "morning.reveal.closed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collapsed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replié"
-          }
-        }
-      }
-    },
-    "morning.reveal.open": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expanded"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déplié"
-          }
-        }
-      }
-    },
-    "morning.reveal.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energy & focus, mood, stress, digestion, what fuelled you · optional"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Énergie et concentration, humeur, stress, digestion, ce qui vous a nourri · facultatif"
           }
         }
       }
@@ -24466,54 +24178,6 @@
         }
       }
     },
-    "morning.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · two minutes, anything you skip is fine."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · deux minutes, ce que vous passez, c'est très bien."
-          }
-        }
-      }
-    },
-    "morning.yesterday.badge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "catching up"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "rattrapage"
-          }
-        }
-      }
-    },
-    "morning.yesterday.label": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yesterday"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hier"
-          }
-        }
-      }
-    },
     "morning.yesterday.prompt": {
       "localizations": {
         "en": {
@@ -24526,38 +24190,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vous n’avez pas fait le check-in d’hier. Le faire maintenant pour garder votre élan ?"
-          }
-        }
-      }
-    },
-    "morning.yesterday.save": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save yesterday"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer hier"
-          }
-        }
-      }
-    },
-    "morning.yesterday.yes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes, do it now"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oui, le faire maintenant"
           }
         }
       }
@@ -42402,38 +42034,6 @@
         }
       }
     },
-    "sleep.dial.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide the moon and the sun"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faites glisser la lune et le soleil"
-          }
-        }
-      }
-    },
-    "sleep.dial.inBed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in bed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "au lit"
-          }
-        }
-      }
-    },
     "sleep.duration": {
       "localizations": {
         "en": {
@@ -42446,22 +42046,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld h %lld min au lit"
-          }
-        }
-      }
-    },
-    "sleep.duration.unset": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set your night to count its length"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réglez vos heures pour compter la nuit"
           }
         }
       }
@@ -42482,54 +42066,6 @@
         }
       }
     },
-    "sleep.recorded.adjust": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjust"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajuster"
-          }
-        }
-      }
-    },
-    "sleep.recorded.adjusted": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjusted · %1$@ recorded %2$@ → %3$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajusté · %1$@ a enregistré %2$@ → %3$@"
-          }
-        }
-      }
-    },
-    "sleep.recorded.asleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asleep"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Endormi"
-          }
-        }
-      }
-    },
     "sleep.recorded.done": {
       "localizations": {
         "en": {
@@ -42542,22 +42078,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminé"
-          }
-        }
-      }
-    },
-    "sleep.recorded.efficiency": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efficiency"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efficacité"
           }
         }
       }
@@ -42590,54 +42110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "D'après %@ · lu dans ce fuseau horaire · vérifiez les heures"
-          }
-        }
-      }
-    },
-    "sleep.recorded.inBed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In bed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Au lit"
-          }
-        }
-      }
-    },
-    "sleep.recorded.noClock": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From %@ · it didn't record when you went to bed · tap Adjust"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "D'après %@ · l'heure du coucher n'a pas été enregistrée · touchez Ajuster"
-          }
-        }
-      }
-    },
-    "sleep.syncing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syncing last night from your wearable…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchronisation de votre nuit depuis votre appareil…"
           }
         }
       }
@@ -53474,38 +52946,6 @@
         }
       }
     },
-    "focus.page.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning check-in done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-in du matin terminé"
-          }
-        }
-      }
-    },
-    "focus.page.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here is what your morning points to for today."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voici ce que votre matinée indique pour aujourd'hui."
-          }
-        }
-      }
-    },
     "focus.page.home": {
       "localizations": {
         "en": {
@@ -58136,86 +57576,6 @@
         }
       }
     },
-    "story.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Racontez-nous votre journée"
-          }
-        }
-      }
-    },
-    "story.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Talk or type, as much as you like. We fill in what we can below, and your care team reads every word."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez ou écrivez, autant que vous voulez. Nous remplissons ce que nous pouvons ci-dessous, et votre équipe de soins lit chaque mot."
-          }
-        }
-      }
-    },
-    "story.placeholder": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How did you sleep, eat, move, feel? What stood out today?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment avez-vous dormi, mangé, bougé, comment vous sentez-vous ? Qu'est-ce qui a marqué votre journée ?"
-          }
-        }
-      }
-    },
-    "story.voice.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rather talk? Tap the mic and tell us, up to five minutes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plutôt parler ? Touchez le micro et racontez, jusqu'à cinq minutes."
-          }
-        }
-      }
-    },
-    "story.voice.listening": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening… take your time, tap again when you're done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je vous écoute… prenez votre temps, touchez à nouveau quand vous avez fini"
-          }
-        }
-      }
-    },
     "story.voice.start": {
       "localizations": {
         "en": {
@@ -58264,22 +57624,6 @@
         }
       }
     },
-    "story.filled": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We filled in %lld answers from what you said. Check them below, anything can be changed."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nous avons rempli %lld réponses à partir de ce que vous avez dit. Vérifiez-les ci-dessous, tout peut être modifié."
-          }
-        }
-      }
-    },
     "story.undo": {
       "localizations": {
         "en": {
@@ -58296,22 +57640,6 @@
         }
       }
     },
-    "story.extractFailed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We couldn't read it just now. Your words are kept in your note; fill in below as usual."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nous n'avons pas pu le lire pour l'instant. Vos mots restent dans votre note ; remplissez ci-dessous comme d'habitude."
-          }
-        }
-      }
-    },
     "story.more.title": {
       "localizations": {
         "en": {
@@ -58324,70 +57652,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autre chose sur aujourd'hui ?"
-          }
-        }
-      }
-    },
-    "story.more.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A meal, a symptom, a worry, a good moment. Small things help your care team see the pattern."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un repas, un symptôme, un souci, un bon moment. Les petites choses aident votre équipe de soins à voir ce qui se répète."
-          }
-        }
-      }
-    },
-    "story.more.placeholder": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type it here, or tap the mic"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrivez-le ici, ou touchez le micro"
-          }
-        }
-      }
-    },
-    "story.more.add": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter"
-          }
-        }
-      }
-    },
-    "story.more.added": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added to your note at the top."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouté à votre note en haut."
           }
         }
       }
@@ -60104,102 +59368,6 @@
         }
       }
     },
-    "home.tell.sub": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Talk or type, we fill in the rest"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez ou écrivez, nous complétons le reste"
-          }
-        }
-      }
-    },
-    "home.tell.sleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your sleep"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre sommeil"
-          }
-        }
-      }
-    },
-    "home.tell.mood": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your mood"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre humeur"
-          }
-        }
-      }
-    },
-    "home.tell.energy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your energy"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre énergie"
-          }
-        }
-      }
-    },
-    "home.tell.focus": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your focus"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre concentration"
-          }
-        }
-      }
-    },
-    "home.tell.digestion": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your digestion"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre digestion"
-          }
-        }
-      }
-    },
     "home.workout.startsAt": {
       "localizations": {
         "en": {
@@ -60228,38 +59396,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "vidéo de %lld min"
-          }
-        }
-      }
-    },
-    "home.signals.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your signals"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos signaux"
-          }
-        }
-      }
-    },
-    "home.signals.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap one to check in"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez-en un pour répondre"
           }
         }
       }
@@ -60356,134 +59492,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vérifiez votre connexion et réessayez."
-          }
-        }
-      }
-    },
-    "feel.more": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Want to tell us more?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envie de nous en dire plus ?"
-          }
-        }
-      }
-    },
-    "feel.slideBelow": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide below"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glissez ci-dessous"
-          }
-        }
-      }
-    },
-    "feel.slide": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glissez"
-          }
-        }
-      }
-    },
-    "feel.pace.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How do you want to take on today?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment voulez-vous aborder la journée ?"
-          }
-        }
-      }
-    },
-    "feel.pace.gently": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gently"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En douceur"
-          }
-        }
-      }
-    },
-    "feel.pace.steady": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steady"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À mon rythme"
-          }
-        }
-      }
-    },
-    "feel.pace.full": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full energy"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À fond"
-          }
-        }
-      }
-    },
-    "feel.sleep.watch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lldh %2$lldm in bed, from your device"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld h %2$lld au lit, selon votre appareil"
           }
         }
       }
@@ -60644,6 +59652,582 @@
           "stringUnit": {
             "state": "translated",
             "value": "Principaux"
+          }
+        }
+      }
+    },
+    "home.ask.focus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How clear is your mind?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre esprit est-il clair ?"
+          }
+        }
+      }
+    },
+    "home.ask.energy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combien aujourd’hui ?"
+          }
+        }
+      }
+    },
+    "home.ask.sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was it?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment était-ce ?"
+          }
+        }
+      }
+    },
+    "home.ask.mood": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How are you?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment allez-vous ?"
+          }
+        }
+      }
+    },
+    "home.ask.digestion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settled?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apaisée ?"
+          }
+        }
+      }
+    },
+    "home.ask.motivation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour aujourd’hui"
+          }
+        }
+      }
+    },
+    "after.essentials": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's essentials"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’essentiel du jour"
+          }
+        }
+      }
+    },
+    "after.lighter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A short night, so we made today lighter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une nuit courte : nous avons allégé la journée."
+          }
+        }
+      }
+    },
+    "after.thanks.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you. Next:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci. Ensuite :"
+          }
+        }
+      }
+    },
+    "after.thanks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci."
+          }
+        }
+      }
+    },
+    "after.thanks.name.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you, %@. Next:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci, %@. Ensuite :"
+          }
+        }
+      }
+    },
+    "after.thanks.name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you, %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci, %@."
+          }
+        }
+      }
+    },
+    "after.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your check-in is saved."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre bilan est enregistré."
+          }
+        }
+      }
+    },
+    "home.orbi.morning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How did you sleep?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment avez-vous dormi ?"
+          }
+        }
+      }
+    },
+    "home.orbi.midday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your day going?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment se passe votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.training": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your body today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment va votre corps aujourd’hui ?"
+          }
+        }
+      }
+    },
+    "home.orbi.evening": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was your day?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment était votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.touch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch me and tell me"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez-moi et racontez"
+          }
+        }
+      }
+    },
+    "checkin.stool.less": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One less"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une de moins"
+          }
+        }
+      }
+    },
+    "checkin.stool.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une de plus"
+          }
+        }
+      }
+    },
+    "checkin.stool.choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir"
+          }
+        }
+      }
+    },
+    "feel.a11y.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not answered"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans réponse"
+          }
+        }
+      }
+    },
+    "checkin.save.retry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved yet. Tap to try again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore enregistré. Touchez pour réessayer"
+          }
+        }
+      }
+    },
+    "checkin.save.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré"
+          }
+        }
+      }
+    },
+    "checkin.save.auto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves as you go"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’enregistre au fur et à mesure"
+          }
+        }
+      }
+    },
+    "checkin.morning.feel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you feel about today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment abordez-vous cette journée ?"
+          }
+        }
+      }
+    },
+    "checkin.card.slide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez"
+          }
+        }
+      }
+    },
+    "checkin.card.heard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heard you"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bien entendu"
+          }
+        }
+      }
+    },
+    "checkin.card.enough": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's enough"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est tout"
+          }
+        }
+      }
+    },
+    "checkin.card.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites-nous en plus"
+          }
+        }
+      }
+    },
+    "checkin.talk.listening": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm listening. Talk and slide."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vous écoute. Parlez et glissez."
+          }
+        }
+      }
+    },
+    "checkin.talk.readFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't read it just now. Your words are kept in your note."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture impossible pour l’instant. Vos mots restent dans votre note."
+          }
+        }
+      }
+    },
+    "checkin.night.regular": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular, close to your usual nights"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Régulier, proche de vos nuits habituelles"
+          }
+        }
+      }
+    },
+    "checkin.night.shift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min away from your usual night"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À %lld min de votre nuit habituelle"
+          }
+        }
+      }
+    },
+    "checkin.night.same": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as yesterday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme hier"
+          }
+        }
+      }
+    },
+    "checkin.note.orbi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type it here, or tap Orbi and say it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez-le ici, ou touchez Orbi et dites-le"
           }
         }
       }

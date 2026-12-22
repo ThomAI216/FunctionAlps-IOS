@@ -73,14 +73,6 @@ struct SleepDialMathTests {
         let rows = [WearableNightRow(day: "2026-09-13", dataTypeId: WearableNightAssembler.duration, dataSourceId: 1_000_018, value: 25_200, timezoneOffset: 120)]
         #expect(WearableNightAssembler.night(from: rows)?.asleepMin == 420)
     }
-
-    @Test("The daily check-in asks about last night first; the morning still does")
-    @MainActor
-    func dailyCheckinAsksSleep() {
-        #expect(CheckinMomentViewModel.sections(for: .evening).first == .sleep)
-        #expect(CheckinMomentViewModel.sections(for: .morning).first == .sleep)
-        #expect(!CheckinMomentViewModel.sections(for: .midday).contains(.sleep))
-    }
 }
 
 @Suite("Check-in colours — yellow, orange, then red only when really low")

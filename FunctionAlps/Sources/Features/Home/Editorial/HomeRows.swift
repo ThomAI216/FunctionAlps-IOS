@@ -61,6 +61,20 @@ enum HomeRows {
         return rows
     }
 
+    /// Ticks (or unticks) a row where it lives. The check-in and the kickoff are pages, not ticks.
+    static func toggle(_ row: HomeActionRow, _ dependencies: AppDependencies) {
+        switch row.kind {
+        case .checkin, .kickoff: break
+        case .habit(let action):
+            // The row on screen may be a tick old: toggle what the plan holds now.
+            let habits = dependencies.habits
+            Task { await habits.toggle(action) }
+        case .track(let action):
+            let track = dependencies.track
+            Task { await track.toggle(action) }
+        }
+    }
+
     private static func slot(_ moment: DayMoment) -> HabitSlot {
         switch moment {
         case .morning: .morning

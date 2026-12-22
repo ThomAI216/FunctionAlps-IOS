@@ -21,17 +21,6 @@ struct HomeTheme: Equatable, Sendable {
     var pill: Color { dark ? Color(hex: 0x22252A, opacity: 0.94) : Color.white.opacity(0.94) }
     var statPill: Color { dark ? Color(hex: 0x16181C, opacity: 0.72) : Color.white.opacity(0.86) }
 
-    /// A signal's line, from → to; the lines on the page keep their good colours, the ring and sliders follow the answer.
-    func line(_ kind: SignalKind) -> (from: Color, to: Color, middle: Double) {
-        switch kind {
-        case .sleep: dark ? (Color(hex: 0x5F83FF), Color(hex: 0xC08BFF), 0.6) : (Color(hex: 0x2C55CC), Color(hex: 0x9B5FE0), 0.6)
-        case .mood: dark ? (Color(hex: 0x9273FF), Color(hex: 0xFF7DB6), 0.6) : (Color(hex: 0x6A48D8), Color(hex: 0xEE4F96), 0.6)
-        case .energy: dark ? (Color(hex: 0xFF7A2E), Color(hex: 0xFFD647), 0.34) : (Color(hex: 0xE4520C), Color(hex: 0xF7B614), 0.34)
-        case .focus: dark ? (Color(hex: 0x7F92FF), Color(hex: 0xFF9448), 0.6) : (Color(hex: 0x4C62C4), Color(hex: 0xF5742A), 0.6)
-        case .digestion: dark ? (Color(hex: 0x5FD69A), Color(hex: 0xFFB25A), 1) : (Color(hex: 0x2F9A6C), Color(hex: 0xF09A3C), 1)
-        }
-    }
-
     func tone(_ kind: SignalKind, _ value: Int, light: Bool? = nil) -> (from: Color, to: Color) {
         let line = SignalPalette.line(kind, score: Double(value), light: light ?? dark)
         return (Color(line.from), Color(line.to))
@@ -71,52 +60,4 @@ struct OnScreenModifier: ViewModifier {
             visible = near
         }
     }
-}
-
-/// The words the page writes for the five signals.
-enum SignalText {
-    static func title(_ kind: SignalKind) -> String {
-        switch kind {
-        case .sleep: String(localized: "trends.signal.sleep", defaultValue: "Sleep")
-        case .mood: String(localized: "trends.signal.mood", defaultValue: "Mood")
-        case .energy: String(localized: "trends.signal.energy", defaultValue: "Energy")
-        case .focus: String(localized: "trends.signal.focus", defaultValue: "Focus")
-        case .digestion: String(localized: "trends.signal.digestion", defaultValue: "Digestion")
-        }
-    }
-
-    /// The word for an answer of 1…10: the check-in sliders' own words, five per signal.
-    static func word(_ kind: SignalKind, _ value: Int) -> String {
-        let words: [String]
-        switch kind {
-        case .sleep:
-            words = [String(localized: "w.wrecked", defaultValue: "Wrecked"), String(localized: "w.groggy", defaultValue: "Groggy"), okay,
-                     String(localized: "w.rested", defaultValue: "Rested"), String(localized: "w.restored", defaultValue: "Restored")]
-        case .mood:
-            words = [low, String(localized: "w.down", defaultValue: "Down"), okay, good, String(localized: "w.bright", defaultValue: "Bright")]
-        case .energy:
-            words = [String(localized: "w.drained", defaultValue: "Drained"), low, String(localized: "w.steady", defaultValue: "Steady"), good,
-                     String(localized: "w.buzzing", defaultValue: "Buzzing")]
-        case .focus:
-            words = [String(localized: "w.foggy", defaultValue: "Foggy"), String(localized: "w.hazy", defaultValue: "Hazy"), okay,
-                     String(localized: "w.clear", defaultValue: "Clear"), String(localized: "w.sharp", defaultValue: "Sharp")]
-        case .digestion:
-            words = [String(localized: "w.upset", defaultValue: "Upset"), String(localized: "w.unsettled", defaultValue: "Unsettled"), okay, good,
-                     String(localized: "w.settled", defaultValue: "Settled")]
-        }
-        return words[FeelingValues.wordIndex(value)]
-    }
-
-    static func feeling(_ average: Double) -> String {
-        if average >= 8.5 { return String(localized: "feeling.w.great", defaultValue: "Great") }
-        if average >= 7 { return String(localized: "feeling.w.good", defaultValue: "Good") }
-        if average >= 5 { return String(localized: "feeling.w.okay", defaultValue: "Okay") }
-        return String(localized: "feeling.w.low", defaultValue: "Low")
-    }
-
-    static func average(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(1))) }
-
-    private static var okay: String { String(localized: "w.okay", defaultValue: "Okay") }
-    private static var low: String { String(localized: "w.low", defaultValue: "Low") }
-    private static var good: String { String(localized: "w.good", defaultValue: "Good") }
 }
