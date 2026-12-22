@@ -3,7 +3,7 @@
 // general (any meals, any trainings, nights that end after midnight). Rules and their order: docs/FOOD_LIFE.md.
 import { type DayTraining, overlay, type Scheduled } from "./calendar.ts"
 import {
-  clock, DAY, type DayChange, type Life, type LifeDay, type LifeTraining, type LifeWork, minutes, type Place, type Slot, type TrainingFood, weekdayOf,
+  clock, DAY, type DayChange, type Life, type LifeDay, type LifeMoment, type LifeTraining, type LifeWork, minutes, type Place, type Slot, type TrainingFood, weekdayOf,
 } from "./life.ts"
 
 export type Amounts = { kcal: number; protein_g: number; carbs_g: number; fat_g: number }
@@ -19,6 +19,7 @@ export type FoodDay = {
   work: LifeWork | null
   /** The practice's workouts of that date included: they carry `by_practice` and a `title`, typed ones carry neither. */
   training: DayTraining[]
+  moments?: LifeMoment[]
   meals: DayMeal[]
   target: Amounts | null
   base: Amounts | null
@@ -353,6 +354,7 @@ function buildDay(plan: Plan, date: string, change: DayChange | null, scheduled:
 
   return {
     date, weekday: usual.weekday, wake: day.wake, sleep: day.sleep, work: day.work ?? null, training: day.training,
+    ...(day.moments ? { moments: day.moments } : {}),
     meals: meals.map((m, i) => ({
       slot: m.slot, at: clock(m.t), place: m.place, role: m.role, moved_from: !m.added && m.t !== m.usual ? clock(m.usual) : null, amounts: amounts?.[i] ?? null,
     })),
