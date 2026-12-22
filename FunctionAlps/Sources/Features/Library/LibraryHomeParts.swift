@@ -47,10 +47,10 @@ struct LibraryChipRail: View {
 
     var body: some View {
         HStack(spacing: 7) {
+            if showWorkouts { chip(.workouts, String(localized: "training.library.chip", defaultValue: "Workouts")) }
             if showForYou { chip(.forYou, String(localized: "library.chip.forYou", defaultValue: "For you")) }
             chip(.track, String(localized: "library.chip.track", defaultValue: "Track"))
             if showWatch { chip(.watch, String(localized: "library.chip.watch", defaultValue: "Watch")) }
-            if showWorkouts { chip(.workouts, String(localized: "training.library.chip", defaultValue: "Workouts")) }
         }
     }
 

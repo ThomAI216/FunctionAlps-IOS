@@ -26,7 +26,7 @@ final class LibraryViewModel {
     private(set) var personal: [PersonalTrack] = []
     private(set) var openedSlugs: Set<String> = []
     var query = ""
-    var anchor: Anchor = .forYou
+    var anchor: Anchor = .workouts
 
     private let library: LibraryService
     private let members: MemberService

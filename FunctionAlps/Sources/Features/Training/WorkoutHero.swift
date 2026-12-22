@@ -40,7 +40,7 @@ struct WorkoutHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Spacer(minLength: 190)
+            Spacer(minLength: 220)
             if let planned {
                 Label(planned, systemImage: "calendar")
                     .font(FATypography.sans(14, .medium, relativeTo: .subheadline)).foregroundStyle(Color(hex: 0xFFC79E))
@@ -57,7 +57,7 @@ struct WorkoutHero: View {
                 .accessibilityAddTraits(.isHeader)
             if !stats.isEmpty { statRow.padding(.top, 12) }
         }
-        .frame(maxWidth: .infinity, minHeight: 420, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: 470, alignment: .bottomLeading)
         .padding(.horizontal, 20)
         .padding(.bottom, 50)
         .background { backdrop }
@@ -90,32 +90,63 @@ struct WorkoutHero: View {
     }
 
     private var backdrop: some View {
-        let muscles = TrainingLogic.muscles(of: session)
-        let side = TrainingLogic.bodySide(for: muscles.primary)
-        return GeometryReader { proxy in
-            let width: CGFloat = proxy.size.width * 0.815
-            let height: CGFloat = width / WorkoutBodyFigure.aspect
-            let wanted: CGFloat = 170 - WorkoutBodyFigure.focus(muscles.primary) * height
-            let y: CGFloat = max(min(wanted, 0), min(proxy.size.height - height, 0))
+        WorkoutBackdrop(light: TrainingLogic.light(of: session))
+    }
+}
+
+/// The dark green with the lit body on its right, shared by the workout's top and the page after it. Most of the body lit:
+/// the whole figure, front and back. Otherwise one large figure, framed on what is lit.
+struct WorkoutBackdrop: View {
+    let light: WorkoutLight
+    /// Fills a whole screen (the saved page): the figure stands in its upper two thirds.
+    var tall = false
+    /// Behind a card of the library: framed on the card's own height, with no fade into a bar above it.
+    var card = false
+    /// A whole body seen from the back first.
+    var turned = false
+
+    private var ground: Color { WorkoutHero.ground }
+    private var whole: Bool { card ? WorkoutShelf.showsWholeBody(light) : light.isWholeBody }
+    private var veil: Double { whole ? (card ? 0.62 : 0.4) : 0.82 }
+
+    var body: some View {
+        GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                RadialGradient(colors: [Color(hex: 0x3F7050), Color(hex: 0x234430), Self.ground],
+                RadialGradient(colors: [Color(hex: 0x3F7050), Color(hex: 0x234430), ground],
                                center: UnitPoint(x: 0.72, y: 0.42), startRadius: 0, endRadius: 360)
-                WorkoutBodyFigure(side: side, primary: muscles.primary, secondary: muscles.secondary)
-                    .frame(width: width, height: height)
-                    .offset(x: proxy.size.width * 0.31, y: y)
-                LinearGradient(stops: [.init(color: Self.ground.opacity(0.82), location: 0),
-                                       .init(color: Self.ground.opacity(0.35), location: 0.42),
-                                       .init(color: Self.ground.opacity(0), location: 0.62)],
+                figure(proxy.size)
+                LinearGradient(stops: [.init(color: ground.opacity(veil), location: 0),
+                                       .init(color: ground.opacity(whole ? (card ? 0.3 : 0.1) : 0.35), location: 0.42),
+                                       .init(color: ground.opacity(0), location: 0.62)],
                                startPoint: .leading, endPoint: .trailing)
-                LinearGradient(stops: [.init(color: Self.ground, location: 0),
-                                       .init(color: Self.ground.opacity(0), location: 0.22),
-                                       .init(color: Self.ground.opacity(0), location: 0.58),
-                                       .init(color: Self.ground, location: 0.94)],
+                LinearGradient(stops: [.init(color: ground.opacity(card ? 0 : 1), location: 0),
+                                       .init(color: ground.opacity(0), location: 0.14),
+                                       .init(color: ground.opacity(0), location: 0.5),
+                                       .init(color: ground.opacity(0.92), location: 0.92)],
                                startPoint: .top, endPoint: .bottom)
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             .clipped()
         }
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func figure(_ size: CGSize) -> some View {
+        if whole {
+            let height: CGFloat = tall ? size.height * 0.78 : max(size.height, size.width * 1.35)
+            let overhang: CGFloat = size.width * (tall ? 0.04 : 0.08)
+            WorkoutBodyPair(light: light, height: height, turned: turned)
+                .offset(x: size.width - WorkoutBodyPair.width(for: height) + overhang, y: tall ? size.height * 0.08 : (card ? 10 : 24))
+        } else {
+            let width: CGFloat = size.width * 0.815
+            let height: CGFloat = width / WorkoutBodyFigure.aspect
+            let middle: CGFloat = card ? size.height * 0.45 : (tall ? size.height * 0.36 : 170)
+            let wanted: CGFloat = middle - WorkoutBodyFigure.focus(light.primary) * height
+            let y: CGFloat = max(min(wanted, 0), min(size.height - height, 0))
+            WorkoutBodyFigure(side: TrainingLogic.bodySide(for: light.primary), primary: light.primary, secondary: light.secondary)
+                .frame(width: width, height: height)
+                .offset(x: size.width * 0.31, y: y)
+        }
     }
 }

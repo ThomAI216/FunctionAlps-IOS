@@ -96,6 +96,10 @@ enum Route: Hashable {
     case labResults
     case labResult(String)
     case labMarker(releaseId: String, markerId: String)
+    /// The camera movement test (MotionKit), and one of its exercises. Not linked from any member screen: Settings opens it from a
+    /// long press on the version line.
+    case motionLab
+    case motionTest(MotionExercise.Kind)
     /// What the care team released to the member: reports, lab reports, resources, invoices.
     case documents
     /// One consultation report as a structured page (Documents → "Your consultation reports"), by its report id.
@@ -108,6 +112,8 @@ enum Route: Hashable {
     /// "About <signal>": the practice's explanation of one signal (`SignalAboutKey`: sleep · energy · focus · mood · stress ·
     /// digestion · score), from its Trends row, its page, or the Functional score card.
     case signalAbout(String)
+    /// The workout library (Library → "See all").
+    case workouts
     /// A prescribed training session (the sports module), by its `training_sessions` id; one of its exercises by block id.
     case training(String)
     /// The same session opened from a calendar entry (Home's next session / "Your week", a workout reminder): finishing it marks the entry done.
@@ -332,6 +338,8 @@ final class AppRouter {
             } else if rest.first == "sent" {
                 // library/sent — the mini track of what the practice sent (a reply-with-resources push lands here).
                 libraryPath.append(.sentTrack)
+            } else if rest.first == "workouts" {
+                libraryPath.append(.workouts)
             } else if rest.first == "show" {
                 // While the show is coming soon (`ShowFeature`), an episode link lands on the Library itself.
                 if ShowFeature.episodesReachable(), rest.count > 1, !rest[1].isEmpty { libraryPath.append(.episode(rest[1])) }
@@ -375,6 +383,9 @@ final class AppRouter {
                 if parts[1] == "read" { homePath = [.read(parts[2])] }
             }
             #endif
+        #if DEBUG
+        case "movement": tab = .profile; profilePath = [.motionLab]   // the screenshots' way in
+        #endif
         case "health": tab = .home; homePath = [.health]
         case "training":
             // training/<session uuid> — one prescribed session. A malformed id lands on Home, never on a dead page.
@@ -443,6 +454,8 @@ final class AppRouter {
         }
         if case .read = top { return true }
         if case .libraryVideo = top { return true }
+        if case .motionLab = top { return true }
+        if case .motionTest = top { return true }   // the camera screen owns the bottom edge
         if let top, Self.isCheckinPage(top) { return true }   // Done and Orbi sit at the bottom of the page
         return false
     }
@@ -639,10 +652,13 @@ struct MainTabView: View {
         case .reportDoc(let id): ReportDocView(reportId: id)
         case .labResult(let id): LabResultView(releaseId: id)
         case .labMarker(let releaseId, let markerId): LabMarkerView(releaseId: releaseId, markerId: markerId)
+        case .motionLab: MotionLabView()
+        case .motionTest(let kind): MotionTrackingView(exercise: MotionExercise(kind: kind))
         case .trendSignal(let signal): TrendSignalDetailView(signal: signal)
         case .trendDevice(let key): WearableSourceDetailView(deviceKey: key)
         case .trendPatterns: MemberPatternsView()
         case .signalAbout(let key): SignalAboutView(key: key)
+        case .workouts: WorkoutsPage()
         case .training(let id): SessionOverviewView(sessionId: id)
         case .trainingEntry(let sessionId, let entryId): SessionOverviewView(sessionId: sessionId, entryId: entryId)
         case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)

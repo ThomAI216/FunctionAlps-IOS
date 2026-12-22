@@ -10,7 +10,11 @@ struct NutritionMathTests {
         #expect(NutritionMath.tdee(weightKg: 72, heightCm: 175, age: 34, sex: .male, activity: .moderatelyActive, bodyFatPercent: nil) == 2635)
         // With 18 % body-fat: LBM 59.04 → 370 + 21.6 × 59.04 = 1645.26 → ×1.55 → 2550
         #expect(NutritionMath.tdee(weightKg: 72, heightCm: 175, age: 34, sex: .male, activity: .moderatelyActive, bodyFatPercent: 18) == 2550)
-        #expect(NutritionMath.tdee(weightKg: 60, heightCm: 165, age: 30, sex: .female, activity: .sedentary, bodyFatPercent: nil) == Int(((447.593 + 9.247 * 60 + 3.098 * 165 - 4.33 * 30) * 1.2).rounded()))
+        // The formula in steps: the compiler of Xcode 26.6 gives up on it in one line.
+        let weightPart: Double = 9.247 * 60, heightPart: Double = 3.098 * 165, agePart: Double = 4.33 * 30
+        let bmr: Double = 447.593 + weightPart + heightPart - agePart
+        let expected = Int((bmr * 1.2).rounded())
+        #expect(NutritionMath.tdee(weightKg: 60, heightCm: 165, age: 30, sex: .female, activity: .sedentary, bodyFatPercent: nil) == expected)
     }
 
     @Test("Goal macros: protein per kg by sex, fat 40 %, carbs the remainder, offset by body-fat band")

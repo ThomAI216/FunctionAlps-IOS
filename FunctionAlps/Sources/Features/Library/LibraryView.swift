@@ -67,6 +67,12 @@ private struct LibraryScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await model.load() }
+            #if DEBUG
+            .task(id: model.phase) {
+                guard model.phase == .loaded else { return }
+                await Showcase.scroll(proxy, to: LibraryViewModel.Anchor.workouts.rawValue, on: .libraryWorkouts)
+            }
+            #endif
         }
         .sheet(item: $softLock) { lock in
             LibrarySoftLockSheet(lock: lock, today: model.today, dayTitle: model.dayTitle(lock.day))
@@ -105,16 +111,17 @@ private struct LibraryScreen: View {
             }
         }
         if !groups.isEmpty || !reads.isEmpty || !videos.isEmpty {
-            LibraryChipRail(active: reads.isEmpty && model.anchor == .forYou ? .track : model.anchor, showForYou: !reads.isEmpty, showWatch: !videos.isEmpty, showWorkouts: true) { anchor in
+            LibraryChipRail(active: model.anchor, showForYou: !reads.isEmpty, showWatch: !videos.isEmpty, showWorkouts: true) { anchor in
                 model.anchor = anchor
                 withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(anchor.rawValue, anchor: .top) }
             }
             .padding(.bottom, 14)
         }
+        // The workouts come first (Thomas, 2026-12-22), until the Library is redesigned.
+        LibraryWorkoutsSection().id(LibraryViewModel.Anchor.workouts.rawValue)
         if !groups.isEmpty { trackSection(groups).id(LibraryViewModel.Anchor.track.rawValue) }
         if !reads.isEmpty { habitsSection(reads).id(LibraryViewModel.Anchor.forYou.rawValue) }
         if !videos.isEmpty { watchSection(videos).id(LibraryViewModel.Anchor.watch.rawValue) }
-        LibraryWorkoutsSection().id(LibraryViewModel.Anchor.workouts.rawValue)
         if model.hasPrescribed { prescribedSection }
     }
 

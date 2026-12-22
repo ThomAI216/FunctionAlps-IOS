@@ -22,16 +22,34 @@ extension TrainingLogic {
     }
 
     /// The session's own equipment when it names any, else the union over its blocks' exercises. Empty means unknown,
-    /// not "nothing needed".
+    /// not "nothing needed"; "none" is only kept when it is the only answer.
     static func equipment(of session: TrainingSession) -> [String] {
         let own = unique(session.equipment)
-        return own.isEmpty ? unique(session.blocks.flatMap(\.exercise.equipment)) : own
+        let all = own.isEmpty ? unique(session.blocks.flatMap(\.exercise.equipment)) : own
+        let things = all.filter { $0 != "none" }
+        return things.isEmpty ? all : things
     }
 
-    /// The library's equipment key as words ("resistance_band" → "Resistance band").
+    /// The library's equipment key as words, in the member's language; an unknown key as it is written ("foam_roller" →
+    /// "Foam roller").
     static func equipmentLabel(_ key: String) -> String {
         let words = key.replacingOccurrences(of: "_", with: " ")
-        return words.prefix(1).uppercased() + words.dropFirst()
+        switch words {
+        case "none": return String(localized: "training.equip.none", defaultValue: "No equipment")
+        case "mat": return String(localized: "training.equip.mat", defaultValue: "Mat")
+        case "dumbbells": return String(localized: "training.equip.dumbbells", defaultValue: "Dumbbells")
+        case "kettlebells": return String(localized: "training.equip.kettlebells", defaultValue: "Kettlebells")
+        case "resistance band": return String(localized: "training.equip.band", defaultValue: "Resistance band")
+        case "chair": return String(localized: "training.equip.chair", defaultValue: "Chair")
+        case "wall": return String(localized: "training.equip.wall", defaultValue: "Wall")
+        case "step": return String(localized: "training.equip.step", defaultValue: "Step")
+        case "stairs": return String(localized: "training.equip.stairs", defaultValue: "Stairs")
+        case "table": return String(localized: "training.equip.table", defaultValue: "Table")
+        case "sturdy table": return String(localized: "training.equip.sturdyTable", defaultValue: "Sturdy table")
+        case "bench": return String(localized: "training.equip.bench", defaultValue: "Bench")
+        case "pull-up bar": return String(localized: "training.equip.bar", defaultValue: "Pull-up bar")
+        default: return words.prefix(1).uppercased() + words.dropFirst()
+        }
     }
 
     private static let posteriorMuscles: Set<String> = [

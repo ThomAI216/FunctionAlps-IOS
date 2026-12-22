@@ -57,6 +57,11 @@ enum Showcase {
         /// Home's end before any answer: the squares wait in grey, by day and in the evening.
         case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
+        /// The workout page at its close-ups, and the page after a workout: the questions, then saved.
+        case movementLab = "movement-lab", movementReview = "movement-review"
+        case workoutAreas = "workout-areas", workoutDone = "workout-done", workoutSaved = "workout-saved"
+        /// The workout library: its page, the same scrolled to the cards below, and its place in the Library tab.
+        case workouts, workoutsMore = "workouts-more", libraryWorkouts = "library-workouts"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
         // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
         case foodBottom = "food-bottom", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
@@ -189,8 +194,9 @@ enum Showcase {
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
+        case .movementLab, .movementReview: "functionalps://movement"
         case .workoutPage: "functionalps://training/\(ShowcaseTraining.sessionId)"
-        case .workoutVideo: "functionalps://training/\(ShowcaseTraining.videoId)"
+        case .workoutVideo, .workoutAreas, .workoutDone, .workoutSaved: "functionalps://training/\(ShowcaseTraining.videoId)"
         case .supplementPage: "functionalps://supplement/\(ShowcaseData.supplementPageId)"
         case .trendsSleep: "functionalps://trends/signal/sleep"
         case .trendsDigestion: "functionalps://trends/signal/digestion"
@@ -205,7 +211,8 @@ enum Showcase {
         case .card, .cardMiddle, .cardBottom: "functionalps://action/\(ShowcaseData.anatomyHabitId)"
         case .cardBreath: "functionalps://bank/\(ShowcaseData.breathCardId)"
         case .bank: "functionalps://bank"
-        case .library, .libraryLocked, .librarySearch: "functionalps://library"
+        case .library, .libraryLocked, .librarySearch, .libraryWorkouts: "functionalps://library"
+        case .workouts, .workoutsMore: "functionalps://library/workouts"
         case .libraryRead: "functionalps://library/\(ShowcaseLibrary.readSlug)"
         case .libraryWatch: "functionalps://library/watch"
         case .messages: "functionalps://messages"

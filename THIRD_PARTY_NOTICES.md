@@ -25,6 +25,6 @@ that lights up when an exercise works it) are renders of the **Z-Anatomy** 3D mo
 models by Gauthier Kervyn and the Z-Anatomy project, distributed with the Z-Anatomy PC app by Lluís Vinent Juanico,
 https://github.com/LluisV/Z-Anatomy), themselves derived from **BodyParts3D** (© The Database Center for Life Science,
 CC BY-SA 2.1 JP). Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Changes: rendered with
-Blender in FunctionAlps's own materials (frosted skin, shaded muscles, the worked muscle in orange), cropped and
-compressed; muscles grouped into the app's 22 muscle keys. Under the licence, these rendered images (and only them)
+Blender in FunctionAlps's own materials (frosted skin, shaded muscles), then each worked muscle recoloured in a solid
+orange (paler when it only helps) with a dark outline (`FunctionAlps/Scripts/gen_body_layers.py`), cropped and compressed; muscles grouped into the app's 22 muscle keys. Under the licence, these rendered images (and only them)
 may be reused by anyone under CC BY-SA 4.0 with this attribution.

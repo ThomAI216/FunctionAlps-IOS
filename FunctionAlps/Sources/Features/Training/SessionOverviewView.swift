@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The prescribed session, opened from the habit that carries it or from `functionalps://training/<id>`: a dark hero with
-/// the body lit where it works, then a sheet with the video or the exercises (each opens its own page), the muscles,
-/// what you need and what to take from it, and "Start workout" pinned at the bottom.
+/// the body lit where it works, then a sheet: the video, why this one, what you need, the exercises (each opens its own
+/// page), close-ups of the areas it works and what to take from it, with "Start workout" pinned at the bottom.
 /// Every word is the practice's (CLAUDE.md rule 6); the app lays them out.
 struct SessionOverviewView: View {
     let sessionId: String
@@ -90,6 +90,12 @@ struct SessionOverviewView: View {
             }
             .refreshable { await dependencies.training.load(sessionId: sessionId, force: true) }
             .safeAreaInset(edge: .bottom, spacing: 0) { startBar(plan, scroller: scroller) }
+            #if DEBUG
+            .task {
+                if Showcase.screen == .workoutDone || Showcase.screen == .workoutSaved { cover = .videoDone }
+                await Showcase.scroll(scroller, to: Self.areasAnchor, on: .workoutAreas, anchor: .bottom)
+            }
+            #endif
         }
         .background {
             VStack(spacing: 0) {
@@ -116,19 +122,32 @@ struct SessionOverviewView: View {
     }
 
     private static let videoAnchor = "workout-video"
+    private static let areasAnchor = "workout-areas"
 
     private func creamSheet(_ session: TrainingSession, plan: TrainingLogic.OverviewPlan) -> some View {
-        let muscles = TrainingLogic.muscles(of: session)
-        let primary = muscles.primary.filter(BodyMap.muscleKeys.contains)
-        let secondary = muscles.secondary.filter(BodyMap.muscleKeys.contains)
+        let light = TrainingLogic.light(of: session)
+        let credit = plan.showsVideo ? TrainingLogic.videoCredit(TrainingLogic.paragraphs(session.descriptionMd))
+            : (channel: nil, rest: TrainingLogic.paragraphs(session.descriptionMd))
+        let goal = filled(session.goal), note = filled(entry?.note)
         let equipment = TrainingLogic.equipment(of: session)
         let shape = UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
         return VStack(alignment: .leading, spacing: 28) {
             if plan.showsVideo, let id = TrainingLogic.videoID(of: session) {
-                WorkoutVideoCard(videoID: id, title: session.title, startRequest: videoStart)
+                WorkoutVideoCard(videoID: id, title: session.title, channel: credit.channel, startRequest: videoStart)
                     .id(Self.videoAnchor)
             }
-            about(session)
+            if goal != nil || note != nil || !credit.rest.isEmpty {
+                WorkoutSection(title: goal != nil || note != nil
+                               ? String(localized: "training.why.title", defaultValue: "Why this one")
+                               : String(localized: "training.about.title", defaultValue: "About this workout")) {
+                    WorkoutWhy(note: note, goal: goal, paragraphs: credit.rest)
+                }
+            }
+            if !equipment.isEmpty {
+                WorkoutSection(title: String(localized: "training.need.title", defaultValue: "What you need")) {
+                    WorkoutEquipmentPills(keys: equipment)
+                }
+            }
             if plan.showsExercises {
                 WorkoutSection(title: String(localized: "training.overview.exercises", defaultValue: "The exercises")) {
                     WorkoutExerciseList(blocks: session.blocks, locale: locale) { block in
@@ -140,15 +159,11 @@ struct SessionOverviewView: View {
                              message: String(localized: "training.empty.message", defaultValue: "Your practitioner hasn't added exercises to this session."),
                              systemImage: "figure.strengthtraining.traditional")
             }
-            if !primary.isEmpty || !secondary.isEmpty {
-                WorkoutSection(title: String(localized: "training.overview.muscles", defaultValue: "Muscles you work")) {
-                    WorkoutMusclesCard(primary: primary, secondary: secondary)
+            if !light.isEmpty {
+                WorkoutSection(title: String(localized: "training.areas.title", defaultValue: "What it works")) {
+                    WorkoutAreas(light: light, focus: session.focus.map(TrainingLogic.focusTitle).joined(separator: ", "))
                 }
-            }
-            if !equipment.isEmpty {
-                WorkoutSection(title: String(localized: "training.equipment", defaultValue: "You'll need")) {
-                    WorkoutEquipmentPills(keys: equipment)
-                }
+                .id(Self.areasAnchor)
             }
             if !session.takeaways.isEmpty {
                 WorkoutSection(title: String(localized: "training.video.takeaways", defaultValue: "What to take from it")) {
@@ -165,23 +180,9 @@ struct SessionOverviewView: View {
         .padding(.top, -30)
     }
 
-    /// The practice's goal and description, when it wrote any.
-    @ViewBuilder
-    private func about(_ session: TrainingSession) -> some View {
-        let goal = session.goal?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let paragraphs = TrainingLogic.paragraphs(session.descriptionMd)
-        if !goal.isEmpty || !paragraphs.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                if !goal.isEmpty {
-                    Text(goal).font(FATypography.sans(16, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
-                    Text(TrainingLogic.inline(paragraph)).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
+    private func filled(_ text: String?) -> String? {
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     private func hasStartBar(_ plan: TrainingLogic.OverviewPlan) -> Bool { plan.showsExercises || plan.showsVideo }
@@ -200,10 +201,14 @@ struct SessionOverviewView: View {
         }
     }
 
+    private var entry: ScheduledWorkout? {
+        guard let entryId else { return nil }
+        return dependencies.schedule.entries.first { $0.id.lowercased() == entryId.lowercased() }
+    }
+
     /// Only for a calendar entry that is today's and still open.
     private var plannedText: String? {
-        guard let entryId,
-              let entry = dependencies.schedule.entries.first(where: { $0.id.lowercased() == entryId.lowercased() }),
+        guard let entry,
               entry.isOpen, entry.scheduledOn == ISO8601.dayString(Date(), calendar: .current) else { return nil }
         if let time = ScheduleLogic.timeText(entry) {
             return String(localized: "training.planned.todayAt", defaultValue: "Planned for today, \(time)")

@@ -27,7 +27,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[workout-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -43,6 +43,11 @@ jobs:
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
+
+      # Some Macs come without Apple's Metal toolchain, which the shader (Slosh.metal) needs.
+      - name: Metal toolchain
+        working-directory: .
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Generate project
         run: |
@@ -87,6 +92,8 @@ jobs:
           # "[food-screens]": only the food pages.
           ONLY_FOOD: ${{ contains(github.event.head_commit.message, '[food-screens]') && '1' || '0' }}
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
+          # "[workout-screens]": only the workout pages, the shortest set.
+          ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
           BUNDLE=com.functionalps.patient
@@ -96,6 +103,7 @@ jobs:
           echo "Time zone for the app: $TZONE"
           mkdir -p shots
           shoot() {
+            if [ "$ONLY_WORKOUTS" = "1" ] && [[ ! "$1" =~ ^00(j|k|k2|w)[0-9]*- ]]; then return 0; fi
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             SIMCTL_CHILD_TZ="$TZONE" xcrun simctl launch "$UDID" "$BUNDLE" \
               -FAShowcase "$2" ${PAGE:+-FAPage "$PAGE"} ${BOTTOM:+-FABottom 1} -AppleLanguages "(${LANG_CODE:-en})" -AppleLocale "${LOCALE_CODE:-en_US}"
@@ -185,6 +193,15 @@ jobs:
           shoot 00i-actions habits 13
           shoot 00j-workout workout-page 12
           shoot 00k-workout-video workout-video 12
+          shoot 00k2-workout-areas workout-areas 13
+          shoot 00k3-workout-done workout-done 13
+          shoot 00k4-workout-saved workout-saved 13
+          shoot 00w1-workouts workouts 13
+          shoot 00w2-workouts-more workouts-more 14
+          shoot 00w3-library-workouts library-workouts 14
+          shootfr 00w1-workouts-fr workouts 13
+          shoot 00k5-movement-lab movement-lab 12
+          shoot 00k6-movement-review movement-review 12
           shootfr 00l-home-midday-fr home-midday 13
           shootfr 00m-feel-fr feel 12
           # The daily functional check-in (2026-11-10): Home's glass, last night on the dial and from a ring, the
@@ -254,7 +271,7 @@ jobs:
           shoot 86-supplement-page supplement-page 12
           shoot 87-trends-supplements trends-supplements 14
           shoot 88-library-watch library-watch 12
-          if [ "$ONLY_CHECKIN" = "1" ]; then ls -la shots; exit 0; fi
+          if [ "$ONLY_CHECKIN" = "1" ] || [ "$ONLY_WORKOUTS" = "1" ]; then ls -la shots; exit 0; fi
           shoot 13-onboarding onboarding 10
           shoot 01-today today 12
           shoot 01b-today-bottom today-bottom 14
@@ -343,6 +360,11 @@ jobs:
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
+
+      # Some Macs come without Apple's Metal toolchain, which the shader (Slosh.metal) needs.
+      - name: Metal toolchain
+        working-directory: .
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Generate project
         run: |
