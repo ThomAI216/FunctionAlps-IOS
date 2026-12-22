@@ -54,8 +54,8 @@ jobs:
     # main / feature pushes only: a release push archives instead (below), which compiles the
     # same commit again — running the simulator job as well doubled every release's macOS minutes.
     if: needs.changes.outputs.code == 'true' && github.ref != 'refs/heads/release/testflight'
-    runs-on: macos-26-intel
-    timeout-minutes: 75
+    runs-on: macos-15
+    timeout-minutes: 40
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: &test-steps
@@ -145,7 +145,7 @@ jobs:
     needs: build-and-test
     if: "!cancelled() && needs.build-and-test.result != 'success' && needs.build-and-test.result != 'skipped' && needs.build-and-test.outputs.started != 'true'"
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 40
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *test-steps
@@ -155,7 +155,7 @@ jobs:
     needs: build-and-test-2
     if: "!cancelled() && needs.build-and-test-2.result != 'success' && needs.build-and-test-2.result != 'skipped' && needs.build-and-test-2.outputs.started != 'true'"
     runs-on: macos-15
-    timeout-minutes: 75
+    timeout-minutes: 40
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *test-steps
@@ -164,8 +164,8 @@ jobs:
     name: Archive + TestFlight
     if: (github.event_name == 'workflow_dispatch' && inputs.testflight) || github.ref == 'refs/heads/release/testflight'
     needs: changes
-    runs-on: macos-26-intel
-    timeout-minutes: 90
+    runs-on: macos-15
+    timeout-minutes: 60
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: &testflight-steps
@@ -209,8 +209,6 @@ jobs:
           # owner's go for that build (CLAUDE.md, DEPLOYMENT.md). Every other run stays internal-only (Fastfile).
           FA_TESTFLIGHT_EXTERNAL: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[external]') }}
 
-  # Intel Macs come first: on 2026-12-22 no arm64 Mac was free for hours. They are slower, hence the long timeouts, and the
-  # Xcode 27 image has no Intel version: put the arm64 machines first again with that move.
   # GitHub gives up on a job after 15 minutes without a free Mac (seen 2026-12-22). The page then says "cancelled", but
   # `needs` does not report it so. The next try asks instead whether a Mac ever took the job: `started` is empty only
   # then. A build that really failed has started, and is not tried again. A newer push still stops all of it.
@@ -219,7 +217,7 @@ jobs:
     needs: testflight
     if: "!cancelled() && needs.testflight.result != 'success' && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true'"
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 60
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *testflight-steps
@@ -229,7 +227,7 @@ jobs:
     needs: testflight-2
     if: "!cancelled() && needs.testflight-2.result != 'success' && needs.testflight-2.result != 'skipped' && needs.testflight-2.outputs.started != 'true'"
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 60
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *testflight-steps
