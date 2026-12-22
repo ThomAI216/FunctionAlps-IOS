@@ -60104,6 +60104,38 @@
         }
       }
     },
+    "checkin.day.a11y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today so far"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui jusqu’ici"
+          }
+        }
+      }
+    },
+    "checkin.day.again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed since? Slide again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça a changé ? Déplacez le curseur"
+          }
+        }
+      }
+    },
     "checkin.save.auto": {
       "localizations": {
         "en": {
