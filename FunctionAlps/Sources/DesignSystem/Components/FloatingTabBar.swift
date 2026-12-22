@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// The web app's floating 5-tab pill: see-through frosted glass, black icons, DM Sans labels.
+/// The web app's floating 5-tab pill: frosted glass, black icons, DM Sans labels.
 struct FloatingTabBar: View {
     @Binding var selection: AppRouter.Tab
     /// A small count on a tab (the Library: items the practice sent, not yet opened). 0 or absent = nothing.
     var badges: [AppRouter.Tab: Int] = [:]
     /// Tabs the Foundation Track keeps locked for now: a small lock on the icon (the tab still opens, on its lock).
     var locked: Set<AppRouter.Tab> = []
+    /// Over Home's evening look: a charcoal pill with light icons.
+    var dark = false
+    private var ink: Color { dark ? Color(hex: 0xF6F4EE) : FAColor.charcoal }
 
     private struct Item: Identifiable {
         let tab: AppRouter.Tab
@@ -56,7 +59,7 @@ struct FloatingTabBar: View {
                         Text(item.label)
                             .font(FATypography.sans(9.5, .semibold, relativeTo: .caption2))
                     }
-                    .foregroundStyle(focused ? FAColor.charcoal : FAColor.charcoal.opacity(0.5))
+                    .foregroundStyle(focused ? ink : ink.opacity(dark ? 0.62 : 0.5))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
@@ -68,25 +71,26 @@ struct FloatingTabBar: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 66)
-        .modifier(FATabBarGlass())
+        .modifier(FATabBarGlass(dark: dark))
         .padding(.horizontal, 16)
     }
 }
 
-/// The pill's glass: the same see-through glass as `FACard` (clear Liquid Glass on iOS 26, the
-/// web's frosted white recipe before it) — never the tinted/regular variant, which iOS 26 renders
-/// as an opaque grey slab over the Sage wall.
+/// The pill's frosted glass (approved Home mockup, 2026-12-22): nearly opaque, so a page scrolling under it never runs into the labels.
 private struct FATabBarGlass: ViewModifier {
+    var dark = false
+
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if dark {
             content
-                .glassEffect(.clear.interactive(), in: Capsule())
-                .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
+                .background { Capsule().fill(.ultraThinMaterial).overlay { Capsule().fill(Color(hex: 0x1E2126, opacity: 0.78)) } }
+                .overlay { Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8) }
+                .shadow(color: .black.opacity(0.4), radius: 14, y: 8)
         } else {
             content
-                .background(Color.white.opacity(0.20), in: Capsule())
-                .overlay { Capsule().strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5) }
-                .shadow(color: .black.opacity(0.28), radius: 14, y: 8)
+                .background { Capsule().fill(.regularMaterial).overlay { Capsule().fill(Color.white.opacity(0.72)) } }
+                .overlay { Capsule().strokeBorder(Color.white.opacity(0.9), lineWidth: 0.8) }
+                .shadow(color: .black.opacity(0.14), radius: 14, y: 8)
         }
     }
 }

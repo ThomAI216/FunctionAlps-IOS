@@ -5,6 +5,7 @@ import SwiftUI
 /// `MorningCheckinViewModel` explains where each answer is kept.
 struct MorningCheckinView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @State private var model: MorningCheckinViewModel?
 
     var body: some View {
@@ -22,6 +23,7 @@ struct MorningCheckinView: View {
                                                 gut: dependencies.gut, wearables: dependencies.wearables)
                 model = m
                 await m.prefill()
+                if router.takeCheckinEdit() { m.lock.unlock() }
             }
         }
     }

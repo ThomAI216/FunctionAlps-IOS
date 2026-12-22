@@ -325,6 +325,12 @@ protocol FunctionAlpsBackend: Sendable {
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String
     /// `member_workout_library()`: the clinic's library workouts (video, built or both), for every member (migration 383).
     func workoutLibrary() async throws -> [WorkoutLibraryItem]
+    /// `member_scheduled_workouts(p_from, p_to)` (CLINICAL migration 385): the workouts the practice put on the member's calendar,
+    /// by day then time (no time last). `from`/`to` are `YYYY-MM-DD`; the server caps the range at 62 days. Default: none.
+    func scheduledWorkouts(from: String, to: String) async throws -> [ScheduledWorkout]
+    /// `member_complete_calendar_entry(p_entry_id, p_run_id)`: marks the entry done with the run the member just logged (the run must
+    /// be theirs, on the same session). Returns whether the server marked it. Default: false.
+    func completeCalendarEntry(entryId: String, runId: String) async throws -> Bool
     /// The member's next call with the practice — a patient-visible, not-cancelled appointment from `after` on
     /// (RLS `appointments_member_self_select`); nil when none is booked.
     func nextAppointment(after: Date) async throws -> AppointmentRow?
@@ -525,6 +531,8 @@ extension FunctionAlpsBackend {
     func trainingSession(id: String) async throws -> TrainingSession? { nil }
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { throw AppError.unknown(detail: "training not supported") }
     func workoutLibrary() async throws -> [WorkoutLibraryItem] { [] }
+    func scheduledWorkouts(from: String, to: String) async throws -> [ScheduledWorkout] { [] }
+    func completeCalendarEntry(entryId: String, runId: String) async throws -> Bool { false }
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? { nil }
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws {}
     func eveningFollowup(patientId: String, day: String) async throws -> EveningFollowup? { nil }

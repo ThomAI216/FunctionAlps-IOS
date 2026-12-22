@@ -54,6 +54,9 @@ enum Showcase {
         /// Home's "During the day" list with the green "Kickoff morning routine" row (owner, 2026-11-13): not done, and done.
         case focusHome = "focus-home", focusHomeDone = "focus-home-done"
         /// The same row past its deadline (Missed), finished after it (Done late), and a Foundation Track member's Home with it.
+        /// The editorial Home (2026-12-22) at midday, before a workout and in the evening; the quick check-in; the two workout pages.
+        case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
+        case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
     }
 
@@ -65,6 +68,24 @@ enum Showcase {
     }()
 
     static var isOn: Bool { screen != nil }
+
+    /// The hour the editorial Home is drawn for; nil = the phone's.
+    static var homeHour: Int? {
+        switch screen {
+        case .homeMidday: 12
+        case .homeTraining: 17
+        case .homeEvening, .homeEveningBottom, .feelEvening: 20
+        default: nil
+        }
+    }
+
+    /// The scenes that show a day with the feeling answered.
+    static var hasFeeling: Bool {
+        switch screen {
+        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .feel, .feelEvening, .todayBottom: true
+        default: false
+        }
+    }
 
     /// The two "check-in in progress" shots (Energy & focus, then the whole Mood card): the same filled-in evening.
     static var isCheckinInProgress: Bool {
@@ -115,8 +136,8 @@ enum Showcase {
     static var route: URL? {
         guard let screen else { return nil }
         let link: String = switch screen {
-        case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit, .habits, .habitOpen,
-             .morningEndGreen, .morningEndLowEnergy, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://home"
+        case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom: "functionalps://home"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
         case .focusKickoff, .focusKickoffDone: "functionalps://focus/kickoff"
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.
@@ -133,7 +154,10 @@ enum Showcase {
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
         case .food: "functionalps://food"
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements: "functionalps://trends"
-        case .supplementsHome: "functionalps://home"
+        case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
+        case .feel, .feelEvening: "functionalps://checkin/feel"
+        case .workoutPage: "functionalps://training/\(ShowcaseTraining.sessionId)"
+        case .workoutVideo: "functionalps://training/\(ShowcaseTraining.videoId)"
         case .supplementPage: "functionalps://supplement/\(ShowcaseData.supplementPageId)"
         case .trendsSleep: "functionalps://trends/signal/sleep"
         case .trendsDigestion: "functionalps://trends/signal/digestion"
