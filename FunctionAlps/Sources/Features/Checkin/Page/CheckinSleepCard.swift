@@ -15,7 +15,7 @@ struct CheckinSleepCard: View {
         if let step { return SignalPalette.nightScore(Double(step), hours: told ? hours : nil) }
         return told ? SignalPalette.nightScore(7, hours: hours) : nil
     }
-    private var ink: CheckinCardInk { CheckinCardInk(waiting: score == nil, dark: dark) }
+    private var ink: CheckinCardInk { CheckinCardInk(kind: .sleep, waiting: score == nil, dark: dark) }
 
     var body: some View {
         CheckinCardShell(kind: .sleep, score: score, heard: model.heard.contains(.sleep), dark: dark) {

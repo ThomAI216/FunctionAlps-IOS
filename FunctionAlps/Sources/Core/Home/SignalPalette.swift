@@ -60,6 +60,12 @@ enum SignalPalette {
         return (colors[0].lightened(lift), colors[1].lightened(lift))
     }
 
+    /// The colour of a slider's orb and line: the card's own bright colour at that score, lifted towards white so it reads on the card.
+    static func shine(_ kind: SignalKind, score: Double, lift: Double) -> SignalRGB {
+        let rows: [[UInt32]] = kind == .digestion ? [[0xEC5C3C], [0xD6BE54], [0x54C892]] : edgeRows(kind).map { [$0[$0.count - 1]] }
+        return mix(rows, score: score)[0].lightened(lift)
+    }
+
     /// A night reddens and quickens its card twice: by how rested the member felt, and by how short it was.
     static func nightScore(_ score: Double, hours: Double?) -> Double {
         guard let hours else { return score }

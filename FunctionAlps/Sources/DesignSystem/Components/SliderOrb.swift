@@ -1,14 +1,11 @@
 import SwiftUI
 
-/// The small dotted spheres on the check-in's sliders: the brand orb on a single answer, a moon and a sun at the two ends of the night.
+/// The two handles of the night slider: a moon and a sun, as small dotted spheres.
 /// They are kept light on purpose (few dots, 15 frames a second, and still while off screen, in the background or with Reduce Motion).
 struct SliderOrb: View {
-    enum Look { case brand, moon, sun }
+    enum Look { case moon, sun }
 
-    var look: Look = .brand
-    /// The brand orb's dots and the soft ball they sit on.
-    var dots: Color = .white
-    var ball: Color = Color.black.opacity(0.3)
+    let look: Look
     var size: CGFloat = 36
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,7 +17,6 @@ struct SliderOrb: View {
             let time: Double = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             Canvas { context, canvas in
                 switch look {
-                case .brand: brand(&context, canvas, time)
                 case .moon: moon(&context, canvas, time)
                 case .sun: sun(&context, canvas, time)
                 }
@@ -30,16 +26,6 @@ struct SliderOrb: View {
         .modifier(OnScreenModifier(visible: $onScreen))
         .onDisappear { onScreen = false }
         .accessibilityHidden(true)
-    }
-
-    private func brand(_ context: inout GraphicsContext, _ canvas: CGSize, _ time: Double) {
-        let half: Double = Double(canvas.width) / 2
-        disc(&context, half, half, from: ball.opacity(0.75), to: ball)
-        let scale: Double = Double(canvas.width) / FAOrbMath.box * 0.94
-        for dot in FAOrbMath.wave(t: FAOrbMath.t0 + time * 0.8, detail: .small) {
-            let shade = dots.opacity(dot.a * (1 - 0.5 * min(1, max(0, dot.w))))
-            context.fill(circle(half + dot.x * scale, half + dot.y * scale, dot.r * scale), with: .color(shade))
-        }
     }
 
     private func moon(_ context: inout GraphicsContext, _ canvas: CGSize, _ time: Double) {
@@ -77,5 +63,74 @@ struct SliderOrb: View {
 
     private func circle(_ x: Double, _ y: Double, _ r: Double) -> Path {
         Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+    }
+}
+
+/// The orb on a one-to-ten slider: only dots, the card shows through. It weaves while it waits and while it is held, grows under the finger,
+/// and once let go settles into an even ball that glows in the score's colour while light runs down it.
+struct AnswerOrb: View {
+    let colour: SignalRGB
+    let answered: Bool
+    let held: Bool
+
+    static let side: CGFloat = 76
+    /// The ball's radius under the finger, and at rest.
+    static let grown: CGFloat = 29
+    static let rest: CGFloat = 18
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var onScreen = false
+    /// When it last settled or woke; nil while it is as it appeared.
+    @State private var changed: Date?
+
+    private var settled: Bool { answered && !held }
+
+    var body: some View {
+        let still: Bool = reduceMotion || !onScreen || scenePhase != .active
+        let settled = self.settled
+        let colour = self.colour
+        let changed = self.changed
+        let calm = reduceMotion
+        TimelineView(.animation(minimumInterval: held ? 1.0 / 30.0 : 1.0 / 15.0, paused: still)) { timeline in
+            let now = timeline.date
+            let time: Double = calm ? 0 : now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000) * 0.8
+            let since: Double = changed.map { max(0, now.timeIntervalSince($0)) } ?? 60
+            let way: Double = calm ? 1 : min(1, since / (settled ? 0.7 : 0.3))
+            let eased: Double = way * way * (3 - 2 * way)
+            let ball: Double = settled ? eased : 1 - eased
+            // Reduce Motion: no light passing, only the glow.
+            let age: Double = calm ? 2.5 : since
+            Canvas { context, _ in
+                Self.draw(&context, time: time, ball: ball, age: age, colour: colour)
+            }
+        }
+        .frame(width: Self.side, height: Self.side)
+        .scaleEffect(held ? 1 : Self.rest / Self.grown)
+        .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: held)
+        .modifier(OnScreenModifier(visible: $onScreen))
+        .onDisappear { onScreen = false }
+        .onChange(of: settled) { changed = Date() }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private static func draw(_ context: inout GraphicsContext, time: Double, ball: Double, age: Double, colour: SignalRGB) {
+        let middle: Double = Double(side) / 2
+        let radius: Double = Double(grown)
+        if ball > 0.05 {
+            let pulse: Double = sin(min(1, age.truncatingRemainder(dividingBy: SliderOrbMath.cycle) / SliderOrbMath.sweep) * Double.pi)
+            let glow = Color(colour).opacity(ball * (0.3 + 0.2 * max(0, pulse)))
+            let whole = Path(ellipseIn: CGRect(x: 0, y: 0, width: Double(side), height: Double(side)))
+            context.fill(whole, with: .radialGradient(Gradient(colors: [glow, glow.opacity(0)]), center: CGPoint(x: middle, y: middle), startRadius: CGFloat(radius * 0.3), endRadius: CGFloat(middle)))
+        }
+        for dot in SliderOrbMath.dots(time: time, settled: ball) {
+            let depth: Double = min(1, max(0, (dot.z + 1) / 2))
+            let lit: Double = ball * SliderOrbMath.light(height: dot.height, age: age)
+            let size: Double = radius / 18 * (0.42 + 0.62 * depth) * (1 + 0.45 * lit)
+            let strength: Double = min(1, 0.16 + 0.84 * depth * depth + 0.3 * lit)
+            let place = CGRect(x: middle + dot.x * radius - size, y: middle - dot.y * radius - size, width: size * 2, height: size * 2)
+            context.fill(Path(ellipseIn: place), with: .color(Color(colour.lightened(lit)).opacity(strength)))
+        }
     }
 }

@@ -5,8 +5,7 @@ import SwiftUI
 /// `src/components/brand/WaveLogo.tsx`, the landing page's "FunctionAlps wave"), so every surface draws one orb.
 /// Pure and deterministic: `FAOrbMath.wave(t:detail:)` gives the dots for one moment, back to front.
 enum FAOrbMath {
-    /// `small` is for an orb under a finger's width: few, larger dots.
-    enum Detail: Sendable { case small, medium, master }
+    enum Detail: Sendable { case medium, master }
 
     struct Dot: Equatable, Sendable {
         var x: Double, y: Double, z: Double
@@ -33,7 +32,6 @@ enum FAOrbMath {
 
     static func lanes(_ d: Detail) -> (lanes: Int, segments: Int, rMul: Double) {
         switch d {
-        case .small: (5, 26, 3.4)
         case .medium: (7, 44, 1.75)
         case .master: (11, 80, 1)
         }

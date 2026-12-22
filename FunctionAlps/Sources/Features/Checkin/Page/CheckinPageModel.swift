@@ -68,7 +68,7 @@ final class CheckinPageModel {
         day = yesterday ? checkins.yesterday : checkins.today
         catchingUp = yesterday
         sheet = CheckinSheet(kind: kind)
-        saved = sheet
+        saved = CheckinSheet(kind: kind)
     }
 
     // MARK: Opening

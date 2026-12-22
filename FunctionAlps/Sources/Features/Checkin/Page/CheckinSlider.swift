@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The colours a check-in card writes with: white on its own colour, ink on the grey of a card that waits.
 struct CheckinCardInk: Equatable {
+    let kind: SignalKind
     let waiting: Bool
     let dark: Bool
 
@@ -9,9 +10,11 @@ struct CheckinCardInk: Equatable {
     var soft: Color { main.opacity(waiting ? 0.78 : 0.88) }
     var track: Color { waiting ? (dark ? Color(hex: 0xC4DECC) : Color(hex: 0x2E5438)).opacity(0.2) : Color.white.opacity(0.3) }
     var fill: Color { .white }
-    /// The slider's orb: white dots on a deep ball, the brand's green on a light one while the card waits.
-    var orbDots: Color { waiting && !dark ? Color(hex: 0x2E5438) : .white }
-    var orbBall: Color { waiting && !dark ? Color(hex: 0xF4F7F3) : waiting ? Color(hex: 0x3B4740) : Color.black.opacity(0.42) }
+    /// The slider's orb and line: the brand's green (white at night) until there is an answer, then the score's own colour.
+    func orb(_ value: Int?) -> SignalRGB {
+        guard let value else { return waiting && !dark ? SignalRGB(hex: 0x2E5438) : SignalRGB(r: 1, g: 1, b: 1) }
+        return SignalPalette.shine(kind, score: Double(value), lift: 0.3)
+    }
     var pill: Color { waiting ? main.opacity(0.1) : Color.white.opacity(0.18) }
     var pillOn: Color { waiting && !dark ? Color(hex: 0x2E5438) : .white }
     var pillOnText: Color { waiting && !dark ? .white : Color(hex: 0x1A1A16) }
@@ -41,30 +44,37 @@ struct CheckinSlider: View {
     private static let knob: CGFloat = 36
     /// Decided once, as a drag starts: a scroll that begins on a slider never changes the answer.
     @State private var drag: SliderDrag?
+    /// These two let go by themselves, also when the page takes the touch over.
+    @GestureState private var going: SliderDrag? = nil
+    @GestureState private var pressed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width - Self.knob
             let x = CGFloat((value ?? 5) - 1) / 9 * width
+            let held = pressed || going?.across == true
+            let middle = x + Self.knob / 2
+            // The line stops at the orb: nothing shows through its dots.
+            let gap: CGFloat = held ? AnswerOrb.grown + 4 : AnswerOrb.rest + 4
             ZStack(alignment: .leading) {
-                Capsule().fill(ink.track).frame(height: 6)
-                if value != nil {
-                    Capsule().fill(shines ? Color.white.opacity(0.35) : ink.fill).frame(width: x + Self.knob / 2, height: 6)
-                    if shines {
-                        SignalInstrument(kind: .energy, score: Double(value ?? 5), wide: true).frame(width: max(12, x + Self.knob / 2), height: 20)
-                    }
-                }
-                SliderOrb(dots: ink.orbDots, ball: ink.orbBall, size: Self.knob)
-                    .shadow(color: Color.black.opacity(0.2), radius: 5, y: 2)
-                    .offset(x: x)
+                line(max(0, middle - gap))
+                Capsule().fill(ink.track).frame(width: max(0, geo.size.width - middle - gap), height: 6).offset(x: middle + gap)
+                AnswerOrb(colour: ink.orb(value), answered: value != nil, held: held)
+                    .offset(x: middle - AnswerOrb.side / 2)
             }
+            .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: held)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 8).onChanged { move in
+            .gesture(DragGesture(minimumDistance: 8).updating($going) { move, going, _ in
+                if going == nil { going = SliderDrag(move) }
+            }.onChanged { move in
                 if drag?.start != move.startLocation { drag = SliderDrag(move) }
                 if drag?.across == true { set(move.location.x, width) }
             })
             .simultaneousGesture(SpatialTapGesture().onEnded { set($0.location.x, width) })
+            // The orb grows as soon as it is touched; past eight points the drag, or the page, takes over.
+            .simultaneousGesture(LongPressGesture(minimumDuration: 60, maximumDistance: 8).updating($pressed) { down, pressed, _ in pressed = down })
         }
         .frame(height: 44)
         .accessibilityElement()
@@ -73,6 +83,22 @@ struct CheckinSlider: View {
         .accessibilityAdjustableAction { direction in
             let now = value ?? 5
             onSet(min(10, max(1, direction == .increment ? now + 1 : now - 1)))
+        }
+    }
+
+    /// The answered part, in the score's colour; on the energy card a light travels along it.
+    @ViewBuilder private func line(_ width: CGFloat) -> some View {
+        if let value {
+            let deep = Color(SignalPalette.shine(ink.kind, score: Double(value), lift: 0.12)).opacity(0.55)
+            let bright = Color(ink.orb(value))
+            Capsule()
+                .fill(LinearGradient(colors: shines ? [Color.white.opacity(0.2)] : [deep, bright], startPoint: .leading, endPoint: .trailing))
+                .frame(width: width, height: 6)
+                .overlay {
+                    if shines { SignalInstrument(kind: .energy, score: Double(value), wide: true, colour: bright).frame(height: 20) }
+                }
+        } else {
+            Capsule().fill(ink.track).frame(width: width, height: 6)
         }
     }
 
@@ -95,7 +121,7 @@ struct NightSlider: View {
 
     private static let knob: CGFloat = 36
     @State private var held: NightRange.Handle?
-    @State private var going: SliderDrag?
+    @State private var going: SliderDrag? = nil
 
     private var bedAt: Int { NightRange.position(bed) ?? 150 }
     private var wakeAt: Int { NightRange.position(wake) ?? 630 }

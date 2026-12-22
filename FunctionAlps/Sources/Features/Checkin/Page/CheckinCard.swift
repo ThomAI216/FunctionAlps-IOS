@@ -25,7 +25,7 @@ struct CheckinCardShell<Content: View>: View {
         content
             .padding(.top, 18).padding(.horizontal, 20).padding(.bottom, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(CheckinCardInk(waiting: score == nil, dark: dark).main)
+            .foregroundStyle(CheckinCardInk(kind: kind, waiting: score == nil, dark: dark).main)
             .background {
                 ZStack {
                     if let score {
@@ -54,7 +54,7 @@ struct CheckinCard: View {
     @Binding var open: Bool
 
     private var step: Int? { model.sheet.step(kind) }
-    private var ink: CheckinCardInk { CheckinCardInk(waiting: step == nil, dark: dark) }
+    private var ink: CheckinCardInk { CheckinCardInk(kind: kind, waiting: step == nil, dark: dark) }
     private var isHeard: Bool { model.heard.contains(kind) }
     private var word: String { step.map { SignalText.word(kind, $0) } ?? (kind == .motivation ? SignalText.question(.motivation) : String(localized: "checkin.card.slide", defaultValue: "Slide")) }
     private var hasRing: Bool { kind == .focus || kind == .digestion }

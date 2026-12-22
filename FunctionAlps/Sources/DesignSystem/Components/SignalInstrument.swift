@@ -13,6 +13,8 @@ struct SignalInstrument: View {
     /// No answer yet.
     var waiting = false
     var dark = false
+    /// Another colour than white, for the light on the energy slider.
+    var colour: Color? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -39,7 +41,7 @@ struct SignalInstrument: View {
             let score = self.score
             let hours = self.hours
             let wide = self.wide
-            let pen = SignalDrawing(tint: waiting && !dark ? Color(.sRGB, red: 52 / 255, green: 68 / 255, blue: 60 / 255) : .white, strength: waiting ? 0.55 : 1)
+            let pen = SignalDrawing(tint: colour ?? (waiting && !dark ? Color(.sRGB, red: 52 / 255, green: 68 / 255, blue: 60 / 255) : .white), strength: waiting ? 0.55 : 1)
             let pace: Double = waiting ? 0.5 : 1
             Canvas { context, canvas in
                 pen.draw(&context, size: canvas, kind: kind, time: time * pace, score: score, hours: hours, wide: wide)
