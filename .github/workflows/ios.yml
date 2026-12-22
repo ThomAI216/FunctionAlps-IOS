@@ -176,10 +176,11 @@ jobs:
 
   # GitHub gives up on a job after 15 minutes without a free Mac, and marks it cancelled (seen 2026-12-22). Only then
   # does the next try run, on the other machine type. A build that really failed is "failure" and is not tried again.
+  # `always()`, because `!cancelled()` is already false once a needed job was cancelled (the retries were skipped).
   testflight-2:
     name: Archive + TestFlight (try 2)
     needs: testflight
-    if: "!cancelled() && needs.testflight.result == 'cancelled'"
+    if: "always() && needs.testflight.result == 'cancelled'"
     runs-on: macos-26
     timeout-minutes: 60
     steps: *testflight-steps
@@ -187,7 +188,7 @@ jobs:
   testflight-3:
     name: Archive + TestFlight (try 3)
     needs: testflight-2
-    if: "!cancelled() && needs.testflight-2.result == 'cancelled'"
+    if: "always() && needs.testflight-2.result == 'cancelled'"
     runs-on: macos-15
     timeout-minutes: 60
     steps: *testflight-steps
