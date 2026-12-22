@@ -31,7 +31,12 @@ jobs:
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
-    steps:
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: &shoot-steps
+      - id: began
+        working-directory: .
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
 
       - name: Select Xcode
@@ -303,6 +308,28 @@ jobs:
             FunctionAlps/build/build.log
           if-no-files-found: warn
           retention-days: 14
+
+  # No free Mac in 15 minutes: GitHub calls that "cancelled" and nothing started, so ask again (as in ios.yml).
+  shoot-2:
+    name: Shoot the showcase screens (try 2)
+    needs: shoot
+    if: "!cancelled() && needs.shoot.result != 'success' && needs.shoot.result != 'skipped' && needs.shoot.outputs.started != 'true'"
+    runs-on: macos-15
+    timeout-minutes: 45
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *shoot-steps
+
+  # No free Mac in 15 minutes: GitHub calls that "cancelled" and nothing started, so ask again (as in ios.yml).
+  shoot-3:
+    name: Shoot the showcase screens (try 3)
+    needs: shoot-2
+    if: "!cancelled() && needs.shoot-2.result != 'success' && needs.shoot-2.result != 'skipped' && needs.shoot-2.outputs.started != 'true'"
+    runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *shoot-steps
 
   shoot-track:
     name: Shoot the Foundation Track
