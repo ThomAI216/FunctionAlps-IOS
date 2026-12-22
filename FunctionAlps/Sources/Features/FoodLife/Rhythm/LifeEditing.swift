@@ -4,7 +4,7 @@ import Foundation
 // saved in the meantime stays. Amounts and limits are never worked out here, only by the server (`food-day`).
 
 /// The parts of the week a page owns.
-enum LifePart: Sendable, Hashable, CaseIterable { case sleep, coffee, meals, places, work, kitchen, training, household, cooking, rhythm }
+enum LifePart: Sendable, Hashable, CaseIterable { case sleep, coffee, meals, places, work, kitchen, training, household, cooking, rhythm, moments }
 
 extension FoodLife {
     /// This life with `parts` taken from `draft`.
@@ -16,6 +16,7 @@ extension FoodLife {
             if parts.contains(.sleep) { day.wake = other.wake; day.sleep = other.sleep }
             if parts.contains(.work) { day.work = other.work }
             if parts.contains(.training) { day.training = other.training }
+            if parts.contains(.moments) { day.moments = other.moments }
             if parts.contains(.meals) { day.meals = other.meals.map { $0.placed(day.place(of: $0.slot) ?? $0.place) } }
             if parts.contains(.places) { day.meals = day.meals.map { $0.placed(other.place(of: $0.slot)) } }
             return day

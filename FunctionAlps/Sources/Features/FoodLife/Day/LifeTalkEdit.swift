@@ -40,6 +40,8 @@ enum LifeTalkEdit {
             let nth = shown.training[..<i].filter { $0.kind == kind }.count
             let same = day.training.indices.filter { day.training[$0].kind == kind }
             return same.indices.contains(nth) ? .training(same[nth]) : nil
+        // The talk does not ask about the small moments, so it never moves them.
+        case .moment: return nil
         }
     }
 

@@ -144,18 +144,19 @@ private struct LifeDayOnceView: View {
     @State var day: LifeDay
     let model: LifeDifferentModel
     @State private var part: LifeDayPart? = nil
+    @State private var pointed: DialPoint? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         FuelScene(title: String(localized: "life.different.today", defaultValue: "Your day today"), look: .minerals, bottom: 32) {
-            LifeDayDial(day: $day, part: $part).padding(.top, 6)
+            LifeDayDial(day: $day, part: $part, pointed: $pointed).padding(.top, 6)
         } sheet: {
             FuelFlow {
                 ForEach(LifeWork.Kind.allCases, id: \.self) { kind in
                     FuelChip(title: DayWords.work(kind), on: day.work?.kind == kind) { setWork(kind) }
                 }
             }
-            LifeDayRows(day: $day, part: $part)
+            LifeDayRows(day: $day, part: $part, pointed: $pointed)
             if let error = model.error { LifeNoticeLine(text: error, caution: true) }
             FuelButton(title: String(localized: "life.different.save", defaultValue: "Change my day"), busy: model.busy) {
                 part = nil

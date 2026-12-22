@@ -225,3 +225,12 @@ One fact is asked once and used everywhere. Rules and limits: `docs/FOOD_LIFE.md
 
 Still apart, on purpose: feelings and stress reach neither the food day nor Orbi (needs the owner's decision); wearable readings
 never reach a language model (`_shared/wearables/ai-policy.ts`); the scores count food only.
+
+## "Your day", with its small moments (2026-12-23, owner's feedback on build 83; new in iOS, no Expo counterpart)
+
+- **The 24 hour dial** (`Features/FoodLife/Day`): movement breaks and walks are shorter orange bars, breathing and mindfulness turquoise, journal pink (`DialKind.calm`, `.writing`). Sleep is a travelling wave, breath bars swell and settle, writing goes up and down; digestion looks as before (`DialMark`, all the movement in `shape(at:time:)`). Drawn, not measured: a break is at least one bar, a moment for oneself two; the legend says the real minutes. Under 200 points the picture is still, unless it is asked for as `look: .compact` (about 190 points, beside a list: it moves, has the signs and the triangle, no words inside).
+- **The hand** (`DialPointer.swift`): on the day page and the hub it goes from thing to thing every 2.6 s and rests on the hours of sleep. It stops for a touch, an open time, a lit kind, VoiceOver, Reduce Motion and off screen. A tapped row holds it for 9 s.
+- **Changing the moments**: `LifeDay.moments` is edited like meals (`LifeDayPart.moment`), switches under "Small moments in your day" (`LifeDayMoments` picks a free time counted from waking up). Saved as `LifePart.moments`; a walk stays a training. Nil = never told, so nothing is drawn. Needs the migration `20261223090000_food_life_moments.sql` and the new `food-day`, or a save loses them. Telling the day by voice keeps the moments and the walks (`food-life-extract`).
+- **The day's actions on the ring**: `DayDial(actions: [DialAction])` draws blue dots outside the ticks, hollow while to do, full once done; two at the same time stand side by side (`DialMath.apart`). An action with only a part of the day gets its hour from `DialMath.hours(in:count:wake:bed:)` and `timed: false`, so VoiceOver never says that hour as a time. No screen passes actions yet; Home is to do so.
+- **`YourDayCard`**: today's dial and "Next: dinner at 19:30", first on the food tab, on Trends under the scores and the food (`.tall`, the next thing in the middle of the dial) and first on each signal's page, lit for that signal's hours. It loads itself and makes no claim.
+- **Trends** stands on a cream that turns green (`TrendsGround`).

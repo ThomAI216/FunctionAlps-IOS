@@ -205,10 +205,11 @@ private struct FoodScreen: View {
 
     @ViewBuilder
     private func logging(_ content: FoodViewModel.Content) -> some View {
+        YourDayCard(today: plan.range?.from)
         VStack(alignment: .leading, spacing: 14) { logMeal }
         VStack(alignment: .leading, spacing: 14) { today(content) }
         FoodSupplementsSection()
-        FoodLifeSection(life: dependencies.foodLife, today: plan.range?.from ?? PlanLogic.dayKey(Date()))
+        FoodLifeSection(life: dependencies.foodLife)
         VStack(alignment: .leading, spacing: 14) { recent(content) }
     }
 

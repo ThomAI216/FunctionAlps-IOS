@@ -4,6 +4,8 @@ import SwiftUI
 struct LifeDayRows: View {
     @Binding var day: LifeDay
     @Binding var part: LifeDayPart?
+    /// The line the hand on the dial goes to.
+    @Binding var pointed: DialPoint?
     /// The server's view of this day: the last coffee and when dinner is finished. Nil while it is not known.
     var worked: FoodDay? = nil
     /// The practice's workouts on that date, also on a day that is different this time.
@@ -63,9 +65,9 @@ struct LifeDayRows: View {
             partRow(part)
             if self.part == part { LifeDayPartEditor(day: $day, part: part) { self.part = nil } }
         case .coffee(let time):
-            fixed(time, String(localized: "life.day.lastCoffee", defaultValue: "Last coffee"))
+            fixed(time, String(localized: "life.day.lastCoffee", defaultValue: "Last coffee"), .awake)
         case .dinnerBy(let time):
-            fixed(time, String(localized: "life.day.dinnerBy", defaultValue: "Dinner finished by"))
+            fixed(time, String(localized: "life.day.dinnerBy", defaultValue: "Dinner finished by"), .digesting)
         case .practice(let session):
             practiceRow(session)
         }
@@ -77,9 +79,13 @@ struct LifeDayRows: View {
         let time = LifeDayEdit.minute(of: part, in: day).map(DialClock.text) ?? ""
         let name = LifeDayNames.name(part, in: day)
         let open = self.part == part
-        return Button { self.part = open ? nil : part } label: {
+        return Button {
+            self.part = open ? nil : part
+            pointed = LifeDayNames.stop(part, in: day).map { DialPoint(stop: $0) }
+        } label: {
             HStack(spacing: 14) {
                 clock(time)
+                mark(kind(part))
                 words(name, detail(part))
                 picture(part)
                 Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .semibold))
@@ -94,7 +100,7 @@ struct LifeDayRows: View {
     }
 
     /// Coffee and dinner follow from bedtime; they are changed on the sleep page.
-    private func fixed(_ time: String, _ name: String) -> some View {
+    private func fixed(_ time: String, _ name: String, _ kind: DialKind) -> some View {
         var under: String?
         if let from = DialClock.minutes(time), let bed = DialClock.minutes(day.sleep) {
             let span = DialClock.span(from: from, to: bed)
@@ -103,6 +109,7 @@ struct LifeDayRows: View {
         return NavigationLink(value: Route.foodLife(.sleep)) {
             HStack(spacing: 14) {
                 clock(time)
+                mark(kind)
                 words(name, under)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
             }
@@ -114,12 +121,36 @@ struct LifeDayRows: View {
 
     /// The practice's workout on this date: read here, planned by them, never part of the usual week.
     private func practiceRow(_ session: LifeTraining) -> some View {
-        HStack(spacing: 14) {
-            clock(session.at)
-            words(DayWords.training(session), DayWords.fromPractice + ", " + DialWords.duration(session.minutes))
+        Button {
+            part = nil
+            pointed = LifeDayNames.stop(session).map { DialPoint(stop: $0) }
+        } label: {
+            HStack(spacing: 14) {
+                clock(session.at)
+                mark(.training)
+                words(DayWords.training(session), DayWords.fromPractice + ", " + DialWords.duration(session.minutes))
+            }
+            .frame(minHeight: 60)
+            .contentShape(Rectangle())
         }
-        .frame(minHeight: 60)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityHint(String(localized: "life.day.a11y.point", defaultValue: "Points to it on the dial"))
+    }
+
+    /// The bar's own colour beside its line, so the list and the circle read as one.
+    private func mark(_ kind: DialKind) -> some View {
+        Capsule().fill(DialTint.ink(kind)).frame(width: 4, height: 30).accessibilityHidden(true)
+    }
+
+    private func kind(_ part: LifeDayPart) -> DialKind {
+        switch part {
+        case .wake: return .awake
+        case .bed: return .sleep
+        case .workStart, .workEnd: return .work
+        case .meal: return .meal
+        case .training: return .training
+        case .moment(let i): return day.small(i).map { DialMath.kind($0.kind) } ?? .awake
+        }
     }
 
     private func clock(_ time: String) -> some View {
@@ -156,6 +187,7 @@ struct LifeDayRows: View {
         case .meal(let i):
             guard day.meals.indices.contains(i) else { return nil }
             return mealDetail(day.meals[i])
+        case .moment(let i): return day.small(i).map { DialWords.duration($0.minutes) }
         }
     }
 
@@ -210,8 +242,22 @@ struct LifeDayRows: View {
                     }
                 } label: { plus(String(localized: "life.day.addTraining", defaultValue: "Add training")) }
             }
+            if LifeDayMoments.canAdd(.breath, to: day) {
+                Menu {
+                    ForEach(LifeMoment.Kind.allCases, id: \.self) { kind in
+                        Button(DayWords.moment(kind)) { add(kind) }
+                    }
+                } label: { plus(String(localized: "life.day.addMoment", defaultValue: "Add a small moment")) }
+            }
         }
         .padding(.top, 12)
+    }
+
+    private func add(_ kind: LifeMoment.Kind) {
+        guard let moment = SmallMoment.allCases.first(where: { $0.kind == kind }) else { return }
+        let before = (day.moments ?? []).count
+        day = LifeDayMoments.add(moment, to: day)
+        if (day.moments ?? []).count > before { part = .moment(before) }
     }
 
     private func plus(_ title: String) -> some View {
@@ -255,6 +301,7 @@ private struct LifeDayPartEditor: View {
             switch part {
             case .meal(let i): if day.meals.indices.contains(i) { places(i) }
             case .training(let i): if day.training.indices.contains(i) { session(i) }
+            case .moment(let i): if let moment = day.small(i) { length(i, moment.minutes) }
             default: EmptyView()
             }
             if LifeDayEdit.canRemove(part, from: day) { remove }
@@ -279,6 +326,13 @@ private struct LifeDayPartEditor: View {
                 FuelChip(title: DayWords.place(place), on: now == place) { day.meals[i].place = now == place ? nil : place }
             }
         }
+    }
+
+    private func length(_ i: Int, _ minutes: Int) -> some View {
+        let less = LifeDayMoments.length(minutes, longer: false), more = LifeDayMoments.length(minutes, longer: true)
+        return FuelStepper(label: String(localized: "life.day.howLong", defaultValue: "How long"), value: DialWords.duration(minutes),
+                           canLess: less < minutes, canMore: more > minutes,
+                           less: { day.moments?[i].minutes = less }, more: { day.moments?[i].minutes = more })
     }
 
     private func session(_ i: Int) -> some View {

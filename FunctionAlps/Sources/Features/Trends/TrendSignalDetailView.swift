@@ -2,6 +2,7 @@ import SwiftUI
 
 /// One signal's page (approved mockup, 2026-12-22): its card's own colour and instrument, large, then the cream sheet with the window,
 /// the sentence, the curve and the days one by one, each with its number, its word and what the member wrote that day.
+/// The member's own day stands first on the sheet, lit for what matters to the signal.
 /// Sleep adds the night's hours and clock; digestion adds the stool, the symptoms ticked and every meal with how it sat.
 struct TrendSignalDetailView: View {
     let signal: TrendSignal
@@ -54,6 +55,7 @@ struct TrendSignalDetailView: View {
     private func sheet(_ page: TrendsEngine.Page, trends: TrendsService) -> some View {
         let line = page.line(signal)
         return VStack(alignment: .leading, spacing: 0) {
+            YourDayCard(lit: Self.lit(signal)).padding(.top, 6).padding(.bottom, 14)
             TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
             Text(page.sentence(signal))
                 .font(FATypography.display(23, relativeTo: .title2))
@@ -80,6 +82,17 @@ struct TrendSignalDetailView: View {
         }
         .reportsUnderClock()
         .padding(.top, -28)
+    }
+
+    /// The hours of the member's day this signal is about; nothing says that one makes the other.
+    private static func lit(_ signal: TrendSignal) -> Set<DialKind> {
+        switch signal {
+        case .sleep: return [.sleep]
+        case .stress, .mood: return [.calm, .writing]
+        case .energy: return [.training]
+        case .digestion: return [.meal, .digesting]
+        case .focus: return []
+        }
     }
 
     // MARK: Day by day

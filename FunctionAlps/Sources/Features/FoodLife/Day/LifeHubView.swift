@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Everything your food can follow": today on the dial, then every part of the member's life with what is known of it.
+/// "Your day": today on the dial, then every part of the member's life with what is known of it.
 struct LifeHubView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -15,7 +15,7 @@ struct LifeHubView: View {
     private var fromAnswers: [String] { dependencies.foodLife.read?.fromAnswers ?? [] }
 
     var body: some View {
-        FuelScene(title: String(localized: "life.hub.title", defaultValue: "Everything your food can follow"), look: .minerals) {
+        FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: .minerals) {
             if model.phase == .ready { hero }
         } sheet: {
             if model.phase == .ready {
@@ -48,7 +48,7 @@ struct LifeHubView: View {
     private var hero: some View {
         let day = dial
         return VStack(spacing: 14) {
-            DayDial(day: day, size: min(330, max(220, width)), selected: selected, center: day.asleepMinutes == nil ? .none : .sleep)
+            DayDial(day: day, size: min(330, max(220, width)), selected: selected, center: day.asleepMinutes == nil ? .none : .sleep, tours: model.isStored)
                 .frame(maxWidth: .infinity)
             if model.isStored { DialLegend(day: day, selected: $selected) }
         }

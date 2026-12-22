@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Trends tab (approved mockup, 2026-12-22): Home's ring and Home's signal cards on Home's cream ground, no cards inside cards.
+/// The Trends tab (approved mockup, 2026-12-22): Home's ring and Home's signal cards on a cream that turns green, no cards inside cards.
 /// Top to bottom: the functional score with its curve, the six signals (a tap opens one in place), the plan, what they ate and how
-/// they felt, and the ways on. Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
+/// they felt, the member's day, and the ways on. Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
 /// the one sentence per signal comes from a fixed, owner-approved set (`TrendSentence`). Nothing here scores or diagnoses.
 struct TrendsView: View {
     @Environment(AppDependencies.self) private var dependencies
@@ -57,7 +57,12 @@ struct TrendsView: View {
                         .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                         .padding(.bottom, 8)
                     TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
-                    if page.hasAnyLog { sections(page) } else { emptyState }
+                    if page.hasAnyLog {
+                        sections(page)
+                    } else {
+                        emptyState
+                        YourDayCard(style: .tall).padding(.top, 40)
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
@@ -106,6 +111,7 @@ struct TrendsView: View {
             .id("trends.signals")
             TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
             TrendsFoodBlock(page: page).id("trends.food")
+            YourDayCard(style: .tall).id("trends.day")
             TrendsWays(page: page)
         }
     }
@@ -128,23 +134,50 @@ struct TrendsView: View {
     }
 }
 
-/// Home's cream and sage, with two breaths of colour that never move: the ring and the cards are what lives on this page.
+/// Home's cream melting into sage, with slow green glows (owner, 2026-12-22). Always light enough for the page's dark words.
 struct TrendsGround: View {
+    private struct Glow { let color: UInt32; let alpha: Double; let x: Double; let y: Double; let size: Double }
+
+    private static let glows: [Glow] = [
+        Glow(color: 0x8FCFA0, alpha: 0.42, x: 0.92, y: 0.2, size: 1.15),
+        Glow(color: 0x6FC0A8, alpha: 0.38, x: 0.04, y: 0.52, size: 1.2),
+        Glow(color: 0xB9D98A, alpha: 0.42, x: 0.86, y: 0.88, size: 1.25),
+    ]
+    private static let base: [Gradient.Stop] = [
+        .init(color: HomeTheme.day.sheetTop, location: 0),
+        .init(color: Color(hex: 0xEEF3E6), location: 0.22),
+        .init(color: Color(hex: 0xDDEBDA), location: 0.6),
+        .init(color: Color(hex: 0xD0E4D2), location: 1),
+    ]
+
+    @State private var drift = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        LinearGradient(colors: [HomeTheme.day.sheetTop, HomeTheme.day.sheetBottom], startPoint: .top, endPoint: .bottom)
+        LinearGradient(stops: Self.base, startPoint: .top, endPoint: .bottom)
             .overlay {
                 GeometryReader { geo in
-                    glow(Color(hex: 0x96C8D7, opacity: 0.26)).position(x: geo.size.width * 0.85, y: 220)
-                    glow(Color(hex: 0x78BEA0, opacity: 0.28)).position(x: geo.size.width * 0.12, y: 510)
+                    ForEach(Self.glows.indices, id: \.self) { index in spot(index, in: geo.size) }
                 }
             }
             .clipped()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true }
+            }
     }
 
-    private func glow(_ color: Color) -> some View {
-        RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: 126).frame(width: 360, height: 360)
+    private func spot(_ index: Int, in size: CGSize) -> some View {
+        let glow = Self.glows[index]
+        let way: CGFloat = index == 1 ? -1 : 1
+        let move: CGFloat = (drift ? 0.06 : -0.05) * way
+        let side: CGFloat = size.width * CGFloat(glow.size)
+        return RadialGradient(colors: [Color(hex: glow.color, opacity: glow.alpha), Color(hex: glow.color, opacity: 0)], center: .center, startRadius: 0, endRadius: side / 2)
+            .frame(width: side, height: side)
+            .scaleEffect(drift ? 1.1 : 1)
+            .position(x: size.width * (CGFloat(glow.x) + move), y: size.height * (CGFloat(glow.y) - move * 0.6))
     }
 }
 
