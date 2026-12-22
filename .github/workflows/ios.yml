@@ -54,7 +54,8 @@ jobs:
     # main / feature pushes only: a release push archives instead (below), which compiles the
     # same commit again — running the simulator job as well doubled every release's macOS minutes.
     if: needs.changes.outputs.code == 'true' && github.ref != 'refs/heads/release/testflight'
-    runs-on: macos-15
+    # macos-15 had no free machine twice in a row (2026-12-22); macos-26 did, for the screenshots.
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
