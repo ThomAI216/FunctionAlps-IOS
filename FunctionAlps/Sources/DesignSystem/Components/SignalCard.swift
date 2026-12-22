@@ -184,7 +184,7 @@ struct SignalCard: View {
     }
 }
 
-/// A coloured rim that breathes, faster the higher the score.
+/// A coloured rim that breathes, in step with the ground (`SignalBreath`).
 private struct SignalPulse: View {
     let kind: SignalKind
     let score: Double
@@ -192,29 +192,20 @@ private struct SignalPulse: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
-    @State private var start = Date()
+    @State private var keeper = SignalBreathKeeper()
 
     var body: some View {
         let paused: Bool = reduceMotion || !visible || scenePhase != .active
-        let period: Double = 4.6 - score * 0.3
         let color = Color(SignalPalette.line(kind, score: min(10, score + 1), light: true).to)
         TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: paused)) { timeline in
-            let elapsed: Double = timeline.date.timeIntervalSince(start)
-            let phase: Double = (elapsed / period).truncatingRemainder(dividingBy: 1)
+            let breath = keeper.now(kind, score: score, at: SignalClock.time(timeline.date))
             rim(color)
-                .opacity(reduceMotion ? 0 : Self.strength(phase))
+                .opacity(reduceMotion ? 0 : 0.2 * (1 + breath.swing()))
         }
         .onAppear { visible = true }
         .onDisappear { visible = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    /// 0 at the start, 0.4 at 40 % of the cycle, 0 at the end, eased.
-    private static func strength(_ phase: Double) -> Double {
-        let u: Double = phase < 0.4 ? phase / 0.4 : (1 - phase) / 0.6
-        let c: Double = max(0, min(1, u))
-        return 0.4 * c * c * (3 - 2 * c)
     }
 
     private func rim(_ color: Color) -> some View {
