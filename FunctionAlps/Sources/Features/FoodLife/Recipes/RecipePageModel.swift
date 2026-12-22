@@ -9,6 +9,8 @@ final class RecipePageModel {
     private(set) var state: Loadable<RecipeCard> = .loading
     /// The same recipe as the book lists it: photo, price, what is at home, kcal when the plan shows calories.
     private(set) var listed: RecipeSuggestion?
+    /// The plan's picture of this dish, when the book did not list it.
+    private(set) var plannedImage: String?
     /// This recipe on today's plan, still to eat.
     private(set) var planned: OpenMeal?
     private(set) var favourite = false
@@ -63,6 +65,7 @@ final class RecipePageModel {
             favourite = found.favourite
         }
         let range: MealPlanRange? = await plan
+        plannedImage = range?.days.lazy.flatMap(\.meals).first { $0.recipe.id == recipeId }?.recipe.imagePath
         guard let range, let day = PlanLogic.todayDay(in: range) else { return }
         if let meal = day.meals.first(where: { $0.recipe.id == recipeId && !$0.isLogged && !$0.excluded }) {
             planned = OpenMeal(slotId: meal.slotId, date: day.date)

@@ -205,7 +205,7 @@ private struct LifeWorkDayRow: View {
     }
 
     private func chip(_ option: LifeWork.Kind) -> some View {
-        FuelChip(title: name(option), on: kind == option) { choose(option) }
+        FuelChip(title: name(option), on: kind == option, oneLine: true) { choose(option) }
             .accessibilityLabel("\(DayWords.weekday(weekday)), \(name(option))")
     }
 }

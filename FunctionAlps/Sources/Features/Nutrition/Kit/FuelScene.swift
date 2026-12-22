@@ -120,6 +120,7 @@ struct FuelScene<Hero: View, Sheet: View>: View {
                     .padding(.bottom, bottom)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+                    .reportsUnderClock()
                     .padding(.top, -36)
                 }
             }
@@ -129,6 +130,7 @@ struct FuelScene<Hero: View, Sheet: View>: View {
             .task { await Showcase.scrollScene(proxy) }
             #endif
         }
+        .clockVeil()
         // The sheet's cream goes on under a short page.
         .background(HomeTheme.day.sheetTop.ignoresSafeArea())
         .foregroundStyle(HomeTheme.day.ink)
@@ -222,11 +224,14 @@ struct FuelChip: View {
     let title: String
     var on = false
     var onDeep = false
+    /// A short word in a fixed row: it never breaks, so the row can tell that it needs another line.
+    var oneLine = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title).font(FATypography.sans(15, on ? .semibold : .medium, relativeTo: .subheadline))
+                .fixedSize(horizontal: oneLine, vertical: false)
                 .foregroundStyle(ink)
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(minHeight: 44)
@@ -255,7 +260,7 @@ struct FuelStepper: View {
     var body: some View {
         HStack(spacing: 10) {
             button("minus", enabled: canLess, action: less)
-            Text(value).font(.system(size: 24, weight: .light)).monospacedDigit().frame(minWidth: 62).contentTransition(.numericText())
+            Text(value).font(.system(size: 24, weight: .light)).monospacedDigit().lineLimit(1).fixedSize().frame(minWidth: 62).contentTransition(.numericText())
             button("plus", enabled: canMore, action: more)
         }
         .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink)

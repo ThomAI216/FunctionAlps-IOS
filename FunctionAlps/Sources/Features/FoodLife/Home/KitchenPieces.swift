@@ -77,6 +77,7 @@ struct DishScene<Trailing: View, Hero: View, Sheet: View>: View {
             .task { await Showcase.scrollScene(proxy) }
             #endif
         }
+        .clockVeil()
         .background(HomeTheme.day.sheetTop.ignoresSafeArea())
         .foregroundStyle(HomeTheme.day.ink)
         .toolbar(.hidden, for: .navigationBar)
@@ -128,6 +129,7 @@ struct KitchenSheet<Content: View>: View {
             .padding(.bottom, bottom)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+            .reportsUnderClock()
             .padding(.top, -36)
     }
 }

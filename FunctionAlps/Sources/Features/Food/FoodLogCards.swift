@@ -73,7 +73,7 @@ struct FoodTabs: View {
         HStack(spacing: 4) {
             ForEach(FoodSection.allCases) { section in tab(section) }
         }
-        .padding(.leading, -18)
+        .padding(.leading, selection == FoodSection.allCases.first ? -6 : -18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }

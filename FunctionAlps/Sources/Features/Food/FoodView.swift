@@ -191,6 +191,7 @@ private struct FoodScreen: View {
             .task { await Showcase.scroll(proxy, to: "food-bottom", on: .foodBottom, anchor: .bottom) }
             #endif
         }
+        .clockVeil()
     }
 
     @ViewBuilder

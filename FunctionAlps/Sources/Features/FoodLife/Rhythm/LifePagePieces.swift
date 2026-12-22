@@ -342,6 +342,7 @@ struct LifeLinkRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
             }
+            .padding(.vertical, 7)
             .frame(minHeight: 64)
             .contentShape(Rectangle())
         }

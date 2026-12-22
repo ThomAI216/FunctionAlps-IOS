@@ -165,6 +165,24 @@ enum ShowcaseData {
         MealItem(name: "almonds", estimatedGrams: 20, kcal: 116, proteinG: 4.2, carbsG: 4.3, fatG: 10, fiberG: 2.5),
     ], scores: MealScores(inflammation: 80, glycemic: 76, digestion: 78))
 
+    /// Round sample amounts for the number pages: generic food, nobody's data. Vitamin K2 and biotin stay empty, as in the food tables.
+    private static func micros(_ type: MealLog.MealType) -> [String: Double] {
+        switch type {
+        case .breakfast:
+            ["magnesium_mg": 118, "iron_mg": 3.4, "zinc_mg": 2.6, "calcium_mg": 190, "selenium_mcg": 14, "iodine_mcg": 28, "potassium_mg": 520, "phosphorus_mg": 390,
+             "vitamin_c_mg": 8, "vitamin_d_mcg": 0.2, "b12_mcg": 0.8, "folate_mcg": 58, "vitamin_a_mcg": 40, "vitamin_e_mg": 1.6, "omega3_g": 1.4, "ala_g": 1.4, "choline_mg": 42]
+        case .lunch:
+            ["magnesium_mg": 132, "iron_mg": 4.1, "zinc_mg": 3.2, "calcium_mg": 120, "selenium_mcg": 31, "iodine_mcg": 12, "potassium_mg": 980, "phosphorus_mg": 440,
+             "vitamin_c_mg": 64, "vitamin_d_mcg": 0.3, "b12_mcg": 0.5, "folate_mcg": 140, "vitamin_a_mcg": 420, "vitamin_e_mg": 4.1, "omega3_g": 0.2, "ala_g": 0.2, "choline_mg": 118]
+        case .dinner:
+            ["magnesium_mg": 86, "iron_mg": 2.2, "zinc_mg": 1.5, "calcium_mg": 84, "selenium_mcg": 38, "iodine_mcg": 34, "potassium_mg": 1240, "phosphorus_mg": 410,
+             "vitamin_c_mg": 41, "vitamin_d_mcg": 13, "b12_mcg": 4.6, "folate_mcg": 72, "vitamin_a_mcg": 610, "vitamin_e_mg": 3.8, "omega3_g": 2.3, "ala_g": 0.2, "epa_mg": 740, "dha_mg": 1180, "choline_mg": 121]
+        default:
+            ["magnesium_mg": 62, "iron_mg": 0.9, "zinc_mg": 0.7, "calcium_mg": 61, "selenium_mcg": 1, "iodine_mcg": 1, "potassium_mg": 310, "phosphorus_mg": 112,
+             "vitamin_c_mg": 7, "vitamin_d_mcg": 0, "b12_mcg": 0, "folate_mcg": 13, "vitamin_a_mcg": 5, "vitamin_e_mg": 5.4, "omega3_g": 0, "ala_g": 0, "choline_mg": 15]
+        }
+    }
+
     private static func meal(_ p: Plate, ago: Int, id: String) -> MealLog {
         let sum: (KeyPath<MealItem, Double?>) -> Double = { key in p.items.compactMap { $0[keyPath: key] }.reduce(0, +) }
         // A little day-to-day movement in the scores, so the history does not look copied.
@@ -174,7 +192,8 @@ enum ShowcaseData {
             analysisStatus: .complete, totalCalories: sum(\.kcal), totalProteinG: sum(\.proteinG), totalCarbsG: sum(\.carbsG),
             totalFatG: sum(\.fatG), photoPath: p.photo, totalFiberG: sum(\.fiberG), items: p.items,
             scores: MealScores(inflammation: min(96, p.scores.inflammation + nudge), glycemic: min(96, p.scores.glycemic - nudge),
-                               digestion: min(96, p.scores.digestion + nudge))
+                               digestion: min(96, p.scores.digestion + nudge)),
+            micros: micros(p.type).mapValues { ($0 * (1 + 0.12 * sin(Double(ago) * 1.7)) * 10).rounded() / 10 }
         )
     }
 

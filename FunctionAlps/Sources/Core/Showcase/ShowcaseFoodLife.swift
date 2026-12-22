@@ -109,6 +109,9 @@ enum ShowcaseFoodLife {
                          kcal: macros.0, proteinG: macros.1, carbsG: macros.2, fatG: macros.3, fiberG: 9, nutrientAmount: magnesium, atHome: home.0, needed: home.1, missing: missing, chfPerPortion: chf, favourite: favourite)
     }
 
+    /// The salmon again, with what it brings in DHA.
+    static let fish = recipe("r-salmon", "Baked salmon, broccoli and new potatoes", (10, 25), (580, 38, 42, 27), tags: ["dinner", "oily-fish", "gluten-free"], magnesium: 1180, home: (3, 5), missing: ["Broccoli", "New potatoes"], chf: 9.4, photo: true, favourite: true)
+
     static let recipes: [RecipeSuggestion] = [
         recipe("r-salmon", "Baked salmon, broccoli and new potatoes", (10, 25), (580, 38, 42, 27), tags: ["dinner", "oily-fish", "gluten-free"], magnesium: 96, home: (3, 5), missing: ["Broccoli", "New potatoes"], chf: 9.4, photo: true, favourite: true),
         recipe("r-bowl", "Chickpea, quinoa and avocado bowl", (15, 15), (610, 27, 68, 25), tags: ["lunch", "vegan", "lunchbox"], magnesium: 142, home: (4, 6), missing: ["Avocado", "Lemon"], chf: 4.2, photo: true),
@@ -162,7 +165,11 @@ extension ShowcaseBackend {
     func stockPantry(planId: String, periodStart: String) async throws -> Pantry { ShowcaseFoodLife.pantry }
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws -> Pantry { ShowcaseFoodLife.pantry }
     func homeGroceries() async throws -> GroceryList { try await groceryList() }
-    func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] { ShowcaseFoodLife.recipes }
+    func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] {
+        // The sample amounts are magnesium's: a page of fish oil shows the fish only.
+        guard let nutrient = query.nutrient, ["dha", "epa"].contains(where: nutrient.hasPrefix) else { return ShowcaseFoodLife.recipes }
+        return [ShowcaseFoodLife.fish]
+    }
     func setRecipeFavourite(id: String, on: Bool) async throws {}
     func foodBudget() async throws -> FoodBudgetWeek { ShowcaseFoodLife.budget() }
     func addPaid(_ draft: PaidDraft) async throws -> FoodBudgetWeek { ShowcaseFoodLife.budget() }

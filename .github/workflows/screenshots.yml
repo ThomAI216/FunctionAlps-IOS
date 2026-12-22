@@ -107,7 +107,8 @@ jobs:
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             SIMCTL_CHILD_TZ="$TZONE" xcrun simctl launch "$UDID" "$BUNDLE" \
               -FAShowcase "$2" ${PAGE:+-FAPage "$PAGE"} ${BOTTOM:+-FABottom 1} -AppleLanguages "(${LANG_CODE:-en})" -AppleLocale "${LOCALE_CODE:-en_US}"
-            sleep "${3:-9}"
+            # The food pages load after the app does; on a busy Mac nine seconds showed the launch screen (2026-12-22).
+            sleep $(( ${3:-9} + ${ONLY_FOOD:-0} * 6 ))
             xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"
             echo "shot $1"
           }

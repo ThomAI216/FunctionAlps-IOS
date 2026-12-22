@@ -56,7 +56,7 @@ struct RecipePageView: View {
 
     private func loaded(_ card: RecipeCard, model: RecipePageModel) -> some View {
         @Bindable var model = model
-        return DishScene(path: model.listed?.imagePath, look: .recipe(tags: model.listed?.tags ?? [])) {
+        return DishScene(path: model.listed?.imagePath ?? model.plannedImage, look: .recipe(tags: model.listed?.tags ?? [])) {
             RecipeHeart(on: model.favourite) { model.toggleFavourite() }
         } hero: {
             hero(card, listed: model.listed)
