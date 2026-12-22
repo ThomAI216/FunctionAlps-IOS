@@ -287,8 +287,11 @@ struct AccountService: Sendable {
     /// The whole bundle as one pretty JSON document — every table's rows exactly as CM OS returned them.
     func exportBundle(patientId: String) async -> Data {
         var out = "{\n  \"exportedAt\": \"\(ISO8601DateFormatter().string(from: Date()))\",\n  \"userId\": \"\(patientId)\""
+        var missing: [String] = []
         for entry in ExportTables.ordered {
-            let raw = (try? await backend.dataRows(table: entry.table, patientId: patientId)) ?? Data("[]".utf8)
+            let read = try? await backend.dataRows(table: entry.table, patientId: patientId)
+            if read == nil { missing.append(entry.key) }
+            let raw = read ?? Data("[]".utf8)
             var text = String(decoding: raw, as: UTF8.self)
             if entry.key == "profile" {
                 // The profile is one object (or null), not an array.
@@ -298,6 +301,8 @@ struct AccountService: Sendable {
             }
             out += ",\n  \"\(entry.key)\": \(text)"
         }
+        // A part that could not be read is named, never passed off as empty.
+        out += ",\n  \"couldNotRead\": [\(missing.map { "\"\($0)\"" }.joined(separator: ", "))]"
         out += "\n}\n"
         return Data(out.utf8)
     }

@@ -63,6 +63,13 @@ enum Showcase {
         /// The workout library: its page, the same scrolled to the cards below, and its place in the Library tab.
         case workouts, workoutsMore = "workouts-more", libraryWorkouts = "library-workouts"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
+        // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
+        case foodBottom = "food-bottom", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
+        case macros, macrosBottom = "macros-bottom", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
+        case micros, microsBottom = "micros-bottom", microVitamins = "micro-vitamins", microMinerals = "micro-minerals", microVitaminD = "micro-vitamin-d", microMagnesium = "micro-magnesium", microOmega = "micro-omega"
+        case coach
+        /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
+        case nutritionPage = "nutrition-page"
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -73,6 +80,22 @@ enum Showcase {
     }()
 
     static var isOn: Bool { screen != nil }
+
+    private static func argument(_ name: String) -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+
+    static let nutritionPage: String? = argument("-FAPage")
+
+    /// The lower half of a `FuelScene` page, for `-FABottom 1`.
+    @MainActor
+    static func scrollScene(_ proxy: ScrollViewProxy) async {
+        guard screen == .nutritionPage, argument("-FABottom") != nil else { return }
+        try? await Task.sleep(for: .seconds(2))
+        proxy.scrollTo(FuelSceneAnchor.bottom, anchor: .bottom)
+    }
 
     /// The hour the editorial Home is drawn for; nil = the phone's.
     static var homeHour: Int? {
@@ -156,7 +179,18 @@ enum Showcase {
         case .profile: "functionalps://profile"
         case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
-        case .food: "functionalps://food"
+        case .food, .foodBottom, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
+        case .macros, .macrosBottom: "functionalps://nutrition/macros"
+        case .macroProtein, .macroProteinBottom: "functionalps://nutrition/macro/protein"
+        case .nutritionTargets, .nutritionTargetsBottom: "functionalps://nutrition/targets"
+        case .micros, .microsBottom: "functionalps://nutrition/micros"
+        case .microVitamins: "functionalps://nutrition/group/vitamins"
+        case .microMinerals: "functionalps://nutrition/group/minerals"
+        case .microVitaminD: "functionalps://nutrition/nutrient/vitamin_d3"
+        case .microMagnesium: "functionalps://nutrition/nutrient/magnesium"
+        case .microOmega: "functionalps://nutrition/nutrient/dha"
+        case .coach: "functionalps://nutrition/coach/protein"
+        case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"

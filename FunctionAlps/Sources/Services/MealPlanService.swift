@@ -31,7 +31,19 @@ struct MealPlanService: Sendable {
 
     func recipe(id: String) async throws -> RecipeCard? { try await backend.recipeCard(id: id) }
 
-    func groceries() async throws -> GroceryList { try await backend.groceryList() }
+    /// The week's list for this household, with what is at home marked. When that one can't be read, the plan's own list:
+    /// the member still has something to shop with.
+    func groceries() async throws -> GroceryList {
+        do {
+            return try await backend.homeGroceries()
+        } catch AppError.unauthorized {
+            throw AppError.unauthorized
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return try await backend.groceryList()
+        }
+    }
 
     func setChecked(patientId: String, list: GroceryList, target: GroceryTarget, checked: Bool) async throws {
         try await backend.setGroceryChecked(patientId: patientId, list: list, target: target, checked: checked)

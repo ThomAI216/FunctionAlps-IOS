@@ -1,10 +1,57 @@
 import SwiftUI
-import UIKit
 
-/// Food › Groceries: the plan week's shopping by aisle in store order, with ticks saved to the member's grocery state
-/// (the same ticks as on the web) and a share button.
+/// The top of the groceries: the basket's ring on the moving green, the week it is for, and sharing the list.
+struct GroceriesHero: View {
+    @Bindable var plan: MealPlanViewModel
+
+    var body: some View {
+        FoodHero {
+            FuelGround(.green)
+        } content: {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(String(localized: "grocery.share.title", defaultValue: "Groceries")).font(FATypography.display(36, relativeTo: .largeTitle))
+                    .accessibilityAddTraits(.isHeader)
+                if let list = plan.groceries.value { basket(list) }
+            }
+        }
+    }
+
+    private func basket(_ list: GroceryList) -> some View {
+        let counts = GroceryLogic.counts(list)
+        return HStack(alignment: .center, spacing: 20) {
+            ring(counts)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(String(localized: "grocery.inBasket", defaultValue: "In your basket")).font(FATypography.sans(17, relativeTo: .body))
+                if let period = GroceryLogic.periodLabel(start: list.periodStart, end: list.periodEnd) {
+                    Text(period).font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.9)
+                }
+                DishRoundButton(symbol: "square.and.arrow.up", label: String(localized: "grocery.share", defaultValue: "Save or share the list")) { plan.showShareSheet = true }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func ring(_ counts: GroceryLogic.Counts) -> some View {
+        let fraction: Double = counts.total > 0 ? Double(counts.inBasket) / Double(counts.total) : 0
+        return FuelRing(fraction: fraction, tint: .fibre, size: 156) {
+            VStack(spacing: 0) {
+                Text(verbatim: "\(counts.inBasket)").font(.system(size: 52, weight: .light)).tracking(-1.5).monospacedDigit().contentTransition(.numericText())
+                Text(String(localized: "grocery.ring.of", defaultValue: "of \(counts.total)")).font(FATypography.sans(14, relativeTo: .subheadline))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "grocery.progress", defaultValue: "\(counts.inBasket) of \(counts.total) in the basket"))
+    }
+}
+
+/// Food › Groceries: the plan week's shopping for this household, by aisle in store order. Ticks are saved to the member's
+/// grocery state (the same as on the web); ticked lines sink to the end of their aisle, then go into the kitchen together.
 struct GroceriesView: View {
     @Bindable var plan: MealPlanViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         switch plan.groceries {
@@ -28,209 +75,135 @@ struct GroceriesView: View {
     }
 
     private func content(_ list: GroceryList) -> some View {
-        let counts = GroceryLogic.counts(list)
-        return VStack(alignment: .leading, spacing: 14) {
-            header(list, counts: counts)
-            ForEach(list.aisles) { aisle in
-                FACard {
-                    VStack(alignment: .leading, spacing: 4) {
-                        TrendLabel(text: aisle.label)
-                        ForEach(aisle.items) { item in row(item) }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 32) {
+            if let portions = plan.portions { cooksFor(portions) }
+            if let message = plan.errorMessage {
+                PlanNotice(message: message) { plan.errorMessage = nil }
             }
-            if !list.custom.isEmpty {
-                FACard {
-                    VStack(alignment: .leading, spacing: 4) {
-                        TrendLabel(text: String(localized: "grocery.own", defaultValue: "Your own items"))
-                        ForEach(list.custom) { item in customRow(item) }
-                    }
-                }
+            ForEach(list.aisles) { aisle in aisleSection(aisle) }
+            if !list.custom.isEmpty { customSection(list.custom) }
+            putAway(list)
+            KitchenLink(title: String(localized: "pantry.title", defaultValue: "At home"), line: String(localized: "food.pantry.line", defaultValue: "What is in your fridge, freezer and cupboard"), route: .foodLife(.pantry))
+        }
+    }
+
+    // MARK: Who it is for
+
+    private func cooksFor(_ portions: Double) -> some View {
+        let label = String(localized: "grocery.portions", defaultValue: "Portions you cook")
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                Text(String(localized: "grocery.portions.line", defaultValue: "The list follows")).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+            FuelStepper(label: label, value: Kitchen.portions(portions), canLess: portions > MealPlanViewModel.portionsRange.lowerBound, canMore: portions < MealPlanViewModel.portionsRange.upperBound,
+                        less: { plan.changePortions(by: -0.5) }, more: { plan.changePortions(by: 0.5) })
+        }
+    }
+
+    // MARK: Lines
+
+    private func aisleSection(_ aisle: GroceryAisle) -> some View {
+        let items: [GroceryItem] = aisle.items.filter { GroceryLogic.isToBuy($0) } + aisle.items.filter { !GroceryLogic.isToBuy($0) }
+        return VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(aisle.label)
+            ForEach(items) { item in
+                row(item)
+                if item.id != items.last?.id { PlanHairline() }
             }
         }
     }
 
-    private func header(_ list: GroceryList, counts: GroceryLogic.Counts) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "grocery.title", defaultValue: "Your groceries")).font(FATypography.title).foregroundStyle(FAColor.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    if let period = GroceryLogic.periodLabel(start: list.periodStart, end: list.periodEnd) {
-                        Text(String(localized: "grocery.period", defaultValue: "\(period) · from your plan"))
-                            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                    }
+    private func customSection(_ all: [GroceryCustomItem]) -> some View {
+        let items: [GroceryCustomItem] = all.filter { !$0.checked } + all.filter(\.checked)
+        return VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(String(localized: "grocery.own", defaultValue: "Your own items"))
+            ForEach(items) { item in
+                GroceryTickRow(state: item.checked ? .inBasket : .toBuy, name: item.label, details: [], quantity: item.qtyText?.nonBlank ?? "") {
+                    tick(.custom(item.id), checked: !item.checked)
                 }
-                Spacer()
-                Button { plan.showShareSheet = true } label: {
-                    Image(systemName: "square.and.arrow.up").font(.system(size: 18, weight: .semibold)).foregroundStyle(FAColor.brand)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(String(localized: "grocery.share", defaultValue: "Save or share the list"))
+                if item.id != items.last?.id { PlanHairline() }
             }
-            ProgressView(value: Double(counts.inBasket), total: Double(max(counts.total, 1)))
-                .tint(FAColor.forestSoft)
-                .accessibilityHidden(true)
-            Text(String(localized: "grocery.progress", defaultValue: "\(counts.inBasket) of \(counts.total) in the basket"))
-                .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
         }
     }
 
     private func row(_ item: GroceryItem) -> some View {
-        let done = item.checked || item.have
-        return HStack(spacing: 6) {
-            FACheck(done: done, title: item.name) { plan.toggle(.food(item.foodItemId), checked: !item.checked) }
-                .disabled(item.have)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.name).font(FATypography.body).strikethrough(done).foregroundStyle(FAColor.ink)
-                if let context = GroceryLogic.context(item) {
-                    Text(context).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                }
-                if item.have {
-                    Text(String(localized: "grocery.have", defaultValue: "You have this")).font(FATypography.caption).foregroundStyle(FAColor.forestSoft)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(GroceryLogic.quantityLabel(item)).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+        let state: GroceryTickRow.Mark = item.have ? .atHome : (item.checked ? .inBasket : .toBuy)
+        return GroceryTickRow(state: state, name: item.name, details: [GroceryLogic.context(item)].compactMap { $0 }, quantity: GroceryLogic.quantityLabel(item)) {
+            tick(.food(item.foodItemId), checked: !item.checked)
         }
-        .opacity(done ? 0.55 : 1)
-        .accessibilityElement(children: .contain)
+        .disabled(item.have)
     }
 
-    private func customRow(_ item: GroceryCustomItem) -> some View {
-        HStack(spacing: 6) {
-            FACheck(done: item.checked, title: item.label) { plan.toggle(.custom(item.id), checked: !item.checked) }
-            Text(item.label).font(FATypography.body).strikethrough(item.checked).foregroundStyle(FAColor.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let qty = item.qtyText?.nonBlank {
-                Text(qty).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+    private func tick(_ target: GroceryTarget, checked: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+            plan.toggle(target, checked: checked)
+        }
+    }
+
+    // MARK: Into the kitchen
+
+    @ViewBuilder
+    private func putAway(_ list: GroceryList) -> some View {
+        if plan.putAway {
+            Label(String(localized: "grocery.putAway.done", defaultValue: "It is all in your kitchen now."), systemImage: "checkmark")
+                .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.green)
+        } else if plan.canPutAway(list) {
+            VStack(alignment: .leading, spacing: 10) {
+                FuelButton(title: String(localized: "grocery.putAway", defaultValue: "Put it all away"), busy: plan.puttingAway) { Task { await plan.putAllAway() } }
+                Text(String(localized: "grocery.putAway.line", defaultValue: "Everything you ticked goes into your kitchen list."))
+                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
             }
         }
-        .opacity(item.checked ? 0.55 : 1)
     }
 }
 
-/// What the share sheet hands over.
-private struct ShareItems: Identifiable {
-    let id = UUID()
-    let items: [Any]
-}
+/// One line of the list. The whole line is the tick; what is at home already says so and cannot be ticked.
+struct GroceryTickRow: View {
+    enum Mark { case toBuy, inBasket, atHome }
 
-/// "Save or share your list": Still to buy / Whole list, then the iPhone share sheet as text (Notes, Reminders,
-/// Messages, Mail), a PDF with tick boxes, or a plain copy. No Reminders permission: the share sheet needs none.
-struct GrocerySaveShareSheet: View {
-    let list: GroceryList
-    let onDone: () -> Void
+    let state: Mark
+    let name: String
+    let details: [String]
+    let quantity: String
+    let action: () -> Void
 
-    @State private var scope: GroceryShareScope = .stillToBuy
-    @State private var shareItems: ShareItems?
-    @State private var copied = false
-    @State private var pdfFailed = false
+    private var done: Bool { state != .toBuy }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(String(localized: "grocery.save.title", defaultValue: "Save or share your list")).font(FATypography.title).foregroundStyle(FAColor.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button(String(localized: "action.done", defaultValue: "Done"), action: onDone)
-                        .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.brand).frame(minHeight: 44)
-                }
-                FASegmentedControl(options: GroceryShareScope.allCases, selection: scope, title: label) { scope = $0 }
-                preview
-                action(title: String(localized: "grocery.save.text", defaultValue: "Share as text"),
-                       detail: String(localized: "grocery.save.text.detail", defaultValue: "Opens the iPhone share sheet. Pick Notes to keep it as a note, or Reminders, Messages or Mail."),
-                       icon: "square.and.arrow.up") { shareItems = ShareItems(items: [textValue]) }
-                action(title: String(localized: "grocery.save.pdf", defaultValue: "Save as PDF"),
-                       detail: String(localized: "grocery.save.pdf.detail", defaultValue: "Grouped by aisle, with tick boxes. Keep it in Files or print it."),
-                       icon: "doc.richtext") { sharePDF() }
-                action(title: copied ? String(localized: "grocery.save.copied", defaultValue: "Copied") : String(localized: "grocery.save.copy", defaultValue: "Copy"),
-                       detail: String(localized: "grocery.save.copy.detail", defaultValue: "The list as plain text, ready to paste anywhere."),
-                       icon: "doc.on.doc") {
-                    UIPasteboard.general.string = textValue
-                    copied = true
-                }
-                if pdfFailed {
-                    Text(String(localized: "grocery.save.pdf.failed", defaultValue: "Couldn't create the PDF. Try again.")).font(FATypography.caption).foregroundStyle(FAColor.danger)
-                }
-                Text(String(localized: "grocery.save.note", defaultValue: "A shared copy is a snapshot. Ticks you make in Notes or Reminders stay there, and a later swap in your plan changes the list here, not the copy."))
-                    .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-            }
-            .padding(18)
-        }
-        .faWall()
-        .onChange(of: scope) { _, _ in copied = false }
-        .sheet(item: $shareItems) { ShareSheet(items: $0.items).presentationDetents([.medium, .large]) }
-    }
-
-    private func label(_ s: GroceryShareScope) -> String {
-        let count = GroceryLogic.lineCount(list, scope: s)
-        switch s {
-        case .stillToBuy: return String(localized: "grocery.scope.left", defaultValue: "Still to buy · \(count)")
-        case .whole: return String(localized: "grocery.scope.whole", defaultValue: "Whole list · \(count)")
-        }
-    }
-
-    private var title: String {
-        let base = String(localized: "grocery.share.title", defaultValue: "Groceries")
-        if let period = GroceryLogic.periodLabel(start: list.periodStart, end: list.periodEnd) { return "\(base) · \(period)" }
-        return base
-    }
-
-    private var textValue: String { GroceryLogic.text(list, scope: scope, title: title) }
-
-    private var preview: some View {
-        let sections = GroceryLogic.sections(list, scope: scope)
-        return FACard {
-            VStack(alignment: .leading, spacing: 6) {
-                TrendLabel(text: String(localized: "grocery.save.preview", defaultValue: "What gets shared"))
-                Text(title).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                if sections.isEmpty {
-                    Text(String(localized: "grocery.save.nothing", defaultValue: "Nothing left to buy.")).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
-                }
-                ForEach(Array(sections.prefix(2).enumerated()), id: \.offset) { _, section in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(section.title.uppercased()).font(FATypography.label).tracking(0.9).foregroundStyle(FAColor.forestSoft)
-                        ForEach(Array(section.lines.prefix(4).enumerated()), id: \.offset) { _, line in
-                            Text(line).font(FATypography.callout).foregroundStyle(FAColor.ink)
-                        }
+        Button(action: action) {
+            HStack(spacing: 14) {
+                KitchenTick(on: done)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(FATypography.sans(17, relativeTo: .body)).strikethrough(state == .inBasket).foregroundStyle(HomeTheme.day.ink)
+                    ForEach(details, id: \.self) { detail in
+                        Text(detail).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    }
+                    if state == .atHome {
+                        Text(String(localized: "pantry.title", defaultValue: "At home")).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
                     }
                 }
-                if sections.count > 2 {
-                    Text(String(localized: "grocery.save.more", defaultValue: "… and the other aisles, in shop order")).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(quantity).font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
+                    .multilineTextAlignment(.trailing)
             }
-        }
-    }
-
-    private func action(title: String, detail: String, icon: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            FACard {
-                HStack(spacing: 12) {
-                    Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(FAColor.brand).frame(width: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-                        Text(detail).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary).multilineTextAlignment(.leading)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+            .frame(minHeight: 48)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+            .opacity(done ? 0.6 : 1)
         }
         .buttonStyle(.plain)
-        .disabled(GroceryLogic.lineCount(list, scope: scope) == 0)
+        .accessibilityValue(spoken)
     }
 
-    private func sharePDF() {
-        let sections = GroceryLogic.sections(list, scope: scope)
-        let subtitle = GroceryLogic.periodLabel(start: list.periodStart, end: list.periodEnd)
-        let data = GroceryPDF.render(sections: sections, title: String(localized: "grocery.share.title", defaultValue: "Groceries"), subtitle: subtitle)
-        do {
-            let url = try GroceryPDF.writeTemporaryFile(data, name: "functionalps-groceries-\(list.periodStart ?? "list").pdf")
-            pdfFailed = false
-            shareItems = ShareItems(items: [url])
-        } catch {
-            pdfFailed = true
+    private var spoken: String {
+        switch state {
+        case .toBuy: String(localized: "grocery.a11y.toBuy", defaultValue: "To buy")
+        case .inBasket: String(localized: "grocery.a11y.inBasket", defaultValue: "In the basket")
+        case .atHome: String(localized: "pantry.title", defaultValue: "At home")
         }
     }
 }

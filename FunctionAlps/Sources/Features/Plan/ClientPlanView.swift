@@ -50,7 +50,7 @@ struct ClientPlanView: View {
                     actionsCard(habits.plan)
                     // The live supplements (observance, ticks) replace the plan's static list once the member has any;
                     // until then (or if the read fails) the plan's own rows show as before.
-                    if dependencies.supplements.supplements.isEmpty { supplementsCard } else { SupplementsPlanCard() }
+                    if dependencies.supplements.prescribed.isEmpty { supplementsCard } else { SupplementsPlanCard() }
                     prioritiesCard(habits.plan?.priorities ?? [])
                     whyCard
                     situationCard

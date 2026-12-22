@@ -30,6 +30,7 @@ struct TodayFocusView: View {
                         HomeRoutineBlock(title: String(localized: "after.essentials", defaultValue: "Today's essentials"), now: HabitSlot.current(hour: hour), rows: rows,
                                          waiting: waiting, failed: failed, onRetry: retry) { HomeRows.toggle($0, dependencies) }
                     }
+                    ShortNightOffer(theme: theme, hour: hour)
                     if hour < HomeLayout.eveningHour { TodayFocusCard().modifier(HomeWarmGround(on: theme.dark)) }
                     Button { router.pop() } label: {
                         Text(String(localized: "focus.page.home", defaultValue: "Back to Home")).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(theme.green)

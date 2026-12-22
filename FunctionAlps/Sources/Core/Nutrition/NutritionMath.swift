@@ -269,6 +269,17 @@ enum NutritionMath {
         return Int((total / Double(ns.count) * 100).rounded())
     }
 
+    /// `groupCoverage` over only the nutrients with a value (`available`), the rule `MicroCoverage.overallDetail` follows:
+    /// a missing value is left out, never counted as 0. Nil when the group has none with a target.
+    static func groupCoverage(_ group: NutrientCatalog.GroupKey, sex: MemberProfile.Sex?, consumed: [String: Double], available: Set<String>) -> Int? {
+        let shares = NutrientCatalog.nutrients(in: group).compactMap { n -> Double? in
+            guard available.contains(n.key), let target = n.target(sex: sex), target > 0 else { return nil }
+            return min((consumed[n.key] ?? 0) / target, 1)
+        }
+        guard !shares.isEmpty else { return nil }
+        return Int((shares.reduce(0, +) / Double(shares.count) * 100).rounded())
+    }
+
     /// Nutrients under `threshold` of their target, worst first, at most `limit`. `available` (nutrient keys that have a
     /// value in the period) leaves out nutrients with no data: unknown is not a shortfall. Nil = every nutrient.
     static func gaps(threshold: Double, sex: MemberProfile.Sex?, limit: Int, consumed: [String: Double], available: Set<String>? = nil) -> [(nutrient: NutrientCatalog.Nutrient, pct: Double)] {

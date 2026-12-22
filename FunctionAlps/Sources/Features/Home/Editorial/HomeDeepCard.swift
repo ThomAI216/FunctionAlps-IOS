@@ -38,8 +38,11 @@ struct HomeDeepCard: ViewModifier {
                     }
                 }
                 .clipped()
+                // Clipping hides the glows outside the card but they still take touches: they covered the bottom of the card above.
+                .allowsHitTesting(false)
             }
             .clipShape(shape)
+            .contentShape(shape)
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.34), Color.white.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
             }

@@ -3,7 +3,7 @@ import Foundation
 /// Domain operations the app needs. Implementations own the transport.
 /// Today: `SupabaseBackend` (PostgREST + Edge Functions + Storage on CM OS).
 /// Later: `GatewayBackend` for `api.functionalps.ch` — same protocol, no feature changes.
-protocol FunctionAlpsBackend: Sendable {
+protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
     /// `patients.id` for the signed-in account, or nil when the account has no patient row yet.
     func currentPatientId() async throws -> String?
     func memberProfile(patientId: String) async throws -> MemberProfile?
@@ -251,6 +251,12 @@ protocol FunctionAlpsBackend: Sendable {
     func personalTracks() async throws -> [PersonalTrack]
     /// Slugs the member has a `member_lesson_progress` row for (a library open leaves one): what is "opened".
     func openedLibrarySlugs(patientId: String) async throws -> Set<String>
+
+    // MARK: Nutrition coach
+
+    /// `nutrition-coach`: one bounded answer about the member's own food log, read server-side under their session.
+    /// Throws `CoachError` for the refusals it names. Default: not available.
+    func askCoach(_ request: CoachRequest) async throws -> CoachReply
 
     // MARK: Account (feedback · consents · legal · data · deletion)
 
@@ -554,6 +560,9 @@ extension FunctionAlpsBackend {
     func swapPlannedMeal(slotId: String, recipeId: String, planDate: String) async throws -> SwapOutcome { throw AppError.unknown(detail: "meal plan not supported") }
     func recipeCard(id: String) async throws -> RecipeCard? { nil }
     func groceryList() async throws -> GroceryList { .empty }
+
+    // Nutrition coach: absent from a backend that does not model it.
+    func askCoach(_ request: CoachRequest) async throws -> CoachReply { throw AppError.unknown(detail: "coach not supported") }
 
     // Full nutrient catalogue: a backend that does not model it reads as "no dictionary" (legacy names, no %).
     func nutrientDictionary() async throws -> [NutrientDefinition] { [] }

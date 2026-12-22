@@ -4,8 +4,9 @@ import Foundation
 /// Every query is the member's OWN rows under RLS (patient_id = their patients.id).
 /// Column lists mirror the Expo app's selects (docs/audit/app-auth-data.md §3).
 struct SupabaseBackend: FunctionAlpsBackend {
-    private let rest: PostgRESTClient
-    private let functions: EdgeFunctionClient
+    // Not private: `SupabaseBackend+FoodLife.swift` is this type's second file.
+    let rest: PostgRESTClient
+    let functions: EdgeFunctionClient
     private let storage: StorageClient
     /// Nil = no live channel (previews, tests): watchers poll.
     private let realtime: RealtimeClient?
@@ -623,6 +624,19 @@ struct SupabaseBackend: FunctionAlpsBackend {
 
     func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal {
         try await functions.invoke("checkin-extract", body: CheckinExtractBody(note: note, locale: locale, menu: menu), snakeCase: false)
+    }
+
+    func askCoach(_ request: CoachRequest) async throws -> CoachReply {
+        let reply = try await functions.invokeAccepting([403, 429], "nutrition-coach", body: request, snakeCase: false)
+        if reply.status == 429 { throw CoachError.dailyLimit }
+        if reply.status == 403 {
+            switch ErrorBody.errorCode(from: reply.body) {
+            case "consent_required": throw CoachError.consentRequired
+            case "ai_off": throw CoachError.aiOff
+            default: throw AppError.forbidden
+            }
+        }
+        return try JSON.decode(CoachReply.self, from: reply.body)
     }
 
     /// Explicit null clears the note (a synthesized encoder would drop the key instead).
@@ -1371,7 +1385,7 @@ struct SupabaseBackend: FunctionAlpsBackend {
 
     // MARK: Library (library_tracks / library_track_lessons / member_lesson_progress / RPCs)
 
-    private struct EmptyBody: Encodable, Sendable {}
+    struct EmptyBody: Encodable, Sendable {}
     private struct SlugBody: Encodable, Sendable { let pSlug: String }
     private struct AccessRow: Decodable, Sendable { let tracksEnabled: Bool?; let foundationsEnabled: Bool?; let supplementsEnabled: Bool? }
     private struct PriorityRow: Decodable, Sendable { let trackId: String }
@@ -2236,7 +2250,13 @@ struct SupabaseBackend: FunctionAlpsBackend {
     }
 
     func dataRows(table: String, patientId: String) async throws -> Data {
-        try await rest.selectRaw(table, query: [PG.select("*"), PG.eq("patient_id", patientId)])
+        // The server hands out at most 1,000 rows per call: page on, or a long history is cut without a word.
+        let key = ["member_food_life": "patient_id", "member_day_changes": "day", "member_ai_usage": "day,feature"][table] ?? "id"
+        return try await ExportPages.joined { offset, limit in
+            try await rest.selectRaw(table, query: [
+                PG.select("*"), PG.eq("patient_id", patientId), PG.order(key), PG.limit(limit), URLQueryItem(name: "offset", value: String(offset)),
+            ])
+        }
     }
 
     // MARK: Wearables (wearable-ingest · wearable_daily_labeled · wearable_connections)

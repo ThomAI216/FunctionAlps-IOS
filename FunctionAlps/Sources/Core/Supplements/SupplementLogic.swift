@@ -23,12 +23,17 @@ enum SupplementLogic {
 
     /// "2 capsules" — the practice's own words when it wrote them, else the units and unit.
     static func doseText(_ s: Supplement) -> String? {
+        // What the member added carries their own words, never a dose of ours.
+        if s.isOwn { return s.unitsPerMoment.flatMap { $0 > 0 ? SupplementWords.toldUs($0, unit: s.unit) : nil } }
         if let text = s.doseText?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty { return text }
         guard let units = s.unitsPerMoment, units > 0 else { return nil }
-        let number = units == units.rounded() ? String(Int(units)) : String(units)
+        let number = Self.number(units)
         let unit = s.unit?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return unit.isEmpty ? number : "\(number) \(unit)"
     }
+
+    /// "2" · "1.5"
+    static func number(_ value: Double) -> String { value == value.rounded() && abs(value) < 1e12 ? String(Int(value)) : String(value) }
 
     /// "2 capsules · Night" — dose and moments, for the page's header.
     static func doseLine(_ s: Supplement) -> String {
@@ -67,21 +72,27 @@ enum SupplementLogic {
         let taken: Bool
         /// The moment the clock is in — its rows are highlighted.
         let isCurrent: Bool
+        /// Added by the member; false = prescribed.
+        var isOwn = false
         var id: String { supplementId + "." + moment.rawValue }
     }
 
-    /// Today's ticks: active supplements that are due today (the others stay hidden), one row per moment, in day order.
+    /// Today's ticks: active supplements that are due today (the others stay hidden), one row per moment, in day order,
+    /// the prescribed ones first in each moment.
     static func rows(_ supplements: [Supplement], now: Date, calendar: Calendar = .current) -> [Row] {
         let current = currentMoment(at: now, calendar: calendar)
         var out: [Row] = []
         for s in supplements where s.isActive && s.dueToday {
             let dose = doseText(s)
             for moment in s.slots {
-                out.append(Row(supplementId: s.id, name: s.name, dose: dose, moment: moment, taken: s.isTaken(moment), isCurrent: moment == current))
+                out.append(Row(supplementId: s.id, name: s.name, dose: dose, moment: moment, taken: s.isTaken(moment), isCurrent: moment == current,
+                               isOwn: s.isOwn))
             }
         }
         return out.sorted { a, b in
-            a.moment.rank != b.moment.rank ? a.moment.rank < b.moment.rank : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+            if a.moment.rank != b.moment.rank { return a.moment.rank < b.moment.rank }
+            if a.isOwn != b.isOwn { return !a.isOwn }
+            return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
     }
 
@@ -158,10 +169,10 @@ enum SupplementLogic {
     // MARK: Reminders line
 
     /// "Reminder at 22:00" · "Reminders at 08:00, 19:00" · "Reminders are off"; nil for an "any time" supplement
-    /// (it has no moment to remind at) or a paused one.
+    /// (it has no moment to remind at), a paused one, or one the member added without a reminder.
     static func reminderLine(_ s: Supplement, prefs: NotificationPrefs) -> String? {
         let timed = s.slots.filter { SupplementMoment.timed.contains($0) }
-        guard s.isActive, !timed.isEmpty else { return nil }
+        guard s.isActive, s.wantsReminder, !timed.isEmpty else { return nil }
         guard prefs.supplementRemindersEnabled else { return String(localized: "supp.reminder.off", defaultValue: "Reminders are off") }
         let times = timed.map { prefs.supplementTimes.time(for: $0) }.joined(separator: ", ")
         return timed.count == 1
@@ -171,10 +182,14 @@ enum SupplementLogic {
 
     // MARK: Lists
 
-    /// The plan's list: active first (by their first moment, then name), paused last.
+    /// One list: the prescribed supplements, then what the member added.
+    static func merged(prescribed: [Supplement], own: [Supplement]) -> [Supplement] { prescribed + own.filter(\.isOwn) }
+
+    /// The plan's list: active first (the prescribed before the member's own, by their first moment, then name), paused last.
     static func planOrder(_ supplements: [Supplement]) -> [Supplement] {
         supplements.sorted { a, b in
             if a.isActive != b.isActive { return a.isActive }
+            if a.isOwn != b.isOwn { return !a.isOwn }
             let ra = a.slots.first?.rank ?? 9, rb = b.slots.first?.rank ?? 9
             if ra != rb { return ra < rb }
             return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
@@ -187,8 +202,9 @@ enum SupplementLogic {
 /// a moment already ticked. The scheduler (`LocalNotifications`) turns this into requests.
 ///
 /// What the phone can know: TODAY exactly (`due_today` and the ticks); the days after only for a daily
-/// supplement. Alternate-day and set-day supplements join the plan on the day they are due (every launch and
-/// every foreground re-plans). "Any time" supplements have no moment, so no reminder.
+/// supplement. Prescribed alternate-day and set-day supplements join the plan on the day they are due (every launch and
+/// every foreground re-plans); for the member's own ones their rule is enough to know the next days too. "Any time"
+/// supplements have no moment, so no reminder; an own one joins only when its reminder is on.
 enum SupplementReminders {
     static let horizonDays = 3
     static let route = "functionalps://supplements"
@@ -203,7 +219,7 @@ enum SupplementReminders {
 
     static func plan(supplements: [Supplement], prefs: NotificationPrefs, now: Date, calendar: Calendar = .current) -> [NotificationPlanner.Planned] {
         guard prefs.supplementRemindersEnabled else { return [] }
-        let active = supplements.filter(\.isActive)
+        let active = supplements.filter { $0.isActive && $0.wantsReminder }
         guard !active.isEmpty else { return [] }
         let today = calendar.startOfDay(for: now)
         var out: [NotificationPlanner.Planned] = []
@@ -211,10 +227,11 @@ enum SupplementReminders {
         for offset in 0..<horizonDays {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
             let dayKey = ISO8601.dayString(day, calendar: calendar)
+            let weekday = (calendar.component(.weekday, from: day) + 5) % 7 + 1   // 1 = Monday
             for moment in SupplementMoment.timed {
                 let due = active.filter { s in
                     guard s.slots.contains(moment) else { return false }
-                    return offset == 0 ? (s.dueToday && !s.isTaken(moment)) : s.rule == .daily
+                    return offset == 0 ? (s.dueToday && !s.isTaken(moment)) : isDue(s, daysAhead: offset, weekday: weekday)
                 }
                 guard !due.isEmpty,
                       let minute = TrackLogic.minutes(prefs.supplementTimes.time(for: moment)) else { continue }
@@ -230,6 +247,15 @@ enum SupplementReminders {
             }
         }
         return out.sorted { $0.fireAt < $1.fireAt }
+    }
+
+    /// A day after today: certain for a daily supplement, and for the member's own rule (nobody else changes it).
+    static func isDue(_ s: Supplement, daysAhead: Int, weekday: Int) -> Bool {
+        switch s.rule {
+        case .daily: true
+        case .alternate: s.isOwn && s.dueToday == daysAhead.isMultiple(of: 2)
+        case .weekdays: s.isOwn && (s.daysOfWeek ?? []).contains(weekday)
+        }
     }
 
     /// "Evening: Iberogast, Magnesium".

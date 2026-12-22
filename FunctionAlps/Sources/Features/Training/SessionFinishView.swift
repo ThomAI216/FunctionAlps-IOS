@@ -41,12 +41,16 @@ struct SessionFinishView: View {
     }
 
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @State private var rpe: Int?
     @State private var enjoyment: Int?
     @State private var note = ""
     @State private var saving = false
     @State private var saved = false
     @State private var error: String?
+    /// The meal still to come after this workout, once its food day was read again.
+    @State private var food: WorkoutFood.Around?
+    @State private var foodWeekday: Int?
 
     private var light: WorkoutLight { TrainingLogic.light(of: session) }
 
@@ -172,6 +176,11 @@ struct SessionFinishView: View {
                     if let enjoyment { answer(TrainingLogic.enjoymentWord(enjoyment), String(localized: "training.saved.good", defaultValue: "How it felt")) }
                 }
             }
+            WorkoutFoodLine(around: food, onDeep: true) {
+                if let foodWeekday { LifeDayPick.ask(foodWeekday) }
+                onClose()
+                router.push(.foodLife(.day))
+            }
             Button(action: onClose) {
                 Text(String(localized: "training.close", defaultValue: "Close"))
                     .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.forestDark)
@@ -208,14 +217,31 @@ struct SessionFinishView: View {
             error = failure
             return
         }
+        let entry = entryId.flatMap { id in dependencies.schedule.entries.first { $0.id.lowercased() == id.lowercased() } }
         // Opened from the calendar: tick that entry with this run (fail-soft; the run is already saved).
         if let entryId, let runId = result.runId { await dependencies.schedule.complete(entryId: entryId, runId: runId) }
         // The whole session done: tick the habit that prescribes it (the same completion Home writes).
         if wholeDone, let plan = dependencies.habits.plan, let habit = TrainingLogic.habit(for: session.id, in: plan) {
             await dependencies.habits.markDoneToday(habitId: habit.id)
         }
+        Task { await refreshFood(entry) }
         if skipSheet { rpe = nil; enjoyment = nil }   // the saved page shows only what was sent
         withAnimation(.easeOut(duration: 0.3)) { saved = true }
+    }
+
+    /// The food day of the workout's date is read again, and says when the meal after it is.
+    private func refreshFood(_ entry: ScheduledWorkout?) async {
+        let now = Date()
+        let today = ISO8601.dayString(now, calendar: .current)
+        let date = entry?.scheduledOn ?? today
+        await dependencies.foodLife.workoutDone(on: date)
+        guard let day = await dependencies.foodLife.ownDay(date) else { return }
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: now)
+        let named = entry.map(\.title) ?? ""
+        let next = WorkoutFood.next(title: named.isEmpty ? session.title : named, at: entry?.startTime, in: day, today: today,
+                                    now: (clock.hour ?? 0) * 60 + (clock.minute ?? 0))
+        foodWeekday = day.weekday
+        withAnimation(.easeOut(duration: 0.3)) { food = next }
     }
 }
 

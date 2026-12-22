@@ -48,11 +48,11 @@ enum SupplementMoment: String, Sendable, Hashable, CaseIterable, Codable {
 }
 
 /// How a supplement repeats.
-enum SupplementDaysRule: String, Sendable, Equatable {
+enum SupplementDaysRule: String, Codable, Sendable, Equatable, CaseIterable {
     case daily, alternate, weekdays
 }
 
-/// One supplement of the member's plan.
+/// One supplement of the member's list: prescribed (a plain id) or added by them (`own:<uuid>`, see `SupplementScan.swift`).
 struct Supplement: Codable, Sendable, Equatable, Identifiable {
     /// What the member shares with the practice about the product (the practitioner decides, per supplement).
     struct ClientShare: Codable, Sendable, Equatable {
@@ -163,7 +163,7 @@ struct Supplement: Codable, Sendable, Equatable, Identifiable {
     var whatItDoes: String?
     /// The body areas it touches ("Nervous system", "Muscles"…), shown as chips under `whatItDoes`.
     var bodyAreas: [String]?
-    /// "What's inside".
+    /// "What's inside", as text: one line per ingredient. The server sends the lines (`[{label, amount, unit}]`, CM OS migration 342).
     var composition: String?
     /// "CHF 39.90".
     var priceText: String?
@@ -171,6 +171,12 @@ struct Supplement: Codable, Sendable, Equatable, Identifiable {
     var packText: String?
     var imageUrl: String?
     var learnMoreUrl: String?
+
+    // Only on what the member added themselves (`member_own_supplements`).
+    /// Whether it joins the grouped reminders; a prescription always does.
+    var remind: Bool?
+    /// The product as they checked it: its composition and where that comes from.
+    var product: SupplementProduct?
 
     init(id: String, carePlanItemId: String? = nil, name: String, doseText: String? = nil, unitsPerMoment: Double? = nil, unit: String? = nil,
          moments: [String] = [], daysRule: String? = "daily", daysOfWeek: [Int]? = nil, dueToday: Bool = true, howToTake: [String]? = nil,
@@ -208,11 +214,34 @@ struct Supplement: Codable, Sendable, Equatable, Identifiable {
         observance = try c.decodeIfPresent(Observance.self, forKey: .observance)
         whatItDoes = try c.decodeIfPresent(String.self, forKey: .whatItDoes)
         bodyAreas = try c.decodeIfPresent([String].self, forKey: .bodyAreas)
-        composition = try c.decodeIfPresent(String.self, forKey: .composition)
+        composition = Self.composition(c)
         priceText = try c.decodeIfPresent(String.self, forKey: .priceText)
         packText = try c.decodeIfPresent(String.self, forKey: .packText)
         imageUrl = try c.decodeIfPresent(String.self, forKey: .imageUrl)
         learnMoreUrl = try c.decodeIfPresent(String.self, forKey: .learnMoreUrl)
+        remind = try? c.decodeIfPresent(Bool.self, forKey: .remind)
+        product = try? c.decodeIfPresent(SupplementProduct.self, forKey: .product)
+    }
+
+    private struct Ingredient: Decodable {
+        let label: String?
+        let amount: Double?
+        let unit: String?
+
+        var line: String? {
+            guard let label = label?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty else { return nil }
+            guard let amount else { return label }
+            let figure = SupplementLogic.number(amount)
+            return [label, figure, unit ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        }
+    }
+
+    /// Text, or the server's lines. Anything else is left out: one odd composition must not lose the whole list.
+    private static func composition(_ c: KeyedDecodingContainer<Keys>) -> String? {
+        if let text = try? c.decodeIfPresent(String.self, forKey: .composition) { return text }
+        guard let rows = try? c.decodeIfPresent([Ingredient].self, forKey: .composition) else { return nil }
+        let lines = rows.compactMap(\.line)
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -244,11 +273,15 @@ struct Supplement: Codable, Sendable, Equatable, Identifiable {
         case id, carePlanItemId, name, doseText, unitsPerMoment, unit, moments, daysRule, daysOfWeek, dueToday, howToTake, why, status, since
         case prescriberName, clientShare, brandLabel, productUrl, linkCheckedAt, today, observance
         case whatItDoes, bodyAreas, composition, priceText, packText, imageUrl, learnMoreUrl
+        case remind, product
     }
 
     // MARK: Derived
 
     var isActive: Bool { status != "paused" }
+    /// Added by the member, not prescribed.
+    var isOwn: Bool { SupplementID.isOwn(id) }
+    var wantsReminder: Bool { isOwn ? remind == true : true }
     var rule: SupplementDaysRule { daysRule.flatMap(SupplementDaysRule.init(rawValue:)) ?? .daily }
 
     /// The moments it is taken at, in day order; a supplement with none listed is taken "any time".

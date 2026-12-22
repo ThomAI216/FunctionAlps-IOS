@@ -134,7 +134,8 @@ struct HomePage: View {
             HomeRoutineBlock(now: HabitSlot.current(hour: hour), rows: rows, waiting: isWaiting, failed: failedToRead,
                              onRetry: retry) { HomeRows.toggle($0, dependencies) }
         case .fuel:
-            HomeFuelBlock(scanTitle: scanTitle, bars: bars, onScan: onScan)
+            HomeFuelBlock(scanTitle: scanTitle, bars: bars, supplementNutrients: dependencies.supplements.nutrientCountToday, onScan: onScan)
+                .task(id: dependencies.supplements.version) { await dependencies.supplements.loadNutrients() }
         case .tell:
             HomeOrbiBlock(theme: theme, moment: moment) { router.openCheckin(listening: true) }
         case .signals:

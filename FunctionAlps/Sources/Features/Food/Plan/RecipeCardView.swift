@@ -1,17 +1,6 @@
 import Observation
 import SwiftUI
 
-enum RecipeMethodPart: String, CaseIterable, Identifiable, Sendable {
-    case preparation, cooking
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .preparation: String(localized: "recipe.preparation", defaultValue: "Preparation")
-        case .cooking: String(localized: "recipe.cooking", defaultValue: "Cooking")
-        }
-    }
-}
-
 /// One recipe card: the recipe and its lines (RLS: only what the member may read), the stepper, and the approved
 /// "Make it…" versions that fit this member.
 @MainActor
@@ -28,13 +17,14 @@ final class RecipeCardModel {
 
     init(service: MealPlanService) { self.service = service }
 
-    func load(meal: PlannedMeal, canSwap: Bool, date: String) async {
+    /// `people` = who the plan cooks for, `household` = the portions the member said they cook.
+    func load(meal: PlannedMeal, canSwap: Bool, date: String, people: Double?, household: Double?) async {
         state = .loading
         do {
             if let card = try await service.recipe(id: meal.recipe.id) {
                 state = .loaded(card)
-                servings = RecipeLogic.defaultServings(meal: meal, recipe: card)
-                part = RecipeLogic.method(steps: card.steps).preparation.isEmpty ? .cooking : .preparation
+                servings = RecipesLogic.servings(planned: RecipeLogic.defaultServings(meal: meal, recipe: card), people: people, household: household)
+                part = RecipeMethodPart.first(of: card)
             } else {
                 state = .empty
             }
@@ -67,6 +57,7 @@ final class RecipeCardModel {
     }
 }
 
+/// A planned meal, opened from the plan: the dish on top, then what it holds, what it needs and how to cook it.
 struct RecipeCardView: View {
     @Bindable var plan: MealPlanViewModel
     let open: OpenMeal
@@ -82,24 +73,33 @@ struct RecipeCardView: View {
                 FALoadingState()
             }
         }
-        .faWall()
+        .fuelSheet()
         .task {
             if model == nil { model = RecipeCardModel(service: dependencies.mealPlan) }
         }
-        .task(id: plan.meal(slotId: open.slotId, date: open.date)?.recipe.id) {
-            guard let meal = plan.meal(slotId: open.slotId, date: open.date), let model else { return }
-            await model.load(meal: meal, canSwap: planAllowsSwap, date: open.date)
-        }
+        .task(id: loadKey) { await load() }
         .sheet(item: Binding(
             get: { plan.swapRequest?.origin == .card ? plan.swapRequest : nil },
             set: { if $0 == nil { plan.swapRequest = nil } }
         )) { request in
-            SwapSheet(service: dependencies.mealPlan, request: request) { changed in
+            SwapSheet(service: dependencies.mealPlan, life: dependencies.foodLife, request: request) { changed in
                 plan.swapRequest = nil
                 if changed { Task { await plan.load(refresh: true) } }
             }
             .presentationDetents([.large])
         }
+    }
+
+    /// The model is made by the first task: the read waits for it, and runs again when a swap changes the recipe.
+    private var loadKey: String? {
+        guard model != nil else { return nil }
+        return plan.meal(slotId: open.slotId, date: open.date)?.recipe.id
+    }
+
+    private func load() async {
+        guard let meal = plan.meal(slotId: open.slotId, date: open.date), let model else { return }
+        await model.load(meal: meal, canSwap: planAllowsSwap, date: open.date, people: plan.summary(for: day)?.people,
+                         household: dependencies.foodLife.life.household?.portions)
     }
 
     private var recipeCard: RecipeCard? { model?.state.value }
@@ -108,94 +108,76 @@ struct RecipeCardView: View {
     private var isToday: Bool { open.date == plan.range?.from }
     private var showCalories: Bool { plan.summary(for: day)?.showCalories ?? false }
 
-    @ViewBuilder
     private func content(_ meal: PlannedMeal, model: RecipeCardModel) -> some View {
-        VStack(spacing: 0) {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
-                    topBar
-                    hero(meal)
-                    if let why = (recipeCard?.whyLine ?? meal.note) { whyCard(why) }
-                    recipeBody(meal, model: model)
-                }
-                .padding(.horizontal, 18)
-                .padding(.bottom, 24)
-            }
-            actions(meal)
+        DishScene(path: meal.recipe.imagePath, look: .meal(meal.mealType), height: 400, backSymbol: "chevron.down", topInset: 20, bottom: 24) {
+            if planAllowsSwap && !meal.isLogged { swapButton(meal) }
+        } hero: {
+            hero(meal)
+        } sheet: {
+            if let blurb = recipeCard?.description { KitchenNote(blurb) }
+            numbers(meal)
+            if let why = recipeCard?.whyLine ?? meal.note { RecipeWhy(text: why) }
+            recipeBody(meal, model: model)
         }
+        .safeAreaInset(edge: .bottom) { actions(meal) }
     }
 
-    private var topBar: some View {
-        HStack {
-            Button { dismiss() } label: {
-                Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.ink)
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(String(localized: "action.close", defaultValue: "Close"))
-            Spacer()
+    private func swapButton(_ meal: PlannedMeal) -> some View {
+        Button { plan.askSwap(meal, on: open.date, from: .card) } label: {
+            Label(String(localized: "plan.swap", defaultValue: "Swap"), systemImage: "arrow.left.arrow.right")
+                .font(FATypography.sans(15, .medium, relativeTo: .subheadline))
+                .padding(.horizontal, 16).frame(minHeight: 44)
+                .background(Color(hex: 0x14120E, opacity: 0.42), in: Capsule())
+                .contentShape(Capsule())
         }
-        .padding(.top, 6)
+        .buttonStyle(.plain)
     }
 
+    @ViewBuilder
     private func hero(_ meal: PlannedMeal) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ZStack {
-                LinearGradient(colors: [FAColor.forestMist, FAColor.forestGlow], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Image(systemName: "fork.knife").font(.system(size: 38, weight: .light)).foregroundStyle(FAColor.forest.opacity(0.55))
-            }
-            .frame(height: 150)
-            .clipShape(RoundedRectangle(cornerRadius: FACornerRadius.lg, style: .continuous))
-            .accessibilityHidden(true)
-            Text(meal.mealType.localizedName.uppercased() + (isToday ? " · " + String(localized: "plan.recipe.today", defaultValue: "today") : ""))
-                .font(FATypography.label).tracking(0.9).foregroundStyle(FAColor.forestSoft)
-            Text(meal.recipe.title).font(FATypography.display(26, relativeTo: .title)).foregroundStyle(FAColor.ink)
-            if let blurb = recipeCard?.description {
-                Text(blurb).font(FATypography.body).foregroundStyle(FAColor.inkSecondary)
-            }
-            HStack(spacing: 14) {
-                if let prep = PlanLogic.minutesLabel(meal.recipe.prepMinutes) {
-                    Label(String(localized: "recipe.prepMeta", defaultValue: "Prep \(prep)"), systemImage: "clock")
-                }
-                if let cook = PlanLogic.minutesLabel(meal.recipe.cookMinutes) {
-                    Label(String(localized: "recipe.cookMeta", defaultValue: "Cook \(cook)"), systemImage: "flame")
-                }
-            }
-            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-            if meal.excluded {
-                Text(String(localized: "plan.excluded", defaultValue: "This no longer fits your plan · swap it for another meal"))
-                    .font(FATypography.callout).foregroundStyle(FAColor.warning)
-            }
+        Text(slotLine(meal)).font(FATypography.sans(15, relativeTo: .subheadline))
+        Text(meal.recipe.title).font(FATypography.display(32, relativeTo: .largeTitle))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+        if let times = RecipeWords.times(prep: meal.recipe.prepMinutes, cook: meal.recipe.cookMinutes) {
+            Text(times).font(FATypography.sans(15, relativeTo: .subheadline))
+        }
+        if let swapped = meal.swappedLabel { Text(swapped).font(FATypography.sans(14, relativeTo: .subheadline)) }
+        if meal.excluded {
+            PlanWarning(text: String(localized: "plan.excluded", defaultValue: "This no longer fits your plan · swap it for another meal"), onDeep: true)
         }
     }
 
-    private func whyCard(_ text: String) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 4) {
-                TrendLabel(text: String(localized: "recipe.why", defaultValue: "Why this meal"))
-                Text(text).font(FATypography.body).foregroundStyle(FAColor.ink)
-            }
-        }
+    /// Calories show only when the plan allows them.
+    private func numbers(_ meal: PlannedMeal) -> some View {
+        let kcal: Double? = showCalories ? (recipeCard?.nutrition?.kcal ?? meal.recipe.kcalPerServing) : nil
+        return RecipeNumbers(kcal: kcal, nutrition: recipeCard?.nutrition)
+    }
+
+    private func slotLine(_ meal: PlannedMeal) -> String {
+        guard isToday else { return meal.slotLabel }
+        return meal.slotLabel + " · " + String(localized: "plan.recipe.today", defaultValue: "today")
     }
 
     @ViewBuilder
     private func recipeBody(_ meal: PlannedMeal, model: RecipeCardModel) -> some View {
+        @Bindable var model = model
         switch model.state {
         case .loading:
             FALoadingState().frame(height: 160)
         case .failed(let error):
-            FAErrorState(title: String(localized: "recipe.error", defaultValue: "Couldn't load this recipe"), message: error.userMessage) {
-                Task { await model.load(meal: meal, canSwap: planAllowsSwap, date: open.date) }
+            KitchenProblem(title: String(localized: "recipe.error", defaultValue: "Couldn't load this recipe"), message: error.userMessage) {
+                Task { await load() }
             }
-            .frame(height: 240)
         case .empty:
             FAEmptyState(title: String(localized: "recipe.unavailable.title", defaultValue: "Recipe not available"),
                          message: String(localized: "recipe.unavailable.message", defaultValue: "This recipe can't be shown right now. Your practitioner can tell you how to make it."),
                          systemImage: "book.closed")
         case .loaded(let card):
             makeIt(meal, model: model)
-            ingredients(card, model: model)
-            method(card, model: model)
-            nutrition(card)
+            RecipeIngredientList(card: card, servings: $model.servings)
+            RecipeMethodList(steps: card.steps, part: $model.part)
+            RecipeCoverage(nutrition: card.nutrition)
         }
     }
 
@@ -204,172 +186,42 @@ struct RecipeCardView: View {
     @ViewBuilder
     private func makeIt(_ meal: PlannedMeal, model: RecipeCardModel) -> some View {
         if planAllowsSwap, !model.versions.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                TrendLabel(text: String(localized: "recipe.makeIt", defaultValue: "Make it…"))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(model.versions) { option in
-                            Button {
-                                Task { if await model.apply(option, meal: meal, date: open.date) { await plan.load(refresh: true) } }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    if model.applyingVersion == option.recipeId { ProgressView().controlSize(.mini) }
-                                    Text(option.label)
-                                }
-                                .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
-                                .foregroundStyle(FAColor.ink)
-                                .padding(.horizontal, 14).frame(minHeight: 44)
-                                .background(Color.white.opacity(0.6), in: Capsule())
-                                .overlay { Capsule().strokeBorder(FAColor.forestSoft.opacity(0.45), lineWidth: 1) }
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(model.applyingVersion != nil)
-                        }
-                    }
-                }
+            VStack(alignment: .leading, spacing: 12) {
+                FuelHeading(String(localized: "recipe.makeIt", defaultValue: "Make it…"))
+                FuelFlow { ForEach(model.versions) { option in versionChip(option, meal: meal, model: model) } }
                 Text(String(localized: "recipe.makeIt.note", defaultValue: "Approved versions only. Your practitioner will see the change, and your grocery list updates."))
-                    .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                if let message = model.errorMessage {
-                    Text(message).font(FATypography.caption).foregroundStyle(FAColor.danger)
-                }
+                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                if let message = model.errorMessage { PlanWarning(text: message) }
             }
         }
     }
 
-    // MARK: Ingredients
-
-    private func ingredients(_ card: RecipeCard, model: RecipeCardModel) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    TrendLabel(text: String(localized: "recipe.ingredients", defaultValue: "Ingredients"))
-                    Spacer()
-                    stepper(model)
-                }
-                ForEach(card.ingredients) { line in
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(RecipeLogic.ingredientName(line)).font(FATypography.body).foregroundStyle(FAColor.ink)
-                            if let note = line.prepNote {
-                                Text(note).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                            } else if line.isOptional {
-                                Text(String(localized: "recipe.optional", defaultValue: "optional")).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                            }
-                        }
-                        Spacer(minLength: 12)
-                        Text(RecipeLogic.quantityLabel(line, recipeServings: card.servings, chosen: model.servings))
-                            .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                if card.ingredients.isEmpty {
-                    Text(String(localized: "recipe.noIngredients", defaultValue: "No ingredient list for this recipe.")).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
-                }
+    private func versionChip(_ option: RecipeLogic.VersionOption, meal: PlannedMeal, model: RecipeCardModel) -> some View {
+        HStack(spacing: 6) {
+            FuelChip(title: option.label) {
+                Task { if await model.apply(option, meal: meal, date: open.date) { await plan.load(refresh: true) } }
             }
+            .disabled(model.applyingVersion != nil)
+            if model.applyingVersion == option.recipeId { ProgressView().controlSize(.small) }
         }
-    }
-
-    private func stepper(_ model: RecipeCardModel) -> some View {
-        HStack(spacing: 4) {
-            Button { model.servings = max(RecipeLogic.servingsRange.lowerBound, model.servings - 1) } label: {
-                Image(systemName: "minus.circle").font(.system(size: 20)).frame(width: 44, height: 44)
-            }
-            .disabled(model.servings <= RecipeLogic.servingsRange.lowerBound)
-            .accessibilityLabel(String(localized: "recipe.servings.less", defaultValue: "Fewer servings"))
-            Text(String(localized: "recipe.servings", defaultValue: "\(model.servings) servings"))
-                .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit()
-            Button { model.servings = min(RecipeLogic.servingsRange.upperBound, model.servings + 1) } label: {
-                Image(systemName: "plus.circle").font(.system(size: 20)).frame(width: 44, height: 44)
-            }
-            .disabled(model.servings >= RecipeLogic.servingsRange.upperBound)
-            .accessibilityLabel(String(localized: "recipe.servings.more", defaultValue: "More servings"))
-        }
-        .foregroundStyle(FAColor.brand)
-    }
-
-    // MARK: Method
-
-    @ViewBuilder
-    private func method(_ card: RecipeCard, model: RecipeCardModel) -> some View {
-        let m = RecipeLogic.method(steps: card.steps)
-        if !m.isEmpty {
-            FACard {
-                VStack(alignment: .leading, spacing: 12) {
-                    if m.isSplit {
-                        FASegmentedControl(options: RecipeMethodPart.allCases, selection: model.part, title: \.title) { model.part = $0 }
-                    } else {
-                        TrendLabel(text: String(localized: "recipe.method", defaultValue: "Steps"))
-                    }
-                    let steps = m.isSplit ? (model.part == .preparation ? m.preparation : m.cooking) : m.all
-                    ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text("\(index + 1)").font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.forestSoft)
-                                .frame(width: 20, alignment: .trailing)
-                            Text(step).font(FATypography.body).foregroundStyle(FAColor.ink)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: Nutrition
-
-    @ViewBuilder
-    private func nutrition(_ card: RecipeCard) -> some View {
-        if let n = card.nutrition {
-            FACard {
-                VStack(alignment: .leading, spacing: 8) {
-                    TrendLabel(text: String(localized: "recipe.nutrition", defaultValue: "Per serving"))
-                    HStack(spacing: 18) {
-                        if showCalories, let kcal = n.kcal { stat(String(Int(kcal.rounded())), String(localized: "recipe.kcal", defaultValue: "kcal")) }
-                        if let v = n.proteinG { stat(grams(v), String(localized: "recipe.protein", defaultValue: "protein")) }
-                        if let v = n.carbsG { stat(grams(v), String(localized: "recipe.carbs", defaultValue: "carbs")) }
-                        if let v = n.fatG { stat(grams(v), String(localized: "recipe.fat", defaultValue: "fat")) }
-                        if let v = n.fiberG { stat(grams(v), String(localized: "recipe.fiber", defaultValue: "fibre")) }
-                    }
-                    if n.total > 0 {
-                        Text(String(localized: "recipe.coverage", defaultValue: "Measured for \(n.measured) of \(n.total) nutrients; \(n.wellCovered) are fully covered by the ingredients' data. A nutrient with no data is left out, never counted as zero."))
-                            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                    }
-                }
-            }
-        }
-    }
-
-    private func grams(_ value: Double) -> String { GroceryLogic.number(value, maxFraction: 0) + " g" }
-
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(FATypography.sans(16, .bold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-            Text(label).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Actions
 
     @ViewBuilder
     private func actions(_ meal: PlannedMeal) -> some View {
-        HStack(spacing: 10) {
-            if meal.isLogged {
-                Label(String(localized: "plan.eaten", defaultValue: "Logged from your plan"), systemImage: "checkmark.circle.fill")
-                    .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.forestSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else if isToday && !meal.excluded {
-                FAButton(title: String(localized: "plan.ateThis", defaultValue: "I ate this"), isLoading: plan.isBusy(meal.slotId)) {
-                    plan.ateThis(meal, on: open.date)
-                    dismiss()
-                }
+        if meal.isLogged {
+            Label(String(localized: "plan.eaten", defaultValue: "Logged from your plan"), systemImage: "checkmark.circle.fill")
+                .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(HomeTheme.day.sheetTop)
+        } else if isToday && !meal.excluded {
+            FuelButton(title: String(localized: "plan.ateThis", defaultValue: "I ate this"), busy: plan.isBusy(meal.slotId)) {
+                plan.ateThis(meal, on: open.date)
+                dismiss()
             }
-            if planAllowsSwap && !meal.isLogged {
-                FAButton(title: String(localized: "plan.swap", defaultValue: "Swap"), style: .secondary) {
-                    plan.askSwap(meal, on: open.date, from: .card)
-                }
-            }
+            .padding(.horizontal, 20).padding(.vertical, 10)
+            .background(HomeTheme.day.sheetTop)
         }
-        .padding(.horizontal, 18).padding(.vertical, 10)
-        .background(.clear)
     }
 }

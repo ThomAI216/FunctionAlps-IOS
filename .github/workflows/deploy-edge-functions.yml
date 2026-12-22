@@ -38,10 +38,19 @@ env:
   NO_JWT: 'wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-reconcile push-send checkin-note-summarize legal-page analyze-meal retry-meal-analysis preprocess-meal generate-report generate-periodic-report generate-daily-report'
   WEARABLES: 'wearable-oauth-start wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-vendor-disconnect wearable-reconcile'
   MEALS: 'analyze-meal retry-meal-analysis'
+  # food-day/ also holds what the three others import (life.ts, member.ts, ai.ts, http.ts).
+  FOOD_LIFE: 'food-day food-life-extract menu-scan supplement-identify'
   # delete-account (GDPR erasure, moved here from FunctionAlps-APP on 2026-11-13) is deliberately NOT in NO_JWT:
   # its live verify_jwt is TRUE (checked against the project, v46). It is deployed by path like the rest, and by
   # the shared modules only it imports (_shared/email.ts, sender-profiles.ts, member-records-purge.ts).
   DELETE_ACCOUNT: 'delete-account'
+  # Who imports _shared/focus/ and _shared/scoring/.
+  FOCUS: 'member-daily-focus'
+  SCORING: 'member-scores member-daily-focus'
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   deploy:
@@ -53,10 +62,13 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: "latest" asks GitHub's API, whose rate limit failed the run of 2026-11-13 (nothing deployed, nobody saw).
+          version: 3.7.0
 
       - name: Work out which functions to deploy
         id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -64,6 +76,10 @@ jobs:
           else
             BEFORE="${{ github.event.before }}"
             if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then BEFORE="${{ github.sha }}~1"; fi
+            # Start from the last run that succeeded, not from the last push: what a failed run left behind goes out now.
+            LAST="$(gh api "repos/${{ github.repository }}/actions/workflows/deploy-edge-functions.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)"
+            if [ -n "$LAST" ] && git merge-base --is-ancestor "$LAST" "$BEFORE" 2>/dev/null; then BEFORE="$LAST"; fi
+            echo "Comparing with $BEFORE"
             CHANGED="$(git diff --name-only "$BEFORE" "${{ github.sha }}" -- supabase/functions || true)"
             # `|| true`: with pipefail, `grep -v` exits 1 when nothing survives (a change only under _shared/), which
             # killed the step silently (run 5, and FunctionAlps-APP run 10 before it).
@@ -71,6 +87,9 @@ jobs:
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/wearables/'; then LIST="$LIST $WEARABLES"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/meals/'; then LIST="$LIST $MEALS"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/(email|sender-profiles|member-records-purge)\.ts$'; then LIST="$LIST $DELETE_ACCOUNT"; fi
+            if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/focus/'; then LIST="$LIST $FOCUS"; fi
+            if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/scoring/'; then LIST="$LIST $SCORING"; fi
+            if echo "$CHANGED" | grep -qE '^supabase/functions/food-day/'; then LIST="$LIST $FOOD_LIFE"; fi
             LIST="$(echo "$LIST" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
           fi
           echo "list=$LIST" >> "$GITHUB_OUTPUT"

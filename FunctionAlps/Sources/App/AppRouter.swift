@@ -38,6 +38,8 @@ enum Route: Hashable {
     case action(String)
     /// One supplement's page (Home's "Supplements today", the Plan's list), by its plan id.
     case supplement(String)
+    /// Photograph a supplement to add it (the food page).
+    case supplementScan
     /// The bank of foundation actions a member may add themselves, and one card of it.
     case actionBank
     case bankCard(String)
@@ -77,6 +79,12 @@ enum Route: Hashable {
     case microGroup(String)
     case microNutrient(String)
     case macro(String)
+    /// The nutrition coach (Orbi answers questions about the member's own food log), opened on a topic: `protein`, `iron`, nil = the day.
+    case nutritionCoach(topic: String?)
+    /// "Food that fits your life" (2026-12-22): the hub and its pages.
+    case foodLife(FoodLifePage)
+    /// One recipe, opened outside the plan (the recipe book, the pantry, a card in the chat).
+    case recipe(String)
     case notifications
     case gutCheckin
     case gutIntelligence
@@ -238,7 +246,7 @@ final class AppRouter {
     }
 
     /// `functionalps://…` from a notification or a link: switch tab, then push.
-    ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
+    ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements[/add] · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
     ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
     ///   training/<session uuid>[?entry=<calendar entry uuid>] (a prescribed training session, optionally from the workout calendar) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
@@ -262,6 +270,23 @@ final class AppRouter {
         case "food":
             tab = .food; foodPath = []
             pendingCapture = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "capture" && $0.value == "1" } ?? false
+        case "nutrition":
+            // nutrition[/macros|/targets|/micros|/macro/<key>|/group/<key>|/nutrient/<key>|/life[/<page>]|/recipe/<id>|/coach[/<topic>]]
+            tab = .food; foodPath = []
+            let rest = Array(parts.dropFirst())
+            let key = rest.dropFirst().first
+            switch rest.first {
+            case "macros": foodPath = [.macros]
+            case "targets": foodPath = [.nutritionTargets]
+            case "micros": foodPath = [.micronutrients]
+            case "macro": if let key { foodPath = [.macro(key)] }
+            case "group": if let key { foodPath = [.microGroup(key)] }
+            case "nutrient": if let key { foodPath = [.microNutrient(key)] }
+            case "life": foodPath = [.foodLife(key.flatMap(FoodLifePage.init(rawValue:)) ?? .hub)]
+            case "recipe": if let key { foodPath = [.recipe(key)] }
+            case "coach": if CoachFeature.isOn { foodPath = [.nutritionCoach(topic: key)] }
+            default: break
+            }
         case "trends":
             // trends · trends/signal/<sleep|energy|focus|mood|stress|digestion> · trends/device/<apple_health|oura|…> · trends/patterns · trends/about/<signal|score>
             tab = .trends; trendsPath = []
@@ -284,7 +309,9 @@ final class AppRouter {
             // habit/<action key> — one Foundation Track habit's page.
             tab = .home; homePath = []
             if let key = parts.dropFirst().first, !key.isEmpty { homePath.append(.habit(key)) }
-        case "supplements": tab = .home; homePath = []   // a supplement reminder's tap: Home, where today's list is
+        case "supplements":
+            // supplements — a supplement reminder's tap: Home, where today's list is. supplements/add — the scan.
+            if parts.dropFirst().first == "add" { tab = .food; foodPath = [.supplementScan] } else { tab = .home; homePath = [] }
         case "supplement":
             // supplement/<planId> — one supplement's page.
             tab = .home; homePath = []
@@ -398,7 +425,7 @@ final class AppRouter {
     var pendingRateMealId: String?
     /// Set by `documents/report/<id>`; the Documents page opens that consultation report once loaded and clears it.
     var pendingReportId: String?
-    /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the photo chooser and clears it.
+    /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the camera and clears it.
     var pendingCapture = false
 
     func pop() {
@@ -582,6 +609,7 @@ struct MainTabView: View {
         case .carePlanAction(let id): HabitDetailView(habitId: id, kind: .action)
         case .action(let habitId): ActionCardView(source: .habit(habitId))
         case .supplement(let id): SupplementPage(supplementId: id)
+        case .supplementScan: SupplementScanView()
         case .actionBank: ActionBankView()
         case .bankCard(let cardId): ActionCardView(source: .bankCard(cardId))
         case .focusCard(let cardId): ActionCardView(source: .focusCard(cardId))
@@ -610,6 +638,9 @@ struct MainTabView: View {
         case .microGroup(let key): MicroGroupView(groupKey: key)
         case .microNutrient(let key): MicroNutrientView(nutrientKey: key)
         case .macro(let key): MacroDetailView(macroKey: key)
+        case .nutritionCoach(let topic): NutritionCoachView(topic: topic)
+        case .foodLife(let page): FoodLifePageView(page: page)
+        case .recipe(let id): RecipePageView(recipeId: id)
         case .notifications: NotificationsSettingsView()
         case .gutCheckin: GutCheckinView()
         case .gutIntelligence: GutIntelligenceView()

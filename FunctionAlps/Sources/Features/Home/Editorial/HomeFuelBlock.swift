@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeFuelBlock: View {
     let scanTitle: String
     let bars: [HomeFuel.Bar]
+    /// Nutrients today's ticked supplements brought: said beside the food, never counted in its bars. 0 = nothing to say.
+    var supplementNutrients = 0
     let onScan: () -> Void
 
     var body: some View {
@@ -14,6 +16,7 @@ struct HomeFuelBlock: View {
                 NavigationLink(value: Route.macros) {
                     VStack(alignment: .leading, spacing: 11) {
                         ForEach(bars) { bar($0) }
+                        if supplementNutrients > 0 { supplements }
                     }
                     .contentShape(Rectangle())
                 }
@@ -21,9 +24,21 @@ struct HomeFuelBlock: View {
                 .padding(.trailing, 20)
             }
         }
-        .frame(height: 196)
+        .frame(height: supplementNutrients > 0 && !bars.isEmpty ? 216 : 196)
         .modifier(HomeDeepCard(look: .food))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var supplements: some View {
+        let count = supplementNutrients
+        return Text(count == 1
+            ? String(localized: "home.fuel.supplements.one", defaultValue: "Supplements: 1 nutrient")
+            : String(localized: "home.fuel.supplements.many", defaultValue: "Supplements: \(count) nutrients"))
+            .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(Color.white.opacity(0.86))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityLabel(count == 1
+                ? String(localized: "home.fuel.supplements.a11y.one", defaultValue: "From your supplements today: 1 nutrient, not counted in the food above")
+                : String(localized: "home.fuel.supplements.a11y.many", defaultValue: "From your supplements today: \(count) nutrients, not counted in the food above"))
     }
 
     private func bar(_ item: HomeFuel.Bar) -> some View {
@@ -80,8 +95,8 @@ struct HomeFuelBlock: View {
     }
 }
 
-/// The plate with the scan line passing over it. A tap opens the camera.
-private struct HomeScanTile: View {
+/// The plate with the scan line passing over it. A tap opens the camera. Also the Food tab's scan card.
+struct HomeScanTile: View {
     let title: String
     /// The picture melts into the card, toward the bars.
     let fades: Bool
@@ -91,31 +106,12 @@ private struct HomeScanTile: View {
 
     var body: some View {
         Button(action: action) {
-            GeometryReader { geo in
-                ZStack(alignment: .bottom) {
-                    Color(hex: 0x1B1A17)
-                    if let plate = FAMedia.image("plate-demo", ext: "jpg") {
-                        Image(uiImage: plate).resizable().scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height).clipped()
-                    }
-                    if !reduceMotion { band(geo.size.height) }
-                    chip(String(localized: "home.scan.chickpeas", defaultValue: "Chickpeas"))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 60).padding(.trailing, 44)
-                    chip(String(localized: "home.scan.avocado", defaultValue: "Avocado"))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 104).padding(.leading, 14)
-                    LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.7)], startPoint: .top, endPoint: .bottom).frame(height: 62)
-                    HStack {
-                        Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
-                        Spacer(minLength: 4)
-                        Image(systemName: "camera").font(.system(size: 16, weight: .medium)).accessibilityHidden(true)
-                    }
-                    .foregroundStyle(Color.white)
-                    .padding(.leading, 18).padding(.trailing, fades ? 10 : 20).padding(.bottom, 16)
-                }
-            }
-            .clipped()
-            .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: fades ? 0.72 : 1), .init(color: .black.opacity(fades ? 0 : 1), location: 1)], startPoint: .leading, endPoint: .trailing) }
-            .contentShape(Rectangle())
+            // One plain surface takes the touch, edge to edge; everything drawn on it lets touches through.
+            Color.clear
+                .overlay { picture.allowsHitTesting(false) }
+                .clipped()
+                .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: fades ? 0.72 : 1), .init(color: .black.opacity(fades ? 0 : 1), location: 1)], startPoint: .leading, endPoint: .trailing) }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -125,6 +121,35 @@ private struct HomeScanTile: View {
             guard !reduceMotion, !scanning else { return }
             withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) { scanning = true }
         }
+    }
+
+    private var picture: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                Color(hex: 0x1B1A17)
+                if let plate = FAMedia.image("plate-demo", ext: "jpg") {
+                    Image(uiImage: plate).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height).clipped()
+                }
+                if !reduceMotion { band(geo.size.height) }
+                chip(String(localized: "home.scan.chickpeas", defaultValue: "Chickpeas"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 60).padding(.trailing, 44)
+                chip(String(localized: "home.scan.avocado", defaultValue: "Avocado"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 104).padding(.leading, 14)
+                LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.7)], startPoint: .top, endPoint: .bottom).frame(height: 62)
+                caption
+            }
+        }
+    }
+
+    private var caption: some View {
+        HStack {
+            Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            Image(systemName: "camera").font(.system(size: 16, weight: .medium)).accessibilityHidden(true)
+        }
+        .foregroundStyle(Color.white)
+        .padding(.leading, 18).padding(.trailing, fades ? 10 : 20).padding(.bottom, 16)
     }
 
     private func band(_ height: CGFloat) -> some View {

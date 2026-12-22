@@ -30,6 +30,8 @@ final class SpeechDictation: NSObject {
     /// "Tell us about your day" (owner, 2026-12-18: "the person can say way more"): five minutes, ~1.2 MB of AAC.
     static let storySeconds: TimeInterval = 300
     private let recordLimit: TimeInterval
+    /// Bumped by `cancel()`, so a start still waiting (on the permission prompt, say) does not begin recording.
+    private var startToken = 0
 
     init(purpose: Purpose = .meal, maxSeconds: TimeInterval = SpeechDictation.maxSeconds, transcribe: @escaping @Sendable (Data, String) async throws -> String) {
         self.purpose = purpose
@@ -44,9 +46,22 @@ final class SpeechDictation: NSObject {
         if listening { Task { await stopAndTranscribe() } } else { Task { await start() } }
     }
 
+    /// The member closed the page: the recording is dropped, never sent. Words already being written down still land.
+    func cancel() {
+        startToken += 1
+        guard listening else { return }
+        listening = false
+        recorder?.delegate = nil
+        recorder?.stop()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        cleanUp()
+    }
+
     private func start() async {
         error = nil
+        let token = startToken
         let granted = await AVAudioApplication.requestRecordPermission()
+        guard token == startToken, !listening else { return }
         guard granted else {
             error = purpose == .meal
                 ? String(localized: "food.voice.micDenied", defaultValue: "The microphone isn't allowed. You can enable it in Settings, or type your meal below.")

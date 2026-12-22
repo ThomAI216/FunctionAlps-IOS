@@ -53,6 +53,9 @@ Derived from the real backend (audit/app-auth-data.md §3), not from the PRD's e
 | `WearableDay`, `WearableConnection` | `wearable_daily_labeled`, `wearable_connections` | `day, metric, value, data_source_id, layer` | Phase H |
 | `Document` / `TestResult` / `Appointment` | not member-facing today (`appointments` exists, unused; biomarkers screens are mock) | — | product decision |
 
+## Food life and supplements (2026-12-22)
+Tables, columns and who may read them: `docs/FOOD_LIFE.md` and `docs/SUPPLEMENTS_SCAN.md`. Members write only through RPCs.
+
 ## Not modelled on purpose
 `lib/types/index.ts` in the Expo app is aspirational and contradicts live tables (`MealItem`, `NutritionProfile`, `Appointment`, `HealthScore`, `WearableData`) — do not port it. The 057 legacy tables (`meals`, `checkins`, …) are read-only history.
 

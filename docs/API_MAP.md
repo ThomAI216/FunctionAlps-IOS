@@ -50,3 +50,6 @@ HTTP status → `AppError` (`Core/Errors/AppError.swift`): 400/409/422 validatio
 | Session id of a habit | `habits.training_session_id` (uuid, nullable), selected via `HabitRow.trainingColumns` | `HabitRow.linkedTrainingSessionId` also accepts a jsonb `meta.training_session_id`. |
 
 Deep link: `functionalps://training/<session uuid>`; a notification item `{kind: "training_session", session_id}` routes there too.
+
+## Food life and supplements (2026-12-22)
+All RPCs, edge functions and their shapes are in `docs/FOOD_LIFE.md` and `docs/SUPPLEMENTS_SCAN.md`. App side: `Core/API/FoodLifeBackend.swift`, `Core/API/SupplementScanBackend.swift` and their `SupabaseBackend+…` extensions.

@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 
 struct FoodView: View {
@@ -12,14 +11,20 @@ struct FoodView: View {
                 FoodScreen(model: model, plan: plan)
             }
         }
-        .faWall()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .fuelSheet()
         .toolbar(.hidden, for: .navigationBar)
+        // Back from a page that may have changed the plan (a cheaper dinner, a recipe eaten, another week).
+        .onAppear {
+            guard let plan, plan.range != nil else { return }
+            Task { await plan.load(refresh: true); await plan.loadLife() }
+        }
         .task {
             if model == nil {
                 let m = FoodViewModel(members: dependencies.members, meals: dependencies.meals, auth: dependencies.auth)
                 let notifications = dependencies.notifications
                 m.onMealLogged = { id in Task { await notifications.mealLogged(id: id, at: Date()) } }
-                let p = MealPlanViewModel(service: dependencies.mealPlan, meals: dependencies.meals, members: dependencies.members, auth: dependencies.auth)
+                let p = MealPlanViewModel(service: dependencies.mealPlan, life: dependencies.foodLife, meals: dependencies.meals, members: dependencies.members, auth: dependencies.auth)
                 // "I ate this" shows the same toast as "Log again"; an undo from the plan reloads the meals.
                 p.onLogged = { [weak m] id, name, kcal in m?.planMealLogged(mealId: id, name: name, kcal: kcal) }
                 p.onMealsChanged = { [weak m] in Task { await m?.load(refresh: true) } }
@@ -28,33 +33,66 @@ struct FoodView: View {
                 async let planLoad: Void = p.load()
                 await m.load()
                 await planLoad
+                // The pages stand without these: the times, the kitchen and the recipes fill in.
+                await p.loadLife()
+                _ = try? await dependencies.foodLife.loadPantry()
             }
         }
     }
 }
 
-/// The Expo `(tabs)/log.tsx`, card for card: the macros/micros/nutri-score lead card, the capture
-/// glass card (photo scan hero · favorites · describe), then the recent meals with no label.
+/// The section the tab opens on; the screenshot scenes ask for the other two.
+private func openingFoodSection() -> FoodSection {
+    #if DEBUG
+    switch Showcase.screen {
+    case .foodPlan: return .plan
+    case .foodGroceries: return .groceries
+    default: break
+    }
+    #endif
+    return .logging
+}
+
+/// Today (the ways to log a meal, the day so far, recent meals), the meal plan and the grocery list.
 private struct FoodScreen: View {
     @Bindable var model: FoodViewModel
     @Bindable var plan: MealPlanViewModel
     @Environment(AppRouter.self) private var router
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(\.scenePhase) private var scenePhase
     @State private var capture = MealCaptureCoordinator()
-    @State private var section: FoodSection = .logging
+    @State private var section = openingFoodSection()
+    @State private var showDescribe = false
+    @State private var cameraOff = false
 
     var body: some View {
         content
             .mealCaptureHost(capture) { model.captureFinished() }
             .onAppear {
+                cameraOff = CameraAccess.current == .denied
                 guard router.pendingCapture else { return }
                 router.pendingCapture = false
-                capture.openPhotoChooser()
+                capture.openCamera()
+            }
+            // The permission can change in Settings, or at the system's first prompt inside the camera.
+            .onChange(of: scenePhase) { _, _ in cameraOff = CameraAccess.current == .denied }
+            .onChange(of: capture.showCamera) { _, _ in cameraOff = CameraAccess.current == .denied }
+            .sheet(isPresented: $showDescribe, onDismiss: { capture.presentPending() }) { describeSheet }
+            // A recording that starts after the sheet has gone (a late permission answer) is stopped at once.
+            .onChange(of: model.describe.dictation.listening) { _, on in
+                if on, !showDescribe { model.describe.dictation.cancel() }
+            }
+            .task {
+                if section == .groceries { await plan.loadGroceries() }
+                #if DEBUG
+                if Showcase.screen == .foodDescribe { showDescribe = true }
+                #endif
             }
             .overlay(alignment: .bottom) { toast }
             .animation(.spring(duration: 0.35, bounce: 0.15), value: model.relogToast)
             // The meal logs moved (an undo, a capture, "I ate this"): the plan's "logged" marks follow.
             .onChange(of: model.mealsVersion) { _, _ in Task { await plan.load(refresh: true) } }
+            .onChange(of: dependencies.foodLife.version) { _, _ in Task { await plan.lifeChanged() } }
             .onChange(of: section) { _, new in
                 if new == .groceries { Task { await plan.loadGroceries(refresh: plan.groceries.value != nil) } }
             }
@@ -65,7 +103,7 @@ private struct FoodScreen: View {
                 get: { plan.swapRequest?.origin == .list ? plan.swapRequest : nil },
                 set: { if $0 == nil { plan.swapRequest = nil } }
             )) { request in
-                SwapSheet(service: dependencies.mealPlan, request: request) { changed in
+                SwapSheet(service: dependencies.mealPlan, life: dependencies.foodLife, request: request) { changed in
                     plan.swapRequest = nil
                     if changed { Task { await plan.load(refresh: true); await plan.loadGroceries(refresh: true) } }
                 }
@@ -84,6 +122,24 @@ private struct FoodScreen: View {
             }
     }
 
+    /// The screenshot scene shows the sheet without starting the microphone.
+    private var autoListens: Bool {
+        #if DEBUG
+        if Showcase.screen == .foodDescribe { return false }
+        #endif
+        return true
+    }
+
+    private var describeSheet: some View {
+        DescribeMealSheet(model: model.describe, autoListen: autoListens) {
+            guard let input = model.takeTextCapture() else { return }
+            capture.beginAfterDismiss(input)
+            showDescribe = false
+        }
+        .presentationDetents([.large])
+        .preferredColorScheme(.light)
+    }
+
     @ViewBuilder
     private var content: some View {
         switch model.state {
@@ -100,99 +156,109 @@ private struct FoodScreen: View {
                 retryTitle: String(localized: "action.retry", defaultValue: "Try again")
             ) { Task { await model.load() } }
         case .loaded(let content):
+            page(content)
+        }
+    }
+
+    private func page(_ content: FoodViewModel.Content) -> some View {
+        ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    FASegmentedControl(options: FoodSection.allCases, selection: section, title: \.title) { section = $0 }
-                        .padding(.bottom, 14)
-                    switch section {
-                    case .logging:
-                        Button {
-                            router.push(content.member.profile?.hasBodyData == true ? .macros : .nutritionTargets)
-                        } label: {
-                            MacrosTodayCard(
-                                todayMeals: model.todayMeals(content),
-                                profile: content.member.profile,
-                                microTrend: model.microTrend(content),
-                                todayScores: model.todayScores(content),
-                                onMacroTap: { router.push(.macro($0)) }
-                            )
+                VStack(spacing: 0) {
+                    hero
+                    KitchenSheet {
+                        FoodTabs(selection: section) { section = $0 }
+                        switch section {
+                        case .logging:
+                            logging(content)
+                            Color.clear.frame(height: 1).id("food-bottom")
+                        case .plan:
+                            PlanView(plan: plan) { section = .groceries }
+                        case .groceries:
+                            GroceriesView(plan: plan)
                         }
-                        .buttonStyle(.plain)
-                        captureCard.padding(.top, 14)
-                        recent(content).padding(.top, 22)
-                    case .plan:
-                        PlanView(plan: plan)
-                    case .groceries:
-                        GroceriesView(plan: plan)
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 34)
-                .padding(.bottom, FASpacing.navBarClearance)
             }
+            .ignoresSafeArea(edges: .top)
             .scrollDismissesKeyboard(.interactively)
             .refreshable {
                 await model.load(refresh: true)
                 await plan.load(refresh: true)
+                await plan.loadLife()
                 if section == .groceries { await plan.loadGroceries(refresh: true) }
             }
+            #if DEBUG
+            .task { await Showcase.scroll(proxy, to: "food-bottom", on: .foodBottom, anchor: .bottom) }
+            #endif
+        }
+        .clockVeil()
+    }
+
+    @ViewBuilder
+    private var hero: some View {
+        switch section {
+        case .logging: FoodScanHero { capture.openScan() }
+        case .plan: PlanHero(plan: plan)
+        case .groceries: GroceriesHero(plan: plan)
         }
     }
 
-    /// Photo · favorites · Describe — one capture card with the forest 0.45 border.
-    private var captureCard: some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 0) {
-                PhotoScanCard { capture.openPhotoChooser() }
-                if let next = plan.nextMeal {
-                    FromYourPlanStrip(
-                        meal: next.meal,
-                        canSwap: plan.canSwap(on: plan.todayDay),
-                        busy: plan.isBusy(next.meal.slotId),
-                        onOpen: { plan.openMeal = OpenMeal(slotId: next.meal.slotId, date: next.date) },
-                        onEat: { plan.ateThis(next.meal, on: next.date) },
-                        onSwap: { plan.askSwap(next.meal, on: next.date, from: .list) },
-                        onSomethingElse: { capture.openPhotoChooser() }
-                    )
-                    .padding(.top, 12)
-                }
-                FavoritesStrip(favorites: model.favorites) { fav in
-                    model.relog(RelogSource(favorite: fav), favoriteId: fav.id)
-                }
-                DescribeMealBare(model: model) {
-                    if let input = model.takeTextCapture() { capture.begin(input) }
-                }
-                .padding(.top, 12)
-                .overlay(alignment: .top) { Rectangle().fill(FoodPalette.hairline).frame(height: 1) }
-                .padding(.top, 12)
-            }
+    @ViewBuilder
+    private func logging(_ content: FoodViewModel.Content) -> some View {
+        VStack(alignment: .leading, spacing: 14) { logMeal }
+        VStack(alignment: .leading, spacing: 14) { today(content) }
+        FoodSupplementsSection()
+        FoodLifeSection(life: dependencies.foodLife, today: plan.range?.from ?? PlanLogic.dayKey(Date()))
+        VStack(alignment: .leading, spacing: 14) { recent(content) }
+    }
+
+    @ViewBuilder
+    private var logMeal: some View {
+        FoodLogChoices(onUpload: { capture.openLibrary() }, onDescribe: { showDescribe = true })
+        if cameraOff { FoodCameraOffPane() }
+        if let next = plan.nextMeal {
+            FromYourPlanStrip(
+                meal: next.meal,
+                canSwap: plan.canSwap(on: plan.todayDay),
+                busy: plan.isBusy(next.meal.slotId),
+                onOpen: { plan.openMeal = OpenMeal(slotId: next.meal.slotId, date: next.date) },
+                onEat: { plan.ateThis(next.meal, on: next.date) },
+                onSwap: { plan.askSwap(next.meal, on: next.date, from: .list) },
+                onSomethingElse: { capture.openScan() }
+            )
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous)
-                .strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.45), lineWidth: 1)
+        FavoritesStrip(favorites: model.favorites) { favorite in
+            model.relog(RelogSource(favorite: favorite), favoriteId: favorite.id)
         }
+    }
+
+    @ViewBuilder
+    private func today(_ content: FoodViewModel.Content) -> some View {
+        let profile = content.member.profile
+        let meals = model.todayMeals(content)
+        let openMacros: () -> Void = { router.push(profile?.hasBodyData == true ? .macros : .nutritionTargets) }
+        FuelHeading(String(localized: "food.soFar", defaultValue: "So far today"))
+        FoodTodayCard(totals: FoodDayTotals(meals: meals), profile: profile, onOpen: openMacros) { router.push(.macro($0)) }
+        FoodQualityPane(scores: model.todayScores(content), onOpen: openMacros)
+        FoodMicrosPane(trend: model.microTrend(content), today: MicroCoverage.overallDetail(meals: meals, sex: profile?.sex))
+        CoachLink(topic: nil)
     }
 
     @ViewBuilder
     private func recent(_ content: FoodViewModel.Content) -> some View {
         let meals = model.recentMeals(content)
+        FuelHeading(String(localized: "data.recentMeals", defaultValue: "Recent meals"))
         if meals.isEmpty {
-            Button { capture.openPhotoChooser() } label: {
+            Button { capture.openScan() } label: {
                 Text(String(localized: "food.empty.cta", defaultValue: "＋ No meals yet · snap your first"))
-                    .font(FATypography.sans(13, .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(FoodPalette.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 18)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                            .foregroundStyle(FoodPalette.hairline)
-                    }
-                    .contentShape(Rectangle())
+                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(HomeTheme.day.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .fuelPane()
             }
             .buttonStyle(.plain)
         } else {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: 14) {
                 ForEach(meals) { meal in
                     LogMealCard(
                         meal: meal,

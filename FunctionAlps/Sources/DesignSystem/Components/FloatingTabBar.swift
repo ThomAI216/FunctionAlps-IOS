@@ -58,6 +58,7 @@ struct FloatingTabBar: View {
                             }
                         Text(item.label)
                             .font(FATypography.sans(9.5, .semibold, relativeTo: .caption2))
+                            .lineLimit(1).minimumScaleFactor(0.75)
                     }
                     .foregroundStyle(focused ? ink : ink.opacity(dark ? 0.62 : 0.5))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

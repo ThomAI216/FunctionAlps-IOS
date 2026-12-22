@@ -1,13 +1,30 @@
+import AVFoundation
 import PhotosUI
 import SwiftUI
 
-/// One tap from any "photo" affordance (Home square, Food hero) to the phone's own chooser,
+/// Whether the camera can be opened. A refused permission would show the system camera as a black screen.
+enum CameraAccess: Equatable, Sendable {
+    case ready, denied, unavailable
+
+    static func of(available: Bool, status: AVAuthorizationStatus) -> CameraAccess {
+        guard available else { return .unavailable }
+        switch status {
+        case .denied, .restricted: return .denied
+        default: return .ready
+        }
+    }
+
+    @MainActor static var current: CameraAccess {
+        of(available: CameraPicker.isAvailable, status: AVCaptureDevice.authorizationStatus(for: .video))
+    }
+}
+
+/// One tap from any "photo" affordance (Home, Food) to the camera or the library,
 /// and the full-screen capture flow after it. Shared by Home and Food so the number of steps
 /// between wanting to log a meal and seeing the camera is decided in exactly one place.
 @MainActor
 @Observable
 final class MealCaptureCoordinator {
-    var showPhotoSource = false
     var showCamera = false
     var showLibrary = false
     var libraryItems: [PhotosPickerItem] = []
@@ -29,22 +46,39 @@ final class MealCaptureCoordinator {
     /// existed: "Couldn't save this meal" with no request ever sent) and its close button stops working.
     private var afterDismiss: (@MainActor () -> Void)?
 
-    /// Called from every chooser / camera / grouping `onDismiss`.
+    /// What the screen does when the camera closes without a photo.
+    private var onCameraCancel: (@MainActor () -> Void)?
+
+    /// Called from every camera / grouping / describe `onDismiss`.
     func presentPending() {
         let next = afterDismiss
         afterDismiss = nil
         next?()
     }
 
-    /// The source sheet is going away; its choice opens once it is gone.
-    func chooseCamera() {
-        afterDismiss = { [weak self] in self?.showCamera = true }
-        showPhotoSource = false
+    /// The camera, straight away. False when it can't be used here, and nothing is presented.
+    @discardableResult
+    func openCamera(access: CameraAccess? = nil, onCancel: @escaping @MainActor () -> Void = {}) -> Bool {
+        guard (access ?? .current) == .ready else { return false }
+        onCameraCancel = onCancel
+        showCamera = true
+        return true
     }
 
-    func chooseLibrary() {
-        afterDismiss = { [weak self] in self?.showLibrary = true }
-        showPhotoSource = false
+    func openLibrary() { showLibrary = true }
+
+    /// The camera where it can be used, the library where it can't.
+    func openScan() {
+        if !openCamera() { openLibrary() }
+    }
+
+    /// The locked Food tab still calls this name.
+    func openPhotoChooser() { openScan() }
+
+    /// Closed without a photo. It arrives while the cover is still up, so the screen reacts on its dismissal.
+    func cameraCancelled() {
+        afterDismiss = onCameraCancel
+        onCameraCancel = nil
     }
 
     /// A WHOLE DAY: every photo becomes its own row up front and the member sets the slot per photo.
@@ -54,15 +88,19 @@ final class MealCaptureCoordinator {
         grouping = nil
     }
 
-    func openPhotoChooser() { showPhotoSource = true }
-
     func begin(_ input: MealCaptureInput) {
         guard !input.isEmpty else { return }
         request = CaptureRequest(input: input)
     }
 
+    /// The describe sheet is closing with a meal to analyse; the capture opens once it is gone.
+    func beginAfterDismiss(_ input: MealCaptureInput) {
+        afterDismiss = { [weak self] in self?.begin(input) }
+    }
+
     /// The camera's shot. It arrives while the camera cover is still up, so the capture opens on its dismissal.
     func picked(_ image: UIImage) {
+        onCameraCancel = nil
         guard let jpeg = MealImage.jpeg(image) else {
             afterDismiss = { [weak self] in
                 self?.error = String(localized: "food.photo.unreadable", defaultValue: "That photo couldn't be read. Try another one.")
@@ -124,26 +162,15 @@ final class MealCaptureCoordinator {
     }
 }
 
-/// Attaches the chooser, the camera, the library picker, the capture cover and the error alert.
+/// Attaches the camera, the library picker, the capture cover and the error alert.
 struct MealCaptureHost: ViewModifier {
     @Bindable var coordinator: MealCaptureCoordinator
     let onFinished: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $coordinator.showPhotoSource, onDismiss: { coordinator.presentPending() }) {
-                PhotoSourceSheet(
-                    cameraAvailable: CameraPicker.isAvailable,
-                    onCamera: { coordinator.chooseCamera() },
-                    onLibrary: { coordinator.chooseLibrary() }
-                )
-                .presentationDetents([.height(CameraPicker.isAvailable ? 250 : 190)])
-                .presentationBackground(.clear)
-                .presentationDragIndicator(.hidden)
-                .preferredColorScheme(.light)
-            }
             .fullScreenCover(isPresented: $coordinator.showCamera, onDismiss: { coordinator.presentPending() }) {
-                CameraPicker { image in coordinator.picked(image) }
+                CameraPicker(onImage: { coordinator.picked($0) }, onCancel: { coordinator.cameraCancelled() })
                     .ignoresSafeArea()
             }
             .photosPicker(isPresented: $coordinator.showLibrary, selection: $coordinator.libraryItems, maxSelectionCount: MealPhotoGrouping.maxSelection, matching: .images)
@@ -187,60 +214,6 @@ struct MealCaptureHost: ViewModifier {
 extension View {
     func mealCaptureHost(_ coordinator: MealCaptureCoordinator, onFinished: @escaping () -> Void) -> some View {
         modifier(MealCaptureHost(coordinator: coordinator, onFinished: onFinished))
-    }
-}
-
-/// "Add your meal by photo" — the app's own light glass chooser, never the system dialog (which
-/// takes whatever appearance the system feels like; the owner wants the see-through light glass).
-struct PhotoSourceSheet: View {
-    let cameraAvailable: Bool
-    let onCamera: () -> Void
-    let onLibrary: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Text(String(localized: "food.photo.title", defaultValue: "Add your meal by photo"))
-                .font(FATypography.display(19, relativeTo: .title3))
-                .foregroundStyle(FAColor.ink)
-                .padding(.top, 6)
-                .padding(.bottom, 4)
-            if cameraAvailable {
-                option(symbol: "camera", title: String(localized: "food.photo.camera", defaultValue: "Take a photo"), action: onCamera)
-            }
-            option(symbol: "photo.on.rectangle", title: String(localized: "food.photo.library", defaultValue: "Choose from library"), action: onLibrary)
-            Button { dismiss() } label: {
-                Text(String(localized: "common.cancel", defaultValue: "Cancel"))
-                    .font(FATypography.sans(13.5, .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(FAColor.inkSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .modifier(FAGlassSurface(cornerRadius: FACornerRadius.glass))
-        .padding(.horizontal, 14)
-        .padding(.bottom, 8)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-    }
-
-    private func option(symbol: String, title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(FAColor.forestSoft).frame(width: 22)
-                Text(title).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkSecondary)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 13)
-            .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FAColor.separator, lineWidth: 1) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }
 

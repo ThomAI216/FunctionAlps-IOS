@@ -43,6 +43,23 @@ enum ExportTables {
         ("consents", "nb_app_consents"),
         ("patterns", "nb_user_patterns"),
         ("reportContent", "nb_report_content"),
+        // The rest of what the member writes or ticks (2026-12-22), each under its own member policy.
+        ("checkinMoments", "patient_checkin_moments"),
+        ("dayFeelings", "patient_day_feelings"),
+        ("symptoms", "nb_symptom_logs"),
+        ("routines", "patient_routine_runs"),
+        ("supplementTicks", "supplement_logs"),
+        ("supplementLogs", "nb_supplement_logs"),
+        ("ownSupplements", "member_supplement_items"),
+        ("ownSupplementTicks", "member_supplement_ticks"),
+        ("workoutsDone", "training_session_runs"),
+        ("foodLife", "member_food_life"),
+        ("foodDayChanges", "member_day_changes"),
+        ("pantry", "member_pantry_items"),
+        ("pantryEvents", "member_pantry_events"),
+        ("paidPrices", "member_paid_prices"),
+        ("wearableDays", "wearable_daily"),
+        ("aiUsage", "member_ai_usage"),
     ]
 }
 

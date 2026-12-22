@@ -116,6 +116,7 @@ final class NotificationService {
         var state = NotificationPlanner.State(now: Date())
         state.track = track
         state.supplements = supplements
+        state.mealTimes = mealTimes
         if let fresh = snapshot { lastSnapshot = fresh }
         // A kept Today counts only while it is still today (an app left open overnight must not carry yesterday's ticks).
         if let snapshot = snapshot ?? lastSnapshot.flatMap({ $0.day == ISO8601.dayString(Date()) ? $0 : nil }) {
@@ -166,6 +167,18 @@ final class NotificationService {
     func updateSupplements(_ list: [Supplement]) async {
         guard list != supplements else { return }
         supplements = list
+        await replan(snapshot: nil, wearables: nil)
+    }
+
+    // MARK: Meal reminders
+
+    /// The member's own lunch and dinner times (their food life); nil = the fixed ones.
+    private(set) var mealTimes: MealReminderTimes?
+
+    /// The week or today's food day changed: the two meal reminders move with it. Never one more than before.
+    func updateMealTimes(_ times: MealReminderTimes?) async {
+        guard times != mealTimes else { return }
+        mealTimes = times
         await replan(snapshot: nil, wearables: nil)
     }
 

@@ -66,54 +66,108 @@ enum NutrientAmount {
 struct NutrientBreakdownCard: View {
     let title: String
     let breakdown: NutrientBreakdown
+    /// Folded to its title until tapped (the micronutrient hub, where it comes last).
+    var collapsible = false
+    @State private var expanded = false
     @State private var open: Set<MealNutrients.Group> = []
 
     var body: some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(title.uppercased()).font(FATypography.sans(11, .bold, relativeTo: .caption)).tracking(1.4).foregroundStyle(FAColor.inkSecondary)
-                if !breakdown.hasData {
-                    Text(String(localized: "micros.noData", defaultValue: "No data"))
-                        .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(FAColor.inkSecondary)
-                } else {
-                    if !breakdown.metrics.isEmpty {
-                        VStack(spacing: 6) {
-                            ForEach(breakdown.metrics) { MetricLine(metric: $0) }
-                        }
-                        Divider().overlay(FAColor.separator)
-                    }
-                    ForEach(breakdown.sections) { section in
-                        groupBlock(section)
-                    }
+        VStack(alignment: .leading, spacing: 8) {
+            header
+            if !collapsible || expanded { details }
+        }
+        .fuelPane(padding: 18)
+    }
+
+    @ViewBuilder private var header: some View {
+        let label = Text(title).font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
+        if collapsible {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+            } label: {
+                HStack {
+                    label
+                    Spacer(minLength: 8)
+                    chevron(expanded)
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(expanded ? .isSelected : [])
+        } else {
+            label.accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        if !breakdown.hasData {
+            Text(String(localized: "micros.noData", defaultValue: "No data"))
+                .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+        } else {
+            if !breakdown.metrics.isEmpty {
+                VStack(spacing: 8) {
+                    ForEach(breakdown.metrics) { MetricLine(metric: $0) }
+                }
+                Divider()
+            }
+            ForEach(breakdown.sections) { section in
+                groupBlock(section)
             }
         }
     }
 
+    private func chevron(_ isOpen: Bool) -> some View {
+        Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+            .font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
+            .accessibilityHidden(true)
+    }
+
     private func groupBlock(_ section: MealNutrients.Section) -> some View {
         let isOpen = open.contains(section.group)
-        return VStack(alignment: .leading, spacing: 7) {
+        return VStack(alignment: .leading, spacing: 8) {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     if isOpen { open.remove(section.group) } else { open.insert(section.group) }
                 }
             } label: {
                 HStack(spacing: 8) {
-                    Text(section.group.title).font(FATypography.sans(13.5, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                    Text(section.group.title).font(FATypography.sans(15, .medium, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
                     Spacer(minLength: 4)
                     Text(String(localized: "micros.measuredOf", defaultValue: "\(section.measured) of \(section.rows.count) measured"))
-                        .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
-                    Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(FAColor.inkSecondary)
-                        .accessibilityHidden(true)
+                        .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
+                    chevron(isOpen)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isOpen ? .isSelected : [])
             if isOpen {
-                ForEach(section.rows) { NutrientValueLine(row: $0) }
+                ForEach(section.rows) { NutrientValueLink(row: $0) }
             }
+        }
+    }
+}
+
+/// A row whose nutrient has a page opens it; the others stay plain lines.
+private struct NutrientValueLink: View {
+    let row: MealNutrients.Row
+
+    var body: some View {
+        if let key = MicroKeys.nutrientKey(field: row.key) {
+            NavigationLink(value: Route.microNutrient(key)) {
+                HStack(spacing: 8) {
+                    NutrientValueLine(row: row)
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            NutrientValueLine(row: row)
         }
     }
 }
@@ -138,14 +192,14 @@ private struct NutrientValueLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(row.name).font(FATypography.sans(12.5, relativeTo: .footnote)).foregroundStyle(FAColor.ink)
+            Text(row.name).font(FATypography.sans(12.5, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
                 Text(valueText).font(FATypography.sans(12.5, .semibold, relativeTo: .footnote))
-                    .foregroundStyle(row.state == .noData ? FAColor.inkMuted : FAColor.ink)
+                    .foregroundStyle(row.state == .noData ? HomeTheme.day.muted : HomeTheme.day.ink)
                 if let detail {
-                    Text(detail).font(FATypography.sans(10.5, relativeTo: .caption2)).foregroundStyle(FAColor.inkSecondary)
+                    Text(detail).font(FATypography.sans(10.5, relativeTo: .caption2)).foregroundStyle(HomeTheme.day.muted)
                 }
             }
         }
@@ -166,15 +220,15 @@ private struct MetricLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(metric.name).font(FATypography.sans(13, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+            Text(metric.name).font(FATypography.sans(13, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
                 Text(valueText).font(FATypography.sans(13, .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(metric.state == .noData ? FAColor.inkMuted : FAColor.ink)
+                    .foregroundStyle(metric.state == .noData ? HomeTheme.day.muted : HomeTheme.day.ink)
                 if let pct = metric.percentOfReference {
                     Text(String(localized: "meal.nutrients.ofReference", defaultValue: "\(pct)% of daily reference"))
-                        .font(FATypography.sans(10.5, relativeTo: .caption2)).foregroundStyle(FAColor.inkSecondary)
+                        .font(FATypography.sans(10.5, relativeTo: .caption2)).foregroundStyle(HomeTheme.day.muted)
                 }
             }
         }
