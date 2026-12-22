@@ -123,24 +123,46 @@ struct TrendLineChart: View {
     }
 }
 
-/// The small line under a signal's card: its logged days, end to end.
+/// The small line floating under a signal's card: its days where they fell, the average as faint dots behind, the last day as
+/// a dot. A single day is a dot on its own average; a day not logged is never drawn, only faintly bridged.
 struct TrendSpark: View {
     let line: TrendLine
     let tint: Color
 
     var body: some View {
-        let values = line.values.compactMap { $0 }
+        let floating = line.floating
+        let runs = line.runs
+        let last = line.last
         let tint = self.tint
         Canvas { context, size in
-            guard values.count > 1, let low = values.min(), let high = values.max() else { return }
-            let step = (size.width - 2) / CGFloat(values.count - 1)
-            let points = values.enumerated().map { i, value in
-                let part: Double = high > low ? (value - low) / (high - low) : 0.5
-                return CGPoint(x: 1 + CGFloat(i) * step, y: size.height - 2 - CGFloat(part) * (size.height - 4))
+            guard let average = floating.average, let last, let end = floating.days[last] else { return }
+            let step: CGFloat = (size.width - 10) / CGFloat(max(1, floating.days.count - 1))
+            func y(_ level: Double) -> CGFloat { size.height - 5 - CGFloat(level) * (size.height - 10) }
+            func point(_ i: Int) -> CGPoint? { floating.days[i].map { CGPoint(x: 4 + CGFloat(i) * step, y: y($0)) } }
+            var level = Path()
+            level.move(to: CGPoint(x: 3, y: y(average)))
+            level.addLine(to: CGPoint(x: size.width - 3, y: y(average)))
+            context.stroke(level, with: .color(tint.opacity(0.45)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round, dash: [0.5, 5]))
+            let drawn: [[CGPoint]] = runs.map { $0.compactMap(point) }
+            var bridge = Path(), curve = Path(), alone = Path()
+            for (before, after) in zip(drawn, drawn.dropFirst()) {
+                guard let from = before.last, let to = after.first else { continue }
+                bridge.move(to: from)
+                bridge.addLine(to: to)
             }
-            context.stroke(TrendCurveShape.path(points), with: .color(tint), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            for run in drawn {
+                if run.count > 1 { curve.addPath(TrendCurveShape.path(run)) }
+                else if let day = run.first { alone.addEllipse(in: CGRect(x: day.x - 1.6, y: day.y - 1.6, width: 3.2, height: 3.2)) }
+            }
+            context.stroke(bridge, with: .color(tint.opacity(0.35)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+            context.fill(alone, with: .color(tint))
+            context.stroke(curve, with: .color(tint), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+            let dot = CGPoint(x: 4 + CGFloat(last) * step, y: y(end))
+            context.fill(Path(ellipseIn: CGRect(x: dot.x - 3.6, y: dot.y - 3.6, width: 7.2, height: 7.2)), with: .color(tint))
         }
-        .frame(width: 58, height: 18)
+        .frame(width: 78, height: 28)
+        // Off the page, like the cards above it.
+        .shadow(color: tint.opacity(0.3), radius: 4, y: 5)
         .accessibilityHidden(true)
     }
 }

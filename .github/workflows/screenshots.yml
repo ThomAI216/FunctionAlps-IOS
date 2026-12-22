@@ -128,6 +128,18 @@ jobs:
             shoot 47b-trends-supplements trends-supplements 14
             shootfr 40-trends-fr trends 14
           }
+          about() {
+            shoot 50-about-energy signal-about-energy 12
+            shoot 50b-about-energy-middle signal-about-energy-middle 13
+            shoot 51-about-energy-bottom signal-about-energy-bottom 13
+            shoot 52-about-sleep signal-about-sleep 12
+            shoot 53-about-digestion signal-about-digestion 12
+            shoot 54-about-stress signal-about-stress 12
+            shoot 54b-about-stress-middle signal-about-stress-middle 13
+            shoot 55-about-score signal-about-score 12
+            shootfr 50-about-energy-fr signal-about-energy 12
+            shootfr 50b-about-energy-middle-fr signal-about-energy-middle 13
+          }
           if [ "$ONLY_FOOD" = "1" ]; then
             shoot f00-home-fuel home-midday 13
             shoot f01-food food 12
@@ -209,6 +221,7 @@ jobs:
             PAGE=plants shootfr s02-score-plants-fr score-page 14
             PAGE=plants shootfr s04-science-plants-fr score-science 14
             trends
+            about
             ls -la shots; exit 0
           fi
           # The editorial Home at its four moments, the quick check-in (light, dark) and the two workout pages (2026-12-22). First in the list, so
@@ -261,12 +274,8 @@ jobs:
           # row opened in place, then the pages behind it — Sleep, Digestion, a device (Oura) and the shared patterns.
           trends
           # Signal explanations (2026-11-11): "About energy" from its top and scrolled to the plate and the actions (EN, then FR),
-          # "About sleep", "About digestion". The Energy row opened in place (43) shows the new "What influences it" block.
-          shoot 50-about-energy signal-about-energy 12
-          shoot 51-about-energy-bottom signal-about-energy-bottom 12
-          shoot 52-about-sleep signal-about-sleep 12
-          shoot 53-about-digestion signal-about-digestion 12
-          shootfr 50-about-energy-fr signal-about-energy 12
+          # then its influences, sleep, digestion, stress with its map, and the score. The Energy row opened in place (43) shows the new "What influences it" block.
+          about
           # The new MORNING check-in (2026-11-12, owner-validated): sleep + "Feeling for the day" (energy low pills, motivation good
           # pills), the note and the yesterday prompt, and yesterday's own page.
           shoot 60-morning-top morning-top 12
