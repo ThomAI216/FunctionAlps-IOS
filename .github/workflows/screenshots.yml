@@ -109,6 +109,9 @@ jobs:
           shoot 00i-actions habits 13
           shoot 00j-workout workout-page 12
           shoot 00k-workout-video workout-video 12
+          shoot 00k2-workout-areas workout-areas 13
+          shoot 00k3-workout-done workout-done 13
+          shoot 00k4-workout-saved workout-saved 13
           shootfr 00l-home-midday-fr home-midday 13
           shootfr 00m-feel-fr feel 12
           # The daily functional check-in (2026-11-10): Home's glass, last night on the dial and from a ring, the

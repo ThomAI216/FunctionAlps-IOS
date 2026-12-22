@@ -1,13 +1,43 @@
 import SwiftUI
 import UIKit
 
-/// The rendered body without the glow `BodyRenderView` puts behind it: the base image of one side with the lit muscles
-/// over it, the helping ones faded. For the dark hero and the exercise thumbnails. Purely decorative: the muscles are
-/// named in text elsewhere. A missing image is skipped.
+/// Draws a lit body into one image, once, away from the main thread: the base of one side with its layers over it
+/// (`BodyLayers`). A page shows several bodies of up to a dozen layers each; kept flat they cost one image each.
+actor BodyFigureStore {
+    static let shared = BodyFigureStore()
+    private let memory = NSCache<NSString, UIImage>()
+
+    init() { memory.countLimit = 24 }
+
+    func image(side: BodySide, layers: [BodyLayer]) -> UIImage? {
+        let names = layers.map { $0.imageName(side) }
+        let key = (side.rawValue + "|" + names.joined(separator: "|")) as NSString
+        if let hit = memory.object(forKey: key) { return hit }
+        guard let base = FAMedia.image("body_\(side.rawValue)_base") else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let size = CGSize(width: base.size.width * base.scale, height: base.size.height * base.scale)
+        let flat = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let rect = CGRect(origin: .zero, size: size)
+            base.draw(in: rect)
+            for name in names { FAMedia.image(name)?.draw(in: rect) }
+        }
+        memory.setObject(flat, forKey: key)
+        return flat
+    }
+}
+
+/// The rendered body, its main muscles in orange and the helping ones in a lighter tone, each outlined. The plain body
+/// shows first and the muscles light up as soon as they are drawn. Purely decorative: the muscles are named in text
+/// elsewhere. A missing image is skipped.
 struct WorkoutBodyFigure: View {
     let side: BodySide
     let primary: [String]
     let secondary: [String]
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lit: UIImage?
 
     /// Width over height of the `body_<side>_<key>` images.
     static let aspect: CGFloat = 511.0 / 1100.0
@@ -27,19 +57,45 @@ struct WorkoutBodyFigure: View {
         return found.reduce(0, +) / CGFloat(found.count)
     }
 
+    private var layers: [BodyLayer] { BodyLayers.layers(side, primary: primary, secondary: secondary) }
+
     var body: some View {
+        let layers = self.layers
         ZStack {
-            layer("base", opacity: 1)
-            ForEach(secondary, id: \.self) { layer($0, opacity: 0.45) }
-            ForEach(primary, id: \.self) { layer($0, opacity: 1) }
+            if let lit {
+                Image(uiImage: lit).resizable().scaledToFit().transition(.opacity)
+            } else if let base = FAMedia.image("body_\(side.rawValue)_base") {
+                Image(uiImage: base).resizable().scaledToFit()
+            }
+        }
+        .task(id: layers) {
+            guard let image = await BodyFigureStore.shared.image(side: side, layers: layers), !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) { lit = image }
         }
         .accessibilityHidden(true)
     }
+}
 
-    @ViewBuilder
-    private func layer(_ key: String, opacity: Double) -> some View {
-        if let image = FAMedia.image("body_\(side.rawValue)_\(key)") {
-            Image(uiImage: image).resizable().scaledToFit().opacity(opacity)
+/// The whole body lit from the front, with its back standing a step behind: for a workout that works most of it.
+struct WorkoutBodyPair: View {
+    let light: WorkoutLight
+    /// The front figure's height; the pair is about 0.73 of it wide.
+    let height: CGFloat
+
+    static func width(for height: CGFloat) -> CGFloat { height * 0.73 }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            figure(.back, height: height * 0.87).opacity(0.5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            figure(.front, height: height)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .frame(width: Self.width(for: height), height: height)
+    }
+
+    private func figure(_ side: BodySide, height: CGFloat) -> some View {
+        WorkoutBodyFigure(side: side, primary: light.primary, secondary: light.secondary)
+            .frame(width: height * WorkoutBodyFigure.aspect, height: height)
     }
 }

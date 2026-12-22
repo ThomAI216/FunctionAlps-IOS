@@ -96,8 +96,7 @@ private struct WorkoutCard: View {
         Button(action: onPress) {
             FACard {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: item.hasVideo ? "play.circle.fill" : "figure.strengthtraining.traditional")
-                        .font(.system(size: 28)).foregroundStyle(FAColor.forest).accessibilityHidden(true)
+                    thumbnail
                     VStack(alignment: .leading, spacing: 5) {
                         Text(item.title).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
                             .multilineTextAlignment(.leading)
@@ -121,6 +120,23 @@ private struct WorkoutCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The body lit where the workout works: what tells two follow-along videos apart at a glance.
+    private var thumbnail: some View {
+        let known = BodyMap.known(item.primaryMuscles)
+        let light = known.isEmpty ? TrainingLogic.light(focus: item.focus) : WorkoutLight(primary: known, secondary: [], fromFocus: false)
+        let height: CGFloat = light.isWholeBody || light.isEmpty ? 80 : 180
+        let y: CGFloat = light.isWholeBody || light.isEmpty ? 5 : min(0, 45 - WorkoutBodyFigure.focus(light.primary) * height)
+        return RadialGradient(colors: [Color(hex: 0x3F7050), Color(hex: 0x1D3A28)], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 60)
+            .overlay(alignment: .top) {
+                WorkoutBodyFigure(side: TrainingLogic.bodySide(for: light.primary), primary: light.primary, secondary: light.secondary)
+                    .frame(width: height * WorkoutBodyFigure.aspect, height: height)
+                    .offset(y: y)
+            }
+            .frame(width: 72, height: 90)
+            .clipShape(RoundedRectangle(cornerRadius: FACornerRadius.md, style: .continuous))
+            .accessibilityHidden(true)
     }
 
     private var kindTitle: String {

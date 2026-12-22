@@ -57,6 +57,8 @@ enum Showcase {
         /// The editorial Home (2026-12-22) at midday, before a workout and in the evening; the quick check-in; the two workout pages.
         case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
+        /// The workout page at its close-ups, and the page after a workout: the questions, then saved.
+        case workoutAreas = "workout-areas", workoutDone = "workout-done", workoutSaved = "workout-saved"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
     }
 
@@ -157,7 +159,7 @@ enum Showcase {
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .workoutPage: "functionalps://training/\(ShowcaseTraining.sessionId)"
-        case .workoutVideo: "functionalps://training/\(ShowcaseTraining.videoId)"
+        case .workoutVideo, .workoutAreas, .workoutDone, .workoutSaved: "functionalps://training/\(ShowcaseTraining.videoId)"
         case .supplementPage: "functionalps://supplement/\(ShowcaseData.supplementPageId)"
         case .trendsSleep: "functionalps://trends/signal/sleep"
         case .trendsDigestion: "functionalps://trends/signal/digestion"

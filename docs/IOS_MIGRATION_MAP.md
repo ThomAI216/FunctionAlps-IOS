@@ -157,7 +157,10 @@ The Food tab gains a switch at the top, **Logging · Plan · Groceries** (`FASeg
 - **Feeling ring / signals:** the average of the member's own answers (two or more), one decimal, no medical meaning. `FeelingValues.today` reads the evening slot first, then the day feeling and the morning slot.
 - **"How do you feel?"** (`Route.feel`, `FeelViewModel`): five sliders, each written where the full check-in keeps it, starting from the saved row; only what moved is written. "Want to tell us more?" saves, then opens the full check-in unlocked. Morning and evening reminders open it.
 - **Signal cards** (`SignalCard`, `SignalPalette`): colour and movement follow the answer (red up to 3); on Energy only the line shines.
-- **Workout page** (`WorkoutHero`, `WorkoutExerciseList`, `WorkoutStartBar`): the lit body, a few figures, then the video or the exercises. A video-only workout lights the body only once its session carries `primary_muscles` (the RPC does not send it yet).
+- **Workout page** (`WorkoutHero`, `WorkoutSheetSections`, `WorkoutExerciseList`, `WorkoutStartBar`; owner's mockup of 2026-12-22): the lit body, a few figures, then the video with YouTube's own still, "Why this one", what you need, the exercises and close-ups of what works. No tag pills: the hero already says it. `BodyLayers.swift` decides what lights up: the session's muscles, else those its focus tag stands for, and then the page names areas, never muscles. The still comes from `i.ytimg.com` when the page opens; the player and its cookies still wait for a tap.
+- **After a workout** (`SessionFinishView`): two sliders whose word follows the finger, a note, then the saved page. Nothing is required, and a skipped sheet still records the run.
+- **Body layers** (`Resources/Media/body_*.webp`, `BodyFigureStore`): one solid outlined layer per muscle and side, plus a `_soft` one for helpers, made by `Scripts/gen_body_layers.py`.
+- **Waiting (CLINICAL):** `training_sessions` has no muscles, equipment or "why" of its own for video workouts; the app already reads `primary_muscles`, `secondary_muscles` and `equipment` if the RPC sends them.
 - **Moved off Home:** the messages card (a pill shows when something is unread; the thread is in Profile), "My health plan" and "Your week" (now in the actions page).
 
 ## Decisions for the owner

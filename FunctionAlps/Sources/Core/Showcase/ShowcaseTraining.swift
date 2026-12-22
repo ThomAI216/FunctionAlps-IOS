@@ -11,13 +11,13 @@ enum ShowcaseTraining {
     /// Sample library workouts (no network): a video-only one, a built one and one with both.
     static let library: [WorkoutLibraryItem] = [
         WorkoutLibraryItem(id: videoId, title: "Full body, gentle start", goal: "Follow along", estMinutes: 20,
-                           youtubeUrl: "https://www.youtube.com/watch?v=example0001", takeawaysCount: 3, blockCount: 0,
+                           youtubeUrl: "https://www.youtube.com/watch?v=UItWltVZZmE", takeawaysCount: 3, blockCount: 0,
                            primaryMuscles: ["quads", "glutes"], level: "beginner", audience: "all", focus: ["full_body"]),
         WorkoutLibraryItem(id: sessionId, title: "Strength, first week", goal: "Build a base", estMinutes: 12,
                            takeawaysCount: 0, blockCount: 3, primaryMuscles: ["quads", "chest"],
                            level: "beginner", audience: "all", focus: ["lower_body", "core"]),
         WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000003", title: "Mobility flow", estMinutes: 15,
-                           youtubeUrl: "https://www.youtube.com/watch?v=example0002", takeawaysCount: 2, blockCount: 4,
+                           youtubeUrl: "https://www.youtube.com/watch?v=0VrLgzwTmTg", takeawaysCount: 2, blockCount: 4,
                            level: "intermediate", audience: "women", focus: ["mobility", "stretching"]),
     ]
 
@@ -36,12 +36,11 @@ enum ShowcaseTraining {
     static func session(id: String) -> TrainingSession {
         if id.lowercased() == videoId {
             return TrainingSession(
-                id: id, title: "Full body, gentle start", goal: "Follow along", estMinutes: 20, blocks: [],
-                youtubeUrl: "https://www.youtube.com/watch?v=example0001",
-                descriptionMd: "A calm full-body routine you can follow in your living room.\n\nMove at your own pace and **stop** if something hurts.",
+                id: id, title: "Full body, gentle start", goal: "A calm session for the whole body, at your own pace.", estMinutes: 20, blocks: [],
+                youtubeUrl: "https://www.youtube.com/watch?v=UItWltVZZmE",
+                descriptionMd: "Follow-along video: \"20 MIN FULL BODY WORKOUT\" by Pamela Reif (YouTube).\n\nMove at your own pace and **stop** if something hurts.",
                 takeaways: ["Keep your breathing steady", "Choose a pace you could hold for a conversation", "Rest whenever you need to"],
-                inLibrary: true, level: "beginner", audience: "all", focus: ["full_body"],
-                primaryMuscles: ["glutes", "quads"], secondaryMuscles: ["hamstrings", "abs"], equipment: ["mat"])
+                inLibrary: true, level: "beginner", audience: "all", focus: ["full_body"], equipment: ["mat"])
         }
         let squat = TrainingExercise(
             id: "ex-squat", name: "Bodyweight squat", nameFr: "Squat au poids du corps", pattern: "squat", equipment: [],
