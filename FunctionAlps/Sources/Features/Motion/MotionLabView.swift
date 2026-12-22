@@ -8,7 +8,7 @@ struct MotionLabView: View {
     var body: some View {
         #if DEBUG
         if Showcase.screen == .movementReview {
-            MotionReviewView(exercise: .squat(), track: ShowcaseMotion.track, again: {}, done: {}).background(WorkoutHero.ground)
+            MotionReviewView(exercise: .squat(), track: ShowcaseMotion.track, again: {}, done: {}).background(WorkoutHero.ground).toolbar(.hidden, for: .navigationBar)
         } else { page }
         #else
         page

@@ -18,7 +18,6 @@ struct MotionFigure: View {
         (.leftShoulder, .rightShoulder), (.leftShoulder, .leftElbow), (.leftElbow, .leftWrist),
         (.rightShoulder, .rightElbow), (.rightElbow, .rightWrist), (.leftShoulder, .leftHip), (.rightShoulder, .rightHip),
         (.leftHip, .rightHip), (.leftHip, .leftKnee), (.leftKnee, .leftAnkle), (.rightHip, .rightKnee), (.rightKnee, .rightAnkle),
-        (.neck, .nose),
     ]
 
     var body: some View {
@@ -36,6 +35,11 @@ struct MotionFigure: View {
             let style = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
             var plain = Path()
             for (a, b) in Self.bones where place(a) != nil && place(b) != nil { plain.addPath(line([a, b])) }
+            if let neck = place(.neck), let centre = place(.leftEar) ?? place(.rightEar) ?? place(.nose) {
+                // The head: a circle reaching down to just above the neck.
+                let radius = hypot(centre.x - neck.x, centre.y - neck.y) * 0.62
+                plain.addEllipse(in: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
+            }
             context.stroke(plain, with: .color(.white.opacity(flank == nil ? 0.9 : 0.5)), style: style)
 
             guard let flank else { return }

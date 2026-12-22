@@ -34,7 +34,10 @@ struct MotionReviewView: View {
             .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 40)
         }
         .task(id: isPlaying) { await play() }
-        .onAppear { if reduceMotion { isPlaying = false } }
+        .onAppear {
+            time = opening
+            if reduceMotion { isPlaying = false }
+        }
     }
 
     // MARK: Replay
@@ -69,13 +72,16 @@ struct MotionReviewView: View {
         track.flank.flatMap { SideAngles(pose, flank: $0, minimumConfidence: MotionFigure.minimumConfidence)?.kneeBend }
     }
 
+    /// Just before the first repetition: the replay skips the wait in the ready position.
+    private var opening: TimeInterval { max(0, (track.reps.first?.start ?? 0) - 0.5) }
+
     private func play() async {
         guard isPlaying, track.duration > 0 else { return }
         let frame = 1.0 / 30
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(frame))
             guard !Task.isCancelled else { return }
-            time = time + frame > track.duration ? 0 : time + frame
+            time = time + frame > track.duration ? opening : time + frame
         }
     }
 
