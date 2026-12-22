@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// One signal's page — the second tap on its row. The same window control and sentence as the page, the curve
-/// with every day labelled, then the days one by one: each day's value with that day's check-in words. Sleep
-/// adds the nights (hours, the clock, the source); Digestion adds stool, the symptoms ticked and every meal with
-/// the reaction the member noted.
+/// One signal's page (approved mockup, 2026-12-22): its card's own colour and instrument, large, then the cream sheet with the window,
+/// the sentence, the curve and the days one by one, each with its number, its word and what the member wrote that day.
+/// Sleep adds the night's hours and clock; digestion adds the stool, the symptoms ticked and every meal with how it sat.
 struct TrendSignalDetailView: View {
     let signal: TrendSignal
 
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @State private var showEarlier = false
 
     private static let firstDays = 7
@@ -25,298 +25,244 @@ struct TrendSignalDetailView: View {
                 FALoadingState()
             }
         }
-        .faWall()
+        .background { LinearGradient(colors: [HomeTheme.day.sheetTop, HomeTheme.day.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
+        .foregroundStyle(HomeTheme.day.ink)
         .toolbar(.hidden, for: .navigationBar)
         .task { await trends.loadIfNeeded() }
         .task { await dependencies.signals.loadIfNeeded() }
     }
 
-    private var tint: Color { Color(hex: signal.tintHex) }
-
-    /// "Learn about <signal>" at the top of the page — only when the practice's explanation is loaded.
-    @ViewBuilder
-    private var aboutLink: some View {
-        if let key = SignalAboutKey(rawValue: signal.rawValue), dependencies.signals.content(for: key.rawValue) != nil {
-            NavigationLink(value: Route.signalAbout(key.rawValue)) { SignalAboutLinkLabel(key: key) }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 2)
-        }
-    }
-
     private func content(_ page: TrendsEngine.Page, trends: TrendsService) -> some View {
-        let facts = page.facts(signal)
-        return ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                TrendDetailHeader(title: signal.title) { subtitle(facts) }
-                aboutLink
-                TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
-                TrendSentenceBox(text: page.sentence(signal))
-                chartCard(page, facts: facts)
-                switch signal {
-                case .sleep:
-                    if page.sleep.hasNights { sleepTable(page) }
-                    sleepRefreshed(page)
-                case .digestion:
-                    digestionCard(page)
-                default:
-                    dayList(page)
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    TrendSignalHead(signal: signal, page: page)
+                    sheet(page, trends: trends)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, FASpacing.navBarClearance)
+            .ignoresSafeArea(edges: .top)
+            .refreshable { await trends.load(refresh: true) }
+            #if DEBUG
+            .task { await Showcase.scroll(proxy, to: "trends.days", on: .trendsStressDays) }
+            #endif
         }
-        .refreshable { await trends.load(refresh: true) }
+        .clockVeil()
     }
 
-    @ViewBuilder
-    private func subtitle(_ facts: TrendRowFacts) -> some View {
-        switch signal {
-        case .sleep:
-            Text(facts.badge ?? String(localized: "trends.detail.fromCheckin", defaultValue: "From your daily check-in"))
-        case .stress:
-            Text(String(localized: "trends.detail.stress", defaultValue: "Stress level, 0–10 · from your daily check-in"))
-        case .digestion:
-            Text(String(localized: "trends.detail.digestion", defaultValue: "Comfort, stool and meal reactions · as you logged them"))
-        default:
-            Text(String(localized: "trends.detail.fromCheckin", defaultValue: "From your daily check-in"))
-        }
-    }
+    // MARK: The sheet
 
-    // MARK: The curve
-
-    private func chartCard(_ page: TrendsEngine.Page, facts: TrendRowFacts) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 8) {
-                TrendLabel(text: facts.isNight
-                           ? String(localized: "trends.detail.hours", defaultValue: "Hours asleep, \(page.window.days) days")
-                           : String(localized: "trends.detail.last", defaultValue: "Last \(page.window.days) days"))
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(facts.big).font(FATypography.display(32, relativeTo: .title)).foregroundStyle(FAColor.ink)
-                    Text(facts.unit)
-                        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary)
-                }
-                if let sub = facts.sub {
-                    Text(sub).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
-                }
-                if facts.isNight {
-                    TrendBars(values: facts.plotted, tint: tint, top: barTop(facts.plotted), gridlines: [6, 7, 8])
-                        .frame(height: 110)
-                        .padding(.top, 4)
-                } else {
-                    TrendCurve(values: facts.plotted, tint: tint, showAllDots: true, columns: true, lineWidth: 2)
-                        .frame(height: 110)
-                        .padding(.top, 4)
-                }
-                TrendValueStrip(days: page.days, labels: facts.labels, tint: tint)
-                Text(facts.averageLine)
-                    .font(FATypography.sans(12, relativeTo: .caption))
-                    .foregroundStyle(FAColor.inkSecondary)
-                    .padding(.top, 2)
+    private func sheet(_ page: TrendsEngine.Page, trends: TrendsService) -> some View {
+        let line = page.line(signal)
+        return VStack(alignment: .leading, spacing: 0) {
+            TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
+            Text(page.sentence(signal))
+                .font(FATypography.display(23, relativeTo: .title2))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14).padding(.bottom, 6)
+            if line.logged > 0 { TrendLineChart(line: line, kind: signal.kind).padding(.horizontal, -20) }
+            Text(line.averageLine)
+                .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+            if let key = SignalAboutKey(rawValue: signal.rawValue), dependencies.signals.content(for: key.rawValue) != nil {
+                TrendTextLink(title: key.linkTitle) { router.push(.signalAbout(key.rawValue)) }.padding(.top, 2)
             }
+            days(page).padding(.top, 26).id("trends.days")
         }
-    }
-
-    /// The bar chart's top: a round hour above the longest night, never under 9.
-    private func barTop(_ hours: [Double?]) -> Double {
-        max(9, (hours.compactMap { $0 }.max() ?? 0).rounded(.up) + 0.5)
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, FASpacing.navBarClearance)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
+                .fill(LinearGradient(colors: [HomeTheme.day.sheetTop, HomeTheme.day.sheetBottom], startPoint: .top, endPoint: .bottom))
+                .shadow(color: Color(hex: 0x16301F, opacity: 0.35), radius: 15, y: -10)
+        }
+        .reportsUnderClock()
+        .padding(.top, -28)
     }
 
     // MARK: Day by day
 
-    private func dayList(_ page: TrendsEngine.Page) -> some View {
-        let rows = page.series(signal).map { TrendsEngine.dayRows($0, index: page.index) } ?? []
-        let shown = showEarlier ? rows : Array(rows.prefix(Self.firstDays))
-        return FACard {
-            VStack(alignment: .leading, spacing: 0) {
-                TrendLabel(text: String(localized: "trends.detail.byDay", defaultValue: "Day by day")).padding(.bottom, 10)
-                if rows.isEmpty {
-                    Text(String(localized: "trends.noData", defaultValue: "Nothing logged in this period yet"))
-                        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary)
+    private func days(_ page: TrendsEngine.Page) -> some View {
+        let all = page.signalDays(signal)
+        let shown = showEarlier ? all : Array(all.prefix(Self.firstDays))
+        return VStack(alignment: .leading, spacing: 0) {
+            FuelHeading(String(localized: "trends.detail.byDay", defaultValue: "Day by day")).padding(.bottom, 6)
+            if all.isEmpty {
+                Text(String(localized: "trends.noData", defaultValue: "Nothing logged in this period yet"))
+                    .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+            }
+            ForEach(shown) { day in
+                TrendDayRow(kind: signal.kind, day: day)
+            }
+            if all.count > Self.firstDays {
+                TrendTextLink(title: showEarlier
+                    ? String(localized: "trends.detail.fewer", defaultValue: "Show fewer days")
+                    : String(localized: "trends.detail.earlier", defaultValue: "Show earlier days"), chevron: !showEarlier) {
+                    withAnimation(.easeOut(duration: 0.25)) { showEarlier.toggle() }
                 }
-                ForEach(Array(shown.enumerated()), id: \.element.id) { i, row in
-                    if i > 0 { Divider().overlay(Color.white.opacity(0.7)).padding(.vertical, 10) }
-                    dayRow(row)
-                }
-                earlierButton(hidden: rows.count - shown.count)
             }
         }
     }
+}
 
-    private func dayRow(_ row: TrendsEngine.DayRow) -> some View {
-        let level = TrendsEngine.level(signal, marker: row.marker)
-        return HStack(alignment: .top, spacing: 10) {
-            Text(TrendsFormat.dayLabel(row.day))
-                .font(FATypography.sans(12.5, .bold, relativeTo: .caption))
-                .foregroundStyle(FAColor.ink)
-                .frame(width: 46, alignment: .leading)
-                .padding(.top, 3)
-            HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(TrendsFormat.whole(level)).font(FATypography.display(22, relativeTo: .title3)).foregroundStyle(tint)
-                Text("/10").font(FATypography.sans(10, relativeTo: .caption2)).foregroundStyle(FAColor.inkMuted)
-            }
-            .frame(width: 46, alignment: .leading)
-            VStack(alignment: .leading, spacing: 4) {
-                if let word = row.word {
-                    Text(word).font(FATypography.sans(13.5, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+// MARK: The colour on top
+
+/// The signal's card opened to the width of the page: the same ground, the same instrument, the number in its middle.
+private struct TrendSignalHead: View {
+    let signal: TrendSignal
+    let page: TrendsEngine.Page
+    @Environment(\.dismiss) private var dismiss
+
+    private var kind: SignalKind { signal.kind }
+    private var step: Int? { page.series(signal)?.latest.map(TrendsEngine.step) }
+    private var hours: Double? { signal == .sleep ? page.sleep.latest?.minutes.map { Double($0) / 60 } : nil }
+    private var waiting: Bool { step == nil && hours == nil }
+    /// What the ground and the instrument are drawn from; an unanswered signal rests in the middle of its colours.
+    private var score: Double {
+        let felt = step.map(Double.init) ?? 6
+        return signal == .sleep ? SignalPalette.nightScore(felt, hours: hours) : felt
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { dismiss() } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold))
+                    Text(String(localized: "trends.title", defaultValue: "Trends")).font(FATypography.sans(16, relativeTo: .body)).lineLimit(1)
                 }
-                if !row.pills.isEmpty {
-                    TrendFlow(spacing: 5) {
-                        ForEach(Array(row.pills.enumerated()), id: \.offset) { _, pill in TrendWordChip(text: pill) }
-                    }
-                }
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 0)
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
+            Text(signal.title).font(FATypography.display(34, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader).padding(.top, 6)
+            Text(source).font(FATypography.sans(14, relativeTo: .callout)).fixedSize(horizontal: false, vertical: true)
+            dial.frame(maxWidth: .infinity).frame(height: 236).padding(.top, 22)
         }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 20)
+        .padding(.top, 56)
+        .padding(.bottom, 34)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { ZStack { SignalField(kind: kind, score: score); if kind != .energy { SignalPulse(kind: kind, score: score) } }.clipped() }
+        // Pulling the page down shows the colour's own top, not the cream.
+        .background(alignment: .bottom) { Color(SignalPalette.field(kind, score: score, dark: false).edges[0]).frame(height: 1200) }
+    }
+
+    private var source: String {
+        switch signal {
+        case .sleep:
+            guard let night = page.sleep.latest, night.fromDevice else { return Self.fromCheckin }
+            guard let updated = page.sleep.updatedAt else { return String(localized: "trends.sleep.source", defaultValue: "From \(night.source)") }
+            return String(localized: "trends.sleep.sourceUpdated", defaultValue: "From \(night.source) · updated \(HealthFormat.clock(updated))")
+        case .stress: return String(localized: "trends.detail.stress", defaultValue: "Stress level, 1–10 · from your daily check-in")
+        case .digestion: return String(localized: "trends.detail.digestion", defaultValue: "Comfort, stool and meal reactions · as you logged them")
+        case .energy, .focus, .mood: return Self.fromCheckin
+        }
+    }
+
+    private static var fromCheckin: String { String(localized: "trends.detail.fromCheckin", defaultValue: "From your daily check-in") }
+
+    /// The instrument at the size of the page; round ones hold the number, the others stand above it.
+    private var dial: some View {
+        ZStack(alignment: .top) {
+            switch kind {
+            case .stress:
+                SignalInstrument(kind: kind, score: score, waiting: waiting, canvas: CGSize(width: 346, height: 169))
+                number.padding(.top, 84)
+            case .focus, .digestion:
+                SignalInstrument(kind: kind, score: score, waiting: waiting)
+                    .scaleEffect(1.7)
+                    .frame(width: 226, height: 226)
+                number.padding(.top, 60)
+            case .sleep:
+                SignalInstrument(kind: kind, score: score, hours: hours, wide: true, waiting: waiting, canvas: CGSize(width: 320, height: 96)).padding(.top, 6)
+                number.padding(.top, 116)
+            case .energy:
+                SignalInstrument(kind: kind, score: score, waiting: waiting, canvas: CGSize(width: 310, height: 30)).padding(.top, 46)
+                number.padding(.top, 112)
+            case .mood, .motivation:
+                SignalInstrument(kind: kind, score: score, waiting: waiting, canvas: CGSize(width: 310, height: 46)).padding(.top, 26)
+                number.padding(.top, 112)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private func earlierButton(hidden: Int) -> some View {
-        if hidden > 0 || showEarlier {
-            Button { showEarlier.toggle() } label: {
-                Text(showEarlier
-                     ? String(localized: "trends.detail.fewer", defaultValue: "Show fewer days")
-                     : String(localized: "trends.detail.earlier", defaultValue: "Show earlier days"))
-                    .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
-                    .foregroundStyle(FAColor.forest)
+    private var number: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(value).font(.system(size: 72, weight: .light)).tracking(-3).monospacedDigit()
+                if hours != nil { Text(verbatim: "h").font(FATypography.sans(26, relativeTo: .title2)) }
             }
-            .buttonStyle(.plain)
-            .padding(.top, 12)
+            .frame(height: 72)
+            Text(step.map { SignalText.word(kind, $0) } ?? "").font(FATypography.sans(19, relativeTo: .title3))
         }
+        .lineLimit(1)
     }
 
-    // MARK: Sleep
+    private var value: String {
+        if let hours { return SignalText.average(hours) }
+        guard let step else { return "–" }
+        return TrendsFormat.whole(TrendsEngine.reading(signal, marker: Double(FeelingValues.stored(step))))
+    }
+}
 
-    private func sleepTable(_ page: TrendsEngine.Page) -> some View {
-        let nights = Array(page.sleep.recent.prefix(Self.firstDays))
-        return FACard {
-            VStack(alignment: .leading, spacing: 10) {
-                TrendLabel(text: String(localized: "trends.sleep.table", defaultValue: "Last 7 nights"))
-                Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 0) {
-                    GridRow {
-                        header(String(localized: "trends.sleep.col.day", defaultValue: "Day"))
-                        header(String(localized: "trends.sleep.col.inBed", defaultValue: "In bed"))
-                        header(String(localized: "trends.sleep.col.asleep", defaultValue: "Asleep"))
-                        header(String(localized: "trends.sleep.col.bedWake", defaultValue: "Bed → Wake"))
-                        header(String(localized: "trends.sleep.col.woke", defaultValue: "Woke"))
-                        header(String(localized: "trends.sleep.col.source", defaultValue: "Source"))
-                    }
-                    ForEach(nights) { night in
-                        Divider().overlay(Color.white.opacity(0.7))
-                        GridRow {
-                            cell(TrendsFormat.dayLabel(night.day), bold: true)
-                            cell(night.inBedMin.map { TrendsFormat.hours(minutes: $0) } ?? "–")
-                            cell(night.asleepMin.map { TrendsFormat.hours(minutes: $0) } ?? "–")
-                            cell(TrendsFormat.bedToWake(bed: night.bedTime, wake: night.wakeTime))
-                            cell(TrendsFormat.wakeLabel(night.wakeBand))
-                            cell(night.source)
-                        }
-                    }
+// MARK: One day
+
+private struct TrendDayRow: View {
+    let kind: SignalKind
+    let day: TrendsEngine.Page.SignalDay
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 14) {
+                VStack(spacing: 0) {
+                    Text(TrendsFormat.weekday(day.day)).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                    Text(TrendsFormat.dayNumber(day.day)).font(FATypography.sans(17, relativeTo: .headline))
                 }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: 36)
+                level
+                Text(day.reading).font(.system(size: 30, weight: .light)).tracking(-1).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(width: 38)
+                Text(day.word).font(FATypography.sans(15, relativeTo: .subheadline))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(width: 66, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 1) {
+                    ForEach(Array(day.notes.enumerated()), id: \.offset) { _, note in Text(note) }
+                }
+                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
-        }
-    }
-
-    private func header(_ text: String) -> some View {
-        Text(text).font(FATypography.sans(9, .bold, relativeTo: .caption2)).foregroundStyle(FAColor.inkSecondary).lineLimit(1)
-            .padding(.bottom, 6)
-    }
-
-    private func cell(_ text: String, bold: Bool = false) -> some View {
-        Text(text)
-            .font(FATypography.sans(10.5, bold ? .bold : .regular, relativeTo: .caption2))
-            .foregroundStyle(FAColor.ink)
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.vertical, 8)
-    }
-
-    @ViewBuilder
-    private func sleepRefreshed(_ page: TrendsEngine.Page) -> some View {
-        if let refreshed = page.sleep.refreshed {
-            let value = TrendsFormat.whole(Double(refreshed.value) / 10)
-            FACard {
-                VStack(alignment: .leading, spacing: 6) {
-                    TrendLabel(text: String(localized: "trends.sleep.checkin", defaultValue: "From your check-in"))
-                    Text(refreshed.day == page.today
-                         ? String(localized: "trends.sleep.refreshedToday", defaultValue: "Refreshed \(value)/10 today")
-                         : String(localized: "trends.sleep.refreshedOn", defaultValue: "Refreshed \(value)/10 on \(TrendsFormat.dayLabel(refreshed.day))"))
-                        .font(FATypography.sans(14, relativeTo: .subheadline))
-                        .foregroundStyle(FAColor.ink)
+            ForEach(day.meals) { meal in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(HealthFormat.clock(meal.time)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
+                    Text(meal.name).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    TrendFelt(meal: meal).frame(maxWidth: 126, alignment: .trailing)
                 }
+                .font(FATypography.sans(14, relativeTo: .callout))
+                .padding(.leading, 50)
             }
         }
+        .padding(.vertical, 8)
+        .frame(minHeight: 62)
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: Digestion
-
-    private func digestionCard(_ page: TrendsEngine.Page) -> some View {
-        let shown = showEarlier ? page.digestion : Array(page.digestion.prefix(Self.firstDays))
-        return FACard {
-            VStack(alignment: .leading, spacing: 0) {
-                TrendLabel(text: String(localized: "trends.detail.byDay", defaultValue: "Day by day")).padding(.bottom, 6)
-                Text(String(localized: "trends.digestion.note", defaultValue: "Comfort, stool, meals and the reactions you noted, as logged."))
-                    .font(FATypography.sans(11.5, relativeTo: .caption))
-                    .foregroundStyle(FAColor.inkMuted)
-                    .padding(.bottom, 10)
-                if page.digestion.isEmpty {
-                    Text(String(localized: "trends.noData", defaultValue: "Nothing logged in this period yet"))
-                        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary)
-                }
-                ForEach(Array(shown.enumerated()), id: \.element.id) { i, day in
-                    if i > 0 { Divider().overlay(Color.white.opacity(0.7)).padding(.vertical, 12) }
-                    digestionDay(day)
-                }
-                earlierButton(hidden: page.digestion.count - shown.count)
-            }
+    /// A thin column filled to the number the member reads, in the day's own colour.
+    private var level: some View {
+        let part: Double = day.step.map { Double(kind.shown($0)) / 10 } ?? 0
+        return ZStack(alignment: .bottom) {
+            Capsule().fill(HomeTheme.day.tint.opacity(0.12))
+            if let step = day.step { Capsule().fill(TrendLineChart.tint(kind, score: Double(step))).frame(height: 38 * CGFloat(part)) }
         }
-    }
-
-    private func digestionDay(_ day: TrendsEngine.DigestionDay) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(TrendsFormat.dayLabel(day.day)).font(FATypography.sans(14, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                Spacer()
-                if let headline = day.headline {
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(TrendsFormat.whole(headline / 10)).font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(tint)
-                        Text(day.headlineIsComfort
-                             ? String(localized: "trends.digestion.comfort", defaultValue: "/10 comfort")
-                             : "/10")
-                            .font(FATypography.sans(10, relativeTo: .caption2)).foregroundStyle(FAColor.inkMuted)
-                    }
-                }
-            }
-            TrendFlow(spacing: 6) {
-                if let stool = stoolText(day) { TrendWordChip(text: stool) }
-                if day.symptoms.isEmpty {
-                    Text(String(localized: "trends.digestion.noSymptoms", defaultValue: "no symptoms ticked"))
-                        .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(FAColor.inkMuted)
-                } else {
-                    TrendWordChip(text: ticked(day), tone: .strong)
-                }
-            }
-            ForEach(day.meals) { meal in TrendMealRow(meal: meal, showsPhoto: false) }
-        }
-    }
-
-    /// "Ticked: gas, bloating".
-    private func ticked(_ day: TrendsEngine.DigestionDay) -> String {
-        let list = day.symptoms.joined(separator: ", ")
-        return String(localized: "trends.digestion.ticked", defaultValue: "Ticked: \(list)")
-    }
-
-    /// "Stool 1× · Type 4" — how often, and the Bristol type the member picked.
-    private func stoolText(_ day: TrendsEngine.DigestionDay) -> String? {
-        var parts: [String] = []
-        if let f = day.stoolFrequency { parts.append("\(f)×") }
-        if let b = day.bristol {
-            parts.append(String(localized: "trends.digestion.type", defaultValue: "Type \(b)"))
-        }
-        guard !parts.isEmpty else { return nil }
-        let joined = parts.joined(separator: " · ")
-        return String(localized: "trends.digestion.stool", defaultValue: "Stool \(joined)")
+        .frame(width: 5, height: 38)
+        .accessibilityHidden(true)
     }
 }

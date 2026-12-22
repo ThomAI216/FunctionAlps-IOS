@@ -89,7 +89,7 @@ jobs:
       - name: Shoot
         env:
           # "[checkin-screens]" in the message (or set = checkin by hand): only the daily check-in set, a few minutes.
-          # "[food-screens]": only the food pages.
+          # "[food-screens]": only the food pages and Trends.
           ONLY_FOOD: ${{ contains(github.event.head_commit.message, '[food-screens]') && '1' || '0' }}
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
           # "[workout-screens]": only the workout pages, the shortest set.
@@ -113,6 +113,21 @@ jobs:
             echo "shot $1"
           }
           shootfr() { LANG_CODE=fr LOCALE_CODE=fr_CH shoot "$@"; }
+          trends() {
+            shoot 40-trends trends 14
+            shoot 41-trends-middle trends-middle 14
+            shoot 42-trends-bottom trends-bottom 14
+            shoot 43-trends-energy-open trends-energy-open 14
+            shoot 43b-trends-stress-open trends-stress-open 14
+            shoot 43c-trends-stress trends-stress 12
+            shoot 43d-trends-stress-days trends-stress-days 14
+            shoot 44-trends-sleep trends-sleep 12
+            shoot 45-trends-digestion trends-digestion 12
+            shoot 46-trends-device trends-device 12
+            shoot 47-trends-patterns trends-patterns 12
+            shoot 47b-trends-supplements trends-supplements 14
+            shootfr 40-trends-fr trends 14
+          }
           if [ "$ONLY_FOOD" = "1" ]; then
             shoot f00-home-fuel home-midday 13
             shoot f01-food food 12
@@ -173,6 +188,7 @@ jobs:
             shootfr f06-macros-fr macros 12
             shootfr f16-vitamin-d-fr micro-vitamin-d 12
             shootfr f19-coach-fr coach 12
+            trends
             ls -la shots; exit 0
           fi
           # The editorial Home at its four moments, the quick check-in (light, dark) and the two workout pages (2026-12-22). First in the list, so
@@ -223,14 +239,7 @@ jobs:
           shoot 07d-care-plan-bottom careplan-bottom 12
           # Trends, reworked (2026-11-10, owner-validated mockup v2): the page from its top, middle and bottom, the Energy
           # row opened in place, then the pages behind it — Sleep, Digestion, a device (Oura) and the shared patterns.
-          shoot 40-trends trends 14
-          shoot 41-trends-middle trends-middle 14
-          shoot 42-trends-bottom trends-bottom 14
-          shoot 43-trends-energy-open trends-energy-open 14
-          shoot 44-trends-sleep trends-sleep 12
-          shoot 45-trends-digestion trends-digestion 12
-          shoot 46-trends-device trends-device 12
-          shoot 47-trends-patterns trends-patterns 12
+          trends
           # Signal explanations (2026-11-11): "About energy" from its top and scrolled to the plate and the actions (EN, then FR),
           # "About sleep", "About digestion". The Energy row opened in place (43) shows the new "What influences it" block.
           shoot 50-about-energy signal-about-energy 12
@@ -270,7 +279,6 @@ jobs:
           # Supplement ticking (2026-11-13): Home's "Supplements today", one supplement's page, Trends' taken-per-day strips; the Library's video player.
           shoot 85-supplements-home supplements-home 14
           shoot 86-supplement-page supplement-page 12
-          shoot 87-trends-supplements trends-supplements 14
           shoot 88-library-watch library-watch 12
           if [ "$ONLY_CHECKIN" = "1" ] || [ "$ONLY_WORKOUTS" = "1" ]; then ls -la shots; exit 0; fi
           shoot 13-onboarding onboarding 10

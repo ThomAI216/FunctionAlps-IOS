@@ -209,7 +209,7 @@ struct SignalCard: View {
 }
 
 /// A coloured rim that breathes, in step with the ground (`SignalBreath`).
-private struct SignalPulse: View {
+struct SignalPulse: View {
     let kind: SignalKind
     let score: Double
 

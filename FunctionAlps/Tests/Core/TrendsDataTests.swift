@@ -56,12 +56,12 @@ struct TrendsDataTests {
 
     // MARK: Markers, stress, the score
 
-    @Test("Stress is stored as calm and shown as a level: 10 minus calm/10")
-    func stressInversion() {
-        #expect(TrendsEngine.level(.stress, marker: 70) == 3)
-        #expect(TrendsEngine.level(.stress, marker: 100) == 0)
-        #expect(TrendsEngine.level(.energy, marker: 70) == 7)
-        #expect(TrendsEngine.level(.digestion, marker: 45) == 4.5)
+    @Test("A marker reads as on Home's cards: stress as tension, digestion out of 100, the rest out of 10")
+    func reading() {
+        #expect(TrendsEngine.reading(.stress, marker: 70) == 4)
+        #expect(TrendsEngine.reading(.stress, marker: 100) == 1)
+        #expect(TrendsEngine.reading(.energy, marker: 70) == 7)
+        #expect(TrendsEngine.reading(.digestion, marker: 70) == 70)
         let index = TrendsEngine.Index(raw([checkin(today, calm: 70)]))
         #expect(TrendsEngine.marker(.stress, on: today, in: index) == 70)   // the marker itself is never inverted
     }
@@ -113,14 +113,6 @@ struct TrendsDataTests {
         #expect(s3.latest == 80 && s3.latestDay == today)
         let two = raw([checkin("2026-10-15", energy: 40), checkin("2026-10-16", energy: 50)])
         #expect(TrendsEngine.series(.energy, window: .fortnight, today: today, index: TrendsEngine.Index(two)).previousAverage == nil)
-    }
-
-    @Test("A signal's levels are the 0–10 reads the member sees, stress as a level")
-    func levels() {
-        let s = TrendsEngine.series(.stress, window: .week, today: today, index: TrendsEngine.Index(raw([checkin(today, calm: 70)])))
-        #expect(s.latestLevel == 3)
-        #expect(s.levels.last == 3)
-        #expect(s.levels[0] == nil)
     }
 
     // MARK: Adherence

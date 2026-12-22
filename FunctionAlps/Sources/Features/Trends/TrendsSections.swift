@@ -1,264 +1,290 @@
 import SwiftUI
 
-// The Trends page's cards, top to bottom (owner-validated mockup v2, 2026-11-10).
+// The rest of the Trends page (approved mockup, 2026-12-22): the plan, the plates and the ways on. Everything floats on the
+// page's cream ground; the only card is the plate with a photo.
 
-// MARK: Your functional score
+// MARK: Your plan
 
-/// The ring of six equal segments, the score as the plain mean of the six signals, its curve and the six chips.
-struct TrendsScoreCard: View {
+/// Daily actions done against due, one bar a day, then each supplement with the days it was taken.
+struct TrendsPlanBlock: View {
     let page: TrendsEngine.Page
-    /// "Learn about your functional score" — shown only when the practice's explanation of the score is loaded.
-    var onLearn: (() -> Void)? = nil
-
-    private func whole(_ v: Double?) -> String? { v.map { String(Int($0.rounded())) } }
-
-    var body: some View {
-        let score = page.score
-        FACard {
-            VStack(alignment: .leading, spacing: 0) {
-                TrendLabel(text: String(localized: "trends.score.title", defaultValue: "Your functional score"))
-                    .padding(.bottom, 12)
-                HStack(alignment: .center, spacing: 14) {
-                    TrendScoreRing(chips: score.chips, value: score.value)
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline, spacing: 2) {
-                            Text(score.value.map(String.init) ?? "·")
-                                .font(FATypography.display(34, relativeTo: .largeTitle))
-                                .foregroundStyle(score.value == nil ? FAColor.inkSecondary : FAColor.ink)
-                            Text("/100").font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary)
-                        }
-                        Text(TrendsFormat.averageLine(average: whole(score.average), previous: whole(score.previousAverage), days: page.window.days))
-                            .font(FATypography.sans(12, relativeTo: .caption))
-                            .foregroundStyle(FAColor.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if score.values.compactMap({ $0 }).count >= 2 {
-                            TrendCurve(values: score.values, tint: FAColor.forest).frame(height: 36)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
-                    ForEach(score.chips) { chip in TrendChip(chip: chip) }
-                }
-                .padding(.top, 12)
-                if let onLearn {
-                    Button(action: onLearn) { SignalAboutLinkLabel(key: .score) }
-                        .buttonStyle(.plain)
-                        .padding(.top, 12)
-                }
-            }
-        }
-    }
-}
-
-private struct TrendChip: View {
-    let chip: TrendsEngine.Chip
-
-    var body: some View {
-        let tint = Color(hex: chip.signal.tintHex)
-        let value = chip.marker.map { String(Int(($0 / 10).rounded())) } ?? "–"
-        HStack(spacing: 5) {
-            Circle().fill(tint).frame(width: 7, height: 7)
-            Text(chip.signal.title)
-                .font(FATypography.sans(11.5, relativeTo: .caption))
-                .foregroundStyle(FAColor.inkSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
-            Text(value).font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.ink)
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 11)
-        .background(Color.white.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(alignment: .bottomLeading) {
-            GeometryReader { geo in
-                Rectangle()
-                    .fill(tint)
-                    .frame(width: geo.size.width * CGFloat(max(0, min(1, (chip.marker ?? 0) / 100))), height: 3)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(chip.signal.title): \(value)")
-    }
-}
-
-// MARK: Your plan, day by day
-
-/// Daily actions done against due, per day. Supplements: one row each with the days they were taken (the server's
-/// observance strip). Until that strip is available the plan's own names are listed with the way to see them here.
-struct TrendsPlanCard: View {
-    let page: TrendsEngine.Page
-    /// The supplements' day-by-day ticks (`TrendsEngine.supplementRows`); empty until they are read or when there are none.
     var supplementRows: [TrendsEngine.SupplementRow] = []
-
-    private func barHeight(_ day: TrendsEngine.PlanDay, maxDue: Int) -> CGFloat {
-        day.due == 0 ? 4 : max(10, CGFloat(day.due) / CGFloat(max(1, maxDue)) * 44)
-    }
 
     var body: some View {
         let adherence = page.adherence
-        FACard {
-            VStack(alignment: .leading, spacing: 12) {
-                TrendLabel(text: String(localized: "trends.plan.title", defaultValue: "Your plan, day by day"))
-                if adherence.due == 0 {
-                    Text(String(localized: "trends.plan.empty", defaultValue: "No plan actions were due in this period."))
-                        .font(FATypography.sans(13, relativeTo: .footnote))
-                        .foregroundStyle(FAColor.inkSecondary)
-                } else {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(String(localized: "trends.plan.actions", defaultValue: "Daily actions"))
-                            .font(FATypography.sans(14, .bold, relativeTo: .subheadline))
-                            .foregroundStyle(FAColor.ink)
-                        Spacer()
-                        Text(String(localized: "trends.plan.done", defaultValue: "\(adherence.done) of \(adherence.due) done"))
-                            .font(FATypography.sans(12.5, relativeTo: .caption))
-                            .foregroundStyle(FAColor.inkSecondary)
-                    }
-                    strip(adherence)
+        VStack(alignment: .leading, spacing: 14) {
+            FuelHeading(String(localized: "trends.plan.heading", defaultValue: "Your plan"))
+            if adherence.due == 0 {
+                quiet(String(localized: "trends.plan.empty", defaultValue: "No plan actions were due in this period."))
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "\(adherence.done)").font(.system(size: 42, weight: .light)).tracking(-1.5).monospacedDigit()
+                    Text(String(localized: "trends.plan.of", defaultValue: "of \(adherence.due) daily actions done"))
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                 }
-                if !supplementRows.isEmpty {
-                    supplementStrips
-                } else if !page.supplementNames.isEmpty {
-                    supplements
+                .foregroundStyle(HomeTheme.day.ink)
+                .accessibilityElement(children: .combine)
+                bars(adherence)
+            }
+            if !supplementRows.isEmpty {
+                VStack(spacing: 0) { ForEach(supplementRows) { supplement($0) } }
+                    .padding(.top, 2)
+                    .id("trends.supplements")
+            } else if !page.supplementNames.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(page.supplementNames.joined(separator: ", "))
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                    quiet(String(localized: "trends.plan.supplements.hint", defaultValue: "Tick them in your plan to see them here."))
                 }
             }
         }
     }
 
-    private func strip(_ adherence: TrendsEngine.Adherence) -> some View {
-        let labelled = page.window.days <= 14
-        return HStack(alignment: .bottom, spacing: 3) {
-            ForEach(adherence.days) { day in
-                let height = barHeight(day, maxDue: adherence.maxDue)
-                let isToday = day.day == page.today
-                VStack(spacing: 3) {
+    private func quiet(_ text: String) -> some View {
+        Text(text).font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func bars(_ adherence: TrendsEngine.Adherence) -> some View {
+        let n = adherence.days.count
+        let gap: CGFloat = n >= 28 ? 4 : (n > 7 ? 7 : 14)
+        return HStack(alignment: .top, spacing: gap) {
+            ForEach(Array(adherence.days.enumerated()), id: \.element.id) { i, day in
+                VStack(spacing: 6) {
                     ZStack(alignment: .bottom) {
-                        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(FAColor.forest.opacity(0.14))
-                        if day.due > 0 {
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(FAColor.forestSoft)
-                                .frame(height: height * CGFloat(day.done) / CGFloat(day.due))
+                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(HomeTheme.day.tint.opacity(0.1))
+                        if day.done > 0, day.due > 0 {
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(LinearGradient(stops: [.init(color: Color(hex: 0x96C478), location: 0), .init(color: Color(hex: 0x37714A), location: 0.55), .init(color: Color(hex: 0x1F5138), location: 1)],
+                                                     startPoint: .top, endPoint: .bottom))
+                                .frame(height: max(8, 70 * CGFloat(day.done) / CGFloat(day.due)))
                         }
                     }
-                    .frame(height: height)
-                    .overlay {
-                        if isToday { RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(FAColor.forest, lineWidth: 1.5) }
-                    }
-                    if labelled {
-                        Text(TrendsFormat.weekdayInitial(day.day))
-                            .font(FATypography.sans(9, isToday ? .bold : .regular, relativeTo: .caption2))
-                            .foregroundStyle(isToday ? FAColor.forest : FAColor.inkMuted)
-                    }
+                    .frame(height: 70)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    // Four weeks carry a date every seventh day, wider than its bar.
+                    Text(n < 28 ? TrendsFormat.weekdayInitial(day.day) : ((n - 1 - i) % 7 == 0 ? TrendsFormat.dayNumber(day.day) : " "))
+                        .font(FATypography.sans(12, i == n - 1 ? .semibold : .regular, relativeTo: .caption))
+                        .foregroundStyle(i == n - 1 ? HomeTheme.day.ink : HomeTheme.day.muted)
+                        .fixedSize()
+                        .frame(width: 8)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 66, alignment: .bottom)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "trends.plan.a11y", defaultValue: "Daily actions done: \(adherence.done) of \(adherence.due)"))
     }
 
-    private var supplementStrips: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(String(localized: "trends.plan.supplements", defaultValue: "Supplements"))
-                    .font(FATypography.sans(14, .bold, relativeTo: .subheadline))
-                    .foregroundStyle(FAColor.ink)
-                Spacer()
-                Text(String(localized: "trends.supp.taken", defaultValue: "Taken per day"))
-                    .font(FATypography.sans(12.5, relativeTo: .caption))
-                    .foregroundStyle(FAColor.inkSecondary)
+    private func supplement(_ row: TrendsEngine.SupplementRow) -> some View {
+        let size: CGFloat = row.days.count > 7 ? 9 : 14
+        return HStack(spacing: 12) {
+            Text(row.name).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                .lineLimit(2).minimumScaleFactor(0.8)
+                .frame(width: 98, alignment: .leading)
+            HStack(spacing: 0) {
+                ForEach(row.days) { day in dot(SupplementLogic.mark(day), size: size).frame(maxWidth: .infinity) }
             }
-            ForEach(supplementRows) { row in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(row.name)
-                            .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
-                            .foregroundStyle(FAColor.ink)
-                            .lineLimit(1)
-                        Spacer(minLength: 8)
-                        if row.due > 0 {
-                            Text(String(localized: "trends.supp.count", defaultValue: "\(row.taken) of \(row.due) days"))
-                                .font(FATypography.sans(12, relativeTo: .caption))
-                                .foregroundStyle(FAColor.inkSecondary)
-                        }
-                    }
-                    SupplementStrip(days: row.days)
-                }
-                .accessibilityElement(children: .combine)
-            }
+            .accessibilityHidden(true)
+            Text(row.due > 0 ? String(localized: "trends.supp.count", defaultValue: "\(row.taken) of \(row.due) days") : "")
+                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .frame(width: 86, alignment: .trailing)
         }
-        .padding(.top, 4)
-        .id("trends.supplements")
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
     }
 
-    private var supplements: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(String(localized: "trends.plan.supplements", defaultValue: "Supplements"))
-                .font(FATypography.sans(14, .bold, relativeTo: .subheadline))
-                .foregroundStyle(FAColor.ink)
-            TrendFlow(spacing: 6) {
-                ForEach(Array(page.supplementNames.enumerated()), id: \.offset) { _, name in
-                    TrendWordChip(text: name, isSupplement: true)
-                }
-            }
-            Text(String(localized: "trends.plan.supplements.hint", defaultValue: "Tick them in your plan to see them here."))
-                .font(FATypography.sans(12, relativeTo: .caption))
-                .foregroundStyle(FAColor.inkSecondary)
+    /// Full = taken, half = partly, a ring = not taken, a speck = not due that day.
+    @ViewBuilder
+    private func dot(_ mark: SupplementLogic.DayMark, size: CGFloat) -> some View {
+        let green = Color(hex: 0x37714A)
+        switch mark {
+        case .taken: Circle().fill(green).frame(width: size, height: size)
+        case .partial:
+            Circle().strokeBorder(green, lineWidth: 1.5)
+                .overlay { Circle().trim(from: 0.25, to: 0.75).fill(green) }
+                .frame(width: size, height: size)
+        case .missed, .pending: Circle().strokeBorder(HomeTheme.day.tint.opacity(0.35), lineWidth: 1.5).frame(width: size, height: size)
+        case .notDue: Circle().fill(HomeTheme.day.tint.opacity(0.2)).frame(width: 3, height: 3)
         }
-        .padding(.top, 4)
     }
 }
 
-// MARK: Your devices
+// MARK: What you ate, and how you felt
 
-struct TrendsDevicesCard: View {
-    let devices: [TrendsEngine.Device]
-    let onOpen: (TrendsEngine.Device) -> Void
+/// The newest plate with a photo, then the meals as lines: when, what, and the member's own word for how it sat. Never a score.
+struct TrendsFoodBlock: View {
+    let page: TrendsEngine.Page
+    @State private var showAll = false
+
+    private static let firstMeals = 5
+
+    private struct Plate: Identifiable {
+        let day: String
+        let meal: TrendsEngine.FoodMeal
+        var id: String { meal.id }
+    }
 
     var body: some View {
-        FACard {
+        let all = page.food.flatMap { day in day.meals.reversed().map { Plate(day: day.day, meal: $0) } }
+        let hero = all.prefix(Self.firstMeals + 1).first { $0.meal.photoPath != nil }
+        let rest = all.filter { $0.id != hero?.id }
+        VStack(alignment: .leading, spacing: 14) {
+            FuelHeading(String(localized: "trends.food.title", defaultValue: "What you ate, and how you felt"))
+            if all.isEmpty {
+                Text(String(localized: "trends.food.empty", defaultValue: "No meals logged in this period yet."))
+                    .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+            }
+            if let hero {
+                NavigationLink(value: Route.meal(hero.id)) { card(hero) }.buttonStyle(.plain)
+            }
             VStack(alignment: .leading, spacing: 0) {
-                TrendLabel(text: String(localized: "trends.devices.title", defaultValue: "Your devices"))
-                    .padding(.bottom, 12)
-                ForEach(Array(devices.enumerated()), id: \.element.id) { i, device in
-                    if i > 0 { Divider().overlay(FAColor.separator).padding(.vertical, 10) }
-                    Button { onOpen(device) } label: { row(device) }
-                        .buttonStyle(.plain)
+                ForEach(showAll ? rest : Array(rest.prefix(Self.firstMeals))) { plate in
+                    NavigationLink(value: Route.meal(plate.id)) { row(plate) }.buttonStyle(.plain)
+                }
+                if rest.count > Self.firstMeals {
+                    TrendTextLink(title: showAll
+                        ? String(localized: "trends.food.fewerMeals", defaultValue: "Show fewer meals")
+                        : String(localized: "trends.food.moreMeals", defaultValue: "Show earlier meals"), chevron: false) { showAll.toggle() }
                 }
             }
         }
     }
 
-    private func row(_ device: TrendsEngine.Device) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.65))
-                Image(systemName: WearableVendor.sourceSymbol(device.sourceId))
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(WearableVendor.sourceTint(device.sourceId))
+    private func card(_ plate: Plate) -> some View {
+        HStack(spacing: 0) {
+            MealPhotoView(path: plate.meal.photoPath, width: 196, height: 148, cornerRadius: 0)
+                .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62), .init(color: .clear, location: 0.98)], startPoint: .leading, endPoint: .trailing) }
+            VStack(alignment: .leading, spacing: 5) {
+                Text("\(TrendsFormat.relativeDay(plate.day, today: page.today)), \(HealthFormat.clock(plate.meal.time))")
+                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.78))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(plate.meal.name).font(FATypography.sans(18, relativeTo: .headline)).lineLimit(3).minimumScaleFactor(0.8)
+                TrendFelt(meal: plate.meal, onDeep: true)
             }
-            .frame(width: 40, height: 40)
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(device.name).font(FATypography.sans(15, .bold, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                HStack(spacing: 6) {
-                    Circle().fill(FAColor.forestSoft).frame(width: 7, height: 7).accessibilityHidden(true)
-                    Text(statusLine(device))
-                        .font(FATypography.sans(12.5, relativeTo: .caption))
-                        .foregroundStyle(FAColor.inkSecondary)
-                }
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkMuted)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 18)
         }
+        .frame(height: 148)
+        .modifier(HomeDeepCard(look: .food))
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ plate: Plate) -> some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(TrendsFormat.relativeDay(plate.day, today: page.today))
+                Text(HealthFormat.clock(plate.meal.time)).monospacedDigit()
+            }
+            .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .frame(width: 76, alignment: .leading)
+            Text(plate.meal.name).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                .multilineTextAlignment(.leading)
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            TrendFelt(meal: plate.meal).frame(maxWidth: 126, alignment: .trailing)
+        }
+        .padding(.vertical, 8)
+        .frame(minHeight: 56)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// How a meal sat: the member's own words behind a dot. The word is always there, so the colour is never the only sign.
+struct TrendFelt: View {
+    let meal: TrendsEngine.FoodMeal
+    var onDeep = false
+
+    private var tone: ReactionTone {
+        for tone in [ReactionTone.strong, .mild, .positive] where meal.tones.contains(tone) { return tone }
+        return .neutral
     }
 
-    private func statusLine(_ device: TrendsEngine.Device) -> String {
+    private var tint: Color {
+        switch tone {
+        case .positive: Color(hex: onDeep ? 0x8FD69B : 0x37714A)
+        case .mild: Color(hex: onDeep ? 0xF5B27A : 0xD98324)
+        case .strong: Color(hex: onDeep ? 0xFF8A7A : 0xD9483B)
+        case .neutral: (onDeep ? Color.white : HomeTheme.day.muted).opacity(0.4)
+        }
+    }
+
+    private var words: String {
+        meal.words.isEmpty ? String(localized: "trends.meal.noReaction", defaultValue: "no reaction logged") : meal.words.prefix(2).joined(separator: ", ")
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Circle().fill(tint).frame(width: 8, height: 8).accessibilityHidden(true)
+            Text(words).font(FATypography.sans(onDeep ? 14 : 13, relativeTo: .footnote))
+                .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink2)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2).minimumScaleFactor(0.8)
+        }
+    }
+}
+
+// MARK: The ways on
+
+/// The devices, the patterns the practitioner shared, and all the scores: lines, not cards.
+struct TrendsWays: View {
+    let page: TrendsEngine.Page
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(page.devices) { device in
+                NavigationLink(value: Route.trendDevice(device.key)) { line(device.name, status(device)) { mark(device) } }
+            }
+            NavigationLink(value: Route.trendPatterns) {
+                line(String(localized: "trends.patterns.row", defaultValue: "Patterns shared by your practitioner"),
+                     String(localized: "trends.patterns.note", defaultValue: "Only what your practitioner has reviewed and shared appears here.")) { EmptyView() }
+            }
+            NavigationLink(value: Route.scores) {
+                line(String(localized: "trends.allScores", defaultValue: "All your scores"), nil) { EmptyView() }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func line<Mark: View>(_ title: String, _ detail: String?, @ViewBuilder mark: () -> Mark) -> some View {
+        HStack(spacing: 14) {
+            mark()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(FATypography.sans(17, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
+                if let detail { Text(detail).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted) }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
+        }
+        .padding(.vertical, 8)
+        .frame(minHeight: 60)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Oura is drawn as its ring; the others keep their own symbol.
+    @ViewBuilder
+    private func mark(_ device: TrendsEngine.Device) -> some View {
+        Group {
+            if device.key == "oura" {
+                Circle().strokeBorder(HomeTheme.day.ink, lineWidth: 5).shadow(color: Color(hex: 0x16301F, opacity: 0.35), radius: 4, y: 4)
+            } else {
+                Image(systemName: WearableVendor.sourceSymbol(device.sourceId)).font(.system(size: 20)).foregroundStyle(WearableVendor.sourceTint(device.sourceId))
+            }
+        }
+        .frame(width: 30, height: 30)
+        .accessibilityHidden(true)
+    }
+
+    private func status(_ device: TrendsEngine.Device) -> String {
         let sync = device.lastSync.map { HealthFormat.clock($0) }
         if device.isAppleHealth {
             guard let sync else { return String(localized: "trends.device.phone", defaultValue: "This iPhone") }
@@ -266,229 +292,5 @@ struct TrendsDevicesCard: View {
         }
         guard let sync else { return String(localized: "trends.device.connected", defaultValue: "Connected") }
         return String(localized: "trends.device.connectedSync", defaultValue: "Connected · last sync \(sync)")
-    }
-}
-
-// MARK: Your signals
-
-/// One signal: collapsed it is a glance; the first tap opens it in place, the second goes to its page.
-struct TrendSignalRow: View {
-    let page: TrendsEngine.Page
-    let signal: TrendSignal
-    let expanded: Bool
-    /// The practice's short "What influences it" text for this signal (`signal_explanations.card_text`); nil hides the block.
-    var cardText: String? = nil
-    /// "Learn about <signal>" — pushes the signal's "About" page; nil hides the link.
-    var onLearn: (() -> Void)? = nil
-    let onTap: () -> Void
-
-    var body: some View {
-        let facts = page.facts(signal)
-        let tint = Color(hex: signal.tintHex)
-        FACard {
-            VStack(alignment: .leading, spacing: 8) {
-                Button(action: onTap) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            Circle().fill(tint).frame(width: 10, height: 10).accessibilityHidden(true)
-                            Text(signal.title).font(FATypography.sans(15, .bold, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                            if let badge = facts.badge {
-                                Text(badge)
-                                    .font(FATypography.sans(10.5, .medium, relativeTo: .caption2))
-                                    .foregroundStyle(FAColor.inkSecondary)
-                                    .padding(.horizontal, 8).padding(.vertical, 3)
-                                    .background(Color.white.opacity(0.55), in: Capsule())
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                            Image(systemName: expanded ? "chevron.up" : "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(FAColor.inkMuted)
-                                .accessibilityHidden(true)
-                        }
-                        if expanded { expandedBody(facts, tint: tint) } else { collapsedBody(facts, tint: tint) }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint(expanded
-                    ? String(localized: "trends.row.hint.open", defaultValue: "Opens the full details")
-                    : String(localized: "trends.row.hint.expand", defaultValue: "Shows the last days"))
-                if expanded, let cardText, !cardText.isEmpty { influencesBlock(cardText) }
-            }
-        }
-        .animation(.easeOut(duration: 0.22), value: expanded)
-    }
-
-    /// "What influences it": the practice's own short text, and the way to its page.
-    private func influencesBlock(_ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Divider().overlay(Color.white.opacity(0.7))
-            TrendLabel(text: String(localized: "signal.about.influences", defaultValue: "What influences it"))
-                .padding(.top, 2)
-            Text(text)
-                .font(FATypography.sans(13, relativeTo: .footnote))
-                .foregroundStyle(FAColor.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if let onLearn, let key = SignalAboutKey(rawValue: signal.rawValue) {
-                Button(action: onLearn) { SignalAboutLinkLabel(key: key) }
-                    .buttonStyle(.plain)
-                    .padding(.top, 2)
-            }
-        }
-    }
-
-    private func headline(_ facts: TrendRowFacts) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(facts.big).font(FATypography.display(32, relativeTo: .title)).foregroundStyle(FAColor.ink)
-                Text(facts.unit).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary)
-            }
-            if let sub = facts.sub {
-                Text(sub).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
-            }
-        }
-    }
-
-    private func collapsedBody(_ facts: TrendRowFacts, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center) {
-                headline(facts)
-                Spacer(minLength: 8)
-                TrendCurve(values: facts.plotted, tint: tint).frame(width: 120, height: 36)
-            }
-            Text(facts.averageLine).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
-        }
-    }
-
-    private func expandedBody(_ facts: TrendRowFacts, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            headline(facts)
-            Text(facts.averageLine).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
-            TrendCurve(values: facts.plotted, tint: tint, showAllDots: true, columns: true).frame(height: 80)
-            TrendValueStrip(days: page.days, labels: facts.labels, tint: tint)
-            TrendSentenceBox(text: page.sentence(signal))
-            HStack(spacing: 6) {
-                Spacer()
-                Text(String(localized: "trends.row.more", defaultValue: "Tap again for full details"))
-                    .font(FATypography.sans(11.5, .medium, relativeTo: .caption))
-                    .foregroundStyle(FAColor.inkSecondary)
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(FAColor.inkMuted)
-                Spacer()
-            }
-        }
-    }
-}
-
-// MARK: What you ate, and how you felt
-
-/// One meal line: its time, the photo when the app holds one, the dish, and the member's own reaction words —
-/// never a score.
-struct TrendMealRow: View {
-    let meal: TrendsEngine.FoodMeal
-    var showsPhoto = true
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(HealthFormat.clock(meal.time))
-                .font(FATypography.sans(12, relativeTo: .caption))
-                .foregroundStyle(FAColor.inkSecondary)
-                .monospacedDigit()
-                .frame(width: 38, alignment: .leading)
-                .padding(.top, 2)
-            if showsPhoto { MealPhotoView(path: meal.photoPath, width: 46, height: 46, cornerRadius: 14) }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(meal.name)
-                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(FAColor.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                if meal.words.isEmpty {
-                    Text(String(localized: "trends.meal.noReaction", defaultValue: "no reaction logged"))
-                        .font(FATypography.sans(11.5, relativeTo: .caption))
-                        .foregroundStyle(FAColor.inkMuted)
-                } else {
-                    TrendFlow(spacing: 5) {
-                        ForEach(Array(meal.words.enumerated()), id: \.offset) { index, word in
-                            TrendWordChip(text: word, tone: index < meal.tones.count ? meal.tones[index] : .neutral)
-                        }
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct TrendsFoodCard: View {
-    let page: TrendsEngine.Page
-    @State private var showAll = false
-
-    private static let shownDays = 3
-
-    var body: some View {
-        let days = showAll ? page.food : Array(page.food.prefix(Self.shownDays))
-        FACard {
-            VStack(alignment: .leading, spacing: 10) {
-                TrendLabel(text: String(localized: "trends.food.title", defaultValue: "What you ate, and how you felt"))
-                if page.food.isEmpty {
-                    Text(String(localized: "trends.food.empty", defaultValue: "No meals logged in this period yet."))
-                        .font(FATypography.sans(13, relativeTo: .footnote))
-                        .foregroundStyle(FAColor.inkSecondary)
-                } else {
-                    ForEach(days) { day in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(TrendsFormat.relativeDay(day.day, today: page.today))
-                                .font(FATypography.sans(12, .bold, relativeTo: .caption))
-                                .foregroundStyle(FAColor.inkSecondary)
-                                .padding(.top, 4)
-                            ForEach(day.meals) { meal in TrendMealRow(meal: meal) }
-                        }
-                    }
-                    if page.food.count > Self.shownDays {
-                        Button { showAll.toggle() } label: {
-                            Text(showAll
-                                 ? String(localized: "trends.food.fewer", defaultValue: "Show fewer days")
-                                 : String(localized: "trends.food.all", defaultValue: "Show all \(page.food.count) days"))
-                                .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
-                                .foregroundStyle(FAColor.forest)
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 4)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: Patterns shared by your practitioner
-
-struct TrendsPatternsRow: View {
-    let count: Int
-    let onOpen: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button(action: onOpen) {
-                FACard {
-                    HStack(spacing: 6) {
-                        Text(String(localized: "trends.patterns.row", defaultValue: "Patterns shared by your practitioner"))
-                            .font(FATypography.sans(14.5, relativeTo: .subheadline))
-                            .foregroundStyle(FAColor.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(verbatim: "· \(count)").font(FATypography.sans(14.5, relativeTo: .subheadline)).foregroundStyle(FAColor.inkSecondary)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkMuted)
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            Text(String(localized: "trends.patterns.note", defaultValue: "Only what your practitioner has reviewed and shared appears here."))
-                .font(FATypography.sans(11.5, relativeTo: .caption))
-                .foregroundStyle(FAColor.inkMuted)
-                .padding(.horizontal, 6)
-        }
     }
 }

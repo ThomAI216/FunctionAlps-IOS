@@ -1,39 +1,31 @@
 import SwiftUI
 
-/// The Trends tab, reworked after the owner-validated mockup (2026-11-10): the member's data as they logged it —
-/// the functional score (six equal signals), the plan day by day, their devices, each signal (tap to open it in
-/// place, tap again for its page), what they ate and how they felt, and the patterns their practitioner shared.
-/// Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`); the one
-/// sentence per signal comes from a fixed, owner-approved set (`TrendSentence`). Nothing here scores or diagnoses.
+/// The Trends tab (approved mockup, 2026-12-22): Home's ring and Home's signal cards on Home's cream ground, no cards inside cards.
+/// Top to bottom: the functional score with its curve, the six signals (a tap opens one in place), the plan, what they ate and how
+/// they felt, and the ways on. Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
+/// the one sentence per signal comes from a fixed, owner-approved set (`TrendSentence`). Nothing here scores or diagnoses.
 struct TrendsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @State private var expanded: TrendSignal? = TrendsView.initialExpanded
-
-    /// The showcase screenshot of an open Energy row starts with it open (there is no finger in the simulator).
-    private static var initialExpanded: TrendSignal? {
-        #if DEBUG
-        return Showcase.screen == .trendsEnergyOpen ? .energy : nil
-        #else
-        return nil
-        #endif
-    }
+    @State private var open: TrendSignal?
+    /// The page has chosen what to open once; after that only the member does.
+    @State private var hasOpened = false
 
     var body: some View {
         let trends = dependencies.trends
-        ZStack {
-            content(trends)
-        }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
-        .task { await trends.loadIfNeeded() }
-        .task { await dependencies.signals.loadIfNeeded() }
-        .task { await dependencies.supplements.load() }   // the strip follows every tick: this is the same shared read
-        .onAppear {
-            // The scores hub used to hand a pillar over here; Trends no longer has pillars, so the hand-over is dropped.
-            router.pendingPillar = nil
-            Task { await trends.refreshIfStale() }
-        }
+        ZStack { content(trends) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { TrendsGround().ignoresSafeArea() }
+            .foregroundStyle(HomeTheme.day.ink)
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await trends.loadIfNeeded() }
+            .task { await dependencies.signals.loadIfNeeded() }
+            .task { await dependencies.supplements.load() }   // the dots follow every tick: this is the same shared read
+            .onAppear {
+                // The scores hub used to hand a pillar over here; Trends no longer has pillars, so the hand-over is dropped.
+                router.pendingPillar = nil
+                Task { await trends.refreshIfStale() }
+            }
     }
 
     @ViewBuilder
@@ -57,104 +49,102 @@ struct TrendsView: View {
     private func loaded(_ page: TrendsEngine.Page, trends: TrendsService) -> some View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "trends.title", defaultValue: "Trends"))
-                            .font(FATypography.display(34, relativeTo: .largeTitle))
-                            .foregroundStyle(FAColor.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(String(localized: "trends.subtitle", defaultValue: "Your data, as you logged it."))
-                            .font(FATypography.sans(14, relativeTo: .subheadline))
-                            .foregroundStyle(FAColor.inkSecondary)
-                    }
-                    .padding(.horizontal, 2)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(String(localized: "trends.title", defaultValue: "Trends"))
+                        .font(FATypography.display(34, relativeTo: .largeTitle))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(String(localized: "trends.subtitle", defaultValue: "Your data, as you logged it."))
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                        .padding(.bottom, 8)
                     TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
-                    if page.hasAnyLog {
-                        sections(page)
-                    } else {
-                        emptyState
-                    }
+                    if page.hasAnyLog { sections(page) } else { emptyState }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 38)
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
                 .padding(.bottom, FASpacing.navBarClearance)
+                .reportsUnderClock()
             }
+            .clockVeil()
             .refreshable { await trends.load(refresh: true) }
             #if DEBUG
-            .task { await Showcase.scroll(proxy, to: "trends.plan", on: .trendsMiddle) }
-            .task { await Showcase.scroll(proxy, to: "trends.supplements", on: .trendsSupplements, anchor: UnitPoint(x: 0.5, y: 0.3)) }
+            .task { await Showcase.scroll(proxy, to: "trends.signals", on: .trendsMiddle) }
+            .task { await Showcase.scroll(proxy, to: "trends.plan", on: .trendsSupplements) }
             .task { await Showcase.scroll(proxy, to: "trends.food", on: .trendsBottom) }
+            .task { await Showcase.scroll(proxy, to: "trends.row.stress", on: .trendsStressOpen) }
             .task { await Showcase.scroll(proxy, to: "trends.signals", on: .trendsEnergyOpen) }
             #endif
         }
+        .onAppear {
+            guard !hasOpened else { return }
+            hasOpened = true
+            open = Self.shown ?? TrendsEngine.fallen(page.seriesBySignal)
+        }
     }
 
-    @ViewBuilder
+    /// The showcase pictures of an open signal start with it open (there is no finger in the simulator).
+    private static var shown: TrendSignal? {
+        #if DEBUG
+        switch Showcase.screen {
+        case .trendsEnergyOpen: return .energy
+        case .trendsStressOpen: return .stress
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+
     private func sections(_ page: TrendsEngine.Page) -> some View {
-        TrendsScoreCard(page: page, onLearn: learn(.score))
-        TrendsPlanCard(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
-        if !page.devices.isEmpty {
-            TrendsDevicesCard(devices: page.devices) { router.push(.trendDevice($0.key)) }
-        }
-        HStack(alignment: .firstTextBaseline) {
-            TrendLabel(text: String(localized: "trends.signals.title", defaultValue: "Your signals"))
-            Spacer()
-            Text(String(localized: "trends.signals.hint", defaultValue: "Tap to expand · tap again for details"))
-                .font(FATypography.sans(10.5, relativeTo: .caption2))
-                .foregroundStyle(FAColor.inkSecondary)
-        }
-        .padding(.horizontal, 4)
-        .padding(.top, 6)
-        .id("trends.signals")
-        ForEach(TrendSignal.allCases) { signal in
-            TrendSignalRow(page: page, signal: signal, expanded: expanded == signal,
-                           cardText: dependencies.signals.content(for: signal.rawValue)?.cardText,
-                           onLearn: SignalAboutKey(rawValue: signal.rawValue).flatMap(learn)) { tap(signal) }
-        }
-        TrendsFoodCard(page: page).id("trends.food")
-        TrendsPatternsRow(count: page.patterns.count) { router.push(.trendPatterns) }
-        NavigationLink(value: Route.scores) {
-            HStack(spacing: 4) {
-                Text(String(localized: "trends.allScores", defaultValue: "All your scores"))
-                    .font(FATypography.sans(12.5, .semibold, relativeTo: .caption))
-                    .foregroundStyle(FAColor.forestSoft)
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
+        VStack(alignment: .leading, spacing: 48) {
+            TrendsRing(page: page, onLearn: learn)
+                .padding(.top, 10)
+                .padding(.bottom, -14)
+            VStack(alignment: .leading, spacing: 14) {
+                FuelHeading(String(localized: "trends.signals.title", defaultValue: "Your signals"))
+                TrendsSignalsBlock(page: page, open: $open, onDays: { router.push(.trendSignal($0)) }, onLearn: learn) { router.openCheckin(card: $0) }
             }
-            .frame(maxWidth: .infinity)
+            .id("trends.signals")
+            TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
+            TrendsFoodBlock(page: page).id("trends.food")
+            TrendsWays(page: page)
         }
-        .buttonStyle(.plain)
     }
 
-    /// The way to a signal's "About" page — nil (the link is hidden) until the practice's explanation of it is loaded.
+    /// The way to a signal's "About" page: nil (the link is hidden) until the practice's explanation of it is loaded.
     private func learn(_ key: SignalAboutKey) -> (() -> Void)? {
         guard dependencies.signals.content(for: key.rawValue) != nil else { return nil }
         return { router.push(.signalAbout(key.rawValue)) }
     }
 
-    /// First tap opens the row in place; a tap on the open row goes to its page.
-    private func tap(_ signal: TrendSignal) {
-        if expanded == signal {
-            router.push(.trendSignal(signal))
-        } else {
-            withAnimation(.easeOut(duration: 0.22)) { expanded = signal }
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            FuelHeading(String(localized: "trends.empty.title", defaultValue: "Your trends start with a check-in"))
+            Text(String(localized: "trends.empty.message", defaultValue: "Log how you feel and what you eat, and your days appear here."))
+                .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            FuelButton(title: String(localized: "trends.empty.cta", defaultValue: "Start today's check-in")) { router.openCheckin() }
         }
+        .padding(.top, 40)
+    }
+}
+
+/// Home's cream and sage, with two breaths of colour that never move: the ring and the cards are what lives on this page.
+struct TrendsGround: View {
+    var body: some View {
+        LinearGradient(colors: [HomeTheme.day.sheetTop, HomeTheme.day.sheetBottom], startPoint: .top, endPoint: .bottom)
+            .overlay {
+                GeometryReader { geo in
+                    glow(Color(hex: 0x96C8D7, opacity: 0.26)).position(x: geo.size.width * 0.85, y: 220)
+                    glow(Color(hex: 0x78BEA0, opacity: 0.28)).position(x: geo.size.width * 0.12, y: 510)
+                }
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
-    private var emptyState: some View {
-        FACard {
-            VStack(spacing: 12) {
-                FAEmptyState(
-                    title: String(localized: "trends.empty.title", defaultValue: "Your trends start with a check-in"),
-                    message: String(localized: "trends.empty.message", defaultValue: "Log how you feel and what you eat, and your days appear here."),
-                    systemImage: "chart.line.uptrend.xyaxis")
-                NavigationLink(value: Route.checkin(dependencies.checkins.currentSlot)) {
-                    Text(String(localized: "trends.empty.cta", defaultValue: "Start today's check-in"))
-                        .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
-                        .foregroundStyle(FAColor.forest)
-                }
-                .buttonStyle(.plain)
-            }
-        }
+    private func glow(_ color: Color) -> some View {
+        RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: 126).frame(width: 360, height: 360)
     }
 }
 

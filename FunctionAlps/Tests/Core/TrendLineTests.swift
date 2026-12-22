@@ -1,0 +1,97 @@
+import Foundation
+import Testing
+@testable import FunctionAlps
+
+/// The curves and day lists of the Trends page (approved mockup, 2026-12-22): Home's numbers and words, never a guess for a day not logged.
+@Suite("Trends lines — Home's numbers, the runs of days, the signal the page opens")
+struct TrendLineTests {
+    private let today = "2026-11-10"
+
+    private func checkin(_ day: Int, energy: Int? = nil, calm: Int? = nil, gut: Int? = nil) -> DailyCheckin {
+        DailyCheckin(day: "2026-11-\(day < 10 ? "0" : "")\(day)", functionalCompletedAt: nil, gutCompletedAt: nil, energy: energy, mood: nil, sleep: nil, calmness: calm, gutOverall: gut)
+    }
+
+    private func page(_ checkins: [DailyCheckin], moments: [String: [CheckinMoment]] = [:], window: TrendWindow = .week) -> TrendsEngine.Page {
+        var raw = TrendsRaw(today: today)
+        raw.checkins = checkins
+        raw.momentsByDay = moments
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return TrendsEngine.page(raw, window: window, calendar: calendar)
+    }
+
+    private func line(_ values: [Double?], unit: TrendLine.Unit = .outOfTen) -> TrendLine {
+        TrendLine(days: values.indices.map { "2026-11-0\($0 + 1)" }, values: values, scores: values, unit: unit, average: nil, previousAverage: nil)
+    }
+
+    @Test("Every signal has its card, and the way back")
+    func kinds() {
+        for signal in TrendSignal.allCases { #expect(TrendSignal(signal.kind) == signal) }
+        #expect(TrendSignal(.motivation) == nil)
+    }
+
+    @Test("Stress draws as tension but keeps its calm colours; digestion draws out of 100")
+    func readings() {
+        let p = page([checkin(9, calm: 80, gut: 60), checkin(10, calm: 30, gut: 72)])
+        let stress = p.line(.stress)
+        #expect(stress.values.suffix(2) == [3, 8])
+        #expect(stress.scores.suffix(2) == [8, 3])
+        #expect(stress.average == 5.5)
+        #expect(p.line(.digestion).values.suffix(2) == [60, 70])
+        #expect(p.line(.digestion).unit == .outOfHundred)
+        #expect(p.ringValues[.stress] == 3)
+        #expect(p.ringValues[.energy] == nil)
+    }
+
+    @Test("The score's own line has no signal colours")
+    func scoreLine() {
+        let l = page([checkin(10, energy: 70)]).line(nil)
+        #expect(l.values.last == 70)
+        #expect(l.scores.allSatisfy { $0 == nil })
+    }
+
+    @Test("Days not logged split the line instead of being filled")
+    func runs() {
+        #expect(line([3, 4, nil, 5, nil, nil, 6]).runs == [[0, 1], [3], [6]])
+        #expect(line([nil, nil]).runs.isEmpty)
+        #expect(line([nil, 4, nil]).last == 1)
+    }
+
+    @Test("Out of 10 always draws on 1 to 10; the others sit a little inside their own days")
+    func ranges() {
+        #expect(line([5, 5]).range == 1...10)
+        #expect(line([60, 70], unit: .outOfHundred).range == 56...74)
+        #expect(line([7, 11], unit: .hours).range == 4...11)
+        #expect(line([nil], unit: .outOfHundred).range == 1...10)
+    }
+
+    @Test("The curve never passes the days it goes through")
+    func slopes() {
+        let ys: [Double] = [10, 60, 62, 20, 20, 90]
+        let slopes = TrendLine.slopes(ys)
+        for i in 1..<ys.count {
+            let low = min(ys[i - 1], ys[i]) - 1e-9, high = max(ys[i - 1], ys[i]) + 1e-9
+            #expect((low...high).contains(ys[i - 1] + slopes[i - 1] / 3))
+            #expect((low...high).contains(ys[i] - slopes[i] / 3))
+        }
+    }
+
+    @Test("The page opens the signal that fell most, and none when nothing fell")
+    func fallen() {
+        let steady = (4...10).map { checkin($0, energy: 60, calm: 60) }
+        #expect(TrendsEngine.fallen(page(steady).seriesBySignal) == nil)
+        let falling = (4...10).map { checkin($0, energy: $0 > 7 ? 50 : 80, calm: $0 > 7 ? 20 : 90) }
+        #expect(TrendsEngine.fallen(page(falling).seriesBySignal) == .stress)
+    }
+
+    @Test("Day by day: newest first, only days with something, Home's number and word")
+    func signalDays() {
+        var evening = CheckinMoment(slot: .evening, submittedAt: Date(timeIntervalSince1970: 0))
+        evening.pills = ["source": ["work"]]
+        let days = page([checkin(8, calm: 80), checkin(10, calm: 30)], moments: [today: [evening]]).signalDays(.stress)
+        #expect(days.map(\.day) == ["2026-11-10", "2026-11-08"])
+        #expect(days[0].reading == "8" && days[0].word == SignalText.word(.stress, 3))
+        #expect(days[0].notes.count == 1)
+        #expect(days[1].notes.isEmpty)
+    }
+}
