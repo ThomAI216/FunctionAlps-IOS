@@ -23,7 +23,7 @@ struct CheckinCardShell<Content: View>: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         content
-            .padding(.top, 18).padding(.horizontal, 20).padding(.bottom, 12)
+            .padding(.top, 18).padding(.horizontal, 20).padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(CheckinCardInk(kind: kind, waiting: score == nil, dark: dark).main)
             .background {
@@ -37,9 +37,9 @@ struct CheckinCardShell<Content: View>: View {
                 .animation(.easeOut(duration: 0.7), value: score == nil)
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }
+            .overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false) }
             .overlay {
-                if heard { shape.inset(by: -4).stroke(Color(hex: 0x3B774D), lineWidth: 2) }
+                if heard { shape.inset(by: -4).stroke(Color(hex: 0x3B774D), lineWidth: 2).allowsHitTesting(false) }
             }
             .animation(.easeInOut(duration: 0.3), value: heard)
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -161,6 +161,7 @@ struct CheckinMore: View {
                 }
                 .buttonStyle(.plain)
             }
+            .padding(.top, 10)
         } else {
             Color.clear.frame(height: 6)
         }

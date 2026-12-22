@@ -48,6 +48,8 @@ Required GitHub secrets (Settings → Secrets and variables → Actions):
 
 Run: Actions → **iOS** → Run workflow → branch → `testflight = true`, **or** push the commit you want to ship to the `release/testflight` branch (`git push origin main:release/testflight`) — that route is what the coding agent uses, since its GitHub integration cannot press Run workflow and its git proxy blocks tags. The lane increments the build number from the latest TestFlight build, archives Release, uploads, and waits for processing (up to 40 min) so it can hand the build to testers.
 
+When GitHub has no free Mac it cancels the job after 15 minutes ("not acquired by Runner", 2026-12-22). The workflow then tries again by itself: `macos-15`, `macos-26`, `macos-15`. A build that really failed is not tried again.
+
 The Fastfile (already committed) has this shape:
 ```ruby
 default_platform(:ios)
