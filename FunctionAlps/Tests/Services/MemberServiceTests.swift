@@ -24,6 +24,17 @@ final class StubBackend: FunctionAlpsBackend, @unchecked Sendable {
         if kickoffWriteFails { throw AppError.notFound }
     }
 
+    var life = FoodLifeRead(life: .standard, saved: false, fromAnswers: [])
+    private(set) var lifeSaves = 0
+    private(set) var mealCounts: [MealCounts] = []
+    func foodLife() async throws -> FoodLifeRead { life }
+    func saveFoodLife(_ life: FoodLife) async throws -> FoodLifeRead {
+        lifeSaves += 1
+        self.life = FoodLifeRead(life: life, saved: true, fromAnswers: [])
+        return self.life
+    }
+    func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws { mealCounts.append(MealCounts(meals: meals, snacks: snacks)) }
+
     func currentPatientId() async throws -> String? { patientIdCalls += 1; return patientId }
     func memberProfile(patientId: String) async throws -> MemberProfile? { profile }
     func meals(patientId: String, since: Date) async throws -> [MealLog] { meals }

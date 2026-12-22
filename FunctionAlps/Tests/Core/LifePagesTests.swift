@@ -38,10 +38,10 @@ struct LifePagesTests {
     @Test("Meal times keep the lunch place another page saved")
     func placesStay() {
         let stored = week { day in day.meals = day.meals.map { $0.slot == .lunch ? $0.placed(.canteen) : $0 } }
-        let draft = MealTimes.moving(.lunch, by: 15, in: .standard)
+        let draft = MealTimes.moving(.meal(.lunch), by: 15, in: .standard)
         let saved = stored.taking([.meals], from: draft)
         #expect(saved.day(weekday: 1).place(of: .lunch) == .canteen)
-        #expect(MealTimes.time(.lunch, in: saved) == "12:45")
+        #expect(MealTimes.time(.meal(.lunch), in: saved) == "12:45")
     }
 
     @Test("The household keeps the batch-cooking day")
@@ -87,11 +87,13 @@ struct LifePagesTests {
     @Test("Meals keep their distance and the last one stays")
     func mealTimes() {
         let close = week { $0.meals = [LifeMeal(slot: .lunch, at: "12:30", place: nil), LifeMeal(slot: .snack, at: "13:15", place: nil)] }
-        #expect(!MealTimes.canMove(.lunch, by: 15, in: close))
-        #expect(MealTimes.canMove(.lunch, by: -15, in: close))
-        let one = MealTimes.toggling(.snack, in: close)
-        #expect(MealTimes.slots(in: one) == [.lunch])
-        #expect(MealTimes.toggling(.lunch, in: one) == one)
+        #expect(!MealTimes.canMove(.meal(.lunch), by: 15, in: close))
+        #expect(MealTimes.canMove(.meal(.lunch), by: -15, in: close))
+        let one = MealTimes.removingSnack(0, in: close)
+        #expect(one.days.allSatisfy { $0.meals.map(\.slot) == [.lunch] })
+        #expect(!MealTimes.canSkip(.lunch, in: one) && MealTimes.skipping(.lunch, in: one) == one)
+        // The snack is not a meal: lunch stays beside it too.
+        #expect(MealTimes.skipping(.lunch, in: close) == close)
     }
 
     @Test("Later at the weekend, and back")

@@ -85,7 +85,7 @@ final class AppDependencies {
         self.dashboard = DashboardService(backend: backend)
         self.meals = MealService(backend: backend, freshness: freshness)
         self.mealPlan = MealPlanService(backend: backend, freshness: freshness)
-        let foodLife = FoodLifeService(backend: backend)
+        let foodLife = FoodLifeService(backend: backend, members: members)
         self.foodLife = foodLife
         self.checkins = CheckinService(backend: backend, freshness: freshness)
         self.library = LibraryService(backend: backend)

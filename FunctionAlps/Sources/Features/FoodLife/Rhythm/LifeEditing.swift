@@ -4,7 +4,7 @@ import Foundation
 // saved in the meantime stays. Amounts and limits are never worked out here, only by the server (`food-day`).
 
 /// The parts of the week a page owns.
-enum LifePart: Sendable, Hashable, CaseIterable { case sleep, coffee, meals, places, work, kitchen, training, household, cooking, rhythm }
+enum LifePart: Sendable, Hashable, CaseIterable { case sleep, coffee, meals, places, work, kitchen, training, household, cooking, rhythm, moments }
 
 extension FoodLife {
     /// This life with `parts` taken from `draft`.
@@ -16,8 +16,10 @@ extension FoodLife {
             if parts.contains(.sleep) { day.wake = other.wake; day.sleep = other.sleep }
             if parts.contains(.work) { day.work = other.work }
             if parts.contains(.training) { day.training = other.training }
+            if parts.contains(.moments) { day.moments = other.moments }
             if parts.contains(.meals) { day.meals = other.meals.map { $0.placed(day.place(of: $0.slot) ?? $0.place) } }
             if parts.contains(.places) { day.meals = day.meals.map { $0.placed(other.place(of: $0.slot)) } }
+            day.placeSnacks(parts, stored: self.day(weekday: weekday), draft: other)
             return day
         }
         if parts.contains(.coffee) { next.lastCoffee = draft.lastCoffee }
@@ -41,6 +43,20 @@ extension FoodLife {
         return own
     }
 
+    /// The questions of the rhythm are done: the amounts follow the training. A member who wanted their practitioner to look
+    /// first keeps that answer.
+    mutating func finishRhythm() {
+        guard safety == nil else { return }
+        safety = .ok
+        followRhythm = true
+    }
+
+    /// "My practitioner looks at my changes first": on, the amounts stay where they are; off, they follow the training again.
+    mutating func practitionerFirst(_ on: Bool) {
+        safety = on ? .practitioner : .ok
+        followRhythm = !on
+    }
+
     mutating func editDays(_ weekdays: [Int], _ change: (inout LifeDay) -> Void) {
         days = (1...7).map { weekday in
             var day = self.day(weekday: weekday)
@@ -52,6 +68,25 @@ extension FoodLife {
 
 extension LifeDay {
     func place(of slot: LifeMeal.Slot) -> LifeMeal.Place? { meals.first { $0.slot == slot }?.place }
+
+    /// The place of the same meal here: the first snack's for the first snack of `meals`, and so on.
+    func place(like index: Int, of meals: [LifeMeal]) -> LifeMeal.Place? {
+        let slot = meals[index].slot
+        let nth = meals[..<index].filter { $0.slot == slot }.count
+        let same = self.meals.filter { $0.slot == slot }
+        return same.indices.contains(nth) ? same[nth].place : nil
+    }
+
+    /// A day may have several snacks, each eaten somewhere else.
+    fileprivate mutating func placeSnacks(_ parts: Set<LifePart>, stored: LifeDay, draft: LifeDay) {
+        guard parts.contains(.meals) || parts.contains(.places) else { return }
+        let list = meals
+        meals = list.enumerated().map { i, meal in
+            guard meal.slot == .snack else { return meal }
+            let chosen = draft.place(like: i, of: list)
+            return meal.placed(parts.contains(.places) ? chosen : stored.place(like: i, of: list) ?? chosen)
+        }
+    }
 
     var works: Bool { work.map { $0.kind != .off } ?? false }
 }
@@ -124,6 +159,17 @@ struct LifeSession: Identifiable, Sendable, Equatable {
         LifeSession(id: UUID(), weekday: weekday, training: LifeTraining(kind: .strength, at: "18:00", minutes: 45, effort: .medium))
     }
 
+    /// One more session on a day: the evening, else the morning, else after the others.
+    static func another(on day: LifeDay) -> LifeDay {
+        guard day.training.count < LifeDayEdit.maxTraining else { return day }
+        var day = day, one = usual(on: day.weekday).training
+        let taken = day.training.compactMap { session in RhythmClock.minutes(session.at).map { ($0 - 60)..<($0 + session.minutes + 60) } }
+        let hours = [18 * 60, 7 * 60, 12 * 60, 15 * 60, 20 * 60]
+        one.at = RhythmClock.text(hours.first { hour in !taken.contains { $0.contains(hour) } } ?? 18 * 60)
+        day.training.append(one)
+        return day
+    }
+
     static func sorted(_ sessions: [LifeSession]) -> [LifeSession] {
         sessions.sorted { ($0.weekday, $0.training.at) < ($1.weekday, $1.training.at) }
     }
@@ -132,102 +178,6 @@ struct LifeSession: Identifiable, Sendable, Equatable {
         var next = life
         next.editDays(Array(1...7)) { day in
             day.training = sorted(sessions.filter { $0.weekday == day.weekday }).map(\.training)
-        }
-        return next
-    }
-}
-
-/// When the member eats, edited for the whole week at once: a step moves the meal on every day by the same amount, so a
-/// day set by hand on the dial keeps its difference.
-enum MealTimes {
-    static let earliest = 4 * 60
-    static let latest = 23 * 60 + 45
-    /// Two meals never come closer than this.
-    static let gap = 45
-
-    /// The time a weekday shows for this meal; the first day that has it when Monday to Friday do not.
-    static func time(_ slot: LifeMeal.Slot, in life: FoodLife) -> String? {
-        for weekday in 1...7 {
-            if let meal = life.day(weekday: weekday).meals.first(where: { $0.slot == slot }) { return meal.at }
-        }
-        return nil
-    }
-
-    static func canMove(_ slot: LifeMeal.Slot, by delta: Int, in life: FoodLife) -> Bool {
-        let days = life.days.filter { day in day.meals.contains { $0.slot == slot } }
-        return !days.isEmpty && days.allSatisfy { canMove(slot, by: delta, on: $0) }
-    }
-
-    private static func canMove(_ slot: LifeMeal.Slot, by delta: Int, on day: LifeDay) -> Bool {
-        guard let meal = day.meals.first(where: { $0.slot == slot }), let now = RhythmClock.minutes(meal.at) else { return false }
-        let next = now + delta
-        guard (earliest...latest).contains(next) else { return false }
-        for other in day.meals where other.slot != slot {
-            guard let at = RhythmClock.minutes(other.at) else { continue }
-            let before = abs(at - now), after = abs(at - next)
-            // Closer than the gap is refused, unless the step moves them apart; never past each other.
-            if after < gap, after <= before { return false }
-            if (at - now) * (at - next) < 0 { return false }
-        }
-        return true
-    }
-
-    static func moving(_ slot: LifeMeal.Slot, by delta: Int, in life: FoodLife) -> FoodLife {
-        guard canMove(slot, by: delta, in: life) else { return life }
-        var next = life
-        next.editDays(Array(1...7)) { day in
-            day.meals = day.meals.map { $0.slot == slot ? LifeMeal(slot: slot, at: RhythmClock.shift($0.at, by: delta), place: $0.place) : $0 }
-        }
-        return next
-    }
-
-    static func slots(in life: FoodLife) -> [LifeMeal.Slot] {
-        LifeMeal.Slot.allCases.filter { slot in life.days.contains { day in day.meals.contains { $0.slot == slot } } }
-    }
-
-    /// Adds the meal to every day at its usual hour, or takes it off every day. The last meal stays.
-    static func toggling(_ slot: LifeMeal.Slot, in life: FoodLife) -> FoodLife {
-        var next = life
-        if slots(in: life).contains(slot) {
-            guard slots(in: life).count > 1 else { return life }
-            next.editDays(Array(1...7)) { day in
-                let left = day.meals.filter { $0.slot != slot }
-                if !left.isEmpty { day.meals = left }
-            }
-        } else {
-            let later = laterAtWeekend(life)
-            next.editDays(Array(1...7)) { day in
-                let at = later && day.weekday > 5 ? RhythmClock.shift(usual(slot), by: 60) : usual(slot)
-                day.meals = (day.meals + [LifeMeal(slot: slot, at: at, place: nil)]).sorted { $0.at < $1.at }
-            }
-        }
-        return next
-    }
-
-    static func usual(_ slot: LifeMeal.Slot) -> String {
-        switch slot {
-        case .breakfast: "08:00"
-        case .lunch: "12:30"
-        case .snack: "16:30"
-        case .dinner: "19:30"
-        }
-    }
-
-    /// The first meal of Saturday comes later than Monday's.
-    static func laterAtWeekend(_ life: FoodLife) -> Bool {
-        guard let week = life.day(weekday: 1).meals.map(\.at).min(), let weekend = life.day(weekday: 6).meals.map(\.at).min() else { return false }
-        return weekend > week
-    }
-
-    /// Saturday and Sunday take Monday's times, an hour later or the same.
-    static func settingWeekend(later: Bool, in life: FoodLife) -> FoodLife {
-        var next = life
-        let monday = life.day(weekday: 1).meals
-        next.editDays([6, 7]) { day in
-            let places = day
-            day.meals = monday.map { meal in
-                LifeMeal(slot: meal.slot, at: later ? RhythmClock.shift(meal.at, by: 60) : meal.at, place: places.place(of: meal.slot))
-            }
         }
         return next
     }

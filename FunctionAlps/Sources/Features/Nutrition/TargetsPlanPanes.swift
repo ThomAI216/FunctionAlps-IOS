@@ -96,9 +96,9 @@ struct TargetsMealsPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             FuelHeading(String(localized: "targets.mealsAndSnacks", defaultValue: "Meals and snacks"))
-            stepper(label: String(localized: "targets.mealsLabel", defaultValue: "Meals"), value: model.mealsCount, min: 1, max: 6) { model.mealsPerDay = $0; model.touch() }
+            stepper(label: String(localized: "targets.mealsLabel", defaultValue: "Meals"), value: model.mealsCount, min: 1, max: MealCounts.maxMeals) { model.mealsPerDay = $0; model.touch() }
             PaneDivider()
-            stepper(label: String(localized: "targets.snacksLabel", defaultValue: "Snacks"), value: model.snacksCount, min: 0, max: 4) { model.snacksPerDay = $0; model.touch() }
+            stepper(label: String(localized: "targets.snacksLabel", defaultValue: "Snacks"), value: model.snacksCount, min: 0, max: MealCounts.maxSnacks) { model.snacksPerDay = $0; model.touch() }
             PaneDivider()
             FuelDisclosure(title: String(localized: "targets.repartition", defaultValue: "Daily repartition"),
                            subtitle: String(localized: "targets.repartition.sub", defaultValue: "How macros split across your day")) {

@@ -9,7 +9,7 @@ enum LifeDayPart: Hashable, Sendable {
 
 /// Changes to one ordinary day, without a view: move a time, add or drop a meal or a session, copy it to the other work days.
 enum LifeDayEdit {
-    static let maxSnacks = 2
+    static let maxSnacks = 4
     static let maxTraining = 3
     static let shortestTraining = 15
     static let longestTraining = 300
@@ -112,7 +112,7 @@ enum LifeDayEdit {
         switch slot {
         case .breakfast: time = DialClock.text((DialClock.minutes(day.wake) ?? 420) + 30)
         case .lunch: time = "12:30"
-        case .snack: time = day.meals.contains { $0.slot == .snack } ? "10:30" : "16:30"
+        case .snack: time = MealTimes.snackTime(on: day) ?? MealTimes.usual(.snack)
         case .dinner: time = "19:30"
         }
         day.meals.append(LifeMeal(slot: slot, at: time, place: nil))

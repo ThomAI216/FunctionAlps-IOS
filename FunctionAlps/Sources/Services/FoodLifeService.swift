@@ -19,11 +19,13 @@ final class FoodLifeService {
     private(set) var shortNightAnswered: String?
 
     let backend: any FunctionAlpsBackend
+    @ObservationIgnored private let members: MemberService?
     @ObservationIgnored private let defaults: UserDefaults
     private static let shortNightKey = "fa.foodLife.shortNightAnswered"
 
-    init(backend: any FunctionAlpsBackend, defaults: UserDefaults = .standard) {
+    init(backend: any FunctionAlpsBackend, members: MemberService? = nil, defaults: UserDefaults = .standard) {
         self.backend = backend
+        self.members = members
         self.defaults = defaults
         shortNightAnswered = defaults.string(forKey: Self.shortNightKey)
     }
@@ -44,10 +46,45 @@ final class FoodLifeService {
         return fresh
     }
 
-    func save(_ life: FoodLife) async throws {
-        read = try await backend.saveFoodLife(life)
+    /// Stores the week. When its usual day has another number of meals or snacks, or the page settles them, the two numbers of
+    /// My targets follow.
+    func save(_ life: FoodLife, settlesCounts: Bool = false) async throws {
+        let before = read.map { MealCounts.usual($0.life) }
+        let answer = try await backend.saveFoodLife(life)
+        read = answer
         days = [:]
+        let after = MealCounts.usual(answer.life)
+        if settlesCounts || (before != nil && before != after) { await keepCounts(after) }
         version += 1
+    }
+
+    // MARK: Meals and snacks a day, one number for the week and for My targets
+
+    /// What My targets says, for this week. Nil when it says nothing or could not be read.
+    func targetCounts(for life: FoodLife) async -> MealCounts? {
+        guard let profile = try? await members?.currentMember().profile, profile.mealsPerDay != nil || profile.snacksPerDay != nil else { return nil }
+        return MealCounts.wanted(meals: profile.mealsPerDay, snacks: profile.snacksPerDay, in: life)
+    }
+
+    /// My targets was validated: the days of the saved week get as many meals and snacks. A week nobody saved yet stays
+    /// unsaved, the rhythm starts from these numbers when it opens.
+    func followTargets(meals: Int?, snacks: Int?) async {
+        guard meals != nil || snacks != nil, let read = try? await loadLife(refresh: true), read.saved else { return }
+        let next = MealCounts.wanted(meals: meals, snacks: snacks, in: read.life).applied(to: read.life)
+        guard next != read.life else { return }
+        do { try await save(next) } catch { Log.data.error("foodLife.followTargets: the week was not saved") }
+    }
+
+    /// The week is stored already: a miss here is logged, and the next save of the rhythm writes them again.
+    private func keepCounts(_ counts: MealCounts) async {
+        guard let members, let member = try? await members.currentMember(), let profile = member.profile,
+              profile.mealsPerDay != counts.meals || profile.snacksPerDay != counts.snacks else { return }
+        do {
+            try await backend.saveMealCounts(patientId: member.patientId, meals: counts.meals, snacks: counts.snacks)
+            await members.invalidate()
+        } catch {
+            Log.data.error("foodLife.keepCounts: the numbers of My targets were not saved")
+        }
     }
 
     /// Today and the days after it, as the server works them out.
