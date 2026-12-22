@@ -58,6 +58,19 @@ Deno.test("merge: weekday groups, nine to five, a bed at ten, meals by slot; the
   assert.ok(validLife(after))
 })
 
+Deno.test("merge: the small moments of a day and its walk stay, whatever else is told", () => {
+  const moments = [{ kind: "breath" as const, at: "07:00", minutes: 5 }, { kind: "move" as const, at: "10:00", minutes: 5 }]
+  const walk = { ...training("13:00"), kind: "walk" as const }
+  const given = validLife(life({ 1: { training: [training("18:00"), walk], moments } }))!
+  assert.deepEqual(given.days[0].moments, moments)
+  const group = { days: [1], wake: "6", sleep: "22:00", work: { kind: "office", start: "9", end: "5" }, meals: [{ slot: "lunch", at: "1" }], training: [{ kind: "yoga", at: "6 pm" }] }
+  const day = validLife(mergePatch(given, { groups: [group] })!.life)!.days[0]
+  assert.deepEqual(day.moments, moments)
+  assert.deepEqual(day.training.map((t) => `${t.kind} ${t.at}`), ["walk 13:00", "yoga 18:00"])
+  assert.equal("moments" in mergePatch(usual(), { groups: [group] })!.life.days[0], false)
+  assert.deepEqual(mergePatch(given, { groups: [{ days: [1], training: [] }] })!.life.days[0].training, [])
+})
+
 Deno.test("merge: training replaces, comes on top with `also`, and an empty list clears the day", () => {
   const given = life({ 1: { training: [training("18:00")] } })
   const on = (group: unknown) => mergePatch(given, { groups: [group] })?.life.days[0].training.map((t) => `${t.kind} ${t.at} ${t.minutes} ${t.effort}`)

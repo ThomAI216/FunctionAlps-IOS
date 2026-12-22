@@ -12,20 +12,22 @@ enum ShowcaseFoodLife {
         life.days = (1...7).map { weekday in
             let weekend = weekday > 5
             var day = LifeDay.standard(weekday: weekday)
-            day.wake = weekend ? "08:00" : "06:45"
+            day.wake = weekend ? "08:00" : "06:30"
             day.sleep = weekend ? "23:30" : "22:45"
             day.meals = [
-                LifeMeal(slot: .breakfast, at: weekend ? "09:00" : "07:15", place: .home),
+                LifeMeal(slot: .breakfast, at: weekend ? "09:00" : "07:30", place: .home),
                 LifeMeal(slot: .lunch, at: "12:30", place: weekend ? .home : (weekday == 5 ? .canteen : .lunchbox)),
                 LifeMeal(slot: .snack, at: "16:30", place: nil),
                 LifeMeal(slot: .dinner, at: "19:30", place: .home),
             ]
             day.work = weekend ? nil : (weekday == 3 ? home : office)
             switch weekday {
-            case 2, 4: day.training = [LifeTraining(kind: .strength, at: "18:00", minutes: 60, effort: .medium)]
+            case 2, 4: day.training = [LifeTraining(kind: .strength, at: "18:00", minutes: 60, effort: .medium), walk("13:00")]
             case 6: day.training = [LifeTraining(kind: .endurance, at: "10:30", minutes: 120, effort: .medium)]
+            case 7: day.training = [walk("15:00")]
             default: day.training = []
             }
+            day.moments = weekend ? quiet("08:00", "17:15", "22:15") : breaks + quiet("06:30", "15:00", "21:30")
             return day
         }
         life.kitchen = WorkKitchen(fridge: true, microwave: true, canteen: true, restaurants: true)
@@ -37,6 +39,14 @@ enum ShowcaseFoodLife {
         life.safety = .ok
         return life
     }()
+
+    private static func walk(_ at: String) -> LifeTraining { LifeTraining(kind: .walk, at: at, minutes: 30, effort: .easy) }
+
+    private static let breaks: [LifeMoment] = ["10:00", "11:15", "14:00", "15:45"].map { LifeMoment(kind: .move, at: $0, minutes: 5) }
+
+    private static func quiet(_ breath: String, _ mindful: String, _ journal: String) -> [LifeMoment] {
+        [LifeMoment(kind: .breath, at: breath, minutes: 5), LifeMoment(kind: .mindful, at: mindful, minutes: 10), LifeMoment(kind: .journal, at: journal, minutes: 20)]
+    }
 
     static let read = FoodLifeRead(life: life, saved: true, fromAnswers: [])
 
@@ -69,7 +79,7 @@ enum ShowcaseFoodLife {
     }
 
     private static func day(date: String, life day: LifeDay) -> FoodDay {
-        let trains = !day.training.isEmpty
+        let trains = day.training.contains { $0.kind != .walk }
         let long = day.training.contains { $0.minutes >= 90 }
         let base = FoodAmounts(kcal: 1960, proteinG: 95, carbsG: 210, fatG: 70)
         let target = FoodAmounts(kcal: trains ? 2160 : 1810, proteinG: 95, carbsG: trains ? 260 : 173, fatG: 70)
@@ -86,7 +96,7 @@ enum ShowcaseFoodLife {
         let dinner: Double = Double(meals.last?.amounts?.proteinG ?? 0)
         if trains { notes.append(FoodDayNote(code: "carbs_before", value: nil, at: "16:30")); notes.append(FoodDayNote(code: "protein_after", value: dinner, at: "19:30")) }
         if long { notes.append(FoodDayNote(code: "long_day_more", value: nil, at: nil)) }
-        return FoodDay(date: date, weekday: day.weekday, wake: day.wake, sleep: day.sleep, work: day.work, training: day.training, meals: meals, target: target, base: base,
+        return FoodDay(date: date, weekday: day.weekday, wake: day.wake, sleep: day.sleep, work: day.work, training: day.training, moments: day.moments, meals: meals, target: target, base: base,
                        limits: FoodDayLimits(lastCoffee: "13:45", dinnerBy: "20:15", lightsLow: "21:45"), notes: notes, change: nil)
     }
 

@@ -17,10 +17,11 @@ enum LifeDayPick {
 struct LifeDayView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @State private var model = LifeEditModel(parts: [.sleep, .meals, .places, .work, .training], previews: true)
+    @State private var model = LifeEditModel(parts: [.sleep, .meals, .places, .work, .training, .moments], previews: true)
     @State private var chosen: Int? = nil
     @State private var opened = false
     @State private var part: LifeDayPart? = nil
+    @State private var pointed: DialPoint? = nil
     @State private var plan: [String: [PlannedMeal]] = [:]
 
     /// The day asked for, else the server's today.
@@ -70,7 +71,7 @@ struct LifeDayView: View {
         VStack(spacing: 18) {
             LifeSourceLine(text: model.source("sleep") ?? model.source("meals"), onDeep: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            LifeDayDial(day: dayBinding, part: $part)
+            LifeDayDial(day: dayBinding, part: $part, pointed: $pointed)
             WeekdayStrip(on: [weekday], onDeep: true) { tapped in
                 part = nil
                 chosen = tapped
@@ -85,7 +86,8 @@ struct LifeDayView: View {
     private var sheet: some View {
         kindOfDay
         if let change = worked?.change { changedToday(change) }
-        LifeDayRows(day: dayBinding, part: $part, worked: usual, practice: worked?.training.filter(\.isPractice) ?? [], plan: planned)
+        LifeDaySmallMoments(day: dayBinding) { part = nil }
+        LifeDayRows(day: dayBinding, part: $part, pointed: $pointed, worked: usual, practice: worked?.training.filter(\.isPractice) ?? [], plan: planned)
             .opacity(model.previewing && usual != nil ? 0.75 : 1)
         if model.previewFailed { LifePreviewFailed { model.askPreview(after: .zero) } }
         if LifeDayEdit.isWorkDay(day) { sameForWorkDays }

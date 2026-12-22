@@ -108,8 +108,11 @@ function mergeDay(day: LifeDay, group: Raw, touched: (part: Part) => void): void
       sessions.push({ kind, at, minutes: said(row.minutes, BOUNDS.minutes) ?? before?.minutes ?? 60, effort: oneOf(EFFORTS, row.effort) ?? before?.effort ?? "medium" })
     }
     if (sessions.length > 0 || group.training.length === 0) {
-      const kept = group.also === true ? day.training.filter((t) => !sessions.some((s) => s.kind === t.kind && s.at === t.at)) : []
-      day.training = [...kept, ...sessions].slice(0, BOUNDS.training).sort((a, b) => minutes(a.at)! - minutes(b.at)!)
+      const on = group.also === true ? day.training.filter((t) => !sessions.some((s) => s.kind === t.kind && s.at === t.at)) : []
+      // A walk is one of the small moments of the day: telling a sport does not say it is gone.
+      const walks = group.also !== true && sessions.length > 0 && !sessions.some((s) => s.kind === "walk") ? day.training.filter((t) => t.kind === "walk") : []
+      const kept = [...on, ...walks]
+      day.training = [...kept.slice(0, Math.max(0, BOUNDS.training - sessions.length)), ...sessions].sort((a, b) => minutes(a.at)! - minutes(b.at)!)
       touched("training")
     }
   }

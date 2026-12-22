@@ -10,7 +10,15 @@ enum DialWords {
         case .training: return String(localized: "life.dial.training", defaultValue: "Training")
         case .meal: return String(localized: "life.dial.meals", defaultValue: "Meals")
         case .digesting: return String(localized: "life.dial.digesting", defaultValue: "Digesting")
+        case .calm: return String(localized: "life.dial.calm", defaultValue: "Breath and calm")
+        case .writing: return String(localized: "life.dial.writing", defaultValue: "Time for you")
         }
+    }
+
+    /// The kind as this day has it: a walk or a break is movement, not training.
+    static func name(_ kind: DialKind, _ day: DialDay) -> String {
+        guard kind == .training, day.moments.contains(where: \.light) else { return Self.kind(kind) }
+        return String(localized: "life.dial.movement", defaultValue: "Movement")
     }
 
     /// "8" and "h", "7 h 30" or "45" and "min": the unit is drawn smaller when there is one.
@@ -32,16 +40,24 @@ enum DialWords {
         kind == .meal ? String(day.mealCount) : duration(day.minutes(kind))
     }
 
-    static func legend(_ kind: DialKind, _ day: DialDay) -> String { Self.kind(kind) + ", " + amount(kind, day) }
+    static func parts(_ kind: DialKind, _ day: DialDay) -> (value: String, unit: String?) {
+        kind == .meal ? (String(day.mealCount), nil) : hours(day.minutes(kind))
+    }
+
+    static func legend(_ kind: DialKind, _ day: DialDay) -> String { name(kind, day) + ", " + amount(kind, day) }
 
     /// What is under a finger.
     static func name(at minute: Int, in day: DialDay) -> String {
-        if let moment = day.moment(at: minute) {
-            if let slot = moment.slot { return DayWords.meal(slot) }
-            if let title = moment.title { return DayWords.byPractice(title) }
-            if let sport = moment.sport { return DayWords.sport(sport) }
-        }
+        if let moment = day.moment(at: minute) { return name(moment) }
         return Self.kind(day.kind(at: minute))
+    }
+
+    static func name(_ moment: DialDay.Moment) -> String {
+        if let slot = moment.slot { return DayWords.meal(slot) }
+        if let title = moment.title { return DayWords.byPractice(title) }
+        if let sport = moment.sport { return DayWords.sport(sport) }
+        if let small = moment.small { return DayWords.moment(small) }
+        return kind(moment.kind)
     }
 
     static func spoken(time: Int, name: String) -> String { DialClock.text(time) + ", " + name }
@@ -58,9 +74,12 @@ enum DialWords {
         if !meals.isEmpty {
             lines.append(String(localized: "life.dial.a11y.meals", defaultValue: "Meals at \(meals.formatted(.list(type: .and)))."))
         }
-        for session in day.moments where session.kind == .training {
-            let name = session.title.map(DayWords.byPractice) ?? session.sport.map(DayWords.sport) ?? kind(.training)
-            lines.append(String(localized: "life.dial.a11y.training", defaultValue: "\(name) at \(DialClock.text(session.start)), \(duration(session.length))."))
+        let breaks = day.moments.filter { $0.small == .move }.map { DialClock.text($0.start) }
+        if !breaks.isEmpty {
+            lines.append(String(localized: "life.dial.a11y.breaks", defaultValue: "Movement breaks at \(breaks.formatted(.list(type: .and)))."))
+        }
+        for one in day.moments where one.kind != .meal && one.small != .move {
+            lines.append(String(localized: "life.dial.a11y.training", defaultValue: "\(name(one)) at \(DialClock.text(one.start)), \(duration(one.minutes ?? one.length))."))
         }
         return lines.joined(separator: " ")
     }
@@ -94,6 +113,15 @@ enum DayWords {
         case .match: return String(localized: "life.day.sport.match", defaultValue: "A match")
         case .yoga: return String(localized: "life.day.sport.yoga", defaultValue: "Yoga")
         case .walk: return String(localized: "life.day.sport.walk", defaultValue: "A walk")
+        }
+    }
+
+    static func moment(_ kind: LifeMoment.Kind) -> String {
+        switch kind {
+        case .move: return String(localized: "life.moment.move", defaultValue: "Movement break")
+        case .breath: return String(localized: "life.moment.breath", defaultValue: "Breathing")
+        case .mindful: return String(localized: "life.moment.mindful", defaultValue: "Mindfulness")
+        case .journal: return String(localized: "life.moment.journal", defaultValue: "Journal")
         }
     }
 
