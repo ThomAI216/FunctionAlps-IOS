@@ -47,6 +47,18 @@ struct CheckinService: Sendable {
         try await backend.checkinExtract(note: note, locale: ConsentLogic.locale(), menu: menu)
     }
 
+    /// The clock a change is stamped with.
+    var moment: Date { now() }
+
+    /// How today's signals moved so far, one entry per change.
+    func dayEntries(patientId: String) async throws -> [DayEntry] {
+        DayCurve.entries(try await backend.checkinEvents(patientId: patientId, dimensions: DayCurve.dimensions, since: calendar.startOfDay(for: now())))
+    }
+
+    func saveDayEntries(_ entries: [DayEntry], patientId: String) async throws {
+        try await backend.insertCheckinEvents(patientId: patientId, events: entries.map(DayCurve.event))
+    }
+
     /// "Feeling for the day" — nil when none was saved for `day`.
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? {
         try await backend.dayFeeling(patientId: patientId, day: day)

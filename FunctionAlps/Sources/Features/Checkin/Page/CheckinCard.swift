@@ -54,7 +54,7 @@ struct CheckinCard: View {
     let dark: Bool
     @Binding var open: Bool
 
-    private var step: Int? { model.sheet.step(kind) }
+    private var step: Int? { model.step(kind) }
     private var ink: CheckinCardInk { CheckinCardInk(kind: kind, waiting: step == nil, dark: dark) }
     private var isHeard: Bool { model.heard.contains(kind) }
     private var word: String { step.map { SignalText.word(kind, $0) } ?? (kind == .motivation ? SignalText.question(.motivation) : String(localized: "checkin.card.slide", defaultValue: "Slide")) }
@@ -73,6 +73,7 @@ struct CheckinCard: View {
                 }
                 if kind == .stress { gaugeRow } else if hasRing { ringRow } else { numberRow }
                 CheckinSlider(label: SignalText.title(kind), value: shown, spoken: shown.map { "\($0), \(word)" } ?? "", ink: ink, shines: kind == .energy) { model.set(kind, kind.shown($0)) }
+                CheckinDayLine(kind: kind, trail: model.trail(kind), again: model.canMoveAgain(kind), ink: ink)
                 CheckinMore(model: model, kind: kind, ink: ink, open: $open)
             }
         }
@@ -129,6 +130,34 @@ struct CheckinCard: View {
             .font(FATypography.sans(size, relativeTo: .largeTitle)).monospacedDigit().tracking(-1.5)
             .lineLimit(1).minimumScaleFactor(0.5)
             .accessibilityHidden(true)
+    }
+}
+
+/// How the signal moved today ("09:12 7 → 14:30 5"), or that an earlier answer can still move.
+struct CheckinDayLine: View {
+    let kind: SignalKind
+    let trail: [DayEntry]
+    let again: Bool
+    let ink: CheckinCardInk
+
+    var body: some View {
+        if trail.count > 1 {
+            let shown = Array(trail.suffix(4))
+            line(shown.map { "\(time($0))  \(kind.shown($0.step))" }.joined(separator: "  →  "))
+                .accessibilityLabel(String(localized: "checkin.day.a11y", defaultValue: "Today so far") + ": "
+                    + shown.map { "\(time($0)), \(kind.shown($0.step)), \(SignalText.word(kind, $0.step))" }.joined(separator: "; "))
+        } else if again {
+            let hint = String(localized: "checkin.day.again", defaultValue: "Changed since? Slide again")
+            line(trail.last.map { "\(time($0))  ·  \(hint)" } ?? hint)
+        }
+    }
+
+    private func time(_ entry: DayEntry) -> String { entry.at.formatted(date: .omitted, time: .shortened) }
+
+    private func line(_ text: String) -> some View {
+        Text(text).font(FATypography.sans(13, relativeTo: .footnote)).monospacedDigit().foregroundStyle(ink.soft)
+            .lineLimit(2).minimumScaleFactor(0.8)
+            .padding(.bottom, 6)
     }
 }
 
