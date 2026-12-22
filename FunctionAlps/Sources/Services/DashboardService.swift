@@ -25,8 +25,8 @@ struct DashboardService: Sendable {
         let since = ISO8601.dayString(calendar.date(byAdding: .day, value: -13, to: current) ?? current, calendar: calendar)
         async let history = backend.dailyCheckins(patientId: patientId, since: since)
         // Best-effort too: a failed read of the day feeling means "not done", never a blank Home.
-        async let feelingSaved: Bool = { ((try? await backend.dayFeeling(patientId: patientId, day: day)) ?? nil) != nil }()
-        return try await TodaySnapshot(day: day, meals: meals, checkin: checkin, unreadClinicianMessages: unread, moments: moments, history: history, dayFeelingSaved: feelingSaved)
+        async let feeling: DayFeeling? = { (try? await backend.dayFeeling(patientId: patientId, day: day)) ?? nil }()
+        return try await TodaySnapshot(day: day, meals: meals, checkin: checkin, unreadClinicianMessages: unread, moments: moments, history: history, dayFeeling: feeling)
     }
 
     /// Best-effort: a scoring hiccup must never blank Home, so a failure is nil.

@@ -8,6 +8,8 @@ struct TrainingMediaView: View {
     let media: TrainingMedia
     let thumbnail: URL?
     let title: String
+    /// Raise it to start the video from outside (the workout page's "Start workout"); 0 = never asked.
+    var startRequest: Int = 0
 
     @State private var playing = false
     @State private var player: AVPlayer?
@@ -31,6 +33,10 @@ struct TrainingMediaView: View {
         .frame(maxWidth: .infinity)
         .background(FAColor.forestDark)
         .clipShape(RoundedRectangle(cornerRadius: FACornerRadius.md, style: .continuous))
+        .onChange(of: startRequest) { _, _ in
+            guard media != TrainingMedia.none else { return }
+            if playing { player?.play() } else { play() }
+        }
         .onDisappear { player?.pause() }
     }
 

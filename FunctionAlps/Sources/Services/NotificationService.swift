@@ -20,11 +20,21 @@ final class NotificationService {
     private var patientId: String?
     private var pendingToken: Data?
 
-    private enum Key { static let askedOnce = "fa.notifications.askedOnce" }
+    private enum Key {
+        static let askedOnce = "fa.notifications.askedOnce"
+        static let workoutReminders = "fa.notifications.workoutReminders"
+    }
+
+    /// "Workout reminders" (Settings → Notifications): on unless the member turns it off. Kept on this phone — the reminders
+    /// are local, built from the calendar the member already reads, so no server column is needed.
+    private(set) var workoutRemindersEnabled = true
+    /// The calendar as last read, so a toggle re-plans without a new read.
+    private var workouts: [ScheduledWorkout] = []
 
     init(backend: any FunctionAlpsBackend, defaults: UserDefaults = .standard) {
         self.backend = backend
         self.defaults = defaults
+        self.workoutRemindersEnabled = defaults.object(forKey: Key.workoutReminders) as? Bool ?? true
         local.registerCategories()
     }
 
@@ -123,6 +133,25 @@ final class NotificationService {
         let plan = NotificationPlanner.respectingQuietHours(NotificationPlanner.plan(prefs: prefs, state: state), prefs: prefs)
         await local.apply(plan)
         lastPlanCount = plan.count
+    }
+
+    // MARK: Workout reminders
+
+    /// The calendar was read: the pending `workout-*` set becomes exactly the plan (`WorkoutReminders.plan`). Without
+    /// permission, or with the toggle off, every pending workout reminder is removed and none is added.
+    func syncWorkoutReminders(_ entries: [ScheduledWorkout]) async {
+        workouts = entries
+        authorization = await local.authorizationStatus()
+        let allowed = workoutRemindersEnabled && (authorization == .authorized || authorization == .provisional)
+        await local.applyWorkouts(allowed ? entries : [])
+    }
+
+    func setWorkoutReminders(_ on: Bool) {
+        guard on != workoutRemindersEnabled else { return }
+        workoutRemindersEnabled = on
+        defaults.set(on, forKey: Key.workoutReminders)
+        let entries = workouts
+        Task { await syncWorkoutReminders(entries) }
     }
 
     // MARK: Supplement reminders

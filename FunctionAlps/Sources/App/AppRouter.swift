@@ -6,6 +6,10 @@ enum Route: Hashable {
     case settings
     case meal(String)
     case checkin(MomentSlot)
+    /// "How do you feel?": the quick check-in (the ring and five sliders).
+    case feel
+    /// The whole day behind Home's Actions and Supplements pills.
+    case todayActions(supplementsFirst: Bool)
     case track(String)
     case read(String)
     /// One Foundation Track day's reads, on their own page (Library → a day with several reads).
@@ -96,6 +100,8 @@ enum Route: Hashable {
     case signalAbout(String)
     /// A prescribed training session (the sports module), by its `training_sessions` id; one of its exercises by block id.
     case training(String)
+    /// The same session opened from a calendar entry (Home's next session / "Your week", a workout reminder): finishing it marks the entry done.
+    case trainingEntry(sessionId: String, entryId: String)
     case trainingExercise(sessionId: String, blockId: String)
 }
 
@@ -123,6 +129,14 @@ final class AppRouter {
         tab = .trends
     }
 
+    /// A check-in reminder opens the quick check-in; the screenshots frame the full one.
+    private static func checkinRoute(_ slot: MomentSlot) -> Route {
+        #if DEBUG
+        if Showcase.isOn { return .checkin(slot) }
+        #endif
+        return slot == .midday ? .checkin(slot) : .feel
+    }
+
     /// Push onto the selected tab's stack — the pages that can be reached from several tabs.
     func push(_ route: Route) {
         switch tab {
@@ -137,6 +151,14 @@ final class AppRouter {
     /// Set by Home's mic: Messages opens with the composer focused and dictation started; consumed once.
     var pendingDictation = false
 
+    /// "Want to tell us more?" opens the full check-in on what was just saved, ready to change; consumed once.
+    var pendingCheckinEdit = false
+    func takeCheckinEdit() -> Bool { defer { pendingCheckinEdit = false }; return pendingCheckinEdit }
+
+    /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
+    var homeIsDark = false
+    var showsDarkHome: Bool { homeIsDark && tab == .home && (homePath.isEmpty || homePath.last == .feel) }
+
     /// The morning check-in's end screen: a check-in on top of the selected stack steps aside for `route`, so Back returns
     /// to where the check-in was opened from, not into a finished check-in.
     func replaceCheckin(with route: Route) {
@@ -150,7 +172,9 @@ final class AppRouter {
     }
 
     private static func swapCheckin(_ path: inout [Route], with route: Route) {
-        if let last = path.last, case .checkin = last { path.removeLast() }
+        while let last = path.last {
+            if case .checkin = last { path.removeLast() } else if last == .feel { path.removeLast() } else { break }
+        }
         path.append(route)
     }
 
@@ -175,7 +199,7 @@ final class AppRouter {
     /// `functionalps://…` from a notification or a link: switch tab, then push.
     ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
     ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
-    ///   training/<session uuid> (a prescribed training session) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
+    ///   training/<session uuid>[?entry=<calendar entry uuid>] (a prescribed training session, optionally from the workout calendar) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
         // A universal link (report resource link, https://members.functionalps.ch/open/library/<slug>) is mapped
         // locally to the existing route: no network, the token in `?t=` is for the web page only.
@@ -186,7 +210,8 @@ final class AppRouter {
         switch parts.first {
         case "checkin":
             tab = .home; homePath = []
-            if let raw = parts.dropFirst().first, let slot = MomentSlot(rawValue: raw) { homePath.append(.checkin(slot)) }
+            if let raw = parts.dropFirst().first, let slot = MomentSlot(rawValue: raw) { homePath.append(Self.checkinRoute(slot)) }
+            else if parts.dropFirst().first == "feel" { homePath.append(.feel) }
             // `checkin/gut` still opens the standalone digestion screen (older pushes link to it);
             // in the app, digestion is answered inside the evening moment.
             else if parts.dropFirst().first == "gut" { homePath.append(.gutCheckin) }
@@ -273,6 +298,7 @@ final class AppRouter {
         case "settings": tab = .profile; profilePath = [.settings]
         case "notifications": tab = .profile; profilePath = [.settings, .notifications]
         case "home": tab = .home; homePath = []
+        case "actions": tab = .home; homePath = [.todayActions(supplementsFirst: false)]
         case "foundation":
             tab = .home
             switch parts.dropFirst().first {
@@ -291,7 +317,11 @@ final class AppRouter {
         case "training":
             // training/<session uuid> — one prescribed session. A malformed id lands on Home, never on a dead page.
             tab = .home; homePath = []
-            if let id = parts.dropFirst().first, Self.isTrackId(id) { homePath.append(.training(id.lowercased())) }
+            // training/<session uuid>?entry=<calendar entry uuid> — the same, from the member's calendar (a workout reminder lands here).
+            if let id = parts.dropFirst().first, Self.isTrackId(id) {
+                if let entry = ScheduleLogic.entryId(in: url) { homePath.append(.trainingEntry(sessionId: id.lowercased(), entryId: entry)) }
+                else { homePath.append(.training(id.lowercased())) }
+            }
         default: break   // e.g. wearables/callback — owned by the OAuth session, not a navigation
         }
     }
@@ -351,6 +381,7 @@ final class AppRouter {
         }
         if case .read = top { return true }
         if case .libraryVideo = top { return true }
+        if case .feel = top { return true }   // its Save button sits at the bottom of the page
         return false
     }
 }
@@ -413,9 +444,10 @@ struct MainTabView: View {
             .tag(AppRouter.Tab.profile)
         }
         .tint(FAColor.brand)
+        .preferredColorScheme(router.showsDarkHome ? .dark : nil)
         .overlay(alignment: .bottom) {
             if !router.hidesTabBar {
-                FloatingTabBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs)
+                FloatingTabBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, dark: router.showsDarkHome)
                     .padding(.bottom, 2)
             }
         }
@@ -481,6 +513,8 @@ struct MainTabView: View {
         case .settings: SettingsView()
         case .meal(let id): MealDetailView(mealId: id)
         case .checkin(let slot): CheckinMomentView(slot: slot)
+        case .feel: FeelView()
+        case .todayActions(let supplementsFirst): TodayActionsView(supplementsFirst: supplementsFirst)
         case .track(let slug): TrackView(slug: slug)
         case .read(let slug): ReaderView(slug: slug)
         case .libraryDay(let day): LibraryDayView(day: day)
@@ -541,6 +575,7 @@ struct MainTabView: View {
         case .trendPatterns: MemberPatternsView()
         case .signalAbout(let key): SignalAboutView(key: key)
         case .training(let id): SessionOverviewView(sessionId: id)
+        case .trainingEntry(let sessionId, let entryId): SessionOverviewView(sessionId: sessionId, entryId: entryId)
         case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)
         }
     }

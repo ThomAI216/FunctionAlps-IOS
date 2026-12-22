@@ -84,15 +84,25 @@ final class TrainingService {
 
     /// Writes one run. Returns nil when it was saved, else the member's words for what went wrong (inputs stay on screen).
     func logRun(_ run: TrainingRunWrite, totalBlocks: Int) async -> String? {
+        await logRunReturningId(run, totalBlocks: totalBlocks).error
+    }
+
+    /// The same write, keeping the run's id (a workout opened from the calendar passes it to `member_complete_calendar_entry`).
+    struct RunLogResult: Sendable, Equatable {
+        let runId: String?
+        let error: String?
+    }
+
+    func logRunReturningId(_ run: TrainingRunWrite, totalBlocks: Int) async -> RunLogResult {
         do {
-            _ = try await backend.logTrainingRun(TrainingLogic.clamped(run, totalBlocks: totalBlocks))
-            return nil
+            let id = try await backend.logTrainingRun(TrainingLogic.clamped(run, totalBlocks: totalBlocks))
+            return RunLogResult(runId: id, error: nil)
         } catch let error as AppError {
             Log.error(error, in: Log.data, context: "training.logRun")
             if case .unauthorized = error { await auth.handleUnauthorized() }
-            return error.userMessage
+            return RunLogResult(runId: nil, error: error.userMessage)
         } catch {
-            return String(describing: error)
+            return RunLogResult(runId: nil, error: String(describing: error))
         }
     }
 }

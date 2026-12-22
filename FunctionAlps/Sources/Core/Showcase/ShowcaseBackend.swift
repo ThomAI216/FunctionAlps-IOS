@@ -14,12 +14,13 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func dailyCheckin(patientId: String, day: String) async throws -> DailyCheckin? {
         // The morning shots catch up a MISSED yesterday: its day row must not exist.
         if Showcase.isMorningShot { return nil }
-        return ShowcaseData.dailyCheckins(includeToday: eveningDone).first { $0.day == day }
+        return ShowcaseData.dailyCheckins(includeToday: eveningDone || Showcase.hasFeeling).first { $0.day == day }
     }
     func unreadClinicianMessageCount(patientId: String) async throws -> Int { 1 }
     /// Home with the green kickoff row: the morning check-in is in (a feeling saved), so the day's list opens with it.
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? {
-        ShowcaseFocus.homeIsOn ? DayFeeling(day: day, mood: 35, energy: 30, motivation: 40) : nil
+        if Showcase.hasFeeling { return DayFeeling(day: day, mood: 80, energy: 70, motivation: 55) }
+        return ShowcaseFocus.homeIsOn ? DayFeeling(day: day, mood: 35, energy: 30, motivation: 40) : nil
     }
 
     func meal(id: String) async throws -> MealLog? { ShowcaseData.meal(id: id) }
@@ -38,7 +39,7 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     }
     func removeMealPhotos(paths: [String]) async throws {}
     func dailyCheckins(patientId: String, since: String) async throws -> [DailyCheckin] {
-        (Showcase.isTrends ? ShowcaseData.trendCheckins() : ShowcaseData.dailyCheckins(includeToday: eveningDone)).filter { $0.day >= since }
+        (Showcase.isTrends ? ShowcaseData.trendCheckins() : ShowcaseData.dailyCheckins(includeToday: eveningDone || Showcase.hasFeeling)).filter { $0.day >= since }
     }
     func memberScores(tzOffsetMinutes: Int) async throws -> MemberScores { guard let s = ShowcaseData.scores() else { throw AppError.notFound }; return s }
     func libraryStage() async throws -> RelationshipStage { .active }
@@ -68,7 +69,13 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func userPatterns(patientId: String) async throws -> [UserPattern] { Showcase.isTrends ? ShowcaseData.sharedPatterns() : [] }
     func activeProtocols(patientId: String) async throws -> ProtocolData { .none }
     func subscribeMeal(id: String, onRow: @escaping @Sendable (MealLog) -> Void, onLifecycle: @escaping @Sendable (RealtimeLifecycle) -> Void) -> RealtimeSubscription { .inert }
-    func gutToday(patientId: String, day: String) async throws -> GutTodayRead? { nil }
+    func gutToday(patientId: String, day: String) async throws -> GutTodayRead? {
+        guard Showcase.hasFeeling else { return nil }
+        var answers = GutAnswerSet.blank
+        answers[.comfort] = GutAnswers(sliders: ["comfort": 80])
+        let read = GutDay(day: day, comfort: 80, stool: nil, reactions: nil, overall: 80, stoolQuality: nil, stoolFrequency: nil, completedAt: Date())
+        return GutTodayRead(answers: answers, notes: nil, completedAt: Date(), day: read)
+    }
     func gutDays(patientId: String, since: String) async throws -> [GutDay] { Showcase.isTrends ? ShowcaseData.trendGutDays().filter { $0.day >= since } : [] }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] {
         Showcase.isTrends ? ShowcaseData.trendMoments().filter { $0.key >= since } : [:]
@@ -146,6 +153,8 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func trainingSession(id: String) async throws -> TrainingSession? { ShowcaseTraining.session(id: id) }
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { "showcase-run" }
     func workoutLibrary() async throws -> [WorkoutLibraryItem] { ShowcaseTraining.library }
+    func scheduledWorkouts(from: String, to: String) async throws -> [ScheduledWorkout] { ShowcaseTraining.schedule }
+    func completeCalendarEntry(entryId: String, runId: String) async throws -> Bool { true }
     func nextAppointment(after: Date) async throws -> AppointmentRow? { nil }
     func clientCarePlan() async throws -> ClientCarePlanRaw { .empty }
     func lastAppointment(before: Date) async throws -> AppointmentRow? {
@@ -190,6 +199,7 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
         if screen == .checkinWearable || Showcase.isMorningShot { return [] }
         // Home with the green kickoff row: this morning's check-in is in, and woke at 06:45 (so the routine is due at 07:45).
         if ShowcaseFocus.homeIsOn { return [CheckinMoment(slot: .morning, submittedAt: Date(), sleepWakeTime: ShowcaseFocus.wakeTime)] }
+        if Showcase.hasFeeling { return [CheckinMoment(slot: .morning, submittedAt: Date(), energyMind: 60, sleepRefreshed: 80, sleepDurationMin: 445)] }
         // `checkin-locked`: today's daily check-in is saved, so the screen is read-only and asks before it lets go.
         return Showcase.isCheckinInProgress || eveningDone || screen == .checkinLocked ? [ShowcaseData.eveningMoment()] : []
     }

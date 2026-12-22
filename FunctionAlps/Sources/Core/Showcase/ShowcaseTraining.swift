@@ -21,6 +21,18 @@ enum ShowcaseTraining {
                            level: "intermediate", audience: "women", focus: ["mobility", "stretching"]),
     ]
 
+    /// Three sample calendar entries this week (no network): today at 18:00, tomorrow with no set time, and one in three days.
+    static var schedule: [ScheduledWorkout] {
+        [
+            ScheduledWorkout(id: "7c1e0000-0000-4000-8000-000000000001", sessionId: sessionId, scheduledOn: ShowcaseData.day(0), startTime: "18:00",
+                             title: "Strength, first week", estMinutes: 12, blockCount: 3),
+            ScheduledWorkout(id: "7c1e0000-0000-4000-8000-000000000002", sessionId: videoId, scheduledOn: ShowcaseData.day(1), startTime: nil,
+                             title: "Full body, gentle start", estMinutes: 20, hasVideo: true),
+            ScheduledWorkout(id: "7c1e0000-0000-4000-8000-000000000003", sessionId: "5a1e0000-0000-4000-8000-000000000003", scheduledOn: ShowcaseData.day(3),
+                             startTime: "07:30", title: "Mobility flow", estMinutes: 15, hasVideo: true, blockCount: 4),
+        ]
+    }
+
     static func session(id: String) -> TrainingSession {
         if id.lowercased() == videoId {
             return TrainingSession(
@@ -28,7 +40,8 @@ enum ShowcaseTraining {
                 youtubeUrl: "https://www.youtube.com/watch?v=example0001",
                 descriptionMd: "A calm full-body routine you can follow in your living room.\n\nMove at your own pace and **stop** if something hurts.",
                 takeaways: ["Keep your breathing steady", "Choose a pace you could hold for a conversation", "Rest whenever you need to"],
-                inLibrary: true, level: "beginner", audience: "all", focus: ["full_body"])
+                inLibrary: true, level: "beginner", audience: "all", focus: ["full_body"],
+                primaryMuscles: ["glutes", "quads"], secondaryMuscles: ["hamstrings", "abs"], equipment: ["mat"])
         }
         let squat = TrainingExercise(
             id: "ex-squat", name: "Bodyweight squat", nameFr: "Squat au poids du corps", pattern: "squat", equipment: [],

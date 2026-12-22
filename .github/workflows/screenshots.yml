@@ -96,6 +96,21 @@ jobs:
             echo "shot $1"
           }
           shootfr() { LANG_CODE=fr LOCALE_CODE=fr_CH shoot "$@"; }
+          # The editorial Home at its four moments, the quick check-in (light, dark) and the two workout pages (2026-12-22). First in the list, so
+          # they are there even when a later scene fails.
+          shoot 00a-home-morning today 13
+          shoot 00b-home-midday home-midday 13
+          shoot 00c-home-training home-training 13
+          shoot 00d-home-evening home-evening 13
+          shoot 00e-home-evening-bottom home-evening-bottom 14
+          shoot 00f-home-bottom today-bottom 14
+          shoot 00g-feel feel 12
+          shoot 00h-feel-evening feel-evening 12
+          shoot 00i-actions habits 13
+          shoot 00j-workout workout-page 12
+          shoot 00k-workout-video workout-video 12
+          shootfr 00l-home-midday-fr home-midday 13
+          shootfr 00m-feel-fr feel 12
           # The daily functional check-in (2026-11-10): Home's glass, last night on the dial and from a ring, the
           # sliders, the stool card, the Bristol chart, the red-flag card with the voice note.
           shoot 01-today today 12
