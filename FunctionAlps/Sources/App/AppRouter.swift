@@ -157,7 +157,7 @@ final class AppRouter {
 
     /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
     var homeIsDark = false
-    var showsDarkHome: Bool { homeIsDark && tab == .home && homePath.isEmpty }
+    var showsDarkHome: Bool { homeIsDark && tab == .home && (homePath.isEmpty || homePath.last == .feel) }
 
     /// The morning check-in's end screen: a check-in on top of the selected stack steps aside for `route`, so Back returns
     /// to where the check-in was opened from, not into a finished check-in.
@@ -381,6 +381,7 @@ final class AppRouter {
         }
         if case .read = top { return true }
         if case .libraryVideo = top { return true }
+        if case .feel = top { return true }   // its Save button sits at the bottom of the page
         return false
     }
 }
