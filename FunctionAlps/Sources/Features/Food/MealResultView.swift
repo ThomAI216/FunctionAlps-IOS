@@ -153,13 +153,7 @@ struct MealItemRow: View {
                 Text(String(localized: "meal.item.notCounted", defaultValue: "Not in our food database · not counted"))
                     .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(FAColor.goldSoft)
             } else if numbers, let kcal = item.kcal {
-                (Text("\(Int(kcal.rounded())) kcal").foregroundColor(FAColor.forestSoft).bold()
-                    + Text("  ·  ").foregroundColor(FAColor.inkSecondary)
-                    + Text("P \(Int((item.proteinG ?? 0).rounded()))").foregroundColor(FAColor.protein).bold()
-                    + Text("  ").foregroundColor(FAColor.inkSecondary)
-                    + Text("C \(Int((item.carbsG ?? 0).rounded()))").foregroundColor(FAColor.carbs).bold()
-                    + Text("  ").foregroundColor(FAColor.inkSecondary)
-                    + Text("F \(Int((item.fatG ?? 0).rounded()))").foregroundColor(FAColor.fat).bold())
+                Self.numbersLine(item, kcal: kcal)
                     .font(FATypography.sans(11.5, relativeTo: .caption))
             } else {
                 // A zero here would read as a FACT, so the space where the numbers go shimmers instead.
@@ -168,6 +162,19 @@ struct MealItemRow: View {
         }
         .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
+    }
+
+    /// One step at a time: as a single sum, newer compilers give up on it.
+    private static func numbersLine(_ item: MealItem, kcal: Double) -> Text {
+        let energy: Text = Text("\(Int(kcal.rounded())) kcal").foregroundColor(FAColor.forestSoft).bold()
+        let dot: Text = Text("  ·  ").foregroundColor(FAColor.inkSecondary)
+        let gap: Text = Text("  ").foregroundColor(FAColor.inkSecondary)
+        let protein: Text = Text("P \(Int((item.proteinG ?? 0).rounded()))").foregroundColor(FAColor.protein).bold()
+        let carbs: Text = Text("C \(Int((item.carbsG ?? 0).rounded()))").foregroundColor(FAColor.carbs).bold()
+        let fat: Text = Text("F \(Int((item.fatG ?? 0).rounded()))").foregroundColor(FAColor.fat).bold()
+        let start: Text = energy + dot + protein
+        let line: Text = start + gap + carbs
+        return line + gap + fat
     }
 }
 

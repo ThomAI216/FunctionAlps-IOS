@@ -78,7 +78,12 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     }
     func gutDays(patientId: String, since: String) async throws -> [GutDay] { Showcase.isTrends ? ShowcaseData.trendGutDays().filter { $0.day >= since } : [] }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] {
-        Showcase.isTrends ? ShowcaseData.trendMoments().filter { $0.key >= since } : [:]
+        if Showcase.isTrends { return ShowcaseData.trendMoments().filter { $0.key >= since } }
+        // The last nights, told in the mornings: "Same as yesterday" and the usual night. No daily check-in, so yesterday can still be offered.
+        guard Showcase.isMorningShot || Showcase.isCheckinInProgress else { return [:] }
+        return ShowcaseData.trendMoments().filter { $0.key >= since && $0.key < ISO8601.dayString(Date(), calendar: .current) }.mapValues { rows in
+            rows.map { CheckinMoment(slot: .morning, submittedAt: $0.submittedAt, sleepDurationMin: $0.sleepDurationMin, sleepBedTime: $0.sleepBedTime, sleepWakeTime: $0.sleepWakeTime) }
+        }
     }
     func gutHistory(patientId: String, since: String, before: String) async throws -> [GutDay] { ShowcaseData.gutHistory().filter { $0.day >= since && $0.day < before } }
     func upsertGutCheckin(patientId: String, day: String, write: GutCheckinWrite) async throws {}
@@ -200,8 +205,8 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
         // Home with the green kickoff row: this morning's check-in is in, and woke at 06:45 (so the routine is due at 07:45).
         if ShowcaseFocus.homeIsOn { return [CheckinMoment(slot: .morning, submittedAt: Date(), sleepWakeTime: ShowcaseFocus.wakeTime)] }
         if Showcase.hasFeeling { return [CheckinMoment(slot: .morning, submittedAt: Date(), energyMind: 60, sleepRefreshed: 80, sleepDurationMin: 445)] }
-        // `checkin-locked`: today's daily check-in is saved, so the screen is read-only and asks before it lets go.
-        return Showcase.isCheckinInProgress || eveningDone || screen == .checkinLocked ? [ShowcaseData.eveningMoment()] : []
+        // Today's daily check-in, where a scene shows it already answered.
+        return Showcase.isCheckinInProgress || eveningDone ? [ShowcaseData.eveningMoment()] : []
     }
     func upsertCheckinMoment(patientId: String, day: String, moment: CheckinMoment) async throws {}
     func dailyCheckinCarry(patientId: String, day: String) async throws -> DailyCheckinCarry? { nil }

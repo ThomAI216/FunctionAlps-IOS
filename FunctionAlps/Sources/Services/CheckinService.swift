@@ -32,14 +32,19 @@ struct CheckinService: Sendable {
         try await backend.checkinMoments(patientId: patientId, day: day)
     }
 
+    /// The check-ins of every day from `since` on, by day.
+    func momentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] {
+        try await backend.checkinMomentsRange(patientId: patientId, since: since)
+    }
+
     /// The day row (what the day holds as a whole — a wearable may have given it a night the check-in never saw).
     func dailyCheckin(patientId: String, day: String) async throws -> DailyCheckin? {
         try await backend.dailyCheckin(patientId: patientId, day: day)
     }
 
     /// "Tell us about your day": the answers the member's own words give (`checkin-extract`, sovereign). Nothing is saved here.
-    func extractFromNote(_ note: String, includeDigestion: Bool) async throws -> NoteExtraction.Proposal {
-        try await backend.checkinExtract(note: note, locale: ConsentLogic.locale(), menu: NoteExtraction.menu(includeDigestion: includeDigestion))
+    func extractFromNote(_ note: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal {
+        try await backend.checkinExtract(note: note, locale: ConsentLogic.locale(), menu: menu)
     }
 
     /// "Feeling for the day" — nil when none was saved for `day`.
@@ -54,12 +59,14 @@ struct CheckinService: Sendable {
 
     /// Returns the moment as the SERVER scored it (+ the day's red flags), or nil when the member answered nothing at all.
     /// `day` is today unless a missed day is being caught up (the RPC accepts today and yesterday).
-    func save(slot: MomentSlot, answers: FunctionalAnswers, catalogPills: [String: [String]], note: String? = nil, patientId: String, day requestedDay: String? = nil) async throws -> CheckinSubmitResult? {
+    func save(slot: MomentSlot, answers: FunctionalAnswers, catalogPills: [String: [String]], note: String? = nil, patientId: String, day requestedDay: String? = nil,
+              clearing: Bool = false) async throws -> CheckinSubmitResult? {
         let submittedAt = now()
         let day = requestedDay ?? ISO8601.dayString(submittedAt, calendar: calendar)
         // The reference engine still builds the moment: it merges the pills, trims the note and is the content guard.
         let reference = CheckinEngine.momentFromAnswers(slot: slot, answers: answers, catalogPills: catalogPills, note: note, submittedAt: submittedAt)
-        guard CheckinEngine.momentHasContent(reference) else { return nil }
+        // `clearing`: the row exists and its answers were taken back, so the empty row is the answer.
+        guard clearing || CheckinEngine.momentHasContent(reference) else { return nil }
 
         let result = try await backend.submitCheckin(day: day, slot: slot, submission: CheckinEngine.submission(from: reference, answers: answers))
         freshness?.homeChanged()
