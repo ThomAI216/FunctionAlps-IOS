@@ -27,6 +27,9 @@
 //
 // Everything runs under the MEMBER's session (createUserScopedClient): RLS decides what is read and written,
 // exactly as if the app had made each call itself. No service role.
+//
+// LIVE SINCE 2026-12-22. The deploy of 2026-11-13 failed (rate limit) and nothing retried it, so until then the app was
+// answered by the version of 2026-09-25, without a cell. The deploy workflow now starts from its last successful run.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createUserScopedClient } from "../_shared/supabase.ts"

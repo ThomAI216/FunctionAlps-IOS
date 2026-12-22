@@ -2250,7 +2250,13 @@ struct SupabaseBackend: FunctionAlpsBackend {
     }
 
     func dataRows(table: String, patientId: String) async throws -> Data {
-        try await rest.selectRaw(table, query: [PG.select("*"), PG.eq("patient_id", patientId)])
+        // The server hands out at most 1,000 rows per call: page on, or a long history is cut without a word.
+        let key = ["member_food_life": "patient_id", "member_day_changes": "day"][table] ?? "id"
+        return try await ExportPages.joined { offset, limit in
+            try await rest.selectRaw(table, query: [
+                PG.select("*"), PG.eq("patient_id", patientId), PG.order(key), PG.limit(limit), URLQueryItem(name: "offset", value: String(offset)),
+            ])
+        }
     }
 
     // MARK: Wearables (wearable-ingest · wearable_daily_labeled · wearable_connections)

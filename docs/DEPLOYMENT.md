@@ -154,7 +154,9 @@ rows ≥ 1000100, the two crons.
 **Deploying the functions — CI, not by hand.** `.github/workflows/deploy-edge-functions.yml` deploys, with the
 Supabase CLI, exactly the functions a push to `main` touched (a change under `_shared/wearables/` deploys all five;
 `workflow_dispatch` → "wearables" or one slug). It reads the live `verify_jwt` of every function first and refuses
-to deploy if the `NO_JWT` list disagrees with the dashboard. It needs ONE repository secret:
+to deploy if the `NO_JWT` list disagrees with the dashboard. It compares with the last run that SUCCEEDED, so
+what a failed run left behind goes out with the next one, and the CLI version is pinned (2026-12-22: the run of 2026-11-13 had
+failed on a rate limit and `member-daily-focus` stayed on its September version for five weeks). It needs ONE repository secret:
 `SUPABASE_ACCESS_TOKEN` (Settings → Secrets and variables → Actions) — the same account token FunctionAlps-APP's
 workflow already uses (https://supabase.com/dashboard/account/tokens). **Set on 2026-09-14** as a scoped token
 (project CM OS only: Project Settings Read + Edge Functions Read-write, nothing else); run 6 deployed the six connector
