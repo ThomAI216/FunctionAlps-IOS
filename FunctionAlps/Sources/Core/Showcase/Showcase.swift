@@ -26,10 +26,10 @@ enum Showcase {
         case careplanMiddle = "careplan-middle", careplanBottom = "careplan-bottom"
         /// The Trends rework (owner-validated mockup v2, 2026-11-10): the page from its middle and its bottom, the Energy row
         /// opened in place, and the pages behind it — Sleep, Digestion, a device (Oura), the patterns the practitioner shared.
-        case trendsMiddle = "trends-middle", trendsBottom = "trends-bottom", trendsEnergyOpen = "trends-energy-open"
+        case trendsMiddle = "trends-middle", trendsBottom = "trends-bottom", trendsEnergyOpen = "trends-energy-open", trendsStressOpen = "trends-stress-open"
         /// Supplement ticking (2026-11-13): Home's "Supplements today", one supplement's page, and Trends' "taken per day" strips.
         case supplementsHome = "supplements-home", supplementPage = "supplement-page", trendsSupplements = "trends-supplements"
-        case trendsSleep = "trends-sleep", trendsDigestion = "trends-digestion", trendsDevice = "trends-device", trendsPatterns = "trends-patterns"
+        case trendsStress = "trends-stress", trendsStressDays = "trends-stress-days", trendsSleep = "trends-sleep", trendsDigestion = "trends-digestion", trendsDevice = "trends-device", trendsPatterns = "trends-patterns"
         /// The signal explanations (owner, 2026-11-11): "About energy" from its top and scrolled to the plate and the actions,
         /// "About sleep", "About digestion".
         case signalAboutEnergy = "signal-about-energy", signalAboutEnergyBottom = "signal-about-energy-bottom"
@@ -143,7 +143,7 @@ enum Showcase {
     /// The Trends screenshots: the sample member also has an Oura ring, 35 days of check-ins and two validated patterns.
     static var isTrends: Bool {
         switch screen {
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
              .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion: true
         default: false
         }
@@ -191,13 +191,14 @@ enum Showcase {
         case .microOmega: "functionalps://nutrition/nutrient/dha"
         case .coach: "functionalps://nutrition/coach/protein"
         case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements: "functionalps://trends"
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .movementLab, .movementReview: "functionalps://movement"
         case .workoutPage: "functionalps://training/\(ShowcaseTraining.sessionId)"
         case .workoutVideo, .workoutAreas, .workoutDone, .workoutSaved: "functionalps://training/\(ShowcaseTraining.videoId)"
         case .supplementPage: "functionalps://supplement/\(ShowcaseData.supplementPageId)"
+        case .trendsStress, .trendsStressDays: "functionalps://trends/signal/stress"
         case .trendsSleep: "functionalps://trends/signal/sleep"
         case .trendsDigestion: "functionalps://trends/signal/digestion"
         case .trendsDevice: "functionalps://trends/device/\(ShowcaseData.trendsDeviceKey)"

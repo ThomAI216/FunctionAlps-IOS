@@ -141,7 +141,7 @@ enum TrendsEngine {
     }
 
     /// A signal's 0–100 marker for a day, HIGHER = BETTER. Stress is calmness here, exactly as stored — it is
-    /// converted to a level only when it is shown (`level`). Focus is the mind half of the energy read, which
+    /// turned round only when it is read (`reading`). Focus is the mind half of the energy read, which
     /// only the moments carry.
     static func marker(_ signal: TrendSignal, on day: String, in index: Index) -> Double? {
         let row = index.checkins[day]
@@ -155,28 +155,6 @@ enum TrendsEngine {
         case .focus: value = latestFirst(index.moments[day]).compactMap(\.energyMind).first
         }
         return value.map(Double.init)
-    }
-
-    /// 0–10 as the member reads it. Stress becomes a LEVEL: `10 − calm/10`.
-    static func level(_ signal: TrendSignal, marker: Double) -> Double {
-        let clamped = max(0, min(100, marker))
-        return signal.isStress ? 10 - clamped / 10 : clamped / 10
-    }
-
-    /// The five words of the check-in's own slider for a 0–100 read (index as `FunctionalSliderView` rounds it).
-    static func word(_ signal: TrendSignal, marker: Double) -> String? {
-        let slider: SliderSpec?
-        switch signal {
-        case .sleep: slider = FunctionalSchema.sleep.sliders.first
-        case .energy: slider = FunctionalSchema.energy.sliders.first { $0.key == "body" }
-        case .focus: slider = FunctionalSchema.energy.sliders.first { $0.key == "mind" }
-        case .mood: slider = FunctionalSchema.mood.sliders.first
-        case .stress: slider = FunctionalSchema.stress.sliders.first
-        case .digestion: slider = GutSchema.comfort.slider
-        }
-        guard let words = slider?.words else { return nil }
-        let idx = Int((min(100, max(0, marker)) / 100 * 4).rounded())
-        return words.indices.contains(idx) ? words[idx] : nil
     }
 
     // MARK: Series
@@ -197,11 +175,6 @@ enum TrendsEngine {
             guard let i = values.lastIndex(where: { $0 != nil }) else { return nil }
             return days[i]
         }
-        /// The same values as the member reads them, 0–10 (stress as a level).
-        var levels: [Double?] { values.map { $0.map { TrendsEngine.level(signal, marker: $0) } } }
-        var averageLevel: Double? { average.map { TrendsEngine.level(signal, marker: $0) } }
-        var previousAverageLevel: Double? { previousAverage.map { TrendsEngine.level(signal, marker: $0) } }
-        var latestLevel: Double? { latest.map { TrendsEngine.level(signal, marker: $0) } }
     }
 
     static func series(_ signal: TrendSignal, window: TrendWindow, today: String, index: Index) -> Series {
@@ -408,24 +381,6 @@ enum TrendsEngine {
             }
         }
         return out
-    }
-
-    struct DayRow: Sendable, Equatable, Identifiable {
-        let day: String
-        let marker: Double
-        let word: String?
-        let pills: [String]
-        var id: String { day }
-    }
-
-    /// The window's logged days of one signal, newest first, each with its word and that day's pills.
-    static func dayRows(_ series: Series, index: Index) -> [DayRow] {
-        series.days.indices.reversed().compactMap { i -> DayRow? in
-            guard let marker = series.values[i] else { return nil }
-            let day = series.days[i]
-            return DayRow(day: day, marker: marker, word: word(series.signal, marker: marker),
-                          pills: pillWords(series.signal, moments: index.moments[day]))
-        }
     }
 
     // MARK: Sleep
@@ -653,6 +608,16 @@ enum TrendsFormat {
 
     static func longDayLabel(_ day: String, locale: Locale = .current) -> String {
         format(day, template: "EEEdMMM", locale: locale)
+    }
+
+    /// "14 Dec"
+    static func monthDay(_ day: String, locale: Locale = .current) -> String {
+        format(day, template: "dMMM", locale: locale)
+    }
+
+    /// "Mon"
+    static func weekday(_ day: String, locale: Locale = .current) -> String {
+        format(day, template: "EEE", locale: locale)
     }
 
     /// "S" · "M" … the weekday's initial.

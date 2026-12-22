@@ -1,0 +1,166 @@
+import SwiftUI
+
+/// The curve of the approved mockup (2026-12-22): one soft line that takes each day's own colour, its average as dots behind it,
+/// today's figure over the last day. Seven days carry all their figures. A day not logged leaves the line faint.
+struct TrendLineChart: View {
+    let line: TrendLine
+    /// Whose colours; nil = the functional score's green.
+    let kind: SignalKind?
+    var height: CGFloat = 168
+    /// Room above the highest day, for its figure.
+    var top: CGFloat = 34
+
+    private static let inset: CGFloat = 26
+    private static let foot: CGFloat = 34
+
+    var body: some View {
+        GeometryReader { geo in
+            let points = self.points(width: geo.size.width)
+            ZStack(alignment: .topLeading) {
+                drawing(points)
+                ForEach(marked, id: \.self) { i in
+                    if let point = points[i], let value = line.values[i] { mark(value, at: point, last: i == line.last, tint: tint(i)) }
+                }
+                ForEach(ticks, id: \.self) { i in
+                    tick(i).position(x: x(i, width: geo.size.width), y: height - 10)
+                }
+            }
+        }
+        .frame(height: height)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Where the days are
+
+    private func x(_ i: Int, width: CGFloat) -> CGFloat {
+        Self.inset + CGFloat(i) * (width - 2 * Self.inset) / CGFloat(max(1, line.days.count - 1))
+    }
+
+    private func y(_ value: Double) -> CGFloat { top + CGFloat(1 - line.fraction(value)) * (height - top - Self.foot) }
+
+    private func points(width: CGFloat) -> [CGPoint?] {
+        line.values.enumerated().map { i, value in value.map { CGPoint(x: x(i, width: width), y: y($0)) } }
+    }
+
+    private var marked: [Int] {
+        if kind != nil, line.days.count <= 7 { return line.values.indices.filter { line.values[$0] != nil } }
+        return line.last.map { [$0] } ?? []
+    }
+
+    private var ticks: [Int] {
+        let n = line.days.count
+        return n < 28 ? Array(line.days.indices) : line.days.indices.filter { (n - 1 - $0) % 7 == 0 }
+    }
+
+    private func tint(_ i: Int) -> Color { Self.tint(kind, score: line.scores[i]) }
+
+    static func tint(_ kind: SignalKind?, score: Double?) -> Color {
+        guard let kind, let score else { return HomeTheme.day.green }
+        return Color(SignalPalette.line(kind, score: score, light: false).to)
+    }
+
+    // MARK: What is drawn
+
+    private func drawing(_ points: [CGPoint?]) -> some View {
+        let runs = line.runs.map { run in run.compactMap { points[$0] } }
+        let count = max(1, line.days.count - 1)
+        let stops: [Gradient.Stop] = line.values.indices.filter { line.values[$0] != nil }.map {
+            Gradient.Stop(color: tint($0), location: CGFloat($0) / CGFloat(count))
+        }
+        let average: CGFloat? = line.average.map(y)
+        let inset = Self.inset
+        return Canvas { context, size in
+            let left = CGPoint(x: inset, y: 0), right = CGPoint(x: size.width - inset, y: 0)
+            let shading = GraphicsContext.Shading.linearGradient(Gradient(stops: stops), startPoint: left, endPoint: right)
+            if let average, !stops.isEmpty {
+                var level = Path()
+                level.move(to: CGPoint(x: left.x, y: average))
+                level.addLine(to: CGPoint(x: right.x, y: average))
+                context.stroke(level, with: .color(HomeTheme.day.tint.opacity(0.28)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [1, 6]))
+            }
+            var bridge = Path()
+            for (before, after) in zip(runs, runs.dropFirst()) {
+                guard let from = before.last, let to = after.first else { continue }
+                bridge.move(to: from)
+                bridge.addLine(to: to)
+            }
+            var curve = Path()
+            for run in runs { curve.addPath(TrendCurveShape.path(run)) }
+            context.drawLayer { layer in
+                layer.opacity = 0.16
+                layer.addFilter(.blur(radius: 6))
+                layer.translateBy(x: 0, y: 8)
+                layer.stroke(curve, with: shading, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+            }
+            context.drawLayer { layer in
+                layer.opacity = 0.3
+                layer.stroke(bridge, with: shading, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 6]))
+            }
+            context.stroke(curve, with: shading, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        }
+    }
+
+    private func mark(_ value: Double, at point: CGPoint, last: Bool, tint: Color) -> some View {
+        let size: CGFloat = last ? 14 : 9
+        return ZStack {
+            Circle().fill(HomeTheme.day.sheetTop).frame(width: size + (last ? 5 : 3), height: size + (last ? 5 : 3)).position(point)
+            Circle().fill(tint).frame(width: size, height: size).position(point)
+            Text(line.dayText(value))
+                .font(FATypography.sans(13, last ? .semibold : .regular, relativeTo: .footnote))
+                .foregroundStyle(HomeTheme.day.ink)
+                .fixedSize()
+                .position(x: point.x, y: point.y - 18)
+        }
+    }
+
+    private func tick(_ i: Int) -> some View {
+        let last = i == line.days.count - 1
+        return Text(line.days.count < 28 ? TrendsFormat.weekdayInitial(line.days[i]) : TrendsFormat.monthDay(line.days[i]))
+            .font(FATypography.sans(12, last ? .semibold : .regular, relativeTo: .caption))
+            .foregroundStyle(last ? HomeTheme.day.ink : HomeTheme.day.muted)
+            .fixedSize()
+    }
+}
+
+/// The small line under a signal's card: its logged days, end to end.
+struct TrendSpark: View {
+    let line: TrendLine
+    let tint: Color
+
+    var body: some View {
+        let values = line.values.compactMap { $0 }
+        let tint = self.tint
+        Canvas { context, size in
+            guard values.count > 1, let low = values.min(), let high = values.max() else { return }
+            let step = (size.width - 2) / CGFloat(values.count - 1)
+            let points = values.enumerated().map { i, value in
+                let part: Double = high > low ? (value - low) / (high - low) : 0.5
+                return CGPoint(x: 1 + CGFloat(i) * step, y: size.height - 2 - CGFloat(part) * (size.height - 4))
+            }
+            context.stroke(TrendCurveShape.path(points), with: .color(tint), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 58, height: 18)
+        .accessibilityHidden(true)
+    }
+}
+
+enum TrendCurveShape {
+    /// A smooth line through its days that never goes beyond them (slopes as harmonic means).
+    static func path(_ points: [CGPoint]) -> Path {
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: first)
+        guard points.count > 1 else {
+            path.addLine(to: CGPoint(x: first.x + 0.01, y: first.y))
+            return path
+        }
+        let slopes = TrendLine.slopes(points.map { Double($0.y) }).map { CGFloat($0) }
+        for i in 1..<points.count {
+            let a = points[i - 1], b = points[i]
+            let dx = (b.x - a.x) / 3
+            path.addCurve(to: b, control1: CGPoint(x: a.x + dx, y: a.y + slopes[i - 1] / 3), control2: CGPoint(x: b.x - dx, y: b.y - slopes[i] / 3))
+        }
+        return path
+    }
+}

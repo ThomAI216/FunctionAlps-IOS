@@ -7,6 +7,10 @@ struct FeelingRing: View {
     /// On the photo the arcs are lighter and the track is white.
     var onPhoto = false
     var size: CGFloat = 112
+    /// One arc is chosen: the others step back.
+    var picked: SignalKind? = nil
+    /// Without them only the filled arcs are drawn (the ring's own glow on Trends).
+    var tracks = true
 
     private static let arc: CGFloat = 36.0 / 301.6
 
@@ -27,11 +31,14 @@ struct FeelingRing: View {
         let tone = theme.tone(kind, max(1, value), light: onPhoto || theme.dark)
         let filled = Self.arc * CGFloat(value) / 10
         return ZStack {
-            Circle().trim(from: 0, to: Self.arc)
-                .stroke(onPhoto ? Color.white.opacity(0.28) : theme.tint.opacity(0.14), style: style)
+            if tracks {
+                Circle().trim(from: 0, to: Self.arc)
+                    .stroke(onPhoto ? Color.white.opacity(0.28) : theme.tint.opacity(0.14), style: style)
+            }
             if value > 0 {
                 Circle().trim(from: 0, to: filled)
                     .stroke(LinearGradient(colors: [tone.from, tone.to], startPoint: UnitPoint(x: 0.93, y: 0.5), endPoint: UnitPoint(x: 0.79, y: 0.8)), style: style)
+                    .opacity(picked == nil || picked == kind ? 1 : 0.25)
             }
         }
         .padding(8 * scale)

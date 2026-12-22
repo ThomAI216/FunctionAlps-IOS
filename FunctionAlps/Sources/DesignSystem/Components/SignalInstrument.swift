@@ -15,6 +15,8 @@ struct SignalInstrument: View {
     var dark = false
     /// Another colour than white, for the light on the energy slider.
     var colour: Color? = nil
+    /// Another canvas than the card's, for the head of a signal's page.
+    var canvas: CGSize? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -34,7 +36,7 @@ struct SignalInstrument: View {
 
     var body: some View {
         let frozen: Bool = still || reduceMotion || !visible || scenePhase != .active
-        let size: CGSize = Self.size(for: kind)
+        let size: CGSize = canvas ?? Self.size(for: kind)
         TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: frozen)) { timeline in
             let time: Double = frozen ? 2 : SignalClock.time(timeline.date)
             let kind = self.kind
@@ -43,11 +45,11 @@ struct SignalInstrument: View {
             let wide = self.wide
             let pen = SignalDrawing(tint: colour ?? (waiting && !dark ? Color(.sRGB, red: 52 / 255, green: 68 / 255, blue: 60 / 255) : .white), strength: waiting ? 0.55 : 1, waiting: waiting)
             let pace: Double = waiting ? 0.5 : 1
-            Canvas { context, canvas in
-                pen.draw(&context, size: canvas, kind: kind, time: time * pace, score: score, hours: hours, wide: wide)
+            Canvas { context, drawn in
+                pen.draw(&context, size: drawn, kind: kind, time: time * pace, score: score, hours: hours, wide: wide)
             }
         }
-        .frame(width: wide ? nil : size.width, height: wide ? nil : size.height)
+        .frame(width: wide && canvas == nil ? nil : size.width, height: wide && canvas == nil ? nil : size.height)
         .onAppear { visible = true }
         .onDisappear { visible = false }
         .allowsHitTesting(false)

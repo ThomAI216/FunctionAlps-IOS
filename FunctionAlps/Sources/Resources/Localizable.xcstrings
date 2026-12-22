@@ -46882,118 +46882,6 @@
         }
       }
     },
-    "trends.baseline.none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Complete a check-in to start your 14-day trend."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faites un point pour lancer votre tendance sur 14 jours."
-          }
-        }
-      }
-    },
-    "trends.baseline.one": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Baseline set · one more check-in and your bars grow."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Point de départ posé · encore un point et vos barres poussent."
-          }
-        }
-      }
-    },
-    "trends.checkin.start": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencer"
-          }
-        }
-      }
-    },
-    "trends.checkin.sub": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log today’s signals in under 2 minutes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notez vos signaux du jour en moins de 2 minutes"
-          }
-        }
-      }
-    },
-    "trends.checkin.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily Check-in"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Point du jour"
-          }
-        }
-      }
-    },
-    "trends.days14": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "14 days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "14 jours"
-          }
-        }
-      }
-    },
-    "trends.daysN": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld jours"
-          }
-        }
-      }
-    },
     "trends.detail.byDay": {
       "localizations": {
         "en": {
@@ -47074,50 +46962,18 @@
         }
       }
     },
-    "trends.detail.hours": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hours asleep, %lld days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heures de sommeil, %lld jours"
-          }
-        }
-      }
-    },
-    "trends.detail.last": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last %lld days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld derniers jours"
-          }
-        }
-      }
-    },
     "trends.detail.stress": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stress level, 0–10 · from your daily check-in"
+            "value": "Stress level, 1–10 · from your daily check-in"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niveau de stress, 0–10 · d’après votre check-in du jour"
+            "value": "Niveau de stress, 1–10 · d’après votre check-in du jour"
           }
         }
       }
@@ -47250,70 +47106,6 @@
         }
       }
     },
-    "trends.devices.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your devices"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos appareils"
-          }
-        }
-      }
-    },
-    "trends.digestion.comfort": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/10 comfort"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/10 confort"
-          }
-        }
-      }
-    },
-    "trends.digestion.noSymptoms": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no symptoms ticked"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aucun symptôme coché"
-          }
-        }
-      }
-    },
-    "trends.digestion.note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comfort, stool, meals and the reactions you noted, as logged."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confort, selles, repas et réactions notées, tels qu’enregistrés."
-          }
-        }
-      }
-    },
     "trends.digestion.stool": {
       "localizations": {
         "en": {
@@ -47426,38 +47218,6 @@
         }
       }
     },
-    "trends.error.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't compute your scores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de calculer vos scores"
-          }
-        }
-      }
-    },
-    "trends.food.all": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show all %lld days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir les %lld jours"
-          }
-        }
-      }
-    },
     "trends.food.empty": {
       "localizations": {
         "en": {
@@ -47474,22 +47234,6 @@
         }
       }
     },
-    "trends.food.fewer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show fewer days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir moins de jours"
-          }
-        }
-      }
-    },
     "trends.food.title": {
       "localizations": {
         "en": {
@@ -47502,70 +47246,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce que vous avez mangé, et comment vous vous êtes senti·e"
-          }
-        }
-      }
-    },
-    "trends.gut.label": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "gut"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "intestin"
-          }
-        }
-      }
-    },
-    "trends.gut.short": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gut"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intestin"
-          }
-        }
-      }
-    },
-    "trends.gut.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gut Intelligence"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intelligence intestinale"
-          }
-        }
-      }
-    },
-    "trends.last14": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last 14 days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "14 derniers jours"
           }
         }
       }
@@ -48162,38 +47842,6 @@
         }
       }
     },
-    "trends.plan.actions": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily actions"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actions du jour"
-          }
-        }
-      }
-    },
-    "trends.plan.done": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sur %lld faites"
-          }
-        }
-      }
-    },
     "trends.plan.empty": {
       "localizations": {
         "en": {
@@ -48206,22 +47854,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucune action du plan n’était prévue sur cette période."
-          }
-        }
-      }
-    },
-    "trends.plan.supplements": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supplements"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compléments"
           }
         }
       }
@@ -48242,22 +47874,6 @@
         }
       }
     },
-    "trends.supp.taken": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taken per day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pris chaque jour"
-          }
-        }
-      }
-    },
     "trends.supp.count": {
       "localizations": {
         "en": {
@@ -48270,22 +47886,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld sur %lld jours"
-          }
-        }
-      }
-    },
-    "trends.plan.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your plan, day by day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre plan, jour par jour"
           }
         }
       }
@@ -48306,54 +47906,6 @@
         }
       }
     },
-    "trends.row.hint.open": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens the full details"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvre le détail complet"
-          }
-        }
-      }
-    },
-    "trends.row.more": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap again for full details"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez à nouveau pour le détail complet"
-          }
-        }
-      }
-    },
-    "trends.score.a11y": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Functional score %@ out of 100"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Score fonctionnel %@ sur 100"
-          }
-        }
-      }
-    },
     "trends.score.outOf": {
       "localizations": {
         "en": {
@@ -48366,22 +47918,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "sur 100"
-          }
-        }
-      }
-    },
-    "trends.score.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your functional score"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre score fonctionnel"
           }
         }
       }
@@ -48786,22 +48322,6 @@
         }
       }
     },
-    "trends.signals.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to expand · tap again for details"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez pour ouvrir · touchez encore pour le détail"
-          }
-        }
-      }
-    },
     "trends.signals.title": {
       "localizations": {
         "en": {
@@ -48834,166 +48354,6 @@
         }
       }
     },
-    "trends.sleep.checkin": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From your check-in"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "D’après votre check-in"
-          }
-        }
-      }
-    },
-    "trends.sleep.col.asleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asleep"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Endormi·e"
-          }
-        }
-      }
-    },
-    "trends.sleep.col.bedWake": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bed → Wake"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coucher → Lever"
-          }
-        }
-      }
-    },
-    "trends.sleep.col.day": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jour"
-          }
-        }
-      }
-    },
-    "trends.sleep.col.inBed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In bed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Au lit"
-          }
-        }
-      }
-    },
-    "trends.sleep.col.source": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source"
-          }
-        }
-      }
-    },
-    "trends.sleep.col.woke": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Woke"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réveils"
-          }
-        }
-      }
-    },
-    "trends.sleep.from": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "from %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "via %@"
-          }
-        }
-      }
-    },
-    "trends.sleep.fromCheckin": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "from check-in"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "via le check-in"
-          }
-        }
-      }
-    },
-    "trends.sleep.fromUpdated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "from %@ · updated %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "via %@ · mis à jour à %@"
-          }
-        }
-      }
-    },
     "trends.sleep.inBed": {
       "localizations": {
         "en": {
@@ -49006,70 +48366,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "au lit"
-          }
-        }
-      }
-    },
-    "trends.sleep.refreshedOn": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Refreshed %@/10 on %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repos %@/10 le %@"
-          }
-        }
-      }
-    },
-    "trends.sleep.refreshedToday": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Refreshed %@/10 today"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repos %@/10 aujourd’hui"
-          }
-        }
-      }
-    },
-    "trends.sleep.table": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last 7 nights"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 dernières nuits"
-          }
-        }
-      }
-    },
-    "trends.soon": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your Functional Score, pillars and 14-day trends arrive here once the scoring engine moves to the server — the same numbers on every device."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre Score Fonctionnel, vos piliers et vos tendances sur 14 jours arriveront ici dès que le moteur de calcul passera côté serveur — les mêmes chiffres sur tous vos appareils."
           }
         }
       }
@@ -49118,38 +48414,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tendances"
-          }
-        }
-      }
-    },
-    "trends.unit.outOfTen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/10"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/10"
-          }
-        }
-      }
-    },
-    "trends.unit.outOfTenToday": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/10 today"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/10 aujourd’hui"
           }
         }
       }
@@ -75470,6 +74734,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvre vos repas de ce jour"
+          }
+        }
+      }
+    },
+    "trends.average.only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moyenne %@"
+          }
+        }
+      }
+    },
+    "trends.average.both": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average %1$@, %2$@ the %3$lld days before"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moyenne %1$@, contre %2$@ les %3$lld jours d’avant"
+          }
+        }
+      }
+    },
+    "trends.sleep.woke": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "woke %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "réveils : %@"
+          }
+        }
+      }
+    },
+    "trends.score.outOfTen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "out of 10"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur 10"
+          }
+        }
+      }
+    },
+    "trends.score.name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Functional score"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score fonctionnel"
+          }
+        }
+      }
+    },
+    "trends.ring.back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to your functional score"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir à votre score fonctionnel"
+          }
+        }
+      }
+    },
+    "trends.plan.heading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre plan"
+          }
+        }
+      }
+    },
+    "trends.plan.of": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld daily actions done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actions du jour faites sur %lld"
+          }
+        }
+      }
+    },
+    "trends.food.fewerMeals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show fewer meals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher moins de repas"
+          }
+        }
+      }
+    },
+    "trends.food.moreMeals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show earlier meals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les repas précédents"
+          }
+        }
+      }
+    },
+    "trends.sleep.source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’après %@"
+          }
+        }
+      }
+    },
+    "trends.sleep.sourceUpdated": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %1$@ · updated %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’après %1$@ · mis à jour à %2$@"
           }
         }
       }
