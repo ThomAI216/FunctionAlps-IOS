@@ -686,6 +686,22 @@ struct LogMealCard: View {
     }
 }
 
+/// The four figures of a macro line, rounded for reading.
+private struct MacroFigures {
+    let kcal: Int, protein: Int, carbs: Int, fat: Int
+
+    init(kcal: Double?, protein: Double?, carbs: Double?, fat: Double?) {
+        self.kcal = Int((kcal ?? 0).rounded())
+        self.protein = Int((protein ?? 0).rounded())
+        self.carbs = Int((carbs ?? 0).rounded())
+        self.fat = Int((fat ?? 0).rounded())
+    }
+
+    var spoken: String {
+        String(localized: "macros.a11y", defaultValue: "\(kcal) kilocalories, protein \(protein) grams, carbs \(carbs) grams, fat \(fat) grams")
+    }
+}
+
 /// `420 kcal · P 18 C 60 F 12` in the locked macro palette (meal detail, result page).
 struct MacroLine: View {
     let kcal: Double?
@@ -694,15 +710,20 @@ struct MacroLine: View {
     let fat: Double?
 
     var body: some View {
-        (Text(Format.kcal(kcal ?? 0)).foregroundColor(FAColor.accent).bold()
-            + Text("  ·  ").foregroundColor(FAColor.inkMuted)
-            + Text("P \(Int((protein ?? 0).rounded()))").foregroundColor(FAColor.protein).bold()
-            + Text("   ").foregroundColor(FAColor.inkMuted)
-            + Text("C \(Int((carbs ?? 0).rounded()))").foregroundColor(FAColor.carbs).bold()
-            + Text("   ").foregroundColor(FAColor.inkMuted)
-            + Text("F \(Int((fat ?? 0).rounded()))").foregroundColor(FAColor.fat).bold())
+        let figures = MacroFigures(kcal: kcal, protein: protein, carbs: carbs, fat: fat)
+        // One step at a time: as a single sum, newer compilers give up on it.
+        let energy: Text = Text(Format.kcal(kcal ?? 0)).foregroundColor(FAColor.accent).bold()
+        let dot: Text = Text("  ·  ").foregroundColor(FAColor.inkMuted)
+        let gap: Text = Text("   ").foregroundColor(FAColor.inkMuted)
+        let p: Text = Text("P \(figures.protein)").foregroundColor(FAColor.protein).bold()
+        let c: Text = Text("C \(figures.carbs)").foregroundColor(FAColor.carbs).bold()
+        let f: Text = Text("F \(figures.fat)").foregroundColor(FAColor.fat).bold()
+        let start: Text = energy + dot + p
+        let line: Text = start + gap + c
+        let whole: Text = line + gap + f
+        whole
             .font(FATypography.caption)
-            .accessibilityLabel(String(localized: "macros.a11y", defaultValue: "\(Int((kcal ?? 0).rounded())) kilocalories, protein \(Int((protein ?? 0).rounded())) grams, carbs \(Int((carbs ?? 0).rounded())) grams, fat \(Int((fat ?? 0).rounded())) grams"))
+            .accessibilityLabel(figures.spoken)
     }
 }
 
@@ -715,16 +736,19 @@ struct LogMacroLine: View {
     let fat: Double?
 
     var body: some View {
+        let figures = MacroFigures(kcal: kcal, protein: protein, carbs: carbs, fat: fat)
         let bold = FATypography.sans(11, .bold, relativeTo: .caption)
         let plain = FATypography.sans(11, relativeTo: .caption)
-        (Text("\(Int((kcal ?? 0).rounded())) kcal").font(bold).foregroundColor(FoodPalette.ringKcal)
-            + Text("  ·  ").font(plain).foregroundColor(FoodPalette.muted)
-            + Text("P \(Int((protein ?? 0).rounded()))").font(bold).foregroundColor(FoodPalette.ringProtein)
-            + Text("  ").font(plain)
-            + Text("C \(Int((carbs ?? 0).rounded()))").font(bold).foregroundColor(FoodPalette.ringCarbs)
-            + Text("  ").font(plain)
-            + Text("F \(Int((fat ?? 0).rounded()))").font(bold).foregroundColor(FoodPalette.ringFat))
-            .accessibilityLabel(String(localized: "macros.a11y", defaultValue: "\(Int((kcal ?? 0).rounded())) kilocalories, protein \(Int((protein ?? 0).rounded())) grams, carbs \(Int((carbs ?? 0).rounded())) grams, fat \(Int((fat ?? 0).rounded())) grams"))
+        let energy: Text = Text("\(figures.kcal) kcal").font(bold).foregroundColor(FoodPalette.ringKcal)
+        let dot: Text = Text("  ·  ").font(plain).foregroundColor(FoodPalette.muted)
+        let gap: Text = Text("  ").font(plain)
+        let p: Text = Text("P \(figures.protein)").font(bold).foregroundColor(FoodPalette.ringProtein)
+        let c: Text = Text("C \(figures.carbs)").font(bold).foregroundColor(FoodPalette.ringCarbs)
+        let f: Text = Text("F \(figures.fat)").font(bold).foregroundColor(FoodPalette.ringFat)
+        let start: Text = energy + dot + p
+        let line: Text = start + gap + c
+        let whole: Text = line + gap + f
+        whole.accessibilityLabel(figures.spoken)
     }
 }
 
