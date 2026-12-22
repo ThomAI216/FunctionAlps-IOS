@@ -16,6 +16,7 @@ struct CheckinCardShell<Content: View>: View {
         case .focus: Color(.sRGB, red: 16 / 255, green: 14 / 255, blue: 40 / 255, opacity: 0.14)
         case .mood: Color.black.opacity(0.12)
         case .digestion: Color.black.opacity(0.20)
+        case .stress: Color(.sRGB, red: 10 / 255, green: 20 / 255, blue: 40 / 255, opacity: 0.16)
         case .motivation: Color.black.opacity(0.16)
         }
     }
@@ -23,7 +24,7 @@ struct CheckinCardShell<Content: View>: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         content
-            .padding(.top, 18).padding(.horizontal, 20).padding(.bottom, 12)
+            .padding(.top, 18).padding(.horizontal, 20).padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(CheckinCardInk(kind: kind, waiting: score == nil, dark: dark).main)
             .background {
@@ -37,9 +38,9 @@ struct CheckinCardShell<Content: View>: View {
                 .animation(.easeOut(duration: 0.7), value: score == nil)
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }
+            .overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false) }
             .overlay {
-                if heard { shape.inset(by: -4).stroke(Color(hex: 0x3B774D), lineWidth: 2) }
+                if heard { shape.inset(by: -4).stroke(Color(hex: 0x3B774D), lineWidth: 2).allowsHitTesting(false) }
             }
             .animation(.easeInOut(duration: 0.3), value: heard)
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -53,11 +54,14 @@ struct CheckinCard: View {
     let dark: Bool
     @Binding var open: Bool
 
-    private var step: Int? { model.sheet.step(kind) }
+    private var step: Int? { model.step(kind) }
     private var ink: CheckinCardInk { CheckinCardInk(kind: kind, waiting: step == nil, dark: dark) }
     private var isHeard: Bool { model.heard.contains(kind) }
     private var word: String { step.map { SignalText.word(kind, $0) } ?? (kind == .motivation ? SignalText.question(.motivation) : String(localized: "checkin.card.slide", defaultValue: "Slide")) }
+    /// The number the member reads (stress counts tension).
+    private var shown: Int? { step.map(kind.shown) }
     private var hasRing: Bool { kind == .focus || kind == .digestion }
+    private var wordIsLarge: Bool { hasRing || kind == .stress }
 
     var body: some View {
         CheckinCardShell(kind: kind, score: step.map(Double.init), heard: isHeard, dark: dark) {
@@ -65,10 +69,11 @@ struct CheckinCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     CheckinCardName(kind: kind, heard: isHeard)
                     Spacer(minLength: 0)
-                    if !hasRing { Text(word).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(ink.soft) }
+                    if !wordIsLarge { Text(word).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(ink.soft) }
                 }
-                if hasRing { ringRow } else { numberRow }
-                CheckinSlider(label: SignalText.title(kind), value: step, spoken: step.map { "\($0), \(word)" } ?? "", ink: ink, shines: kind == .energy) { model.set(kind, $0) }
+                if kind == .stress { gaugeRow } else if hasRing { ringRow } else { numberRow }
+                CheckinSlider(label: SignalText.title(kind), value: shown, spoken: shown.map { "\($0), \(word)" } ?? "", ink: ink, shines: kind == .energy) { model.set(kind, kind.shown($0)) }
+                CheckinDayLine(kind: kind, trail: model.trail(kind), again: model.canMoveAgain(kind), ink: ink)
                 CheckinMore(model: model, kind: kind, ink: ink, open: $open)
             }
         }
@@ -102,15 +107,57 @@ struct CheckinCard: View {
         .frame(height: 106)
     }
 
+    /// Stress: the number inside the half dial, the word large beside it.
+    private var gaugeRow: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            Text(word).font(FATypography.sans(step == nil ? 24 : 42, relativeTo: .largeTitle)).tracking(-1)
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .padding(.bottom, 10)
+            Spacer(minLength: 0)
+            instrument.frame(width: 216, height: 106)
+                .overlay(alignment: .bottom) { number(size: 42).frame(maxWidth: 80).padding(.bottom, 10) }
+                .padding(.trailing, -8)
+        }
+        .frame(height: 112)
+    }
+
     private var instrument: some View {
         SignalInstrument(kind: kind, score: Double(step ?? 7), wide: !hasRing, waiting: step == nil, dark: dark)
     }
 
     private func number(size: CGFloat) -> some View {
-        Text(verbatim: step.map(String.init) ?? "–")
+        Text(verbatim: shown.map(String.init) ?? "–")
             .font(FATypography.sans(size, relativeTo: .largeTitle)).monospacedDigit().tracking(-1.5)
             .lineLimit(1).minimumScaleFactor(0.5)
             .accessibilityHidden(true)
+    }
+}
+
+/// How the signal moved today ("09:12 7 → 14:30 5"), or that an earlier answer can still move.
+struct CheckinDayLine: View {
+    let kind: SignalKind
+    let trail: [DayEntry]
+    let again: Bool
+    let ink: CheckinCardInk
+
+    var body: some View {
+        if trail.count > 1 {
+            let shown = Array(trail.suffix(4))
+            line(shown.map { "\(time($0))  \(kind.shown($0.step))" }.joined(separator: "  →  "))
+                .accessibilityLabel(String(localized: "checkin.day.a11y", defaultValue: "Today so far") + ": "
+                    + shown.map { "\(time($0)), \(kind.shown($0.step)), \(SignalText.word(kind, $0.step))" }.joined(separator: "; "))
+        } else if again {
+            let hint = String(localized: "checkin.day.again", defaultValue: "Changed since? Slide again")
+            line(trail.last.map { "\(time($0))  ·  \(hint)" } ?? hint)
+        }
+    }
+
+    private func time(_ entry: DayEntry) -> String { entry.at.formatted(date: .omitted, time: .shortened) }
+
+    private func line(_ text: String) -> some View {
+        Text(text).font(FATypography.sans(13, relativeTo: .footnote)).monospacedDigit().foregroundStyle(ink.soft)
+            .lineLimit(2).minimumScaleFactor(0.8)
+            .padding(.bottom, 6)
     }
 }
 
@@ -161,6 +208,7 @@ struct CheckinMore: View {
                 }
                 .buttonStyle(.plain)
             }
+            .padding(.top, 10)
         } else {
             Color.clear.frame(height: 6)
         }

@@ -37,6 +37,7 @@ extension CheckinSheet {
         case .mood: return kind == .morning ? feelingItems(.mood) : moodItems
         case .energy: return kind == .morning ? feelingItems(.energy) : energyItems
         case .focus: return FunctionalSchema.bandLevel(slider("energy.mind")) == .low ? [.question(Self.dip)] : []
+        case .stress: return stressItems
         case .digestion: return digestionItems
         }
     }
@@ -99,10 +100,14 @@ extension CheckinSheet {
 
     private var moodItems: [CheckinItem] {
         guard slider("mood.mood") != nil else { return [] }
-        let mood = answers[.mood] ?? .empty, stress = answers[.stress] ?? .empty
+        let mood = answers[.mood] ?? .empty
         return FunctionalSchema.mood.pills.filter { $0.when(mood) }.map { .question(Self.question($0, "mood")) }
-            + FunctionalSchema.stress.sliders.map { .slider(path: "stress." + $0.key, spec: $0) }
-            + FunctionalSchema.stress.pills.filter { $0.when(stress) }.map { .question(Self.question($0, "stress")) }
+    }
+
+    private var stressItems: [CheckinItem] {
+        guard slider("stress.calm") != nil else { return [] }
+        let stress = answers[.stress] ?? .empty
+        return FunctionalSchema.stress.pills.filter { $0.when(stress) }.map { .question(Self.question($0, "stress")) }
     }
 
     private var digestionItems: [CheckinItem] {
@@ -155,11 +160,11 @@ extension CheckinSheet {
         case .daily:
             for s in FunctionalSchema.energy.sliders { add("energy", s) }
             for s in FunctionalSchema.mood.sliders { add("mood", s) }
-            for s in FunctionalSchema.stress.sliders { add("stress", s) }
             questions += [catalogQuestion(.fuelled), catalogQuestion(.drained)]
             questions += FunctionalSchema.mood.pills.map { question($0, "mood") }.filter { $0.path == "mood.flavour_mix" || !flavours.contains($0.path) }
-            questions += FunctionalSchema.stress.pills.map { question($0, "stress") }
         }
+        for s in FunctionalSchema.stress.sliders { add("stress", s) }
+        questions += FunctionalSchema.stress.pills.map { question($0, "stress") }
         questions.append(dip)
         for spec in GutSchema.dimensions {
             add("gut." + spec.key.rawValue, spec.slider)
@@ -211,7 +216,8 @@ extension CheckinSheet {
         case "energy.mind", "energy.worst_dip": .focus
         case _ where path.hasPrefix("sleep."): .sleep
         case _ where path.hasPrefix("feeling.motivation"): .motivation
-        case _ where path.hasPrefix("feeling.mood"), _ where path.hasPrefix("mood."), _ where path.hasPrefix("stress."): .mood
+        case _ where path.hasPrefix("feeling.mood"), _ where path.hasPrefix("mood."): .mood
+        case _ where path.hasPrefix("stress."): .stress
         case _ where path.hasPrefix("gut."): .digestion
         default: .energy
         }
@@ -222,7 +228,7 @@ extension CheckinSheet {
         var out: [String] = []
         for path in paths {
             if let card = SignalKind.allCases.first(where: { Self.path($0, kind) == path }), let step = step(card) {
-                out.append("\(SignalText.title(card)) \(step)")
+                out.append("\(SignalText.title(card)) \(card.shown(step))")
                 continue
             }
             let card = Self.card(of: path)
@@ -230,7 +236,7 @@ extension CheckinSheet {
                 let keys = Set(picked(path))
                 out += q.options.filter { keys.contains($0.key) }.map(\.label)
             }
-            // A slider inside a card ("Calm", "Ease"), named even while its card is still closed.
+            // A slider inside a card ("Ease"), named even while its card is still closed.
             if let spec = Self.menu(kind).sliders.first(where: { $0.path == path }), let value = slider(path) {
                 out.append("\(spec.label) \(FeelingValues.step(Int(value.rounded())) ?? 1)")
             }

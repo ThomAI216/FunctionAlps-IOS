@@ -21,14 +21,14 @@ enum TrendSignal: String, CaseIterable, Sendable, Hashable, Identifiable {
         }
     }
 
-    /// One colour per signal, the mockup's.
+    /// One colour per signal, the mockup's (stress is blue: owner, 2026-12-22).
     var tintHex: UInt32 {
         switch self {
         case .sleep: 0x6366F1
         case .energy: 0xD97706
         case .focus: 0x4F86C6
         case .mood: 0xDB2777
-        case .stress: 0xE11D48
+        case .stress: SignalPalette.stressTint
         case .digestion: 0x22C55E
         }
     }

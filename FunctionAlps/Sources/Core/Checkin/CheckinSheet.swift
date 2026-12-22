@@ -10,7 +10,7 @@ struct CheckinSheet: Sendable, Equatable {
 
     let kind: Kind
     var night: DimAnswers = .empty
-    /// Energy, focus, mood and calm. In the morning only the focus is used: mood and energy are then the day's feeling.
+    /// Energy, focus, mood and calm. In the morning only focus and calm are used: mood and energy are then the day's feeling.
     var answers: FunctionalAnswers = .blank
     var catalog: [String: [String]] = [:]
     var feeling: [DayFeelingSchema.Metric: Double] = [:]
@@ -25,9 +25,9 @@ struct CheckinSheet: Sendable, Equatable {
 
     /// The cards always on the page, and the ones behind "Reveal the rest of the day".
     static func cards(_ kind: Kind) -> [SignalKind] {
-        kind == .morning ? [.sleep, .motivation, .mood, .energy] : [.sleep, .energy, .focus, .mood, .digestion]
+        kind == .morning ? [.sleep, .motivation, .mood, .energy] : [.sleep, .energy, .focus, .mood, .stress, .digestion]
     }
-    static func hidden(_ kind: Kind) -> [SignalKind] { kind == .morning ? [.focus, .digestion] : [] }
+    static func hidden(_ kind: Kind) -> [SignalKind] { kind == .morning ? [.focus, .stress, .digestion] : [] }
 
     /// The path of a card's own slider.
     static func path(_ card: SignalKind, _ kind: Kind) -> String {
@@ -37,6 +37,7 @@ struct CheckinSheet: Sendable, Equatable {
         case .mood: kind == .morning ? "feeling.mood" : "mood.mood"
         case .energy: kind == .morning ? "feeling.energy" : "energy.body"
         case .focus: "energy.mind"
+        case .stress: "stress.calm"
         case .digestion: "gut.comfort.comfort"
         }
     }
@@ -45,7 +46,7 @@ struct CheckinSheet: Sendable, Equatable {
     func step(_ card: SignalKind) -> Int? { slider(Self.path(card, kind)).map { FeelingValues.step(Int($0.rounded())) ?? 1 } }
     mutating func setStep(_ card: SignalKind, _ step: Int) { setSlider(Self.path(card, kind), Double(FeelingValues.stored(step))) }
 
-    /// The ring's five answers.
+    /// The ring's six answers.
     var values: FeelingValues {
         var out = FeelingValues()
         for card in FeelingValues.order { out[card] = step(card) }
@@ -131,9 +132,21 @@ struct CheckinSheet: Sendable, Equatable {
         if let wakeCount = recorded.wakeCount { night.specials.wakeCount = wakeCount }
     }
 
+    // MARK: Later the same day
+
+    /// What the morning already said, for the daily check-in to open on: the same sliders, from the places the morning keeps them.
+    static func carried(morning: CheckinMoment?, feeling: DayFeeling?) -> [SignalKind: Int] {
+        var out: [SignalKind: Int] = [:]
+        out[.mood] = FeelingValues.step(feeling?.mood)
+        out[.energy] = FeelingValues.step(feeling?.energy)
+        out[.focus] = FeelingValues.step(morning?.energyMind)
+        out[.stress] = FeelingValues.step(morning?.stressScore)
+        return out
+    }
+
     // MARK: What changed
 
-    /// Last night lives on the MORNING row, whichever check-in it was told in; so does the morning's focus and the morning's words.
+    /// Last night lives on the MORNING row, whichever check-in it was told in; so do the morning's focus and calm and the morning's words.
     func changesMorningRow(from saved: CheckinSheet) -> Bool {
         night != saved.night || (kind == .morning && (answers != saved.answers || note != saved.note))
     }

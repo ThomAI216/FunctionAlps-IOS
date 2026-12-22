@@ -61,6 +61,67 @@ struct CheckinPageModelTests {
         #expect(backend.lastSubmission?.note == "early start")
     }
 
+    @Test("The morning's stress is saved as calm on the morning row, beside what that row held")
+    func morningStress() async {
+        let backend = RecordingBackend()
+        backend.moments = [CheckinMoment(slot: .morning, submittedAt: noon, energyMind: 60)]
+        let model = make(backend, .morning)
+        await model.load()
+        model.set(.stress, SignalKind.stress.shown(8))
+        #expect(await model.flush())
+        #expect(writes(backend) == ["submit:morning:2026-09-02"])
+        #expect(backend.lastSubmission?.answers[.stress]?.sliders["calm"] == 30)
+        #expect(backend.lastSubmission?.answers[.energy]?.sliders["mind"] == 60)
+    }
+
+    @Test("Later in the day the sliders open on the morning's answers; moving one is a new entry and leaves the others alone")
+    func laterTheSameDay() async {
+        let backend = RecordingBackend()
+        backend.moments = [CheckinMoment(slot: .morning, submittedAt: noon, energyMind: 80, stressScore: 60)]
+        backend.feelingOfDay = DayFeeling(day: "2026-09-02", mood: 70, energy: 90)
+        backend.dayEvents = [DayCurve.event(DayEntry(kind: .energy, step: 9, at: noon.addingTimeInterval(-3 * 3600)))]
+        let model = make(backend, .daily)
+        await model.load()
+        #expect(model.step(.energy) == 9 && model.step(.mood) == 7 && model.step(.focus) == 8 && model.step(.stress) == 6)
+        #expect(model.canMoveAgain(.energy) && model.sheet.step(.energy) == nil)
+        #expect(await model.flush())
+        #expect(writes(backend).isEmpty)   // looking is not answering
+        model.set(.energy, 4)
+        #expect(await model.flush())
+        #expect(backend.lastSubmission?.answers[.energy]?.sliders["body"] == 40)
+        #expect(backend.lastSubmission?.answers[.mood]?.sliders["mood"] == nil)
+        #expect(backend.lastEvents == [CheckinEvent(dimension: "energy_now", value: 40, ts: noon)])
+        #expect(model.trail(.energy).map(\.step) == [9, 4])
+        let writesSoFar = backend.calls.count
+        #expect(await model.flush())
+        #expect(backend.calls.count == writesSoFar)
+        #expect(await model.finish())      // Done confirms what the page shows
+        #expect(backend.lastSubmission?.answers[.mood]?.sliders["mood"] == 70)
+    }
+
+    @Test("A saved answer can move again, in the morning too, and focus leaves its own entry")
+    func movesAfterSaving() async {
+        let backend = RecordingBackend()
+        let model = make(backend, .morning)
+        await model.load()
+        model.set(.energy, 8); model.set(.focus, 7)
+        #expect(await model.flush())
+        model.set(.energy, 5)
+        #expect(await model.flush())
+        #expect(backend.dayEvents.filter { $0.dimension == "energy_now" }.map(\.value) == [80, 50])
+        #expect(backend.dayEvents.filter { $0.dimension == "focus_now" }.map(\.value) == [70])
+    }
+
+    @Test("A day caught up tomorrow leaves no entry: nobody knows at what time it felt so")
+    func caughtUpLeavesNoEntry() async {
+        let backend = RecordingBackend()
+        let model = make(backend, .daily, yesterday: true)
+        await model.load()
+        model.set(.mood, 6)
+        #expect(await model.flush())
+        #expect(backend.dayEvents.allSatisfy { !$0.dimension.hasSuffix("_now") })
+    }
+
     @Test("Digestion alone is saved, and is not a check-in")
     func digestionAlone() async {
         let backend = RecordingBackend()

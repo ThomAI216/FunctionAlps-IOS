@@ -138,7 +138,14 @@ jobs:
     needs: changes
     runs-on: macos-15
     timeout-minutes: 60
+    outputs:
+      started: ${{ steps.began.outputs.started }}
     steps: &testflight-steps
+      - name: A Mac took the job
+        id: began
+        working-directory: .   # the checkout, and its FunctionAlps folder, come after
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
 
       - name: Select Xcode
@@ -174,20 +181,25 @@ jobs:
           # owner's go for that build (CLAUDE.md, DEPLOYMENT.md). Every other run stays internal-only (Fastfile).
           FA_TESTFLIGHT_EXTERNAL: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[external]') }}
 
-  # GitHub gives up on a job after 15 minutes without a free Mac, and marks it cancelled (seen 2026-12-22). Only then
-  # does the next try run, on the other machine type. A build that really failed is "failure" and is not tried again.
+  # GitHub gives up on a job after 15 minutes without a free Mac (seen 2026-12-22). The page then says "cancelled", but
+  # `needs` does not report it so. The next try asks instead whether a Mac ever took the job: `started` is empty only
+  # then. A build that really failed has started, and is not tried again. A newer push still stops all of it.
   testflight-2:
     name: Archive + TestFlight (try 2)
     needs: testflight
-    if: "!cancelled() && needs.testflight.result == 'cancelled'"
+    if: "!cancelled() && needs.testflight.result != 'success' && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true'"
     runs-on: macos-26
     timeout-minutes: 60
+    outputs:
+      started: ${{ steps.began.outputs.started }}
     steps: *testflight-steps
 
   testflight-3:
     name: Archive + TestFlight (try 3)
     needs: testflight-2
-    if: "!cancelled() && needs.testflight-2.result == 'cancelled'"
+    if: "!cancelled() && needs.testflight-2.result != 'success' && needs.testflight-2.result != 'skipped' && needs.testflight-2.outputs.started != 'true'"
     runs-on: macos-15
     timeout-minutes: 60
+    outputs:
+      started: ${{ steps.began.outputs.started }}
     steps: *testflight-steps

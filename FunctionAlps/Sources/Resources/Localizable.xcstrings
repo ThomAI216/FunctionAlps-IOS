@@ -59720,6 +59720,22 @@
         }
       }
     },
+    "home.ask.stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm or tense?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calme ou tendu ?"
+          }
+        }
+      }
+    },
     "home.ask.digestion": {
       "localizations": {
         "en": {
@@ -60036,6 +60052,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistré"
+          }
+        }
+      }
+    },
+    "checkin.day.a11y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today so far"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui jusqu’ici"
+          }
+        }
+      }
+    },
+    "checkin.day.again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed since? Slide again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça a changé ? Déplacez le curseur"
           }
         }
       }

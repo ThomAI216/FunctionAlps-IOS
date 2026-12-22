@@ -9,6 +9,7 @@ enum SignalText {
         case .energy: String(localized: "trends.signal.energy", defaultValue: "Energy")
         case .focus: String(localized: "trends.signal.focus", defaultValue: "Focus")
         case .digestion: String(localized: "trends.signal.digestion", defaultValue: "Digestion")
+        case .stress: String(localized: "trends.signal.stress", defaultValue: "Stress")
         case .motivation: String(localized: "feeling.motivation", defaultValue: "Motivation")
         }
     }
@@ -31,6 +32,8 @@ enum SignalText {
         case .digestion:
             words = [String(localized: "w.upset", defaultValue: "Upset"), String(localized: "w.unsettled", defaultValue: "Unsettled"), okay, good,
                      String(localized: "w.settled", defaultValue: "Settled")]
+        case .stress:
+            words = [tense, String(localized: "w.edgy", defaultValue: "Edgy"), okay, String(localized: "w.eased", defaultValue: "Eased"), calm]
         case .motivation:
             words = [String(localized: "feeling.w.veryLow", defaultValue: "Very low"), String(localized: "feeling.w.low", defaultValue: "Low"),
                      String(localized: "feeling.w.okay", defaultValue: "Okay"), String(localized: "feeling.w.good", defaultValue: "Good"),
@@ -47,6 +50,7 @@ enum SignalText {
         case .sleep: String(localized: "home.ask.sleep", defaultValue: "How was it?")
         case .mood: String(localized: "home.ask.mood", defaultValue: "How are you?")
         case .digestion: String(localized: "home.ask.digestion", defaultValue: "Settled?")
+        case .stress: String(localized: "home.ask.stress", defaultValue: "Calm or tense?")
         case .motivation: String(localized: "home.ask.motivation", defaultValue: "For today")
         }
     }
@@ -59,6 +63,10 @@ enum SignalText {
     }
 
     static func average(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(1))) }
+
+    /// The two ends of the stress dial.
+    static var calm: String { String(localized: "w.calm", defaultValue: "Calm") }
+    static var tense: String { String(localized: "w.tense", defaultValue: "Tense") }
 
     private static var okay: String { String(localized: "w.okay", defaultValue: "Okay") }
     private static var low: String { String(localized: "w.low", defaultValue: "Low") }

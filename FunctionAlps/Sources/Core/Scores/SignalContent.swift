@@ -32,7 +32,7 @@ enum BodySignal: String, CaseIterable, Sendable, Hashable, Identifiable {
         case .energy: Color(hex: 0xD97706)
         case .sleep: Color(hex: 0x6366F1)
         case .mood: Color(hex: 0xDB2777)
-        case .stress: Color(hex: 0xE11D48)
+        case .stress: Color(hex: SignalPalette.stressTint)
         }
     }
     var insight: String {

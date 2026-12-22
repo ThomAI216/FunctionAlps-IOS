@@ -1062,6 +1062,19 @@ struct SupabaseBackend: FunctionAlpsBackend {
         try await rest.insertRows("nb_checkin_events", body: rows)
     }
 
+    private struct EventRead: Decodable, Sendable { let dimension: String; let value: Int?; let ts: Date }
+
+    func checkinEvents(patientId: String, dimensions: [String], since: Date) async throws -> [CheckinEvent] {
+        let rows: [EventRead] = try await rest.select("nb_checkin_events", query: [
+            PG.select("dimension,value,ts"),
+            PG.eq("patient_id", patientId),
+            PG.inList("dimension", dimensions),
+            PG.gte("ts", ISO8601.string(since)),
+            PG.order("ts"),
+        ])
+        return rows.compactMap { row in row.value.map { CheckinEvent(dimension: row.dimension, value: $0, ts: row.ts) } }
+    }
+
     // MARK: Habit Loop (care_plans · care_plan_phases · habits · habit_completions · edge function evaluate-gates)
 
     func habitPlan(patientId: String, day: String, since: String) async throws -> HabitPlan {
