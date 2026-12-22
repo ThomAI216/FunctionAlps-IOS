@@ -200,7 +200,7 @@ struct HomePage: View {
     private var food: some View {
         let supplements = dependencies.supplements.nutrientCountToday
         ZStack {
-            if let plan = plan?.plan, case .recipe(let meal, let date) = HomeFood.pick(plan.range, today: content.today.day) {
+            if let plan = plan?.plan, case .recipe(let meal, let date) = HomeFood.pick(plan.range, today: content.today.day, hour: hour) {
                 HomeRecipeBlock(plan: plan, meal: meal, date: date, scanTitle: scanTitle, bars: bars, supplementNutrients: supplements, onScan: onScan)
             } else {
                 HomeFuelBlock(scanTitle: scanTitle, bars: bars, supplementNutrients: supplements, onScan: onScan)

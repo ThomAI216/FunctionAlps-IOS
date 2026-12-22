@@ -32,7 +32,7 @@ struct YourDayCard: View {
                 .foregroundStyle(Color.white)
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background { FuelGround(.night) }
+                .background { FuelGround(.green) }
                 .clipShape(shape)
                 .contentShape(shape)
             }

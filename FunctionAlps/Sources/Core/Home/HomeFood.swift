@@ -5,10 +5,22 @@ enum HomeFood: Equatable {
     case scan
     case recipe(PlannedMeal, date: String)
 
-    /// `today` = the day Home shows: a plan read before midnight does not offer yesterday's dinner.
-    static func pick(_ range: MealPlanRange?, today: String) -> HomeFood {
-        guard let range, range.from == today, let day = PlanLogic.todayDay(in: range), let meal = PlanLogic.nextMeal(in: day) else { return .scan }
-        return .recipe(meal, date: day.date)
+    /// `today` = the day Home shows: a plan read before midnight does not offer yesterday's dinner. A meal nobody ticked stops leading
+    /// once its part of the day is over, so a breakfast never stands on Home in the evening.
+    static func pick(_ range: MealPlanRange?, today: String, hour: Int) -> HomeFood {
+        guard let range, range.from == today, let day = PlanLogic.todayDay(in: range) else { return .scan }
+        let next: PlannedMeal? = day.meals.first { !$0.isLogged && !$0.excluded && hour < lastHour($0.mealType) }
+        guard let next else { return .scan }
+        return .recipe(next, date: day.date)
+    }
+
+    private static func lastHour(_ type: MealLog.MealType) -> Int {
+        switch type {
+        case .breakfast: 11
+        case .lunch: 16
+        case .snack: 19
+        case .dinner, .other: 24
+        }
     }
 
     enum Grams: Equatable {

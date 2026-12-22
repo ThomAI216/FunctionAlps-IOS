@@ -57234,22 +57234,6 @@
         }
       }
     },
-    "home.routine.next": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here is what comes next."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voici la suite."
-          }
-        }
-      }
-    },
     "home.routine.none": {
       "localizations": {
         "en": {
@@ -57278,54 +57262,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment faire"
-          }
-        }
-      }
-    },
-    "home.routine.morningDone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Matin terminé"
-          }
-        }
-      }
-    },
-    "home.routine.dayDone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Journée terminée"
-          }
-        }
-      }
-    },
-    "home.routine.eveningDone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evening done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Soirée terminée"
           }
         }
       }
@@ -57858,22 +57794,6 @@
         }
       }
     },
-    "after.essentials": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today's essentials"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’essentiel du jour"
-          }
-        }
-      }
-    },
     "after.lighter": {
       "localizations": {
         "en": {
@@ -58014,22 +57934,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment va votre corps aujourd’hui ?"
-          }
-        }
-      }
-    },
-    "home.orbi.evening": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How was your day?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment était votre journée ?"
           }
         }
       }
@@ -75646,6 +75550,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "Marquer comme fait : %@"
+          }
+        }
+      }
+    },
+    "home.orbi.tell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell me, I'll note it all."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites-le-moi, je note tout."
+          }
+        }
+      }
+    },
+    "home.orbi.start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your day starting?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment commence votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.dayWent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How did your day go?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment s’est passée votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anything else to tell me?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre chose à me raconter ?"
+          }
+        }
+      }
+    },
+    "home.orbi.energy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your energy?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment est votre énergie ?"
+          }
+        }
+      }
+    },
+    "home.orbi.digestion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your digestion?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment va votre digestion ?"
+          }
+        }
+      }
+    },
+    "home.day.left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld things left today."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore %lld gestes aujourd’hui."
+          }
+        }
+      }
+    },
+    "home.day.left.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One thing left today."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore un geste aujourd’hui."
+          }
+        }
+      }
+    },
+    "home.day.during": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En journée"
+          }
+        }
+      }
+    },
+    "home.day.all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens all of today's actions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre toutes les actions du jour"
+          }
+        }
+      }
+    },
+    "home.recipe.carbsFat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g of carbs, %lld g of fat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g de glucides, %lld g de lipides"
+          }
+        }
+      }
+    },
+    "home.recipe.proteinCarbs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g of protein, %lld g of carbs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g de protéines, %lld g de glucides"
           }
         }
       }

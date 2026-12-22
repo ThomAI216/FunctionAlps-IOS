@@ -3,8 +3,8 @@ import Testing
 
 /// Home's food: the next planned meal or the scan (owner, 2026-12-22).
 struct HomeFoodTests {
-    private func meal(_ id: String, logged: Bool = false, excluded: Bool = false) -> PlannedMeal {
-        PlannedMeal(slotId: id, momentUid: nil, moment: nil, mealType: .lunch, note: nil, portions: 1, servings: 1, swapped: false, swapKind: nil,
+    private func meal(_ id: String, type: MealLog.MealType = .lunch, logged: Bool = false, excluded: Bool = false) -> PlannedMeal {
+        PlannedMeal(slotId: id, momentUid: nil, moment: nil, mealType: type, note: nil, portions: 1, servings: 1, swapped: false, swapKind: nil,
                     recipe: PlannedRecipe(id: "r-\(id)", title: id, slug: nil, imagePath: nil, prepMinutes: nil, cookMinutes: nil, servings: 1, variantKind: nil, own: false, kcalPerServing: nil),
                     prescribedId: nil, prescribedTitle: nil, excluded: excluded, alternativeIds: [], loggedMealId: logged ? "log" : nil)
     }
@@ -17,17 +17,25 @@ struct HomeFoodTests {
 
     @Test func theNextMealOfTodayLeads() {
         let meals = [meal("eaten", logged: true), meal("unfit", excluded: true), meal("next"), meal("later")]
-        #expect(HomeFood.pick(range(meals), today: today) == .recipe(meals[2], date: today))
+        #expect(HomeFood.pick(range(meals), today: today, hour: 12) == .recipe(meals[2], date: today))
     }
 
     @Test func withoutOneTheScanStays() {
-        #expect(HomeFood.pick(nil, today: today) == .scan)
-        #expect(HomeFood.pick(.empty, today: today) == .scan)
+        #expect(HomeFood.pick(nil, today: today, hour: 12) == .scan)
+        #expect(HomeFood.pick(.empty, today: today, hour: 12) == .scan)
         // Everything eaten: tomorrow's meal is not offered.
-        #expect(HomeFood.pick(range([meal("eaten", logged: true)]), today: today) == .scan)
+        #expect(HomeFood.pick(range([meal("eaten", logged: true)]), today: today, hour: 12) == .scan)
         // The plan does not cover today, or was read yesterday.
-        #expect(HomeFood.pick(range([meal("next")], from: "2026-12-21"), today: "2026-12-21") == .scan)
-        #expect(HomeFood.pick(range([meal("next")]), today: "2026-12-23") == .scan)
+        #expect(HomeFood.pick(range([meal("next")], from: "2026-12-21"), today: "2026-12-21", hour: 12) == .scan)
+        #expect(HomeFood.pick(range([meal("next")]), today: "2026-12-23", hour: 12) == .scan)
+    }
+
+    @Test func aMealNobodyTickedLeavesWithItsPartOfTheDay() {
+        let meals = [meal("morning", type: .breakfast), meal("noon"), meal("evening", type: .dinner)]
+        #expect(HomeFood.pick(range(meals), today: today, hour: 8) == .recipe(meals[0], date: today))
+        #expect(HomeFood.pick(range(meals), today: today, hour: 13) == .recipe(meals[1], date: today))
+        #expect(HomeFood.pick(range(meals), today: today, hour: 20) == .recipe(meals[2], date: today))
+        #expect(HomeFood.pick(range([meals[0]]), today: today, hour: 20) == .scan)
     }
 
     @Test func gramsAreWhatTheMemberEats() {

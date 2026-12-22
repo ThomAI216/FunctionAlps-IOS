@@ -45,7 +45,7 @@ struct HomeDayCard: View {
         .padding(.leading, 18).padding(.trailing, 14)
         .padding(.top, 12).padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { FuelGround(.night) }
+        .background { FuelGround(.green) }
         .clipShape(shape)
         .contentShape(shape)
         .task(id: life.version) { await YourDay.load(life, date: today) }
@@ -286,7 +286,7 @@ struct HomeDayRow: View {
         ZStack {
             if done {
                 Circle().fill(row.look.color)
-                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x16133F))
+                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x12302A))
             } else {
                 Circle().strokeBorder(row.look.color, lineWidth: 1.6)
                 Image(systemName: row.look.symbol).font(.system(size: 14)).foregroundStyle(row.look.color)
