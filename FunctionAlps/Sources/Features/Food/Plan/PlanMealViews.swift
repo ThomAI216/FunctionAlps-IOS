@@ -192,12 +192,16 @@ enum PlanWords {
         } else {
             parts.append(meal.slotLabel)
         }
-        switch moment?.role {
-        case .before: parts.append(String(localized: "plan.role.before", defaultValue: "before training"))
-        case .after: parts.append(String(localized: "plan.role.after", defaultValue: "after training"))
-        case nil: break
-        }
+        if let role = role(moment) { parts.append(role) }
         let rest: [String?] = [showsMinutes ? PlanLogic.minutesLabel(meal.recipe.totalMinutes) : nil, meal.kcalLabel, PlanLogic.portionsLabel(meal.portions)]
         return (parts + rest.compactMap { $0 }).joined(separator: ", ")
+    }
+
+    static func role(_ moment: FoodDayMeal?) -> String? {
+        switch moment?.role {
+        case .before: String(localized: "plan.role.before", defaultValue: "before training")
+        case .after: String(localized: "plan.role.after", defaultValue: "after training")
+        case nil: nil
+        }
     }
 }

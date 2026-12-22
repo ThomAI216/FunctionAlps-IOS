@@ -7,7 +7,7 @@ enum HomeMoment: String, Sendable, CaseIterable {
 
 /// One block of Home's sheet.
 enum HomeBlock: String, Sendable, CaseIterable, Identifiable {
-    case workout, routine, fuel, tell, signals
+    case day, workout, fuel, tell, pills, signals
     var id: String { rawValue }
 }
 
@@ -47,19 +47,15 @@ enum HomeLayout {
         return hour < middayHour ? .morning : .midday
     }
 
-    static func cards(_ moment: HomeMoment, workout: Bool) -> [HomeCard] {
-        let order: [HomeBlock]
-        switch moment {
-        case .morning: order = [.routine, .fuel, .tell]
-        case .midday: order = [.fuel, .routine, .tell]
-        case .training: order = [.routine, .fuel, .tell]
-        case .evening: order = [.routine, .fuel, .tell]
-        }
-        return ((workout ? [.workout] : []) + order + [.signals]).map { HomeCard(block: $0) }
+    /// The member's day is always first (owner, 2026-12-22), then today's workout when it is near. What the moment changes is inside
+    /// the cards: Orbi's question, the meal to scan, the actions.
+    static func cards(workout: Bool) -> [HomeCard] {
+        let order: [HomeBlock] = [.day] + (workout ? [.workout] : []) + [.fuel, .tell, .pills, .signals]
+        return order.map { HomeCard(block: $0) }
     }
 }
 
-/// The three small pills on the picture: the actions always first, then the first two that have something to say.
+/// Three small pills: the actions always first, then the first two that have something to say.
 enum HomePill: Sendable, Equatable, Identifiable {
     case actions(done: Int, total: Int)
     case messages(Int)
@@ -133,14 +129,8 @@ struct FeelingValues: Sendable, Equatable {
     }
 }
 
-/// Which part of the day's actions Home shows: the clock's, and once it is done, the next one with something left.
+/// An hour for each part of the day.
 enum HomeRoutine {
-    /// `open` = how many actions are left in each part, `total` = how many it has.
-    static func slot(now: HabitSlot, open: (HabitSlot) -> Int) -> HabitSlot {
-        if open(now) > 0 { return now }
-        return HabitSlot.order.first { $0.rank > now.rank && open($0) > 0 } ?? now
-    }
-
     /// An hour inside a part, to ask `HabitEngine` for a later routine.
     static func hour(of slot: HabitSlot, now: Int) -> Int {
         if HabitSlot.current(hour: now) == slot { return now }

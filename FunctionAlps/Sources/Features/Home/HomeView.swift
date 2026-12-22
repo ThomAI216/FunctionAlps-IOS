@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// Home (the owner's approved mockup, 2026-12-22): a picture with the greeting, the feeling ring and three pills, then one sheet whose
-/// cards and their order come from `HomeLayout` for the moment of the day: what to do now, the meal scan, "Tell us about your day", today's
-/// workout and the six signals. From 18:00 it wears its evening look. The full day (undo, how-to, supplements, care plan) is one tap
-/// away behind the pills (`TodayActionsView`). It measures nothing: the ring and the signals are the member's own answers.
+/// Home (the owner's approved mockups, 2026-12-22): Orbi and the moment's question on a picture, then one sheet that starts with "Your day",
+/// the circle with today's actions; under it today's workout when it is near, the next planned meal or the meal scan, "Tell us about your day", three pills and the
+/// signals. From 18:00 it wears its evening look. The full day (how-to, supplements, care plan) is one tap away (`TodayActionsView`).
+/// It measures nothing: the ring and the signals are the member's own answers.
 struct HomeView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @State private var model: HomeViewModel?
+    @State private var plan: HomePlanModel?
     @State private var capture = MealCaptureCoordinator()
     /// The Foundation Track questionnaire on screen — owned here, above the card, so a submit that changes or hides
     /// the card never tears the flow down.
@@ -24,6 +25,7 @@ struct HomeView: View {
             Task { await model?.load(refresh: true) }
             Task { await dependencies.unlocks.refresh(force: true) }   // the first meal opens Food
         }
+        .modifier(HomePlanHost(plan: plan))
         .fullScreenCover(item: $questionnaire) { TrackQuestionnaireView(questionnaireId: $0.id) }
         .onChange(of: dependencies.track.reminders, initial: true) { _, plan in
             // The track moved (a new day, a module sent, the review unlocked): the day's reminders follow.
@@ -35,7 +37,11 @@ struct HomeView: View {
                 let m = HomeViewModel(members: dependencies.members, dashboard: dependencies.dashboard, auth: dependencies.auth, messaging: dependencies.messaging, freshness: dependencies.freshness,
                                       wearables: dependencies.wearables)
                 model = m
+                let p = makePlan(m)
+                plan = p
+                async let planLoad: Void = p.plan.load()   // Home never waits for it
                 await m.load()
+                await planLoad
             }
         }
         #if DEBUG
@@ -50,6 +56,8 @@ struct HomeView: View {
             // Returning from a pushed screen (a saved check-in, a deleted meal): refresh in place, but only when
             // a write marked Home stale or its data is older than a minute.
             if let model { Task { await model.loadIfStale() } }
+            // A meal eaten or swapped on the Food tab moves the plan, as that tab reads it again when it comes back.
+            if let plan, !plan.isReading { Task { await plan.refresh() } }
             // The workout calendar (cached a minute): "Your week" and the workout reminders.
             let schedule = dependencies.schedule
             Task { await schedule.load() }
@@ -58,7 +66,8 @@ struct HomeView: View {
         .onChange(of: router.homeChanges) { _, _ in if let model { Task { await model.loadIfStale() } } }
         // A saved week or a day that is different moves the meal reminders.
         .onChange(of: dependencies.foodLife.version) { _, _ in followMealTimes() }
-        .onChange(of: model?.state.value?.today) { _, today in
+        .onChange(of: model?.state.value?.today) { old, today in
+            if let old, let today, old.day != today.day, let plan { Task { await plan.refresh() } }   // past midnight
             // Every fresh Today re-plans the phone's reminders (done moments dropped, logged meals dropped).
             guard let today, let patientId = model?.state.value?.member.patientId else { return }
             let notifications = dependencies.notifications, wearables = dependencies.wearables, focus = dependencies.focus, habits = dependencies.habits
@@ -73,6 +82,17 @@ struct HomeView: View {
                 await notifications.replan(snapshot: today, wearables: wearables)
                 await wearables.refreshSnapshot()
             }
+        }
+    }
+
+    /// "I ate this" on Home does what it does on the Food tab: the day is read again, and that meal's reminder goes.
+    private func makePlan(_ model: HomeViewModel) -> HomePlanModel {
+        let notifications = dependencies.notifications, unlocks = dependencies.unlocks
+        return HomePlanModel(dependencies) { [weak model] logged in
+            await model?.load(refresh: true)
+            guard let logged else { return }
+            await notifications.mealLogged(id: logged, at: Date())
+            await unlocks.refresh(force: true)
         }
     }
 
@@ -130,7 +150,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity).faWall()
         case .loaded(let content):
             TimelineView(.periodic(from: .now, by: 60)) { context in
-                HomePage(model: model, content: content, now: context.date, trackDay: trackDay, showsTrackActions: showsTrackActions,
+                HomePage(model: model, content: content, now: context.date, trackDay: trackDay, showsTrackActions: showsTrackActions, plan: plan,
                          onScan: { scan() }, onQuestionnaire: { questionnaire = TrackQuestionnaireRef(id: $0) })
             }
         }

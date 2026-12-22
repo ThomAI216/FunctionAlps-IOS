@@ -141,6 +141,22 @@ jobs:
             shootfr 50b-about-energy-middle-fr signal-about-energy-middle 13
           }
           if [ "$ONLY_FOOD" = "1" ]; then
+            # Home with "Your day" first: morning, before a workout, evening, their lower halves, in French, and with large words.
+            shoot h01-home-morning today 13
+            shoot h02-home-training home-training 13
+            shoot h03-home-evening home-evening 13
+            shoot h04-home-bottom today-bottom 14
+            shoot h05-home-evening-bottom home-evening-bottom 14
+            shootfr h01-home-morning-fr today 13
+            shootfr h03-home-evening-fr home-evening 13
+            shoot h07-home-recipe home-recipe 14
+            shoot h08-home-recipe-evening home-recipe-evening 14
+            shootfr h07-home-recipe-fr home-recipe 14
+            shoot h09-home-scan home-scan 14
+            xcrun simctl ui "$UDID" content_size accessibility-large
+            shoot h10-home-recipe-large-text home-recipe 14
+            shoot h06-home-large-text home-midday 13
+            xcrun simctl ui "$UDID" content_size large
             shoot f00-home-fuel home-midday 13
             shoot f01-food food 12
             shoot f02-food-bottom food-bottom 13
@@ -227,7 +243,11 @@ jobs:
           # The editorial Home at its four moments, the quick check-in (light, dark) and the two workout pages (2026-12-22). First in the list, so
           # they are there even when a later scene fails.
           shoot 00a-home-morning today 13
+          shootfr 00a-home-morning-fr today 13
+          shootfr 00d-home-evening-fr home-evening 13
           shoot 00b-home-midday home-midday 13
+          shoot 00b2-home-recipe home-recipe 14
+          shoot 00b3-home-scan home-scan 14
           shoot 00c-home-training home-training 13
           shoot 00d-home-evening home-evening 13
           shoot 00e-home-evening-bottom home-evening-bottom 14

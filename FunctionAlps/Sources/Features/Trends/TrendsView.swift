@@ -59,7 +59,7 @@ struct TrendsView: View {
                         sections(page)
                     } else {
                         emptyState
-                        YourDayCard(style: .tall).padding(.top, 40)
+                        YourDayCard(style: .tall, actions: HomeRows.dots(dependencies)).padding(.top, 40)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -110,7 +110,7 @@ struct TrendsView: View {
             TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
             TrendsMealQualityBlock(page: page).id("trends.meals")
             TrendsFoodBlock(page: page).id("trends.food")
-            YourDayCard(style: .tall).id("trends.day")
+            YourDayCard(style: .tall, actions: HomeRows.dots(dependencies)).id("trends.day")
             TrendsWays(page: page)
         }
     }

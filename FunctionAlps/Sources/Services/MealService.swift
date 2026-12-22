@@ -132,6 +132,7 @@ struct MealService: Sendable {
 
     func deleteRelogged(id: String) async {
         try? await backend.deleteMeal(id: id)
+        freshness?.homeChanged()
     }
 
     // MARK: Capture
