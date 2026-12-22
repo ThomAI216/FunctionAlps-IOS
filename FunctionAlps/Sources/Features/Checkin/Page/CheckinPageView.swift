@@ -112,15 +112,15 @@ struct CheckinPageView: View {
             }
             Spacer(minLength: 0)
             ZStack {
-                FeelingRing(values: model.sheet.values, theme: theme, size: 76)
-                if let average = model.sheet.values.average {
+                FeelingRing(values: model.values, theme: theme, size: 76)
+                if let average = model.values.average {
                     Text(SignalText.average(average)).font(FATypography.sans(25, relativeTo: .title2)).monospacedDigit().tracking(-0.8).foregroundStyle(theme.ink)
                         .lineLimit(1).minimumScaleFactor(0.6).frame(width: 50)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(model.sheet.values.average.map(SignalText.average) ?? "")
-            .accessibilityHidden(model.sheet.values.average == nil)
+            .accessibilityLabel(model.values.average.map(SignalText.average) ?? "")
+            .accessibilityHidden(model.values.average == nil)
         }
     }
 
@@ -159,7 +159,7 @@ struct CheckinPageView: View {
 
     @ViewBuilder
     private func rest(_ model: CheckinPageModel) -> some View {
-        let answered = CheckinSheet.hidden(model.kind).contains { model.sheet.step($0) != nil }
+        let answered = CheckinSheet.hidden(model.kind).contains { model.step($0) != nil }
         if revealed || answered {
             ForEach(CheckinSheet.hidden(model.kind)) { card(model, $0) }
         } else {

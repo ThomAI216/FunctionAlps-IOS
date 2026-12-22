@@ -43,6 +43,14 @@ final class CheckinPageModel {
     private(set) var filled: [String] = []
     private var lastRead = ""
 
+    /// The morning's answers, shown on the daily check-in until the member moves them or says Done.
+    private var carried: [SignalKind: Int] = [:]
+    /// How the day moved so far, and the moves not yet written, each at the time it was made.
+    private var entries: [DayEntry] = []
+    private var moved: [SignalKind: Date] = [:]
+    /// The cards that already held an answer when the page opened.
+    private(set) var answeredBefore: Set<SignalKind> = []
+
     private var saved: CheckinSheet
     private var touched = false
     private var wordsOwed = false
@@ -81,11 +89,12 @@ final class CheckinPageModel {
             name = member.firstName
             async let momentsRead = checkins.moments(patientId: id, day: day)
             async let gutRead = gut.load(patientId: id, day: day)
-            let feeling = kind == .morning ? try await checkins.dayFeeling(patientId: id, day: day) : nil
+            let feeling = try await dayFeeling(id)
             let moments = try await momentsRead
             let digestion = try await gutRead
             fill(moments: moments, feeling: feeling, digestion: digestion)
             phase = .ready
+            await loadEntries(id)
             await loadNights(id, startedAt: member.profile?.createdAt)
             // The practice sees last night this morning, whether or not it fills the card.
             if let wearables, wearables.isConnected { Task { await wearables.sync() } }
@@ -95,6 +104,21 @@ final class CheckinPageModel {
             if phase != .ready { phase = .failed }
             await report(error, context: "checkin.load")
         }
+    }
+
+    /// The morning needs it; later in the day it only gives the sliders their start, so a failure leaves them waiting.
+    private func dayFeeling(_ id: String) async throws -> DayFeeling? {
+        if kind == .morning { return try await checkins.dayFeeling(patientId: id, day: day) }
+        guard !catchingUp else { return nil }
+        do { return try await checkins.dayFeeling(patientId: id, day: day) } catch {
+            await report(error, context: "checkin.carry")
+            return nil
+        }
+    }
+
+    private func loadEntries(_ id: String) async {
+        guard !catchingUp else { return }
+        do { entries = try await checkins.dayEntries(patientId: id) + entries } catch { await report(error, context: "checkin.entries") }
     }
 
     private func fill(moments: [CheckinMoment], feeling: DayFeeling?, digestion: GutService.State) {
@@ -112,7 +136,7 @@ final class CheckinPageModel {
             next.gut[.reactions, default: .empty].specials.reactionsScore = GutEngine.mealReactionsScore(rated)
         }
         next.note = (kind == .daily ? digestion.today?.notes : nil) ?? own?.note ?? ""
-        if let feeling {
+        if kind == .morning, let feeling {
             next.feeling[.mood] = feeling.mood.map(Double.init)
             next.feeling[.energy] = feeling.energy.map(Double.init)
             next.feeling[.motivation] = feeling.motivation.map(Double.init)
@@ -129,6 +153,8 @@ final class CheckinPageModel {
         sheet = next
         saved = base
         lastRead = next.note
+        carried = kind == .daily && !catchingUp ? CheckinSheet.carried(morning: morning, feeling: feeling) : [:]
+        answeredBefore = Set(DayCurve.kinds.filter { step($0) != nil })
         #if DEBUG
         showcase()
         #endif
@@ -170,16 +196,42 @@ final class CheckinPageModel {
         nightConfirmed = false
     }
 
+    // MARK: The day so far
+
+    /// A card's answer: this check-in's, else the morning's.
+    func step(_ card: SignalKind) -> Int? { sheet.step(card) ?? carried[card] }
+
+    /// The ring's six answers.
+    var values: FeelingValues {
+        var out = FeelingValues()
+        for card in FeelingValues.order { out[card] = step(card) }
+        return out
+    }
+
+    /// How a signal moved today, oldest first.
+    func trail(_ card: SignalKind) -> [DayEntry] { catchingUp ? [] : DayCurve.trail(entries, card) }
+
+    /// The page opened on an earlier answer that has not moved since: the card says it still can.
+    func canMoveAgain(_ card: SignalKind) -> Bool { !catchingUp && answeredBefore.contains(card) && moved[card] == nil }
+
     // MARK: Answering
 
     /// The one way an answer changes.
     func edit(_ change: (inout CheckinSheet) -> Void) {
         guard phase == .ready else { return }
-        let night = sheet.night
+        let before = sheet
         change(&sheet)
-        if sheet.night != night { nightConfirmed = true }
+        noteMoves(from: before)
+        if sheet.night != before.night { nightConfirmed = true }
         touched = true
         schedule()
+    }
+
+    private func noteMoves(from before: CheckinSheet) {
+        guard !catchingUp else { return }
+        for card in DayCurve.kinds where sheet.step(card) != before.step(card) {
+            moved[card] = sheet.step(card) == nil ? nil : checkins.moment
+        }
     }
 
     func set(_ card: SignalKind, _ step: Int) { edit { $0.setStep(card, step) } }
@@ -222,7 +274,7 @@ final class CheckinPageModel {
     func flush() async -> Bool {
         debounce?.cancel()
         while let writing { _ = await writing.value }
-        guard phase == .ready, touched, due != saved || wordsOwed else { return true }
+        guard phase == .ready, touched, due != saved || wordsOwed || !moved.isEmpty else { return true }
         let task = Task { await self.write() }
         writing = task
         return await task.value
@@ -255,6 +307,7 @@ final class CheckinPageModel {
             if now.changesDigestion(from: saved) || (wordsOwed && GutEngine.hasAnyAnswer(now.gut)) { try await writeDigestion(id, now) }
             wordsOwed = false
             saved = now
+            try await writeEntries(id, now)
             saveState = .saved
             return true
         } catch {
@@ -262,6 +315,17 @@ final class CheckinPageModel {
             saveState = .failed((error as? AppError)?.userMessage ?? String(describing: error))
             return false
         }
+    }
+
+    /// Each change is one more entry, at the time it was made: the rows above keep only the latest answer.
+    private func writeEntries(_ id: String, _ now: CheckinSheet) async throws {
+        let due = moved
+        let new = due.compactMap { card, at in now.step(card).map { DayEntry(kind: card, step: $0, at: at) } }
+            .filter { DayCurve.trail(entries, $0.kind).last?.step != $0.step }
+            .sorted { $0.at < $1.at }
+        if !new.isEmpty { try await checkins.saveDayEntries(new, patientId: id) }
+        entries += new
+        for (card, at) in due where moved[card] == at { moved[card] = nil }
     }
 
     /// `member_submit_checkin` replaces the whole row, so each submission starts from what the row holds now.
@@ -307,9 +371,11 @@ final class CheckinPageModel {
         _ = try await gut.save(patientId: id, answers: now.gut, notes: notes, redFlags: now.redFlags, day: day, clearing: GutEngine.hasAnyAnswer(saved.gut) || saved.redFlags.any)
     }
 
-    /// Done: what the page shows is what the member confirms, a recorded night included.
+    /// Done: what the page shows is what the member confirms, a recorded night and the morning's answers included.
     func finish() async -> Bool {
         if !nightConfirmed { nightConfirmed = true; touched = true }
+        let kept = carried.filter { sheet.step($0.key) == nil }
+        if !kept.isEmpty { edit { for (card, step) in kept { $0.setStep(card, step) } } }
         return await flush()
     }
 

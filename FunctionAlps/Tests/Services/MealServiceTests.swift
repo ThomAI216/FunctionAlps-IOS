@@ -170,7 +170,11 @@ final class RecordingBackend: FunctionAlpsBackend, @unchecked Sendable {
     func upsertCheckinMoment(patientId: String, day: String, moment: CheckinMoment) async throws { record("upsertMoment:\(moment.slot.rawValue)"); lastMoment = moment }
     func dailyCheckinCarry(patientId: String, day: String) async throws -> DailyCheckinCarry? { record("carry"); return carry }
     func upsertDailySummary(patientId: String, day: String, patch: DaySummaryPatch) async throws { record("upsertSummary"); lastPatch = patch }
-    func insertCheckinEvents(patientId: String, events: [CheckinEvent]) async throws { record("events:\(events.count)"); lastEvents = events }
+    func insertCheckinEvents(patientId: String, events: [CheckinEvent]) async throws { record("events:\(events.count)"); lastEvents = events; dayEvents += events }
+    var dayEvents: [CheckinEvent] = []
+    var feelingOfDay: DayFeeling?
+    func checkinEvents(patientId: String, dimensions: [String], since: Date) async throws -> [CheckinEvent] { dayEvents.filter { dimensions.contains($0.dimension) && $0.ts >= since } }
+    func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? { feelingOfDay }
     private(set) var lastSubmission: CheckinSubmission?
     /// Echoes what the RPC would reply: the reference engine's scoring of the same raw answers.
     func submitCheckin(day: String, slot: MomentSlot, submission: CheckinSubmission) async throws -> CheckinSubmitResult {
