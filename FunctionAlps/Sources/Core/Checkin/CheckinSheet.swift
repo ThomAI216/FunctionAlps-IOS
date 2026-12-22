@@ -132,6 +132,18 @@ struct CheckinSheet: Sendable, Equatable {
         if let wakeCount = recorded.wakeCount { night.specials.wakeCount = wakeCount }
     }
 
+    // MARK: Later the same day
+
+    /// What the morning already said, for the daily check-in to open on: the same sliders, from the places the morning keeps them.
+    static func carried(morning: CheckinMoment?, feeling: DayFeeling?) -> [SignalKind: Int] {
+        var out: [SignalKind: Int] = [:]
+        out[.mood] = FeelingValues.step(feeling?.mood)
+        out[.energy] = FeelingValues.step(feeling?.energy)
+        out[.focus] = FeelingValues.step(morning?.energyMind)
+        out[.stress] = FeelingValues.step(morning?.stressScore)
+        return out
+    }
+
     // MARK: What changed
 
     /// Last night lives on the MORNING row, whichever check-in it was told in; so do the morning's focus and calm and the morning's words.

@@ -57,6 +57,8 @@ protocol FunctionAlpsBackend: Sendable {
     func dailyCheckinCarry(patientId: String, day: String) async throws -> DailyCheckinCarry?
     func upsertDailySummary(patientId: String, day: String, patch: DaySummaryPatch) async throws
     func insertCheckinEvents(patientId: String, events: [CheckinEvent]) async throws
+    /// The member's check-in events of these dimensions from `since` on, oldest first.
+    func checkinEvents(patientId: String, dimensions: [String], since: Date) async throws -> [CheckinEvent]
     /// PRD §41 — ONE writer: RPC `member_submit_checkin` upserts the moment, recomputes the day summary from every
     /// moment of the day and appends the events in one transaction; the patient is resolved from the JWT.
     /// RAW answers up, the SERVER-scored row back (`member_submit_checkin` v2) — one scorer for every client.
@@ -527,6 +529,7 @@ extension FunctionAlpsBackend {
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
     func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal { NoteExtraction.Proposal() }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
+    func checkinEvents(patientId: String, dimensions: [String], since: Date) async throws -> [CheckinEvent] { [] }
     // Sports module: defaults so test doubles need no edits.
     func trainingSession(id: String) async throws -> TrainingSession? { nil }
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { throw AppError.unknown(detail: "training not supported") }
