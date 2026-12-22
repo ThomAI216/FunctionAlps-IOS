@@ -31,6 +31,7 @@ struct SignalField: View {
         }
         .onAppear { visible = true }
         .onDisappear { visible = false }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }

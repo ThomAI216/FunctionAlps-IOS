@@ -50,6 +50,7 @@ struct SignalInstrument: View {
         .frame(width: wide ? nil : size.width, height: wide ? nil : size.height)
         .onAppear { visible = true }
         .onDisappear { visible = false }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }

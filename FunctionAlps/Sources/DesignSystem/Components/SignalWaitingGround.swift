@@ -32,6 +32,8 @@ struct SignalWaitingGround: View {
                 }
             }
             .clipped()
+            // Clipping hides the glows that spill over, but they would still take the touches of the card above.
+            .allowsHitTesting(false)
             .onAppear { visible = true }
             .onDisappear { visible = false }
             .accessibilityHidden(true)

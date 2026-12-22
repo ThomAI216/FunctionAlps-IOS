@@ -36,6 +36,7 @@ struct SignalCard: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .clipShape(shape)
+        .contentShape(shape)
         .overlay { edge(shape) }
         .foregroundStyle(waiting ? (dark ? Color(hex: 0xDCE3DD) : Color(hex: 0x2A3B34)) : Color.white)
         .animation(.easeOut(duration: 0.7), value: waiting)
