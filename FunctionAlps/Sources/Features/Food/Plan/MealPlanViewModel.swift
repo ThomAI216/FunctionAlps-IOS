@@ -31,7 +31,7 @@ struct OpenMeal: Identifiable, Equatable {
     var id: String { "\(slotId)-\(date)" }
 }
 
-/// The Plan and Groceries views and the "From your plan" strip share this one read of the plan.
+/// The Plan and Groceries views and the "From your plan" strip share this one read of the plan; Home has its own (`HomePlanModel`).
 @MainActor
 @Observable
 final class MealPlanViewModel {
@@ -149,10 +149,15 @@ final class MealPlanViewModel {
 
     /// For the day's sum: a failed read just leaves the sum out.
     func loadNutrition(of day: PlanDay) async {
-        for id in Set(day.meals.map(\.recipe.id)) where nutrition[id] == nil {
+        for id in Set(day.meals.map(\.recipe.id)) {
             guard !Task.isCancelled else { return }
-            if let card = try? await service.recipe(id: id), let values = card.nutrition { nutrition[id] = values }
+            await loadNutrition(recipe: id)
         }
+    }
+
+    func loadNutrition(recipe id: String) async {
+        guard nutrition[id] == nil else { return }
+        if let card = try? await service.recipe(id: id), let values = card.nutrition { nutrition[id] = values }
     }
 
     /// "I ate this": the server writes the meal log; the toast offers Undo (which deletes it through the existing path).

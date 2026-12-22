@@ -15,8 +15,8 @@ struct HomeFuelBlock: View {
             if !bars.isEmpty {
                 NavigationLink(value: Route.macros) {
                     VStack(alignment: .leading, spacing: 11) {
-                        ForEach(bars) { bar($0) }
-                        if supplementNutrients > 0 { supplements }
+                        ForEach(bars) { HomeFuelBar(item: $0) }
+                        if supplementNutrients > 0 { HomeSupplementsLine(count: supplementNutrients) }
                     }
                     .contentShape(Rectangle())
                 }
@@ -28,52 +28,65 @@ struct HomeFuelBlock: View {
         .modifier(HomeDeepCard(look: .food))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
+}
 
-    private var supplements: some View {
-        let count = supplementNutrients
-        return Text(count == 1
+/// What today's ticked supplements brought, under the food's bars.
+struct HomeSupplementsLine: View {
+    let count: Int
+    var size: CGFloat = 12
+
+    var body: some View {
+        Text(count == 1
             ? String(localized: "home.fuel.supplements.one", defaultValue: "Supplements: 1 nutrient")
             : String(localized: "home.fuel.supplements.many", defaultValue: "Supplements: \(count) nutrients"))
-            .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(Color.white.opacity(0.86))
+            .font(FATypography.sans(size, relativeTo: .caption)).foregroundStyle(Color.white.opacity(0.86))
             .lineLimit(1).minimumScaleFactor(0.7)
             .accessibilityLabel(count == 1
                 ? String(localized: "home.fuel.supplements.a11y.one", defaultValue: "From your supplements today: 1 nutrient, not counted in the food above")
                 : String(localized: "home.fuel.supplements.a11y.many", defaultValue: "From your supplements today: \(count) nutrients, not counted in the food above"))
     }
+}
 
-    private func bar(_ item: HomeFuel.Bar) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+/// One of the food's bars: its name, how much of the member's own target, the colour of its kind. `wide` = in the recipe's card.
+struct HomeFuelBar: View {
+    let item: HomeFuel.Bar
+    var wide = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: wide ? 7 : 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(title(item.kind)).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.86))
+                Text(title).font(FATypography.sans(size, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(wide ? 1 : 0.86))
                 Spacer(minLength: 2)
-                Text(amount(item)).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit()
+                Text(amount).font(FATypography.sans(size, .semibold, relativeTo: .footnote)).monospacedDigit()
                     .layoutPriority(1)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.16))
+                    Capsule().fill(Color.white.opacity(wide ? 0.18 : 0.16))
                     if item.fraction > 0 {
                         // The colour spans the whole bar, so a short fill shows only its first tones.
-                        LinearGradient(stops: gradient(item.kind), startPoint: .leading, endPoint: .trailing)
+                        LinearGradient(stops: gradient, startPoint: .leading, endPoint: .trailing)
                             .frame(width: max(6, geo.size.width * CGFloat(item.fraction)))
                             .clipShape(Capsule())
                     }
                 }
             }
-            .frame(height: 6)
+            .frame(height: wide ? 8 : 6)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func amount(_ item: HomeFuel.Bar) -> String {
+    private var size: CGFloat { wide ? 15 : 13 }
+
+    private var amount: String {
         guard let value = item.value else { return "–" }
         if item.kind == .micros { return "\(value) / 100" }
         return String(localized: "home.fuel.grams", defaultValue: "\(value) / \(item.target) g")
     }
 
-    private func title(_ kind: HomeFuel.Bar.Kind) -> String {
-        switch kind {
+    private var title: String {
+        switch item.kind {
         case .protein: String(localized: "macros.protein", defaultValue: "Protein")
         case .carbs: String(localized: "macros.carbs", defaultValue: "Carbs")
         case .fats: String(localized: "macros.fats", defaultValue: "Fats")
@@ -82,8 +95,8 @@ struct HomeFuelBlock: View {
         }
     }
 
-    private func gradient(_ kind: HomeFuel.Bar.Kind) -> [Gradient.Stop] {
-        switch kind {
+    private var gradient: [Gradient.Stop] {
+        switch item.kind {
         case .protein: FuelTint.protein.stops
         case .carbs: FuelTint.carbs.stops
         case .fats: FuelTint.fat.stops

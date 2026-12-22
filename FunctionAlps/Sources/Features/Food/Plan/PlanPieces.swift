@@ -7,6 +7,8 @@ import UIKit
 /// A storage path has no reader yet, so it shows nothing rather than a placeholder.
 struct RecipePhoto: View {
     let path: String
+    /// Shown while the picture is on its way, or when it can't be read.
+    var waiting = Color(hex: 0x1B1A17)
 
     static func canShow(_ path: String?) -> Bool {
         guard let path else { return false }
@@ -22,7 +24,7 @@ struct RecipePhoto: View {
             AsyncImage(url: URL(string: path)) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
-                Color(hex: 0x1B1A17)
+                waiting
             }
         } else {
             #if DEBUG

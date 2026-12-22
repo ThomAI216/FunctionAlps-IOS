@@ -31,18 +31,31 @@ enum HomeRows {
             // Missed in the morning, the check-in stays on the day's list as long as it can still be a morning one.
             let late = now == .midday && HabitEngine.showsMorningCheckin(.midday, hour: hour, done: checkinDone)
             rows.append(HomeActionRow(id: "checkin", title: String(localized: "home.carousel.morning", defaultValue: "Morning check-in"),
-                                      slot: late ? .midday : .morning, streak: 0, done: checkinDone, kind: .checkin))
+                                      slot: late ? .midday : .morning, streak: 0, done: checkinDone, kind: .checkin, look: .checkin))
             let wake = SleepSpecials.clock(CheckinEngine.moment(for: .morning, in: today.moments)?.sleepWakeTime)
             if let kickoff = KickoffRowLogic.row(focus: dependencies.focus.focus, slot: now, morningCheckinDone: checkinDone, run: dependencies.focus.kickoffRun, wakeTime: wake) {
                 rows.append(HomeActionRow(id: "kickoff", title: String(localized: "kickoff.row.title", defaultValue: "Kickoff morning routine"),
-                                          slot: now, streak: 0, done: kickoff.done, kind: .kickoff))
+                                          slot: now, streak: 0, done: kickoff.done, kind: .kickoff, look: .light))
             }
-            if case .loaded(let plan) = dependencies.habits.phase {
-                let band = dependencies.focus.focus?.readiness?.bandValue
-                for slot in HabitSlot.order {
-                    for action in HabitEngine.routineNow(plan, hour: HomeRoutine.hour(of: slot, now: hour), band: band).actions {
-                        rows.append(HomeActionRow(id: "habit." + action.id, title: action.title, slot: slot, streak: action.streak, done: action.done, kind: .habit(action)))
-                    }
+        }
+        return rows + own(dependencies, hour: hour, showsTrack: showsTrack, showsRoutine: showsRoutine)
+    }
+
+    /// The member's own actions: the plan's habits and the track's.
+    static func own(_ dependencies: AppDependencies, hour: Int, showsTrack: Bool, showsRoutine: Bool) -> [HomeActionRow] {
+        var rows: [HomeActionRow] = []
+        if showsRoutine, case .loaded(let plan) = dependencies.habits.phase {
+            let band = dependencies.focus.focus?.readiness?.bandValue
+            let workouts = dependencies.schedule.entries.filter { $0.scheduledOn == plan.day }
+            for slot in HabitSlot.order {
+                for action in HabitEngine.routineNow(plan, hour: HomeRoutine.hour(of: slot, now: hour), band: band).actions {
+                    let habit = plan.habits.first { $0.id == action.id }
+                    let session = habit?.linkedTrainingSessionId?.lowercased()
+                    let look = HomeActionLook(card: action.cardKind, pillar: habit?.pillar, slot: slot, workout: session != nil)
+                    // The workout this habit stands for has its hour on the member's calendar.
+                    let clock = session.flatMap { id in ScheduleLogic.minutes(ofTime: workouts.first { $0.sessionId.lowercased() == id }?.startTime) }
+                    rows.append(HomeActionRow(id: "habit." + action.id, title: action.title, slot: slot, streak: action.streak, done: action.done,
+                                              kind: .habit(action), look: look, clock: clock))
                 }
             }
         }
@@ -52,13 +65,25 @@ enum HomeRows {
             for moment in DayMoment.order {
                 for action in HabitPack.actions(day.actions, in: moment) {
                     let card = action.habitBankId.flatMap { track.cards[$0] }
-                    rows.append(HomeActionRow(id: "track." + action.key, title: TrackLogic.actionTitle(action, card: card, locale: track.locale), slot: slot(moment),
+                    let slot = self.slot(moment)
+                    let look = HomeActionLook(key: action.key, card: card?.cardKind.flatMap(ActionCardKind.init(rawValue:)), pillar: card?.pillar, slot: slot)
+                    rows.append(HomeActionRow(id: "track." + action.key, title: TrackLogic.actionTitle(action, card: card, locale: track.locale), slot: slot,
                                               streak: TrackHabits.streak(key: action.key, days: track.days, activity: track.activity, today: day.day),
-                                              done: track.isDone(action), kind: .track(action)))
+                                              done: track.isDone(action), kind: .track(action), look: look))
                 }
             }
         }
         return rows
+    }
+
+    /// The member's own actions as dots, for `YourDayCard` on the other pages. The check-in is not among them: only Home has read it.
+    static func dots(_ dependencies: AppDependencies) -> [DialAction] {
+        var trackDay: Int?
+        if case .today(let day) = dependencies.track.mode { trackDay = day }
+        let date = PlanLogic.dayKey(Date()), hour = HomeClock.hour(), life = dependencies.foodLife
+        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
+        let rows = own(dependencies, hour: hour, showsTrack: trackDay != nil, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay))
+        return HomeDay.dots(HomeDay.clocked(rows, day: day), now: HabitSlot.current(hour: hour), wake: day.wake, bed: day.bed)
     }
 
     /// Ticks (or unticks) a row where it lives. The check-in and the kickoff are pages, not ticks.

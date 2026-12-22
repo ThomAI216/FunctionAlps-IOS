@@ -4,18 +4,16 @@ import Testing
 
 /// Home's layout by moment, its pills, the feeling score and the food bars (approved mockup, 2026-12-22).
 struct HomeLayoutTests {
-    private func blocks(_ hour: Int, workout: Bool = false) -> [HomeBlock] {
-        HomeLayout.cards(HomeLayout.moment(hour: hour, workout: workout), workout: workout).map(\.block)
+    @Test func theDayIsAlwaysFirst() {
+        #expect(HomeLayout.cards(workout: false).map(\.block) == [.day, .fuel, .tell, .pills, .signals])
+        #expect(HomeLayout.cards(workout: true).map(\.block) == [.day, .workout, .fuel, .tell, .pills, .signals])
     }
 
-    @Test func orderFollowsTheMoment() {
-        #expect(blocks(8) == [.routine, .fuel, .tell, .signals])
-        #expect(blocks(12) == [.fuel, .routine, .tell, .signals])
-        #expect(blocks(17, workout: true) == [.workout, .routine, .fuel, .tell, .signals])
-        #expect(blocks(20) == [.routine, .fuel, .tell, .signals])
-        // After 18:00 the evening look and order stay, with the workout on top.
+    @Test func theClockGivesTheMoment() {
+        #expect([8, 12, 20].map { HomeLayout.moment(hour: $0, workout: false) } == [.morning, .midday, .evening])
+        #expect(HomeLayout.moment(hour: 17, workout: true) == .training)
+        // After 18:00 the evening look stays, workout or not.
         #expect(HomeLayout.moment(hour: 19, workout: true) == .evening)
-        #expect(blocks(19, workout: true).first == .workout)
     }
 
     @Test func workoutShowsFromAnHourBefore() {
@@ -57,12 +55,6 @@ struct HomeLayoutTests {
         #expect((1...10).map(FeelingValues.wordIndex) == [0, 0, 1, 1, 2, 2, 3, 3, 4, 4])
         #expect((1...10).allSatisfy { FeelingValues.step(FeelingValues.stored($0)) == $0 })
         #expect(FeelingValues.step(0) == 1)
-    }
-
-    @Test func aFinishedPartHandsOverToTheNextWithSomethingLeft() {
-        #expect(HomeRoutine.slot(now: .morning) { $0 == .morning ? 2 : 1 } == .morning)
-        #expect(HomeRoutine.slot(now: .morning) { $0 == .evening ? 1 : 0 } == .evening)
-        #expect(HomeRoutine.slot(now: .evening) { $0 == .morning ? 3 : 0 } == .evening)   // a skipped morning is not carried
     }
 
     @Test func foodBarsNeedTargets() {

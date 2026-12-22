@@ -107,13 +107,12 @@ struct YourDayCard: View {
 
     private func shown(_ day: DialDay) -> [DialKind] { day.kinds.filter { lit.contains($0) } }
 
-    /// The member has said something about their day.
-    private var told: Bool { life.read.map { $0.saved || !$0.fromAnswers.isEmpty } ?? false }
+    private var told: Bool { YourDay.told(life.read) }
 
     private func line(_ next: DialStop?) -> String {
         if let next { return YourDay.nextLine(next) }
         guard life.read != nil else { return String(localized: "yourDay.line", defaultValue: "Sleep, meals, movement and quiet, on one circle") }
-        return String(localized: "yourDay.show", defaultValue: "Show me what your day looks like")
+        return YourDay.invitation
     }
 
     private func spoken(_ day: DialDay, _ next: DialStop?) -> String {
@@ -123,13 +122,9 @@ struct YourDayCard: View {
         return parts.filter { !$0.isEmpty }.joined(separator: ". ")
     }
 
-    private var weekday: Int { PlanDates.isoWeekday(PlanLogic.date(from: date) ?? Date()) }
+    private var weekday: Int { YourDay.weekday(date) }
 
-    /// A read that fails leaves the invitation: the day's own page says what went wrong.
-    private func load() async {
-        guard let read = try? await life.loadLife(), read.saved, life.days[date] == nil else { return }
-        _ = try? await life.loadDays(count: 1)
-    }
+    private func load() async { await YourDay.load(life, date: date) }
 }
 
 /// The card's logic, apart from the view.
@@ -140,6 +135,20 @@ enum YourDay {
         guard read.saved else { return DialDay(read.life.day(weekday: weekday), known: Set(LifeTopic.known(read).compactMap(\.dial))) }
         if let today { return DialDay(today) }
         return DialDay(read.life.day(weekday: weekday))
+    }
+
+    /// The member has said something about their day.
+    static func told(_ read: FoodLifeRead?) -> Bool { read.map { $0.saved || !$0.fromAnswers.isEmpty } ?? false }
+
+    static var invitation: String { String(localized: "yourDay.show", defaultValue: "Show me what your day looks like") }
+
+    static func weekday(_ date: String) -> Int { PlanDates.isoWeekday(PlanLogic.date(from: date) ?? Date()) }
+
+    /// A read that fails leaves the invitation: the day's own page says what went wrong.
+    @MainActor
+    static func load(_ life: FoodLifeService, date: String) async {
+        guard let read = try? await life.loadLife(), read.saved, life.days[date] == nil else { return }
+        _ = try? await life.loadDays(count: 1)
     }
 
     static func minute(of date: Date) -> Int {

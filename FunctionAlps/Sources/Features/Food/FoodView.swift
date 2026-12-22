@@ -4,6 +4,8 @@ struct FoodView: View {
     @Environment(AppDependencies.self) private var dependencies
     @State private var model: FoodViewModel?
     @State private var plan: MealPlanViewModel?
+    /// What Home shows had this version when the meals were last read here.
+    @State private var seen = 0
 
     var body: some View {
         ZStack {
@@ -16,6 +18,10 @@ struct FoodView: View {
         .toolbar(.hidden, for: .navigationBar)
         // Back from a page that may have changed the plan (a cheaper dinner, a recipe eaten, another week).
         .onAppear {
+            // A meal eaten on Home, from the plan or the camera, belongs in the day here too.
+            let version = dependencies.freshness.homeVersion
+            if let model, seen != version { Task { await model.load(refresh: true) } }
+            seen = version
             guard let plan, plan.range != nil else { return }
             Task { await plan.load(refresh: true); await plan.loadLife() }
         }
@@ -205,7 +211,7 @@ private struct FoodScreen: View {
 
     @ViewBuilder
     private func logging(_ content: FoodViewModel.Content) -> some View {
-        YourDayCard(today: plan.range?.from)
+        YourDayCard(today: plan.range?.from, actions: HomeRows.dots(dependencies))
         VStack(alignment: .leading, spacing: 14) { logMeal }
         VStack(alignment: .leading, spacing: 14) { today(content) }
         FoodSupplementsSection()

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Where the member lands once the check-in is done: Orbi, a thank-you, the one thing that comes next, and the day's essentials.
+/// Where the member lands once the check-in is done: Orbi, a thank-you, the one thing that comes next, and the member's day with its actions.
 /// Every action named here is one the member already has (their plan, their track), and the focus is the server's own (`member-daily-focus`):
 /// nothing is advised by the app itself. `TodayFocusCard` keeps the morning's focus and its habit choice below.
 struct TodayFocusView: View {
@@ -27,8 +27,8 @@ struct TodayFocusView: View {
                 words(rows).padding(.top, 24).padding(.bottom, 26)
                 VStack(spacing: 14) {
                     if !rows.isEmpty || failed {
-                        HomeRoutineBlock(title: String(localized: "after.essentials", defaultValue: "Today's essentials"), now: HabitSlot.current(hour: hour), rows: rows,
-                                         waiting: waiting, failed: failed, onRetry: retry) { HomeRows.toggle($0, dependencies) }
+                        HomeDayCard(today: model?.state.value?.today.day ?? PlanLogic.dayKey(Date()), minuteOfDay: HomeClock.minuteOfDay(), rows: rows,
+                                    waiting: waiting, failed: failed, onRetry: retry) { HomeRows.toggle($0, dependencies) }
                     }
                     ShortNightOffer(theme: theme, hour: hour)
                     if hour < HomeLayout.eveningHour { TodayFocusCard().modifier(HomeWarmGround(on: theme.dark)) }
