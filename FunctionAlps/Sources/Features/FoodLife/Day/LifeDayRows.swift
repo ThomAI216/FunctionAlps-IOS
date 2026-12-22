@@ -6,6 +6,8 @@ struct LifeDayRows: View {
     @Binding var part: LifeDayPart?
     /// The server's view of this day: the last coffee and when dinner is finished. Nil while it is not known.
     var worked: FoodDay? = nil
+    /// The practice's workouts on that date, also on a day that is different this time.
+    var practice: [LifeTraining] = []
     /// The plan's meals of that date, for their pictures.
     var plan: [PlannedMeal] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,12 +16,14 @@ struct LifeDayRows: View {
         case part(LifeDayPart)
         case coffee(String)
         case dinnerBy(String)
+        case practice(LifeTraining)
 
         var id: String {
             switch self {
             case .part(let part): return "\(part)"
             case .coffee: return "coffee"
             case .dinnerBy: return "dinner-by"
+            case .practice(let session): return "practice-" + session.id
             }
         }
     }
@@ -40,6 +44,7 @@ struct LifeDayRows: View {
             insert(.coffee(limits.lastCoffee), at: limits.lastCoffee)
             insert(.dinnerBy(limits.dinnerBy), at: limits.dinnerBy)
         }
+        for session in practice { insert(.practice(session), at: session.at) }
         return timed.map(\.line)
     }
 
@@ -61,6 +66,8 @@ struct LifeDayRows: View {
             fixed(time, String(localized: "life.day.lastCoffee", defaultValue: "Last coffee"))
         case .dinnerBy(let time):
             fixed(time, String(localized: "life.day.dinnerBy", defaultValue: "Dinner finished by"))
+        case .practice(let session):
+            practiceRow(session)
         }
     }
 
@@ -103,6 +110,16 @@ struct LifeDayRows: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// The practice's workout on this date: read here, planned by them, never part of the usual week.
+    private func practiceRow(_ session: LifeTraining) -> some View {
+        HStack(spacing: 14) {
+            clock(session.at)
+            words(DayWords.training(session), DayWords.fromPractice + ", " + DialWords.duration(session.minutes))
+        }
+        .frame(minHeight: 60)
+        .accessibilityElement(children: .combine)
     }
 
     private func clock(_ time: String) -> some View {

@@ -46,6 +46,15 @@ enum CoachCardWords {
         return String(localized: "coach.card.nutrient.week", defaultValue: "Before today, about \(amount) a day")
     }
 
+    /// "From your supplements: 120 mg", in the unit of the card's own figure.
+    static func nutrientSupplements(_ card: CoachNutrient, unit: String) -> String? {
+        guard let extra = card.fromSupplements, extra.amount > 0 else { return nil }
+        let micro: Set<String> = ["ug", "mcg", "µg", "μg"]
+        let shown = micro.contains(extra.unit) ? (micro.contains(unit) ? unit : "µg") : extra.unit
+        let amount = [SupplementWords.figure(extra.amount), shown].filter { !$0.isEmpty }.joined(separator: " ")
+        return String(localized: "coach.card.nutrient.supplements", defaultValue: "From your supplements: \(amount)")
+    }
+
     /// What the recipes were chosen for, when the question said it.
     static func recipesTitle(_ card: CoachRecipes) -> String? {
         if card.pantryFirst == true { return String(localized: "coach.card.recipes.home", defaultValue: "With what you have at home") }

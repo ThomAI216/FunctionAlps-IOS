@@ -75185,6 +75185,294 @@
           }
         }
       }
+    },
+    "after.shortNight.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's food can follow a short night. Your amounts stay the same, only the last coffee comes earlier."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos repas d'aujourd'hui peuvent s'adapter à une nuit courte. Vos quantités restent les mêmes, seul le dernier café vient plus tôt."
+          }
+        }
+      }
+    },
+    "after.shortNight.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's food follows your short night. Your amounts stay the same."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos repas d'aujourd'hui tiennent compte de votre nuit courte. Vos quantités restent les mêmes."
+          }
+        }
+      }
+    },
+    "after.shortNight.no": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas aujourd'hui"
+          }
+        }
+      }
+    },
+    "after.shortNight.yes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adapt today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adapter la journée"
+          }
+        }
+      }
+    },
+    "coach.card.nutrient.supplements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your supplements: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec vos compléments : %@"
+          }
+        }
+      }
+    },
+    "food.life.training.practice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ at %2$@, from your practice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ à %2$@, prévu par votre cabinet"
+          }
+        }
+      }
+    },
+    "home.fuel.supplements.a11y.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your supplements today: %lld nutrients, not counted in the food above"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec vos compléments aujourd'hui : %lld nutriments, non comptés dans les repas ci-dessus"
+          }
+        }
+      }
+    },
+    "home.fuel.supplements.a11y.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your supplements today: 1 nutrient, not counted in the food above"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec vos compléments aujourd'hui : 1 nutriment, non compté dans les repas ci-dessus"
+          }
+        }
+      }
+    },
+    "home.fuel.supplements.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supplements: %lld nutrients"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compléments : %lld nutriments"
+          }
+        }
+      }
+    },
+    "home.fuel.supplements.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supplements: 1 nutrient"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compléments : 1 nutriment"
+          }
+        }
+      }
+    },
+    "life.practice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your practice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De votre cabinet"
+          }
+        }
+      }
+    },
+    "life.practice.named": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, from your practice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, prévu par votre cabinet"
+          }
+        }
+      }
+    },
+    "lifeSleep.watch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your watch usually sees you asleep around %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D'après votre montre, vous vous endormez d'habitude vers %@."
+          }
+        }
+      }
+    },
+    "lifeSleep.watch.use": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser cette heure"
+          }
+        }
+      }
+    },
+    "lifeSport.practice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts your practice schedules are added on their day by themselves."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les séances planifiées par votre cabinet s'ajoutent d'elles-mêmes, le jour prévu."
+          }
+        }
+      }
+    },
+    "workout.food.after": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After: %1$@ at %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après : %1$@ à %2$@"
+          }
+        }
+      }
+    },
+    "workout.food.before": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before: %1$@ at %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant : %1$@ à %2$@"
+          }
+        }
+      }
+    },
+    "workout.food.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your food for that day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre vos repas de ce jour"
+          }
+        }
+      }
     }
   }
 }

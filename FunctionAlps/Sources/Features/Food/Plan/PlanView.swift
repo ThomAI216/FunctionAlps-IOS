@@ -76,7 +76,7 @@ private struct PlanDayView: View {
                 ForEach(rows) { row in
                     switch row {
                     case .meal(let meal, let moment): card(meal, moment: moment)
-                    case .training(let training): PlanTrainingCard(training: training)
+                    case .training(let training): PlanTrainingCard(training: training, weekday: life?.weekday)
                     }
                 }
             }

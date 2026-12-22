@@ -54,7 +54,8 @@ struct FoodLifeSection: View {
     /// The training of today, else dinner, else what the page is for.
     private var dayLine: String {
         if let training = day?.training.first {
-            let name = DayWords.sport(training.kind)
+            let name = DayWords.training(training)
+            if training.isPractice { return String(localized: "food.life.training.practice", defaultValue: "\(name) at \(training.at), from your practice") }
             return String(localized: "food.life.training", defaultValue: "\(name) at \(training.at)")
         }
         if let dinner = day?.meals.last(where: { $0.slot == .dinner }) {

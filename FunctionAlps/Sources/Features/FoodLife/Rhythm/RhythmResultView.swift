@@ -180,7 +180,11 @@ struct RhythmDayMeals: View {
     private func trainingRow(_ session: LifeTraining) -> some View {
         HStack(spacing: 16) {
             Text(session.at).font(.system(size: 28, weight: .light)).monospacedDigit()
-            Text(RhythmWords.session(session)).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(RhythmWords.session(session)).font(FATypography.sans(16, relativeTo: .body))
+                if session.isPractice { Text(DayWords.fromPractice).font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.9) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .fuelGroundCard(.green, padding: 18, radius: 30)
         .accessibilityElement(children: .combine)

@@ -223,7 +223,7 @@ struct LifeWeekBars: View {
                     .fill(LinearGradient(stops: FuelTint.carbs.stops, startPoint: .bottom, endPoint: .top))
                     .frame(height: height)
                 Text(DayWords.shortWeekday(day.weekday)).font(FATypography.sans(14, .medium, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
-                Text(session.map { DayWords.sport($0.kind) } ?? " ").font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
+                Text(session.map(DayWords.training) ?? " ").font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             .foregroundStyle(HomeTheme.day.ink)
@@ -237,6 +237,6 @@ struct LifeWeekBars: View {
     private func spoken(_ carbs: Int, _ session: LifeTraining?) -> String {
         let amount = String(localized: "life.week.carbs", defaultValue: "\(carbs) g of carbs")
         guard let session else { return amount }
-        return amount + ", " + DayWords.sport(session.kind)
+        return amount + ", " + (session.isPractice ? DayWords.byPractice(DayWords.training(session)) : DayWords.sport(session.kind))
     }
 }

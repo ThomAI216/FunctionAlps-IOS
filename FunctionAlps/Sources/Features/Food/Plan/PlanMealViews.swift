@@ -140,17 +140,30 @@ struct PlannedMealCard: View {
     }
 }
 
-/// The training of the day, between the meals it moves.
+/// The training of the day, between the meals it moves. The practice's own opens that day; the member's opens their sport.
 struct PlanTrainingCard: View {
     let training: LifeTraining
+    let weekday: Int?
+    @Environment(AppRouter.self) private var router
+
+    private var detail: String {
+        let minutes = String(localized: "plan.minutes", defaultValue: "\(training.minutes) min")
+        return training.isPractice ? DayWords.fromPractice + ", " + minutes : minutes
+    }
+
+    private func open() {
+        guard training.isPractice else { router.push(.foodLife(.sport)); return }
+        if let weekday { LifeDayPick.ask(weekday) }
+        router.push(.foodLife(.day))
+    }
 
     var body: some View {
-        NavigationLink(value: Route.foodLife(.sport)) {
+        Button(action: open) {
             HStack(alignment: .firstTextBaseline, spacing: 16) {
                 Text(verbatim: training.at).font(.system(size: 34, weight: .light)).tracking(-0.8).monospacedDigit()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(DayWords.sport(training.kind)).font(FATypography.sans(17, relativeTo: .body))
-                    Text(String(localized: "plan.minutes", defaultValue: "\(training.minutes) min")).font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.9)
+                    Text(DayWords.training(training)).font(FATypography.sans(17, relativeTo: .body)).multilineTextAlignment(.leading)
+                    Text(detail).font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.9)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).accessibilityHidden(true)

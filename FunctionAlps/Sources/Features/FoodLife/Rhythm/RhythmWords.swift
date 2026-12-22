@@ -40,7 +40,7 @@ enum RhythmWords {
 
     /// "Strength, 45 min"
     static func session(_ training: LifeTraining) -> String {
-        "\(DayWords.sport(training.kind)), \(DialWords.duration(training.minutes))"
+        "\(DayWords.training(training)), \(DialWords.duration(training.minutes))"
     }
 
     /// "Dinner, 19:30"

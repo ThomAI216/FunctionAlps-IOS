@@ -53,11 +53,13 @@ enum NotificationPlanner {
         var track: TrackReminderPlan?
         /// The member's supplements as last read (`member_supplements`); empty = no supplement reminders.
         var supplements: [Supplement] = []
+        /// When the member eats, from their food life; nil = the fixed times.
+        var mealTimes: MealReminderTimes?
 
         static func == (a: State, b: State) -> Bool {
             a.now == b.now && a.momentsDone == b.momentsDone && a.mealsToday == b.mealsToday && a.appleHealthConnected == b.appleHealthConnected
                 && a.appleHealthLastSync == b.appleHealthLastSync && a.unratedRecentMeals.map(\.id) == b.unratedRecentMeals.map(\.id)
-                && a.track == b.track && a.supplements == b.supplements
+                && a.track == b.track && a.supplements == b.supplements && a.mealTimes == b.mealTimes
         }
     }
 
@@ -112,21 +114,30 @@ enum NotificationPlanner {
                     "functionalps://checkin/evening")
             }
 
-            // Meals not logged — lunch 13:30 (window 11:00–13:30), dinner 20:15 (window 17:30–20:15); skipped when a meal fell in the window.
+            // Meals not logged — an hour after the member's own lunch and dinner when their food life tells them, else lunch 13:30
+            // (window 11:00–13:30) and dinner 20:15 (window 17:30–20:15); skipped when a meal fell in the window.
             if prefs.mealRemindersEnabled {
-                func logged(between fromH: Int, _ fromM: Int, and toH: Int, _ toM: Int) -> Bool {
-                    guard isToday, let from = calendar.date(bySettingHour: fromH, minute: fromM, second: 0, of: day),
-                          let to = calendar.date(bySettingHour: toH, minute: toM, second: 0, of: day) else { return false }
+                func logged(from start: String, to end: String) -> Bool {
+                    guard isToday, let from = at(start), let to = at(end) else { return false }
                     return state.mealsToday.contains { $0 >= from && $0 <= to }
                 }
-                if !logged(between: 11, 0, and: 13, 30) {
-                    add(.lunchNotLogged, at("13:30"),
+                let own = state.mealTimes?.day(dayKey, weekday: (calendar.component(.weekday, from: day) + 5) % 7 + 1)
+                /// The reminder's time, and from when a logged meal counts as this one.
+                func times(_ meal: Int?, fixed: String, from: String) -> (from: String, at: String) {
+                    guard let own, let meal, let minute = MealReminderTimes.reminder(after: meal, on: own, prefs: prefs) else { return (from, fixed) }
+                    let early = min(DialClock.minutes(from) ?? 0, max(0, meal - MealReminderTimes.wait))
+                    return (DialClock.text(early), DialClock.text(minute))
+                }
+                let lunch = times(own?.lunch, fixed: "13:30", from: "11:00")
+                let dinner = times(own?.dinner, fixed: "20:15", from: "17:30")
+                if !logged(from: lunch.from, to: lunch.at) {
+                    add(.lunchNotLogged, at(lunch.at),
                         String(localized: "notif.lunch.title", defaultValue: "No lunch photo yet?"),
                         String(localized: "notif.lunch.body", defaultValue: "A quick snap now keeps today's picture whole."),
                         "functionalps://food")
                 }
-                if !logged(between: 17, 30, and: 20, 15) {
-                    add(.dinnerNotLogged, at("20:15"),
+                if !logged(from: dinner.from, to: dinner.at) {
+                    add(.dinnerNotLogged, at(dinner.at),
                         String(localized: "notif.dinner.title", defaultValue: "Dinner not logged"),
                         String(localized: "notif.dinner.body", defaultValue: "Photograph or describe it — 20 seconds."),
                         "functionalps://food")

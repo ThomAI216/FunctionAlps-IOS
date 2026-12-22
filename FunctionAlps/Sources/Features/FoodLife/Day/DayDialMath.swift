@@ -57,6 +57,8 @@ struct DialDay: Equatable, Sendable {
         let length: Int
         var slot: LifeMeal.Slot? = nil
         var sport: LifeTraining.Kind? = nil
+        /// The practice's workouts carry their own name.
+        var title: String? = nil
     }
 
     let bars: [Bar]
@@ -94,7 +96,8 @@ struct DialDay: Equatable, Sendable {
         if shows(.training) {
             for session in training {
                 guard let start = DialClock.minutes(session.at) else { continue }
-                list.append(Moment(kind: .training, start: start, length: max(DialClock.step, session.minutes), sport: session.kind))
+                list.append(Moment(kind: .training, start: start, length: max(DialClock.step, session.minutes), sport: session.kind,
+                                   title: session.isPractice ? DayWords.training(session) : nil))
             }
         }
 

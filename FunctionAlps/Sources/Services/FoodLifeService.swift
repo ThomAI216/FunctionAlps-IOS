@@ -15,13 +15,26 @@ final class FoodLifeService {
     /// Bumped by every write that changes the plan's surroundings: pages reload what they show.
     private(set) var version = 0
 
-    let backend: any FunctionAlpsBackend
+    /// The day the short night question was answered, yes or no: it is asked once a day.
+    private(set) var shortNightAnswered: String?
 
-    init(backend: any FunctionAlpsBackend) { self.backend = backend }
+    let backend: any FunctionAlpsBackend
+    @ObservationIgnored private let defaults: UserDefaults
+    private static let shortNightKey = "fa.foodLife.shortNightAnswered"
+
+    init(backend: any FunctionAlpsBackend, defaults: UserDefaults = .standard) {
+        self.backend = backend
+        self.defaults = defaults
+        shortNightAnswered = defaults.string(forKey: Self.shortNightKey)
+    }
 
     var life: FoodLife { read?.life ?? .standard }
 
-    func reset() { read = nil; days = [:]; pantry = nil; amountsMove = false; reason = nil }
+    func reset() {
+        read = nil; days = [:]; pantry = nil; amountsMove = false; reason = nil
+        shortNightAnswered = nil
+        defaults.removeObject(forKey: Self.shortNightKey)
+    }
 
     @discardableResult
     func loadLife(refresh: Bool = false) async throws -> FoodLifeRead {
@@ -56,6 +69,41 @@ final class FoodLifeService {
         try await backend.setDayChange(change, day: day)
         days[day] = nil
         version += 1
+    }
+
+    // MARK: Links to the rest of the app
+
+    /// A workout was logged on this date: its food day is read again, and every page that shows it follows `version`.
+    func workoutDone(on day: String) async {
+        days[day] = nil
+        _ = try? await loadDays(from: day, count: 1)
+        version += 1
+    }
+
+    /// The food day of a date for another page's line. Nil when the meal times are not the member's own, or when a read fails.
+    func ownDay(_ date: String) async -> FoodDay? {
+        guard let read = try? await loadLife(), read.tellsMeals else { return nil }
+        if let day = days[date] { return day }
+        return try? await loadDays(from: date, count: 1).first
+    }
+
+    func answerShortNight(day: String) {
+        shortNightAnswered = day
+        defaults.set(day, forKey: Self.shortNightKey)
+    }
+
+    /// The member's tap on the short night question. The answer counts once it is stored.
+    func sleptBadly(day: String) async throws {
+        try await setChange(DayChange(kind: .sleptBadly), day: day)
+        answerShortNight(day: day)
+        _ = try? await loadDays(from: day, count: 1)
+    }
+
+    /// Lunch and dinner times for the reminders; nil when the life could not be read (keep what was known).
+    func reminderTimes(today: String) async -> MealReminderTimes? {
+        guard let read = try? await loadLife() else { return nil }
+        if read.tellsMeals, days[today] == nil { _ = try? await loadDays(count: 7) }
+        return MealReminderTimes(read: read, days: Array(days.values)) ?? MealReminderTimes()
     }
 
     func talk(_ text: String, life: FoodLife, asked: [String]) async throws -> FoodLifeTalk {

@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeFuelBlock: View {
     let scanTitle: String
     let bars: [HomeFuel.Bar]
+    /// Nutrients today's ticked supplements brought: said beside the food, never counted in its bars. 0 = nothing to say.
+    var supplementNutrients = 0
     let onScan: () -> Void
 
     var body: some View {
@@ -14,6 +16,7 @@ struct HomeFuelBlock: View {
                 NavigationLink(value: Route.macros) {
                     VStack(alignment: .leading, spacing: 11) {
                         ForEach(bars) { bar($0) }
+                        if supplementNutrients > 0 { supplements }
                     }
                     .contentShape(Rectangle())
                 }
@@ -21,9 +24,21 @@ struct HomeFuelBlock: View {
                 .padding(.trailing, 20)
             }
         }
-        .frame(height: 196)
+        .frame(height: supplementNutrients > 0 && !bars.isEmpty ? 216 : 196)
         .modifier(HomeDeepCard(look: .food))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var supplements: some View {
+        let count = supplementNutrients
+        return Text(count == 1
+            ? String(localized: "home.fuel.supplements.one", defaultValue: "Supplements: 1 nutrient")
+            : String(localized: "home.fuel.supplements.many", defaultValue: "Supplements: \(count) nutrients"))
+            .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(Color.white.opacity(0.86))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityLabel(count == 1
+                ? String(localized: "home.fuel.supplements.a11y.one", defaultValue: "From your supplements today: 1 nutrient, not counted in the food above")
+                : String(localized: "home.fuel.supplements.a11y.many", defaultValue: "From your supplements today: \(count) nutrients, not counted in the food above"))
     }
 
     private func bar(_ item: HomeFuel.Bar) -> some View {

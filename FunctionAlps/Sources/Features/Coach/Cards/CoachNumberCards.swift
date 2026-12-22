@@ -124,6 +124,9 @@ struct CoachNutrientCard: View {
             if let week = CoachCardWords.nutrientWeek(card, unit: nutrient.unit) {
                 Text(week).font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.85)
             }
+            if let supplements = CoachCardWords.nutrientSupplements(card, unit: nutrient.unit) {
+                Text(supplements).font(FATypography.sans(13, relativeTo: .footnote)).padding(.top, 4)
+            }
         }
         .multilineTextAlignment(.leading)
     }

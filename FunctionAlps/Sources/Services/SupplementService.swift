@@ -246,6 +246,12 @@ final class SupplementService {
         return dayNutrients.entry(key)
     }
 
+    /// How many nutrients today's ticked supplements brought; 0 while nothing is known.
+    var nutrientCountToday: Int {
+        guard let dayNutrients, dayNutrients.day == ISO8601.dayString(now()) else { return 0 }
+        return dayNutrients.nutrients.filter { $0.amount > 0 }.count
+    }
+
     /// Read once per day and tick, however many lines of a page ask. Quiet when it fails: the line stays away.
     func loadNutrients() async {
         let day = ISO8601.dayString(now())

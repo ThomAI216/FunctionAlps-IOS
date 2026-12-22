@@ -10,6 +10,9 @@ struct LifeSportView: View {
 
     private var session: LifeSession? { sessions.first { $0.id == chosen } ?? sessions.first }
 
+    /// The server's days hold a workout the practice scheduled.
+    private var practicePlans: Bool { model.preview?.days.contains { $0.training.contains(where: \.isPractice) } ?? false }
+
     private var title: String {
         guard model.phase == .ready, let session else { return String(localized: "lifeSport.title", defaultValue: "Food for your sport") }
         return DayWords.sport(session.training.kind)
@@ -21,6 +24,9 @@ struct LifeSportView: View {
         } sheet: {
             if model.phase == .ready {
                 week
+                if practicePlans {
+                    LifeSourceLine(text: String(localized: "lifeSport.practice", defaultValue: "Workouts your practice schedules are added on their day by themselves."))
+                }
                 if let session {
                     LifeSessionEditor(session: session, change: update, remove: remove)
                     LifeSessionFood(session: session, day: model.day(weekday: session.weekday), week: model.preview, loading: model.previewing)

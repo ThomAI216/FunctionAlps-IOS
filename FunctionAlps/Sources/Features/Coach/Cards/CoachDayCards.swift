@@ -52,7 +52,8 @@ struct CoachTrainingCard: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(CoachCardWords.trainingDay(card)).font(FATypography.sans(14, relativeTo: .footnote)).opacity(0.85)
-                CoachCardTitle(text: DayWords.sport(training.kind))
+                CoachCardTitle(text: DayWords.training(training))
+                if training.isPractice { Text(DayWords.fromPractice).font(FATypography.sans(14, relativeTo: .footnote)).opacity(0.85) }
             }
             if let before = card.before {
                 CoachCardLine(name: String(localized: "coach.card.training.before", defaultValue: "Before: \(DayWords.meal(before.slot))"), detail: before.at)

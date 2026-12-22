@@ -82,7 +82,27 @@ struct LifeTraining: Codable, Sendable, Equatable, Identifiable {
     var at: String
     var minutes: Int
     var effort: Effort
+    /// Only inside a worked-out `FoodDay`: a workout the practice put on that date. Read, never sent back.
+    var title: String? = nil
+    var byPractice: Bool? = nil
     var id: String { kind.rawValue + at }
+
+    var isPractice: Bool { byPractice == true }
+    /// The practice's own name for it.
+    var practiceTitle: String? {
+        guard isPractice, let title = title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { return nil }
+        return title
+    }
+    /// The same session as the member's own: what a day changed by hand keeps.
+    var plain: LifeTraining { LifeTraining(kind: kind, at: at, minutes: minutes, effort: effort) }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(at, forKey: .at)
+        try container.encode(minutes, forKey: .minutes)
+        try container.encode(effort, forKey: .effort)
+    }
 }
 
 struct WorkKitchen: Codable, Sendable, Equatable {
@@ -112,6 +132,9 @@ struct FoodLifeRead: Codable, Sendable, Equatable {
     var saved: Bool
     /// The parts taken from earlier answers (`sleep`, `meals`, `work`, `training`, `coffee`): shown as "from your answers".
     var fromAnswers: [String]
+
+    /// The meal times are the member's own, not the standard week's.
+    var tellsMeals: Bool { saved || fromAnswers.contains("meals") }
 }
 
 // MARK: The days the server works out (`food-day`)

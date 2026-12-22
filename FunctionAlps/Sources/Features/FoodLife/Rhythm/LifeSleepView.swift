@@ -8,6 +8,8 @@ struct LifeSleepView: View {
     @Environment(AppDependencies.self) private var dependencies
     @State private var model = LifeEditModel(parts: [.sleep, .coffee], previews: true)
     @State private var group: Nights = .work
+    /// What a connected watch usually sees. Nil without one, or with too few nights.
+    @State private var watch: String?
 
     private var life: FoodLife { model.draft }
     private var groups: LifeDayGroups { LifeDayGroups(life) }
@@ -32,6 +34,7 @@ struct LifeSleepView: View {
             }
         }
         .task { await model.load(dependencies) }
+        .task { watch = await dependencies.wearables.typicalBedtime() }
     }
 
     // MARK: The night
@@ -48,6 +51,7 @@ struct LifeSleepView: View {
                 DayDial(day: DialDay(shown), size: 116).allowsHitTesting(false).accessibilityHidden(true)
             }
             bedSlider
+            suggestion
             wake
             LifeSourceLine(text: model.source("sleep"), onDeep: true)
         }
@@ -77,6 +81,21 @@ struct LifeSleepView: View {
         return LifeSlider(label: String(localized: "sleep.bedtime", defaultValue: "Bedtime"), value: Double(along), range: 1200...1680, step: 15,
                           spoken: shown.sleep, low: "20:00", high: "04:00") { value in
             setSleep(RhythmClock.text(Int(value.rounded())))
+        }
+    }
+
+    /// The member's own once it was saved, answered elsewhere, or moved just now.
+    private var ownBedtime: Bool { model.isStored || model.dirty || dependencies.foodLife.read?.fromAnswers.contains("sleep") == true }
+
+    @ViewBuilder
+    private var suggestion: some View {
+        if let time = BedtimeSuggestion.time(watch: watch, shown: shown.sleep, own: ownBedtime) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(localized: "lifeSleep.watch", defaultValue: "Your watch usually sees you asleep around \(time)."))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
+                FuelChip(title: String(localized: "lifeSleep.watch.use", defaultValue: "Use it"), onDeep: true) { setSleep(time) }
+            }
+            .padding(.vertical, 4)
         }
     }
 

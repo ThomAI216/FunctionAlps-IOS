@@ -25,7 +25,8 @@ enum NutritionCoachSample {
     }
 
     private static let recipes = CoachCard.recipes(CoachRecipes(meal: "dinner", maxMinutes: nil, nutrient: nil, pantryFirst: true, recipes: Array(ShowcaseFoodLife.recipes.prefix(4))))
-    private static let magnesium = CoachCard.nutrient(CoachNutrient(key: "magnesium", amount: 168, mealsWith: 2, mealsTotal: 2, weekAverage: 245, weekDays: 6))
+    private static let magnesium = CoachCard.nutrient(CoachNutrient(key: "magnesium", amount: 168, mealsWith: 2, mealsTotal: 2, weekAverage: 245, weekDays: 6,
+                                                                       fromSupplements: CoachFromSupplements(amount: 120, unit: "mg", from: ["Magnesium bisglycinate"])))
 
     private static var day: CoachCard {
         let today = ShowcaseFoodLife.days(count: 1, life: ShowcaseFoodLife.life).days[0]

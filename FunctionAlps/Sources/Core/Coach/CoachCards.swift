@@ -70,6 +70,27 @@ struct CoachNutrient: Decodable, Sendable, Equatable {
     /// Per day, over the `weekDays` earlier days that have a value.
     let weekAverage: Double?
     let weekDays: Int
+    /// What today's ticked supplements brought, beside the food and never added to it. Nil when nothing is known.
+    var fromSupplements: CoachFromSupplements? = nil
+}
+
+struct CoachFromSupplements: Decodable, Sendable, Equatable {
+    let amount: Double
+    let unit: String
+    let from: [String]
+}
+
+extension CoachNutrient {
+    private enum CodingKeys: String, CodingKey { case key, amount, mealsWith, mealsTotal, weekAverage, weekDays, fromSupplements }
+
+    /// A supplements part we cannot read never costs the card.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(key: try c.decode(String.self, forKey: .key), amount: try c.decodeIfPresent(Double.self, forKey: .amount),
+                  mealsWith: try c.decode(Int.self, forKey: .mealsWith), mealsTotal: try c.decode(Int.self, forKey: .mealsTotal),
+                  weekAverage: try c.decodeIfPresent(Double.self, forKey: .weekAverage), weekDays: try c.decode(Int.self, forKey: .weekDays),
+                  fromSupplements: (try? c.decodeIfPresent(CoachFromSupplements.self, forKey: .fromSupplements)) ?? nil)
+    }
 }
 
 struct CoachMacro: Decodable, Sendable, Equatable {

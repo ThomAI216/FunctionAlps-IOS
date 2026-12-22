@@ -19,6 +19,7 @@ struct SessionOverviewView: View {
     @State private var cover: Cover?
     @State private var openedAt = Date()
     @State private var videoStart = 0
+    @State private var foodDay: FoodDay?
     @Environment(\.dismiss) private var dismiss
 
     private enum Cover: Identifiable { case run, videoDone; var id: Int { self == .run ? 0 : 1 } }
@@ -35,6 +36,7 @@ struct SessionOverviewView: View {
             }
         }
         .task { await training.load(sessionId: sessionId) }
+        .task(id: "\(workoutDate)#\(dependencies.foodLife.version)") { foodDay = await dependencies.foodLife.ownDay(workoutDate) }
         .fullScreenCover(item: $cover) { which in
             if let session = training.session(sessionId) {
                 switch which {
@@ -132,6 +134,7 @@ struct SessionOverviewView: View {
         let equipment = TrainingLogic.equipment(of: session)
         let shape = UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
         return VStack(alignment: .leading, spacing: 28) {
+            WorkoutFoodLine(around: food(session)) { openFoodDay() }
             if plan.showsVideo, let id = TrainingLogic.videoID(of: session) {
                 WorkoutVideoCard(videoID: id, title: session.title, channel: credit.channel, startRequest: videoStart)
                     .id(Self.videoAnchor)
@@ -204,6 +207,21 @@ struct SessionOverviewView: View {
     private var entry: ScheduledWorkout? {
         guard let entryId else { return nil }
         return dependencies.schedule.entries.first { $0.id.lowercased() == entryId.lowercased() }
+    }
+
+    // MARK: The food around it
+
+    /// The calendar's date, else today: a workout opened from a habit is today's.
+    private var workoutDate: String { entry?.scheduledOn ?? ISO8601.dayString(Date(), calendar: .current) }
+
+    private func food(_ session: TrainingSession) -> WorkoutFood.Around? {
+        guard let foodDay, foodDay.date == workoutDate else { return nil }
+        return WorkoutFood.planned(title: filled(entry?.title) ?? session.title, at: entry?.startTime, in: foodDay)
+    }
+
+    private func openFoodDay() {
+        if let foodDay { LifeDayPick.ask(foodDay.weekday) }
+        router.push(.foodLife(.day))
     }
 
     /// Only for a calendar entry that is today's and still open.

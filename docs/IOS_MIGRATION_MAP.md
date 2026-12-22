@@ -207,3 +207,20 @@ Built, unverified by a local build (CI only): `Models/Training.swift`, `Services
 - **2026-12-21 — workout calendar (CLINICAL migration 385):** the practice schedules library workouts on dates (optional time); the member sees them. `member_scheduled_workouts(p_from, p_to)` is read for yesterday … today + 13 (`ScheduleService`, cached 60 s, `Models/ScheduledWorkout.swift` decoded leniently, bad rows skipped). Home: the next-session hero prefers today's open scheduled workout (earliest not yet passed, else the first; chip "18:00" or "Today") over the habit-linked one; "Your week" (`HomeWeekCard`) lists the next 7 days (day, time, title, minutes, a check when done), hidden when empty. Pure logic in `Core/Training/ScheduleLogic.swift`. A workout opened from an entry (`Route.trainingEntry`, link `functionalps://training/<session>?entry=<entry>`; plain `training/<session>` unchanged) calls `member_complete_calendar_entry(p_entry_id, p_run_id)` after `member_log_training_run` succeeds, in both the interval finish and "I did this workout" (fail-soft: logged, never blocks), then refreshes. Reminders: local notifications `workout-<entry id>` for open (sent) entries in the next 14 days at their time, 08:00 when none, never in the past, title "Workout today", body "<title> · <n> min", tap opens the entry's link; the pending `workout-*` set is made equal to the plan on every schedule load (`Core/Notifications/WorkoutReminders.swift`, `LocalNotifications.applyWorkouts`); Settings → Notifications → "Workout reminders" (default on, kept on the phone). Showcase: three sample entries (today 18:00). Tests: `ScheduleLogicTests`, `ScheduleBackendTests`. Built, unverified by a local build (CI only). Not yet: quiet hours are not applied to workout reminders (the practice or member chose the time); no month view.
 - **2026-12-21 — Home back to the earlier layout (owner):** the glass top of 2026-12-19 (greeting pill, "Your day, at a glance", next-session hero, six metric tiles, story and meal cards) is off Home; the two squares (Log a meal · Check-in) and the previous order are back. Kept: "Your week" (`HomeWeekCard`, now an `FACard`) under the actions, only when workouts are scheduled. This replaces the "next-session hero" part of the entry above. The glass views (`HomeGlassSections`, `HomeTiles`) stay in the code, unused.
 Open: no sound cues (haptics only); no local notification when a set ends with the app backgrounded; Apple Health workouts later (plan S6).
+
+## The features read each other (2026-12-22)
+
+One fact is asked once and used everywhere. Rules and limits: `docs/FOOD_LIFE.md`, `docs/SUPPLEMENTS_SCAN.md`, `docs/nutrition-coach.md`.
+
+| What is known | Where it now counts |
+|---|---|
+| The practice's workout calendar (`member_scheduled_workouts`) | `food-day` lays it over the usual week by date (`functions/food-day/calendar.ts`), so the 24 hours, the plan, `menu-scan` and Orbi see the same day. A day the member set themselves wins; it never takes food away. |
+| A short or hard night (the server's focus cell) | `ShortNightOffer` on the page after the morning check-in: one question, one tap, amounts stay. |
+| The food day around a workout | "Before: lunch at 12:30 · After: dinner at 19:45" on the workout's page and after finishing (`Core/FoodLife/WorkoutFood.swift`). |
+| A finished workout | The food day of that date is read again (`FoodLifeService.workoutDone`). |
+| The member's own meal times | The "not logged yet" reminders come an hour after lunch and dinner (`MealReminderTimes`); the fixed times stay the fallback. |
+| Supplements ticked today | A line of their own under Home's micronutrients and on Orbi's nutrient card, never inside the food's percentage. |
+| The watch's usual bedtime | Offered on the sleep page of "Your 24 hours", never filled in by itself. |
+
+Still apart, on purpose: feelings and stress reach neither the food day nor Orbi (needs the owner's decision); wearable readings
+never reach a language model (`_shared/wearables/ai-policy.ts`); the scores count food only.

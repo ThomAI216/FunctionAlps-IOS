@@ -52,9 +52,20 @@ enum ShowcaseFoodLife {
     static func days(count: Int, life: FoodLife) -> FoodDays {
         let list: [FoodDay] = (0..<max(1, count)).map { offset in
             let date = Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date()
-            return day(date: key.string(from: date), life: life.day(weekday: (1 + offset) % 7 + 1))
+            var usual = life.day(weekday: (1 + offset) % 7 + 1)
+            if offset == 0 { usual.training = usual.training.map(planned) }
+            return day(date: key.string(from: date), life: usual)
         }
         return FoodDays(days: list, amountsMove: true, reason: nil)
+    }
+
+    /// Today's strength is the one the practice put on the sample calendar (`ShowcaseTraining.schedule`).
+    private static func planned(_ session: LifeTraining) -> LifeTraining {
+        guard let entry = ShowcaseTraining.schedule.first, entry.startTime == session.at else { return session }
+        var session = session
+        session.title = entry.title
+        session.byPractice = true
+        return session
     }
 
     private static func day(date: String, life day: LifeDay) -> FoodDay {

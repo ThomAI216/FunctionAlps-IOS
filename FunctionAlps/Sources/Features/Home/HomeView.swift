@@ -56,6 +56,8 @@ struct HomeView: View {
         }
         // A check-in finishes saving after its page has closed: Home is already on screen by then.
         .onChange(of: router.homeChanges) { _, _ in if let model { Task { await model.loadIfStale() } } }
+        // A saved week or a day that is different moves the meal reminders.
+        .onChange(of: dependencies.foodLife.version) { _, _ in followMealTimes() }
         .onChange(of: model?.state.value?.today) { _, today in
             // Every fresh Today re-plans the phone's reminders (done moments dropped, logged meals dropped).
             guard let today, let patientId = model?.state.value?.member.patientId else { return }
@@ -64,12 +66,23 @@ struct HomeView: View {
             Task { await supplements.load() }   // today's ticks; the grouped reminders follow the read
             Task { await focus.load() }   // read back — the day is computed once and holds still
             Task { await habits.load(patientId: patientId, day: today.day); await habits.loadNextCall() }
+            followMealTimes()
             Task {
                 await notifications.loadPrefs(patientId: patientId)
                 await notifications.refreshAuthorization()
                 await notifications.replan(snapshot: today, wearables: wearables)
                 await wearables.refreshSnapshot()
             }
+        }
+    }
+
+    /// The lunch and dinner reminders follow the member's own meal times.
+    private func followMealTimes() {
+        guard let today = model?.state.value?.today.day else { return }
+        let foodLife = dependencies.foodLife, notifications = dependencies.notifications
+        Task {
+            guard let times = await foodLife.reminderTimes(today: today) else { return }
+            await notifications.updateMealTimes(times)
         }
     }
 

@@ -176,8 +176,9 @@ enum LifeDayEdit {
         return life
     }
 
-    /// A worked-out date as a day that can be moved by hand.
+    /// A worked-out date as a day that can be moved by hand. The practice's workout stays in it as a plain session: a day
+    /// changed by hand stands alone, so leaving it out would leave the meals around nothing.
     static func editable(_ day: FoodDay) -> LifeDay {
-        LifeDay(weekday: day.weekday, wake: day.wake, sleep: day.sleep, meals: day.meals.map { LifeMeal(slot: $0.slot, at: $0.at, place: $0.place) }, work: day.work, training: day.training)
+        LifeDay(weekday: day.weekday, wake: day.wake, sleep: day.sleep, meals: day.meals.map { LifeMeal(slot: $0.slot, at: $0.at, place: $0.place) }, work: day.work, training: day.training.map(\.plain))
     }
 }

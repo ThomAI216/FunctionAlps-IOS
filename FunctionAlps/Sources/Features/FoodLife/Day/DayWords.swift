@@ -38,6 +38,7 @@ enum DialWords {
     static func name(at minute: Int, in day: DialDay) -> String {
         if let moment = day.moment(at: minute) {
             if let slot = moment.slot { return DayWords.meal(slot) }
+            if let title = moment.title { return DayWords.byPractice(title) }
             if let sport = moment.sport { return DayWords.sport(sport) }
         }
         return Self.kind(day.kind(at: minute))
@@ -58,7 +59,7 @@ enum DialWords {
             lines.append(String(localized: "life.dial.a11y.meals", defaultValue: "Meals at \(meals.formatted(.list(type: .and)))."))
         }
         for session in day.moments where session.kind == .training {
-            let name = session.sport.map(DayWords.sport) ?? kind(.training)
+            let name = session.title.map(DayWords.byPractice) ?? session.sport.map(DayWords.sport) ?? kind(.training)
             lines.append(String(localized: "life.dial.a11y.training", defaultValue: "\(name) at \(DialClock.text(session.start)), \(duration(session.length))."))
         }
         return lines.joined(separator: " ")
@@ -95,6 +96,13 @@ enum DayWords {
         case .walk: return String(localized: "life.day.sport.walk", defaultValue: "A walk")
         }
     }
+
+    /// The practice's title for its own workouts, else the sport.
+    static func training(_ session: LifeTraining) -> String { session.practiceTitle ?? sport(session.kind) }
+
+    static var fromPractice: String { String(localized: "life.practice", defaultValue: "From your practice") }
+
+    static func byPractice(_ title: String) -> String { String(localized: "life.practice.named", defaultValue: "\(title), from your practice") }
 
     static func effort(_ effort: LifeTraining.Effort) -> String {
         switch effort {

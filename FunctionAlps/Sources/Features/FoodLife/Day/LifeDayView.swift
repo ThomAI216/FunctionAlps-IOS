@@ -85,7 +85,7 @@ struct LifeDayView: View {
     private var sheet: some View {
         kindOfDay
         if let change = worked?.change { changedToday(change) }
-        LifeDayRows(day: dayBinding, part: $part, worked: usual, plan: planned)
+        LifeDayRows(day: dayBinding, part: $part, worked: usual, practice: worked?.training.filter(\.isPractice) ?? [], plan: planned)
             .opacity(model.previewing && usual != nil ? 0.75 : 1)
         if model.previewFailed { LifePreviewFailed { model.askPreview(after: .zero) } }
         if LifeDayEdit.isWorkDay(day) { sameForWorkDays }
