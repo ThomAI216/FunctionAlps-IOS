@@ -189,6 +189,18 @@ jobs:
             shootfr f06-macros-fr macros 12
             shootfr f16-vitamin-d-fr micro-vitamin-d 12
             shootfr f19-coach-fr coach 12
+            # A food score's page and its science, over Trends (2026-12-23).
+            shoot s01-trends-meals trends-meals 14
+            PAGE=plants shoot s02-score-plants score-page 14
+            PAGE=plants BOTTOM=1 shoot s03-score-plants-bottom score-page 15
+            PAGE=plants shoot s04-science-plants score-science 14
+            PAGE=fat shoot s05-score-fat score-page 14
+            PAGE=fat shoot s06-science-fat score-science 14
+            PAGE=carbs shoot s07-score-carbs score-page 14
+            PAGE=carbs shoot s08-science-carbs score-science 14
+            shootfr s01-trends-meals-fr trends-meals 14
+            PAGE=plants shootfr s02-score-plants-fr score-page 14
+            PAGE=plants shootfr s04-science-plants-fr score-science 14
             trends
             ls -la shots; exit 0
           fi

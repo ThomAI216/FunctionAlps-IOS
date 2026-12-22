@@ -103,6 +103,7 @@ struct TrendsView: View {
             }
             .id("trends.signals")
             TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
+            TrendsMealQualityBlock(page: page).id("trends.meals")
             TrendsFoodBlock(page: page).id("trends.food")
             TrendsWays(page: page)
         }

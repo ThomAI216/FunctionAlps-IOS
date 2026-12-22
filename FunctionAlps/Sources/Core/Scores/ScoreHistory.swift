@@ -23,25 +23,39 @@ enum ScoreHistory {
     /// The last `days` local calendar days (ending today), each with the per-score average of that day's scored
     /// meals, or nil when none were scored.
     static func build(_ meals: [MealLog], days: Int = 14, now: Date = Date(), calendar: Calendar = .current) -> [Day] {
-        struct Acc { var n = 0; var i = 0; var g = 0; var d = 0 }
-        var sums: [Date: Acc] = [:]
+        var byDay: [Date: [MealScores]] = [:]
         for meal in meals {
-            guard let s = meal.scores else { continue }
-            let key = calendar.startOfDay(for: meal.loggedAt)
-            var acc = sums[key] ?? Acc()
-            acc.n += 1; acc.i += s.inflammation; acc.g += s.glycemic; acc.d += s.digestion
-            sums[key] = acc
+            guard let scores = meal.scores else { continue }
+            byDay[calendar.startOfDay(for: meal.loggedAt), default: []].append(scores)
         }
         let today = calendar.startOfDay(for: now)
         return stride(from: days - 1, through: 0, by: -1).compactMap { back in
-            guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
-            let acc = sums[day]
-            func avg(_ v: Int) -> Int? { acc.map { Int((Double(v) / Double($0.n)).rounded()) } }
-            return Day(date: day, inflammation: acc.flatMap { avg($0.i) }, glycemic: acc.flatMap { avg($0.g) }, digestion: acc.flatMap { avg($0.d) })
+            calendar.date(byAdding: .day, value: -back, to: today).map { day($0, byDay[$0] ?? []) }
         }
     }
 
-    static func series(_ history: [Day], _ kind: MealScoreKind) -> [Int?] { history.map { $0.value(kind) } }
+    /// The same days from what the Trends page already read, for its window (`days`, oldest first).
+    static func build(food: [TrendsEngine.FoodDay], days: [String]) -> [Day] {
+        let byDay = Dictionary(food.map { ($0.day, $0.meals.compactMap(\.scores)) }, uniquingKeysWith: +)
+        return days.compactMap { key in HabitEngine.date(key).map { day($0, byDay[key] ?? []) } }
+    }
+
+    private static func day(_ date: Date, _ scores: [MealScores]) -> Day {
+        func average(_ value: KeyPath<MealScores, Int>) -> Int? {
+            guard !scores.isEmpty else { return nil }
+            let sum: Int = scores.reduce(0) { $0 + $1[keyPath: value] }
+            return Int((Double(sum) / Double(scores.count)).rounded())
+        }
+        return Day(date: date, inflammation: average(\.inflammation), glycemic: average(\.glycemic), digestion: average(\.digestion))
+    }
+
+    /// The newest scored meals, newest first: what an average is made of.
+    static func latest(_ meals: [MealLog], limit: Int) -> [MealLog] {
+        Array(meals.filter { $0.scores != nil }.sorted { $0.loggedAt > $1.loggedAt }.prefix(limit))
+    }
+
+    /// One value a day for the curve; nil = nothing scored that day.
+    static func series(_ history: [Day], _ kind: MealScoreKind) -> [Double?] { history.map { $0.value(kind).map(Double.init) } }
 
     /// Average over the days WITH data among the last `lastN` days; nil if none.
     static func recentAvg(_ history: [Day], _ kind: MealScoreKind, lastN: Int = 7) -> Int? {
