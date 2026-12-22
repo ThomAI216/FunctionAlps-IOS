@@ -21,7 +21,7 @@ final class NutritionCoachViewModel {
         self.topic = topic
         self.service = service
         #if DEBUG
-        if Showcase.screen == .coach { turns = NutritionCoachSample.turns; suggestions = NutritionCoachSample.suggestions }
+        if NutritionCoachSample.isShown { turns = NutritionCoachSample.turns; suggestions = NutritionCoachSample.suggestions }
         #endif
     }
 
@@ -70,7 +70,7 @@ final class NutritionCoachViewModel {
     }
 
     private func append(_ reply: CoachReply) {
-        turns.append(CoachTurn(role: .assistant, text: reply.answer, kind: reply.kind))
+        turns.append(CoachTurn(role: .assistant, text: reply.answer, kind: reply.kind, cards: reply.cards))
         suggestions = reply.suggestions
     }
 }

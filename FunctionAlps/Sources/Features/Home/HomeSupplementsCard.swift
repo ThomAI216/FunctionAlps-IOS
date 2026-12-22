@@ -65,7 +65,7 @@ struct HomeSupplementsCard: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(row.name).font(FATypography.sans(13.5, .semibold, relativeTo: .callout)).foregroundStyle(FAColor.ink)
                             .fixedSize(horizontal: false, vertical: true)
-                        if let dose = row.dose {
+                        if let dose = row.dose ?? (row.isOwn ? SupplementWords.giver(own: true) : nil) {
                             Text(dose).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }

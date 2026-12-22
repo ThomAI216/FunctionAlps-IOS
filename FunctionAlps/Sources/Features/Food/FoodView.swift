@@ -14,12 +14,17 @@ struct FoodView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .fuelSheet()
         .toolbar(.hidden, for: .navigationBar)
+        // Back from a page that may have changed the plan (a cheaper dinner, a recipe eaten, another week).
+        .onAppear {
+            guard let plan, plan.range != nil else { return }
+            Task { await plan.load(refresh: true); await plan.loadLife() }
+        }
         .task {
             if model == nil {
                 let m = FoodViewModel(members: dependencies.members, meals: dependencies.meals, auth: dependencies.auth)
                 let notifications = dependencies.notifications
                 m.onMealLogged = { id in Task { await notifications.mealLogged(id: id, at: Date()) } }
-                let p = MealPlanViewModel(service: dependencies.mealPlan, meals: dependencies.meals, members: dependencies.members, auth: dependencies.auth)
+                let p = MealPlanViewModel(service: dependencies.mealPlan, life: dependencies.foodLife, meals: dependencies.meals, members: dependencies.members, auth: dependencies.auth)
                 // "I ate this" shows the same toast as "Log again"; an undo from the plan reloads the meals.
                 p.onLogged = { [weak m] id, name, kcal in m?.planMealLogged(mealId: id, name: name, kcal: kcal) }
                 p.onMealsChanged = { [weak m] in Task { await m?.load(refresh: true) } }
@@ -28,6 +33,9 @@ struct FoodView: View {
                 async let planLoad: Void = p.load()
                 await m.load()
                 await planLoad
+                // The pages stand without these: the times, the kitchen and the recipes fill in.
+                await p.loadLife()
+                _ = try? await dependencies.foodLife.loadPantry()
             }
         }
     }
@@ -45,7 +53,7 @@ private func openingFoodSection() -> FoodSection {
     return .logging
 }
 
-/// Logging (the ways to log a meal, today, recent meals), the meal plan and the grocery list.
+/// Today (the ways to log a meal, the day so far, recent meals), the meal plan and the grocery list.
 private struct FoodScreen: View {
     @Bindable var model: FoodViewModel
     @Bindable var plan: MealPlanViewModel
@@ -84,6 +92,7 @@ private struct FoodScreen: View {
             .animation(.spring(duration: 0.35, bounce: 0.15), value: model.relogToast)
             // The meal logs moved (an undo, a capture, "I ate this"): the plan's "logged" marks follow.
             .onChange(of: model.mealsVersion) { _, _ in Task { await plan.load(refresh: true) } }
+            .onChange(of: dependencies.foodLife.version) { _, _ in Task { await plan.lifeChanged() } }
             .onChange(of: section) { _, new in
                 if new == .groceries { Task { await plan.loadGroceries(refresh: plan.groceries.value != nil) } }
             }
@@ -94,7 +103,7 @@ private struct FoodScreen: View {
                 get: { plan.swapRequest?.origin == .list ? plan.swapRequest : nil },
                 set: { if $0 == nil { plan.swapRequest = nil } }
             )) { request in
-                SwapSheet(service: dependencies.mealPlan, request: request) { changed in
+                SwapSheet(service: dependencies.mealPlan, life: dependencies.foodLife, request: request) { changed in
                     plan.swapRequest = nil
                     if changed { Task { await plan.load(refresh: true); await plan.loadGroceries(refresh: true) } }
                 }
@@ -154,28 +163,28 @@ private struct FoodScreen: View {
     private func page(_ content: FoodViewModel.Content) -> some View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    FASegmentedControl(options: FoodSection.allCases, selection: section, title: \.title) { section = $0 }
-                    switch section {
-                    case .logging:
-                        logMeal
-                        today(content)
-                        recent(content)
-                        Color.clear.frame(height: 1).id("food-bottom")
-                    case .plan:
-                        PlanView(plan: plan)
-                    case .groceries:
-                        GroceriesView(plan: plan)
+                VStack(spacing: 0) {
+                    hero
+                    KitchenSheet {
+                        FoodTabs(selection: section) { section = $0 }
+                        switch section {
+                        case .logging:
+                            logging(content)
+                            Color.clear.frame(height: 1).id("food-bottom")
+                        case .plan:
+                            PlanView(plan: plan) { section = .groceries }
+                        case .groceries:
+                            GroceriesView(plan: plan)
+                        }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, FASpacing.navBarClearance)
             }
+            .ignoresSafeArea(edges: .top)
             .scrollDismissesKeyboard(.interactively)
             .refreshable {
                 await model.load(refresh: true)
                 await plan.load(refresh: true)
+                await plan.loadLife()
                 if section == .groceries { await plan.loadGroceries(refresh: true) }
             }
             #if DEBUG
@@ -185,10 +194,25 @@ private struct FoodScreen: View {
     }
 
     @ViewBuilder
+    private var hero: some View {
+        switch section {
+        case .logging: FoodScanHero { capture.openScan() }
+        case .plan: PlanHero(plan: plan)
+        case .groceries: GroceriesHero(plan: plan)
+        }
+    }
+
+    @ViewBuilder
+    private func logging(_ content: FoodViewModel.Content) -> some View {
+        VStack(alignment: .leading, spacing: 14) { logMeal }
+        VStack(alignment: .leading, spacing: 14) { today(content) }
+        FoodSupplementsSection()
+        FoodLifeSection(life: dependencies.foodLife, today: plan.range?.from ?? PlanLogic.dayKey(Date()))
+        VStack(alignment: .leading, spacing: 14) { recent(content) }
+    }
+
+    @ViewBuilder
     private var logMeal: some View {
-        FuelSectionTitle(String(localized: "home.logMeal", defaultValue: "Log a meal"))
-            .padding(.top, 8)
-        scanCard
         FoodLogChoices(onUpload: { capture.openLibrary() }, onDescribe: { showDescribe = true })
         if cameraOff { FoodCameraOffPane() }
         if let next = plan.nextMeal {
@@ -201,22 +225,10 @@ private struct FoodScreen: View {
                 onSwap: { plan.askSwap(next.meal, on: next.date, from: .list) },
                 onSomethingElse: { capture.openScan() }
             )
-            .fuelPane(padding: 16)
         }
         FavoritesStrip(favorites: model.favorites) { favorite in
             model.relog(RelogSource(favorite: favorite), favoriteId: favorite.id)
         }
-    }
-
-    private var scanCard: some View {
-        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        return HomeScanTile(title: String(localized: "food.photo.camera", defaultValue: "Take a photo"), fades: false) {
-            capture.openScan()
-        }
-        .frame(height: 220)
-        .clipShape(shape)
-        .overlay { shape.strokeBorder(Color.white.opacity(0.24), lineWidth: 1).allowsHitTesting(false) }
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     @ViewBuilder
@@ -224,8 +236,7 @@ private struct FoodScreen: View {
         let profile = content.member.profile
         let meals = model.todayMeals(content)
         let openMacros: () -> Void = { router.push(profile?.hasBodyData == true ? .macros : .nutritionTargets) }
-        FuelSectionTitle(String(localized: "micros.today", defaultValue: "Today"))
-            .padding(.top, 8)
+        FuelHeading(String(localized: "food.soFar", defaultValue: "So far today"))
         FoodTodayCard(totals: FoodDayTotals(meals: meals), profile: profile, onOpen: openMacros) { router.push(.macro($0)) }
         FoodQualityPane(scores: model.todayScores(content), onOpen: openMacros)
         FoodMicrosPane(trend: model.microTrend(content), today: MicroCoverage.overallDetail(meals: meals, sex: profile?.sex))
@@ -235,8 +246,7 @@ private struct FoodScreen: View {
     @ViewBuilder
     private func recent(_ content: FoodViewModel.Content) -> some View {
         let meals = model.recentMeals(content)
-        FuelSectionTitle(String(localized: "data.recentMeals", defaultValue: "Recent meals"))
-            .padding(.top, 8)
+        FuelHeading(String(localized: "data.recentMeals", defaultValue: "Recent meals"))
         if meals.isEmpty {
             Button { capture.openScan() } label: {
                 Text(String(localized: "food.empty.cta", defaultValue: "＋ No meals yet · snap your first"))

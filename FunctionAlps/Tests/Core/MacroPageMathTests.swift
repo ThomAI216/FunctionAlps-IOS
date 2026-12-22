@@ -33,6 +33,14 @@ struct MacroPageMathTests {
         #expect(NutritionTargetsModel.today(meals, now: now).map(\.id) == ["a"])
     }
 
+    @Test("The drawing is empty without an amount or a target")
+    func fraction() {
+        #expect(MacroPageMath.fraction(47.5, of: 95) == 0.5)
+        #expect(MacroPageMath.fraction(nil, of: 95) == 0)
+        #expect(MacroPageMath.fraction(40, of: nil) == 0)
+        #expect(MacroPageMath.fraction(40, of: 0) == 0)
+    }
+
     @Test("Meals ranked by the macro, those without it left out")
     func ranked() {
         let meals = [meal("a", protein: 10), meal("b"), meal("c", protein: 40)]

@@ -4,8 +4,9 @@ import Foundation
 /// Every query is the member's OWN rows under RLS (patient_id = their patients.id).
 /// Column lists mirror the Expo app's selects (docs/audit/app-auth-data.md §3).
 struct SupabaseBackend: FunctionAlpsBackend {
-    private let rest: PostgRESTClient
-    private let functions: EdgeFunctionClient
+    // Not private: `SupabaseBackend+FoodLife.swift` is this type's second file.
+    let rest: PostgRESTClient
+    let functions: EdgeFunctionClient
     private let storage: StorageClient
     /// Nil = no live channel (previews, tests): watchers poll.
     private let realtime: RealtimeClient?
@@ -1384,7 +1385,7 @@ struct SupabaseBackend: FunctionAlpsBackend {
 
     // MARK: Library (library_tracks / library_track_lessons / member_lesson_progress / RPCs)
 
-    private struct EmptyBody: Encodable, Sendable {}
+    struct EmptyBody: Encodable, Sendable {}
     private struct SlugBody: Encodable, Sendable { let pSlug: String }
     private struct AccessRow: Decodable, Sendable { let tracksEnabled: Bool?; let foundationsEnabled: Bool?; let supplementsEnabled: Bool? }
     private struct PriorityRow: Decodable, Sendable { let trackId: String }

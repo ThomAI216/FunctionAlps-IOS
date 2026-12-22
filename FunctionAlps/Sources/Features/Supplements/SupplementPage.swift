@@ -3,13 +3,22 @@ import SwiftUI
 /// One supplement's page (mockup `R7_iOSSupplementPageV2`, with the owner's changes of 2026-11-12: "What it does in
 /// your body" is the second card, and there is no "What the studies say" card). Blocks, in order: the supplement and
 /// why it is in the plan · what it does in the body · how regularly it is taken, with today's switch · how to take it
-/// · the brand · who prescribed it · the reminder. A block with nothing to say is not drawn.
+/// · the brand · who prescribed it · the reminder. A block with nothing to say is not drawn. What the member added
+/// themselves has a page of its own (`OwnSupplementPage`).
 struct SupplementPage: View {
     let supplementId: String
     @Environment(AppDependencies.self) private var dependencies
     @State private var model: SupplementPageViewModel?
 
     var body: some View {
+        if SupplementID.isOwn(supplementId) {
+            OwnSupplementPage(supplementId: supplementId)
+        } else {
+            prescription
+        }
+    }
+
+    private var prescription: some View {
         VStack(spacing: 0) {
             CenteredHeader(title: String(localized: "supp.page.title", defaultValue: "Supplement"), hairline: true)
             if let model {

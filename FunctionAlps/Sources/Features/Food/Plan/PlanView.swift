@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Food › Plan: the week strip, the day's next meal on the deep card, then the rest of the day as rows.
+/// Food › Plan, under the photo of the next meal: the week strip, the rest of the day with its times and training, and
+/// what the day adds up to.
 struct PlanView: View {
     @Bindable var plan: MealPlanViewModel
+    let onGroceries: () -> Void
 
     var body: some View {
         switch plan.plan {
@@ -20,48 +22,80 @@ struct PlanView: View {
                 systemImage: "fork.knife"
             )
             .padding(.vertical, 40)
+            KitchenLink(title: String(localized: "recipes.title", defaultValue: "Recipes"), line: String(localized: "food.recipes.line", defaultValue: "Something good, with what you have"), route: .foodLife(.recipes))
         case .loaded(let range):
             content(range)
         }
     }
 
     private func content(_ range: MealPlanRange) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            PlanWeekStrip(days: range.days, today: range.from, selected: plan.selectedDate) { plan.selectedDate = $0 }
-            if let message = plan.errorMessage {
-                PlanNotice(message: message) { plan.errorMessage = nil }
+        VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: 14) {
+                PlanWeekStrip(days: range.days, today: range.from, selected: plan.selectedDate, trains: { plan.trains(on: $0) }) { plan.selectedDate = $0 }
+                if let message = plan.errorMessage {
+                    PlanNotice(message: message) { plan.errorMessage = nil }
+                }
             }
-            if let day = plan.selectedDay {
-                dayView(day, isToday: day.date == range.from)
-            }
+            if let day = plan.selectedDay { PlanDayView(plan: plan, day: day) }
+            FuelButton(title: String(localized: "plan.toGroceries", defaultValue: "See the shopping list"), action: onGroceries)
         }
     }
+}
+
+/// One day of the plan, without the meal already on top.
+private struct PlanDayView: View {
+    let plan: MealPlanViewModel
+    let day: PlanDay
+
+    private var isToday: Bool { plan.isToday(day) }
+    private var life: FoodDay? { plan.foodDay(day.date) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            if day.meals.isEmpty {
+                KitchenNote(String(localized: "plan.day.empty", defaultValue: "Nothing planned for this day."))
+            } else {
+                rest
+                sum
+            }
+            ask
+        }
+        .task(id: day.meals.map(\.recipe.id)) { await plan.loadNutrition(of: day) }
+    }
+
+    // MARK: The other meals
 
     @ViewBuilder
-    private func dayView(_ day: PlanDay, isToday: Bool) -> some View {
-        dayHeading(day, isToday: isToday)
-        // Today leads with the first meal still to eat; another day with its first meal.
-        let next: PlannedMeal? = isToday ? PlanLogic.nextMeal(in: day) : nil
-        if let lead = next ?? day.meals.first {
-            leadCard(lead, day: day, isToday: isToday)
-            let rest: [PlannedMeal] = day.meals.filter { $0.slotId != lead.slotId }
-            if !rest.isEmpty { restPane(rest, day: day, isToday: isToday) }
-        } else {
-            Text(String(localized: "plan.day.empty", defaultValue: "Nothing planned for this day."))
-                .font(FATypography.callout).foregroundStyle(HomeTheme.day.muted)
-                .fuelPane()
+    private var rest: some View {
+        let lead = plan.leadMeal(of: day)?.slotId
+        let rows = PlanRhythm.rows(day.meals, in: life).filter { $0.id != lead }
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                FuelHeading(heading)
+                if let note { KitchenNote(note) }
+                ForEach(rows) { row in
+                    switch row {
+                    case .meal(let meal, let moment): card(meal, moment: moment)
+                    case .training(let training): PlanTrainingCard(training: training)
+                    }
+                }
+            }
         }
     }
 
-    private func dayHeading(_ day: PlanDay, isToday: Bool) -> some View {
-        let heading = PlanLogic.dayHeading(for: day.date)
-        return FuelSectionTitle(isToday ? String(localized: "plan.day.today", defaultValue: "Today · \(heading)") : heading)
+    private var heading: String {
+        if isToday { return String(localized: "plan.also.today", defaultValue: "Also today") }
+        let weekday = PlanDates.weekday(day.date)
+        return String(localized: "plan.also.day", defaultValue: "Also on \(weekday)")
     }
 
-    private func leadCard(_ meal: PlannedMeal, day: PlanDay, isToday: Bool) -> some View {
-        PlanLeadCard(
+    /// The first thing the day itself changes, in the server's words.
+    private var note: String? { life?.notes.lazy.compactMap(FoodDayCopy.text).first }
+
+    private func card(_ meal: PlannedMeal, moment: FoodDayMeal?) -> some View {
+        PlannedMealCard(
             meal: meal,
-            nutrition: plan.nutrition[meal.recipe.id],
+            moment: moment,
             canSwap: plan.canSwap(on: day),
             canEat: isToday,
             busy: plan.isBusy(meal.slotId),
@@ -70,50 +104,57 @@ struct PlanView: View {
             onUndo: { plan.undoLogged(meal) },
             onSwap: { plan.askSwap(meal, on: day.date, from: .list) }
         )
-        .task(id: meal.recipe.id) { await plan.loadNutrition(recipeId: meal.recipe.id) }
     }
 
-    private func restPane(_ meals: [PlannedMeal], day: PlanDay, isToday: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(String(localized: "plan.rest", defaultValue: "Rest of the day"))
-                .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 4)
-            ForEach(meals) { meal in
-                PlannedMealRow(
-                    meal: meal,
-                    canSwap: plan.canSwap(on: day),
-                    canEat: isToday,
-                    busy: plan.isBusy(meal.slotId),
-                    onOpen: { plan.openMeal = OpenMeal(slotId: meal.slotId, date: day.date) },
-                    onEat: { plan.ateThis(meal, on: day.date) },
-                    onUndo: { plan.undoLogged(meal) },
-                    onSwap: { plan.askSwap(meal, on: day.date, from: .list) }
-                )
-                if meal.slotId != meals.last?.slotId { PlanHairline() }
+    // MARK: The day's sum
+
+    @ViewBuilder
+    private var sum: some View {
+        let total = plan.sum(of: day)
+        if !total.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                FuelHeading(String(localized: "plan.sum", defaultValue: "What the day adds up to"))
+                DishNumbers(kcal: total.kcal, kcalLabel: kcalLabel, protein: total.protein, carbs: total.carbs, fat: total.fat, fibre: total.fibre)
             }
         }
-        .fuelPane()
+    }
+
+    private var kcalLabel: String {
+        guard let target = life?.target?.kcal else { return String(localized: "recipe.kcal", defaultValue: "kcal") }
+        let amount = Kitchen.whole(Double(target))
+        return String(localized: "plan.sum.of", defaultValue: "of \(amount) kcal")
+    }
+
+    @ViewBuilder
+    private var ask: some View {
+        if isToday && plan.trains(on: day.date) {
+            KitchenAsk(question: String(localized: "plan.ask.moved", defaultValue: "Training moved today?"),
+                       line: String(localized: "plan.ask.moved.line", defaultValue: "Tell me the new time and I move your meals"), route: .foodLife(.different))
+        } else {
+            KitchenAsk(question: String(localized: "plan.ask.life", defaultValue: "A week that fits your life?"),
+                       line: String(localized: "plan.ask.life.line", defaultValue: "Work, sleep, sport, cooking time and budget"), route: .foodLife(.hub))
+        }
     }
 }
 
-/// The days of the plan: a week shares the width, a longer range scrolls.
+/// The days of the plan: a week shares the width, a longer range scrolls. A small bar marks a day with training.
 private struct PlanWeekStrip: View {
     let days: [PlanDay]
     let today: String
     let selected: String?
+    let trains: (String) -> Bool
     let onSelect: (String) -> Void
 
     var body: some View {
         Group {
             if days.count <= 7 {
-                HStack(spacing: 4) {
+                HStack(spacing: 0) {
                     ForEach(days) { day in cell(day).frame(maxWidth: .infinity) }
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 4) {
-                        ForEach(days) { day in cell(day).frame(width: 46) }
+                    HStack(spacing: 2) {
+                        ForEach(days) { day in cell(day).frame(width: 50) }
                     }
                 }
             }
@@ -125,18 +166,18 @@ private struct PlanWeekStrip: View {
         let on = day.date == selected
         let isToday = day.date == today
         let label = PlanLogic.stripLabel(for: day.date)
-        let letter = String(label.weekday.prefix(1)).uppercased()
         // A day with nothing planned stays readable, only quieter.
         let ink: Color = day.meals.isEmpty ? HomeTheme.day.muted.opacity(0.7) : HomeTheme.day.ink
-        let dot: Color = on ? Color.white : HomeTheme.day.green
+        let bar: Color = on ? Color.white : HomeTheme.day.green
         return Button { onSelect(day.date) } label: {
             VStack(spacing: 4) {
-                Text(letter).font(FATypography.sans(12, relativeTo: .caption)).opacity(0.75)
-                Text(label.number).font(FATypography.sans(17, .semibold, relativeTo: .headline)).monospacedDigit()
-                Circle().fill(isToday ? dot : Color.clear).frame(width: 5, height: 5)
+                Text(label.weekday).font(FATypography.sans(13, isToday ? .bold : .regular, relativeTo: .footnote))
+                Text(label.number).font(.system(size: 23, weight: .light)).tracking(-0.5).monospacedDigit()
+                Capsule().fill(trains(day.date) ? bar : Color.clear).frame(width: 14, height: 4)
             }
+            .lineLimit(1).minimumScaleFactor(0.7)
             .foregroundStyle(on ? Color.white : ink)
-            .frame(maxWidth: .infinity, minHeight: 66)
+            .frame(maxWidth: .infinity, minHeight: 70)
             .background(on ? HomeTheme.day.button : Color.clear, in: Capsule())
             .contentShape(Capsule())
         }
@@ -147,7 +188,7 @@ private struct PlanWeekStrip: View {
 
     private func accessibilityLabel(_ day: PlanDay) -> String {
         let heading = PlanLogic.dayHeading(for: day.date)
-        guard day.date == today else { return heading }
-        return String(localized: "plan.day.today", defaultValue: "Today · \(heading)")
+        let name = day.date == today ? String(localized: "plan.day.today", defaultValue: "Today · \(heading)") : heading
+        return trains(day.date) ? name + ", " + String(localized: "plan.day.training", defaultValue: "training") : name
     }
 }

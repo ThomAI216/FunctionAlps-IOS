@@ -38,6 +38,8 @@ env:
   NO_JWT: 'wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-reconcile push-send checkin-note-summarize legal-page analyze-meal retry-meal-analysis preprocess-meal generate-report generate-periodic-report generate-daily-report'
   WEARABLES: 'wearable-oauth-start wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-vendor-disconnect wearable-reconcile'
   MEALS: 'analyze-meal retry-meal-analysis'
+  # food-day/ also holds what the three others import (life.ts, member.ts, ai.ts, http.ts).
+  FOOD_LIFE: 'food-day food-life-extract menu-scan supplement-identify'
   # delete-account (GDPR erasure, moved here from FunctionAlps-APP on 2026-11-13) is deliberately NOT in NO_JWT:
   # its live verify_jwt is TRUE (checked against the project, v46). It is deployed by path like the rest, and by
   # the shared modules only it imports (_shared/email.ts, sender-profiles.ts, member-records-purge.ts).
@@ -71,6 +73,7 @@ jobs:
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/wearables/'; then LIST="$LIST $WEARABLES"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/meals/'; then LIST="$LIST $MEALS"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/(email|sender-profiles|member-records-purge)\.ts$'; then LIST="$LIST $DELETE_ACCOUNT"; fi
+            if echo "$CHANGED" | grep -qE '^supabase/functions/food-day/'; then LIST="$LIST $FOOD_LIFE"; fi
             LIST="$(echo "$LIST" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
           fi
           echo "list=$LIST" >> "$GITHUB_OUTPUT"

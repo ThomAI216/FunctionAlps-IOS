@@ -93,7 +93,7 @@ jobs:
           shoot() {
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             SIMCTL_CHILD_TZ="$TZONE" xcrun simctl launch "$UDID" "$BUNDLE" \
-              -FAShowcase "$2" -AppleLanguages "(${LANG_CODE:-en})" -AppleLocale "${LOCALE_CODE:-en_US}"
+              -FAShowcase "$2" ${PAGE:+-FAPage "$PAGE"} ${BOTTOM:+-FABottom 1} -AppleLanguages "(${LANG_CODE:-en})" -AppleLocale "${LOCALE_CODE:-en_US}"
             sleep "${3:-9}"
             xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"
             echo "shot $1"
@@ -113,13 +113,48 @@ jobs:
             shoot f10-targets nutrition-targets 12
             shoot f11-targets-bottom nutrition-targets-bottom 13
             shoot f12-micros micros 12
-            shoot f13-micros-bottom micros-bottom 13
             shoot f14-vitamins micro-vitamins 12
             shoot f15-minerals micro-minerals 12
             shoot f16-vitamin-d micro-vitamin-d 12
             shoot f17-magnesium micro-magnesium 12
             shoot f18-dha micro-omega 12
             shoot f19-coach coach 12
+            # "Food that fits your life": one scene, the page by name, and the lower half of the long ones.
+            PAGE=life shoot l01-hub nutrition-page 11
+            PAGE=life/day shoot l02-day nutrition-page 11
+            PAGE=life/week shoot l03-week nutrition-page 11
+            PAGE=life/talk shoot l04-talk nutrition-page 11
+            PAGE=life/different shoot l05-different nutrition-page 11
+            PAGE=life/work shoot l06-work nutrition-page 11
+            PAGE=life/sleep shoot l07-sleep nutrition-page 11
+            PAGE=life/sport shoot l08-sport nutrition-page 11
+            PAGE=life/household shoot l09-household nutrition-page 11
+            PAGE=life/rhythm shoot l10-rhythm nutrition-page 11
+            PAGE=life/prep shoot l11-prep nutrition-page 11
+            PAGE=life/budget shoot l12-budget nutrition-page 11
+            PAGE=life/menu shoot l13-menu nutrition-page 11
+            PAGE=life/pantry shoot l14-pantry nutrition-page 11
+            PAGE=life/recipes shoot l15-recipes nutrition-page 11
+            PAGE=recipe/r-bowl shoot l16-recipe nutrition-page 11
+            PAGE=group/fatty_acids shoot l17-omegas nutrition-page 11
+            PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
+            PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
+            PAGE=life BOTTOM=1 shoot m-life nutrition-page 12
+            PAGE=life/day BOTTOM=1 shoot m-life-day nutrition-page 12
+            PAGE=life/week BOTTOM=1 shoot m-life-week nutrition-page 12
+            PAGE=life/sport BOTTOM=1 shoot m-life-sport nutrition-page 12
+            PAGE=life/rhythm BOTTOM=1 shoot m-life-rhythm nutrition-page 12
+            PAGE=life/budget BOTTOM=1 shoot m-life-budget nutrition-page 12
+            PAGE=life/pantry BOTTOM=1 shoot m-life-pantry nutrition-page 12
+            PAGE=recipe/r-bowl BOTTOM=1 shoot m-recipe-r-bowl nutrition-page 12
+            PAGE=micros BOTTOM=1 shoot m-micros nutrition-page 12
+            PAGE=group/minerals BOTTOM=1 shoot m-group-minerals nutrition-page 12
+            PAGE=nutrient/magnesium BOTTOM=1 shoot m-nutrient-magnesium nutrition-page 12
+            PAGE=nutrient/dha BOTTOM=1 shoot m-nutrient-dha nutrition-page 12
+            PAGE=macros BOTTOM=1 shoot m-macros nutrition-page 12
+            PAGE=targets BOTTOM=1 shoot m-targets nutrition-page 12
+            PAGE=life/day shootfr l02-day-fr nutrition-page 11
+            PAGE=life shootfr l01-hub-fr nutrition-page 11
             shootfr f01-food-fr food 12
             shootfr f06-macros-fr macros 12
             shootfr f16-vitamin-d-fr micro-vitamin-d 12

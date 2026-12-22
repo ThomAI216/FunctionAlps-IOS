@@ -4,49 +4,39 @@ import SwiftUI
 /// the food, micronutrient coverage, today's meals and the check-in summary. The sliders icon opens the targets page.
 struct MacrosDetailsView: View {
     @Environment(AppDependencies.self) private var dependencies
-    @Environment(AppRouter.self) private var router
     @State private var model = NutritionScreenModel()
+    @State private var qualityOpen = false
+
+    private var ready: Bool { model.loaded && !(model.errorMessage != nil && model.member == nil) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            FuelHeader(title: String(localized: "macros.details.title", defaultValue: "Macros · Today"), trailingSymbol: "slider.horizontal.3",
-                       trailingLabel: String(localized: "macro.detail.adjust", defaultValue: "Adjust my targets")) {
-                router.push(.nutritionTargets)
+        ScrollViewReader { proxy in
+            FuelScene(title: String(localized: "day.today", defaultValue: "Today"), look: .kcal) {
+                if ready { TodayHero(profile: model.profile, meals: model.todayMeals) }
+            } sheet: {
+                content
             }
-            ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
-                    content
-                        .id("showcase.macrosEnd")
-                }
-                #if DEBUG
-                .task { await Showcase.scroll(proxy, to: "showcase.macrosEnd", on: .macrosBottom, anchor: .bottom) }
-                #endif
-            }
+            #if DEBUG
+            .task { await Showcase.scroll(proxy, to: FuelSceneAnchor.bottom, on: .macrosBottom, anchor: .bottom) }
+            #endif
         }
-        .fuelSheet()
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $qualityOpen) { FoodQualityView(meals: model.todayMeals) }
         .task { await model.load(dependencies) }
     }
 
     @ViewBuilder
     private var content: some View {
         if !model.loaded {
-            FALoadingState().padding(.top, 60)
+            FALoadingState().padding(.top, 40)
         } else if let message = model.errorMessage, model.member == nil {
             FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: message) { Task { await model.load(dependencies) } }
         } else {
-            VStack(alignment: .leading, spacing: 14) {
-                TodayFuelCard(profile: model.profile, meals: model.todayMeals)
-                TodayQualityPane(scores: MacroPageMath.quality(model.todayMeals))
-                TodayMicrosPane(meals: model.todayMeals, sex: model.sex)
-                FuelSectionTitle(String(localized: "macros.details.todayMeals", defaultValue: "Today's meals"))
-                    .padding(.top, 10)
-                TodayMealsPane(meals: model.todayMeals, sex: model.sex)
-                TodaySummaryPane(summary: NutritionMath.todaySummary(checkin: model.checkin, mealsCount: model.todayMeals.count))
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, FASpacing.navBarClearance)
+            TodayMacroCards(profile: model.profile, meals: model.todayMeals) { qualityOpen = true }
+            TodayQualitySection(scores: MacroPageMath.quality(model.todayMeals)) { qualityOpen = true }
+            TodayMicrosSection(meals: model.todayMeals, sex: model.sex)
+            TodayMealsSection(meals: model.todayMeals, sex: model.sex)
+            CoachLink(topic: nil)
+            TodaySummarySection(summary: NutritionMath.todaySummary(checkin: model.checkin, mealsCount: model.todayMeals.count))
         }
     }
 }

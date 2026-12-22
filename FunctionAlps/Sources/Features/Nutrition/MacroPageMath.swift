@@ -25,6 +25,12 @@ enum MacroPageMath {
         return values.isEmpty ? nil : values.reduce(0, +)
     }
 
+    /// How much of the target is eaten, for the drawings: 0 without one of the two.
+    static func fraction(_ eaten: Double?, of target: Int?) -> Double {
+        guard let eaten, let target, target > 0 else { return 0 }
+        return eaten / Double(target)
+    }
+
     /// The last `days` days, oldest first; a day without a logged value stays empty.
     static func series(_ key: String, meals: [MealLog], days: Int = 7, now: Date = Date(), calendar: Calendar = .current) -> [Day] {
         (0..<days).reversed().compactMap { back -> Day? in

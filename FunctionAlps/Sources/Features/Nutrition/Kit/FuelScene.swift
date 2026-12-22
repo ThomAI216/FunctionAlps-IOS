@@ -1,0 +1,318 @@
+import SwiftUI
+
+// The page of the approved food mockups (2026-12-22): a colour that moves slowly behind the title and the page's one drawing,
+// then the cream sheet sliding over it. Every page of "Food that fits your life" and the number pages stand on it.
+
+/// The moving colour. `FuelGround` fills whatever holds it; it rests with Reduce Motion, off screen and in the background.
+struct FuelGround: View {
+    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy }
+    let look: Look
+    @State private var drift = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(_ look: Look) { self.look = look }
+
+    init(tint: FuelTint) {
+        switch tint {
+        case .kcal: look = .kcal
+        case .protein: look = .protein
+        case .carbs: look = .carbs
+        case .fat: look = .fat
+        case .fibre: look = .fibre
+        case .micros: look = .micros
+        case .vitamins: look = .vitamins
+        case .minerals: look = .minerals
+        case .fattyAcids: look = .fattyAcids
+        }
+    }
+
+    private struct Glow { let color: UInt32; let alpha: Double; let x: Double; let y: Double; let w: Double; let h: Double }
+
+    private var base: [Gradient.Stop] {
+        func stops(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32, _ p: CGFloat, _ q: CGFloat) -> [Gradient.Stop] {
+            [.init(color: Color(hex: a), location: 0), .init(color: Color(hex: b), location: p), .init(color: Color(hex: c), location: q), .init(color: Color(hex: d), location: 1)]
+        }
+        switch look {
+        case .protein: return stops(0x571450, 0x93286A, 0xC9434F, 0xDB6248, 0.36, 0.74)
+        case .carbs: return stops(0x7A3402, 0x9A4C04, 0xAE6206, 0x9E5204, 0.4, 0.76)
+        case .fat: return stops(0x17306F, 0x1C5490, 0x1F7C9E, 0x2B8F98, 0.4, 0.76)
+        case .fibre: return stops(0x0E4A45, 0x176651, 0x2F8052, 0x5B8A3C, 0.4, 0.74)
+        case .kcal: return stops(0x1A1815, 0x211E18, 0x28241D, 0x2E2A20, 0.4, 0.76)
+        case .micros: return stops(0x1C2F8C, 0x46379F, 0x7A47BC, 0x9A5AC6, 0.4, 0.76)
+        case .vitamins: return stops(0x381787, 0x5B2BB0, 0x8648C8, 0xA45FCF, 0.4, 0.76)
+        case .minerals: return stops(0x0E3F58, 0x15627A, 0x1F8088, 0x3A8F82, 0.42, 0.78)
+        case .fattyAcids: return stops(0x5E2D03, 0x7F4606, 0x96600C, 0x8C560B, 0.42, 0.78)
+        case .green: return stops(0x173F3A, 0x1B4939, 0x1F5138, 0x37714A, 0.3, 0.55)
+        case .night: return stops(0x16133F, 0x2A2266, 0x47358C, 0x5C4AA0, 0.4, 0.76)
+        case .energy: return stops(0x1C2434, 0x4A3440, 0x9C4A24, 0xC4622A, 0.36, 0.8)
+        }
+    }
+
+    private var glows: [Glow] {
+        switch look {
+        case .protein: [Glow(color: 0xFF9660, alpha: 0.6, x: 0.88, y: 0.9, w: 0.92, h: 1.04), Glow(color: 0x963CBE, alpha: 0.55, x: 0.14, y: 0.1, w: 0.92, h: 0.88)]
+        case .carbs: [Glow(color: 0xF0A01E, alpha: 0.42, x: 0.84, y: 0.26, w: 0.96, h: 0.92), Glow(color: 0x6E2C00, alpha: 0.7, x: 0.12, y: 0.92, w: 1, h: 1)]
+        case .fat: [Glow(color: 0x62D6CE, alpha: 0.55, x: 0.86, y: 0.88, w: 1, h: 0.96), Glow(color: 0x5262E0, alpha: 0.55, x: 0.12, y: 0.14, w: 0.88, h: 0.88)]
+        case .fibre: [Glow(color: 0xCECE58, alpha: 0.5, x: 0.88, y: 0.92, w: 0.96, h: 0.92), Glow(color: 0x289696, alpha: 0.5, x: 0.12, y: 0.12, w: 0.96, h: 0.92)]
+        case .kcal: [Glow(color: 0x78603A, alpha: 0.5, x: 0.96, y: 0.04, w: 1, h: 1.2), Glow(color: 0x46683C, alpha: 0.55, x: 0.8, y: 1, w: 1.12, h: 1.2)]
+        case .micros: [Glow(color: 0xE28CF0, alpha: 0.5, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x3C78F0, alpha: 0.6, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .vitamins: [Glow(color: 0xF0A0F0, alpha: 0.5, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x5C4CF0, alpha: 0.55, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .minerals: [Glow(color: 0x96E2C4, alpha: 0.45, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x2C78BE, alpha: 0.5, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .fattyAcids: [Glow(color: 0xDEA83C, alpha: 0.4, x: 0.86, y: 0.86, w: 0.96, h: 0.96), Glow(color: 0xBE4614, alpha: 0.5, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .green: [Glow(color: 0x96C478, alpha: 0.55, x: 0.88, y: 0.96, w: 0.92, h: 1.2), Glow(color: 0x3C8C8C, alpha: 0.45, x: 0.14, y: 0.08, w: 1, h: 1.2)]
+        case .night: [Glow(color: 0x9C7BE8, alpha: 0.5, x: 0.88, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x3A4CC0, alpha: 0.5, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
+        case .energy: [Glow(color: 0xF4742C, alpha: 0.6, x: 0.9, y: 0.92, w: 0.96, h: 1.1), Glow(color: 0x6078AA, alpha: 0.5, x: 0.3, y: 0, w: 1, h: 1)]
+        }
+    }
+
+    var body: some View {
+        LinearGradient(stops: base, startPoint: UnitPoint(x: 0.45, y: 0), endPoint: UnitPoint(x: 0.55, y: 1))
+            .overlay {
+                GeometryReader { geo in
+                    ForEach(Array(glows.enumerated()), id: \.offset) { index, glow in
+                        spot(glow, index: index, size: geo.size)
+                    }
+                }
+            }
+            .clipped()
+            // Clipped glows still take touches: they must never cover what stands on them.
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 15).repeatForever(autoreverses: true)) { drift = true }
+            }
+    }
+
+    private func spot(_ glow: Glow, index: Int, size: CGSize) -> some View {
+        let way: CGFloat = index == 0 ? 1 : -1
+        let move: CGFloat = drift ? 0.05 : -0.04
+        return EllipticalGradient(colors: [Color(hex: glow.color, opacity: glow.alpha), Color(hex: glow.color, opacity: 0)], center: .center)
+            .frame(width: size.width * CGFloat(glow.w), height: size.height * CGFloat(glow.h))
+            .scaleEffect(drift ? 1.08 : 1)
+            .position(x: size.width * (CGFloat(glow.x) + move * way), y: size.height * (CGFloat(glow.y) + move * way))
+    }
+}
+
+/// A pushed food page: the moving colour with back, the serif title and `hero` (white on the colour), then `sheet` on cream.
+/// It scrolls as one page and leaves room for the tab bar. `backLabel` names the page behind.
+struct FuelScene<Hero: View, Sheet: View>: View {
+    let title: String
+    let look: FuelGround.Look
+    var backLabel: String? = nil
+    /// Room kept at the bottom, for a page with its own fixed bar.
+    var bottom: CGFloat = FASpacing.navBarClearance
+    @ViewBuilder let hero: Hero
+    @ViewBuilder let sheet: Sheet
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    top
+                    VStack(alignment: .leading, spacing: 28) {
+                        sheet
+                        Color.clear.frame(height: 1).id(FuelSceneAnchor.bottom)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 28)
+                    .padding(.bottom, bottom)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+                    .padding(.top, -36)
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .ignoresSafeArea(edges: .top)
+            #if DEBUG
+            .task { await Showcase.scrollScene(proxy) }
+            #endif
+        }
+        // The sheet's cream goes on under a short page.
+        .background(HomeTheme.day.sheetTop.ignoresSafeArea())
+        .foregroundStyle(HomeTheme.day.ink)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var top: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { dismiss() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold))
+                    if let backLabel { Text(backLabel).font(FATypography.sans(16, .medium, relativeTo: .body)).lineLimit(1) }
+                }
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
+            Text(title).font(FATypography.display(36, relativeTo: .largeTitle))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            hero
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 20)
+        .padding(.top, 56)
+        .padding(.bottom, 60)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { FuelGround(look) }
+    }
+}
+
+enum FuelSceneAnchor { static let bottom = "fuel-scene-bottom" }
+
+/// A section's heading on the sheet, in the serif of the mockups.
+struct FuelHeading: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A big thin number with its unit.
+struct FuelNumber: View {
+    let value: String
+    var unit: String? = nil
+    var size: CGFloat = 56
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(value).font(.system(size: size, weight: .light)).tracking(-1.5).monospacedDigit().contentTransition(.numericText())
+            if let unit { Text(unit).font(FATypography.sans(max(13, size * 0.3), relativeTo: .body)) }
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The one main action of a page.
+struct FuelButton: View {
+    let title: String
+    var busy = false
+    /// White on a colour ground, green on the sheet.
+    var onDeep = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Text(title).font(FATypography.sans(17, .semibold, relativeTo: .headline)).opacity(busy ? 0 : 1).multilineTextAlignment(.center)
+                if busy { ProgressView().tint(onDeep ? HomeTheme.day.ink : Color.white) }
+            }
+            .foregroundStyle(onDeep ? HomeTheme.day.ink : Color.white)
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(onDeep ? Color.white : HomeTheme.day.button, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+    }
+}
+
+/// A choice pill: filled when chosen, and said so to VoiceOver.
+struct FuelChip: View {
+    let title: String
+    var on = false
+    var onDeep = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(FATypography.sans(15, on ? .semibold : .medium, relativeTo: .subheadline))
+                .foregroundStyle(ink)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .background(ground, in: Capsule())
+                .overlay { Capsule().strokeBorder(onDeep ? Color.white.opacity(0.35) : HomeTheme.day.green.opacity(on ? 0 : 0.22), lineWidth: 1) }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var ink: Color { onDeep ? (on ? HomeTheme.day.ink : .white) : (on ? .white : HomeTheme.day.ink) }
+    private var ground: Color { onDeep ? (on ? .white : Color.white.opacity(0.12)) : (on ? HomeTheme.day.button : Color.white.opacity(0.75)) }
+}
+
+/// Minus, the value, plus. The value is spoken with its label; swiping up and down changes it.
+struct FuelStepper: View {
+    let label: String
+    let value: String
+    var onDeep = false
+    var canLess = true
+    var canMore = true
+    let less: () -> Void
+    let more: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            button("minus", enabled: canLess, action: less)
+            Text(value).font(.system(size: 24, weight: .light)).monospacedDigit().frame(minWidth: 62).contentTransition(.numericText())
+            button("plus", enabled: canMore, action: more)
+        }
+        .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: if canMore { more() }
+            case .decrement: if canLess { less() }
+            @unknown default: break
+            }
+        }
+    }
+
+    private func button(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(onDeep ? Color.white.opacity(0.16) : Color.white.opacity(0.85), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+    }
+}
+
+/// Chips that wrap onto as many lines as they need.
+struct FuelFlow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = place(width: width, subviews: subviews)
+        return CGSize(width: proposal.width ?? rows.width, height: rows.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = place(width: bounds.width, subviews: subviews)
+        for (index, point) in rows.points.enumerated() {
+            subviews[index].place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
+    }
+
+    private func place(width: CGFloat, subviews: Subviews) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
+        var points: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
+        for view in subviews {
+            let ideal = view.sizeThatFits(.unspecified)
+            let size = ideal.width > width ? view.sizeThatFits(ProposedViewSize(width: width, height: nil)) : ideal
+            if x > 0, x + size.width > width { x = 0; y += line + spacing; line = 0 }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            widest = max(widest, x - spacing)
+            line = max(line, size.height)
+        }
+        return (points, widest, y + line)
+    }
+}

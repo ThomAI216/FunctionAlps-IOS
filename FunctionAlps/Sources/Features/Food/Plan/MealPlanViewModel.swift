@@ -1,14 +1,14 @@
 import Foundation
 import Observation
 
-/// Logging · Plan · Groceries: the switch at the top of the Food tab.
+/// Today · Plan · Groceries: the switch under the top of the Food tab.
 enum FoodSection: String, CaseIterable, Identifiable, Sendable {
     case logging, plan, groceries
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .logging: String(localized: "food.section.logging", defaultValue: "Logging")
+        case .logging: String(localized: "micros.today", defaultValue: "Today")
         case .plan: String(localized: "food.section.plan", defaultValue: "Plan")
         case .groceries: String(localized: "food.section.groceries", defaultValue: "Groceries")
         }
@@ -43,8 +43,15 @@ final class MealPlanViewModel {
     var openMeal: OpenMeal?
     var showShareSheet = false
     private(set) var busySlots: Set<String> = []
-    /// Per-serving values by recipe id, for the plan's leading meal (the plan itself carries only kcal).
+    /// Per-serving values by recipe id, for the day's sum (the plan itself carries only kcal).
     private(set) var nutrition: [String: RecipeNutrition] = [:]
+
+    /// The ticked groceries were just put in the kitchen.
+    private(set) var putAway = false
+    private(set) var puttingAway = false
+    /// Portions cooked for a shared meal, as the stepper shows them before they are saved.
+    private(set) var portionsDraft: Double?
+    @ObservationIgnored private var portionsSave: Task<Void, Never>?
 
     /// A meal log was written (id, recipe title, kcal when the plan shows calories): the Food screen shows its toast.
     @ObservationIgnored var onLogged: (@MainActor (String, String, Double?) -> Void)?
@@ -55,9 +62,11 @@ final class MealPlanViewModel {
     private let meals: MealService
     private let members: MemberService
     private let auth: AuthService
+    private let life: FoodLifeService
 
-    init(service: MealPlanService, meals: MealService, members: MemberService, auth: AuthService) {
+    init(service: MealPlanService, life: FoodLifeService, meals: MealService, members: MemberService, auth: AuthService) {
         self.service = service
+        self.life = life
         self.meals = meals
         self.members = members
         self.auth = auth
@@ -78,6 +87,21 @@ final class MealPlanViewModel {
     var nextMeal: (meal: PlannedMeal, date: String)? {
         guard let day = todayDay, let meal = PlanLogic.nextMeal(in: day) else { return nil }
         return (meal, day.date)
+    }
+
+    func isToday(_ day: PlanDay) -> Bool { day.date == range?.from }
+
+    /// Today leads with the first meal still to eat; another day with its first meal.
+    func leadMeal(of day: PlanDay) -> PlannedMeal? {
+        (isToday(day) ? PlanLogic.nextMeal(in: day) : nil) ?? day.meals.first
+    }
+
+    // The member's own day around the meals, when it has been read: the plan never waits for it.
+    func foodDay(_ date: String) -> FoodDay? { life.days[date] }
+    func trains(on date: String) -> Bool { life.days[date]?.training.isEmpty == false }
+    func moments(of day: PlanDay) -> [String: FoodDayMeal] { PlanRhythm.moments(day.meals, in: life.days[day.date]) }
+    func sum(of day: PlanDay) -> PlanRhythm.Sum {
+        PlanRhythm.sum(day.meals, nutrition: nutrition, showCalories: summary(for: day)?.showCalories ?? false)
     }
 
     func summary(for day: PlanDay?) -> PlanSummary? {
@@ -111,11 +135,23 @@ final class MealPlanViewModel {
         }
     }
 
-    /// A bonus on the leading card: a failed read just leaves the macros out.
-    func loadNutrition(recipeId: String) async {
-        guard nutrition[recipeId] == nil else { return }
-        if let card = try? await service.recipe(id: recipeId), let values = card.nutrition {
-            nutrition[recipeId] = values
+    /// The member's week around the plan. A bonus: without it the meals stand in their order, without times.
+    func loadLife() async {
+        _ = try? await life.loadLife()
+        _ = try? await life.loadDays(from: range?.from, count: 7)
+    }
+
+    /// The member's life, kitchen or budget was written, here or on another page: what hangs on it is read again.
+    func lifeChanged() async {
+        await loadLife()
+        if groceries.value != nil { await loadGroceries(refresh: true) }
+    }
+
+    /// For the day's sum: a failed read just leaves the sum out.
+    func loadNutrition(of day: PlanDay) async {
+        for id in Set(day.meals.map(\.recipe.id)) where nutrition[id] == nil {
+            guard !Task.isCancelled else { return }
+            if let card = try? await service.recipe(id: id), let values = card.nutrition { nutrition[id] = values }
         }
     }
 
@@ -171,6 +207,7 @@ final class MealPlanViewModel {
     func toggle(_ target: GroceryTarget, checked: Bool) {
         guard let before = groceries.value else { return }
         groceries = .loaded(GroceryLogic.setting(target, checked: checked, in: before))
+        putAway = false
         Task {
             do {
                 let member = try await members.currentMember()
@@ -180,6 +217,64 @@ final class MealPlanViewModel {
                 await handle(error, context: "groceries.tick", keepScreen: true)
             }
         }
+    }
+
+    /// The plan week this list belongs to, and something ticked in it.
+    func canPutAway(_ list: GroceryList) -> Bool {
+        guard list.planId != nil, list.periodStart != nil else { return false }
+        return list.aisles.contains { $0.items.contains { $0.checked && !$0.have } } || list.custom.contains(where: \.checked)
+    }
+
+    /// Everything ticked goes into the kitchen; the server counts each line once.
+    func putAllAway() async {
+        guard let list = groceries.value, let planId = list.planId, let start = list.periodStart, !puttingAway else { return }
+        puttingAway = true
+        defer { puttingAway = false }
+        do {
+            try await life.stock(planId: planId, periodStart: start)
+            putAway = true
+        } catch {
+            await handle(error, context: "groceries.putAway", keepScreen: true)
+        }
+    }
+
+    // MARK: Who the member cooks for
+
+    static let portionsRange = 0.5...12.0
+
+    /// Nil until the member's life has been read: the stepper then stays away.
+    var portions: Double? {
+        guard life.read != nil else { return nil }
+        return portionsDraft ?? life.life.household?.portions ?? range?.plans.first?.people ?? 1
+    }
+
+    /// One tap moves the number; the last tap of a run is saved.
+    func changePortions(by delta: Double) {
+        guard let portions else { return }
+        portionsDraft = min(Self.portionsRange.upperBound, max(Self.portionsRange.lowerBound, portions + delta))
+        portionsSave?.cancel()
+        portionsSave = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            self?.portionsSave = nil
+            await self?.savePortions()
+        }
+    }
+
+    private func savePortions() async {
+        guard let value = portionsDraft else { return }
+        do {
+            var next = try await life.loadLife().life
+            var household = next.household ?? .usual(adults: max(1, Int(value)), children: 0)
+            household.portions = value
+            next.household = household
+            // The Food screen follows the write: it reads the days and the list again.
+            try await life.save(next)
+        } catch {
+            await handle(error, context: "groceries.portions", keepScreen: true)
+        }
+        // Another tap may have come while this one was saved.
+        if portionsSave == nil { portionsDraft = nil }
     }
 
     // MARK: Errors

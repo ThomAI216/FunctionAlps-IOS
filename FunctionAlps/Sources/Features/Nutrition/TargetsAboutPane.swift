@@ -23,8 +23,6 @@ struct TargetsAboutPane: View {
         FuelDisclosure(title: String(localized: "targets.about", defaultValue: "About you"), subtitle: summary) {
             fields
         }
-        .padding(.vertical, -8)
-        .fuelPane()
         .sheet(item: $wheel) { field in
             wheelSheet(field)
         }

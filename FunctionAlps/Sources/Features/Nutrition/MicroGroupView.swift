@@ -1,228 +1,208 @@
 import SwiftUI
 
-/// One group: its average, then its nutrients. Minerals also get their periodic-table tiles.
+/// One group: its average on the moving colour, then every nutrient in it as a molecule, an element or a long chain.
 struct MicroGroupView: View {
     let groupKey: String
     @Environment(AppDependencies.self) private var dependencies
-    @Environment(AppRouter.self) private var router
     @State private var model = NutritionScreenModel()
 
-    private var group: NutrientCatalog.Group? { NutrientCatalog.GroupKey(rawValue: groupKey).map(NutrientCatalog.group) }
+    private var ready: Bool { model.loaded && !(model.errorMessage != nil && model.meals.isEmpty) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            FuelHeader(title: group?.name ?? String(localized: "micros.title", defaultValue: "Micronutrients"))
-            if let group {
-                ScrollView(showsIndicators: false) {
-                    content(group)
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, FASpacing.navBarClearance)
-                }
-            } else {
-                Spacer()
-                Text(String(localized: "micros.group.missing", defaultValue: "Group not found"))
-                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
-                Spacer()
+        if let key = NutrientCatalog.GroupKey(rawValue: groupKey) {
+            page(key)
+        } else {
+            FuelScene(title: MicroWords.hubTitle, look: .micros) {
+                EmptyView()
+            } sheet: {
+                MicroCaption(String(localized: "micros.group.missing", defaultValue: "Group not found"))
             }
         }
-        .fuelSheet()
-        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func page(_ key: NutrientCatalog.GroupKey) -> some View {
+        let day = MicroDay(meals: model.todayMeals, sex: model.sex)
+        return FuelScene(title: key.title, look: key.look, backLabel: MicroWords.hubTitle) {
+            hero(key, day: day)
+        } sheet: {
+            MicroGate(model: model, retry: { Task { await model.load(dependencies) } }) {
+                VStack(alignment: .leading, spacing: 28) {
+                    nutrients(key, readings: day.readings(in: key))
+                    CoachLink(topic: nil)
+                    about(NutrientCatalog.group(key))
+                }
+            }
+        }
         .task { await model.load(dependencies) }
     }
 
-    @ViewBuilder private func content(_ group: NutrientCatalog.Group) -> some View {
-        if !model.loaded {
-            FALoadingState().padding(.top, 60)
-        } else if let message = model.errorMessage, model.meals.isEmpty {
-            FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: message) {
-                Task { await model.load(dependencies) }
+    // MARK: Hero
+
+    private func hero(_ key: NutrientCatalog.GroupKey, day: MicroDay) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if key == .fattyAcids {
+                MicroMolecule(nutrientKey: "dha").frame(maxWidth: .infinity).frame(height: 104).opacity(0.75).padding(.top, 26)
             }
-            .padding(.top, 40)
-        } else {
-            VStack(spacing: 14) {
-                overview(group)
-                if group.key == .minerals { elementGrid }
-                FuelSectionTitle(String(localized: "micros.nutrients", defaultValue: "Nutrients")).padding(.top, 10)
-                rows(group)
-                VStack(spacing: 0) {
-                    MicroDisclosure(title: String(localized: "micros.why", defaultValue: "Why it matters"), text: group.whyItMatters)
-                    Divider()
-                    MicroDisclosure(title: String(localized: "micros.topFoods", defaultValue: "Top foods"), text: group.topFoods)
-                }
-                .fuelPane(padding: 16)
-            }
+            Spacer(minLength: key == .fattyAcids ? 26 : 76)
+            if ready { figures(key, day: day) }
+        }
+        .frame(maxWidth: .infinity, minHeight: key == .fattyAcids ? 290 : 190, alignment: .leading)
+        .background(alignment: .topTrailing) { backdrop(key) }
+    }
+
+    @ViewBuilder private func backdrop(_ key: NutrientCatalog.GroupKey) -> some View {
+        switch key {
+        case .vitamins:
+            MicroMolecule(nutrientKey: "vitamin_b12").frame(width: 330, height: 235).opacity(0.32).offset(x: 116, y: -80)
+        case .minerals:
+            // A faint tile behind the title, not a reading: it stays empty.
+            MicroElementTile(nutrientKey: "calcium", percent: nil, showsPercent: false).frame(width: 190).rotationEffect(.degrees(8)).opacity(0.3).offset(x: 66, y: -66)
+        case .fattyAcids:
+            EmptyView()
         }
     }
 
-    private func overview(_ group: NutrientCatalog.Group) -> some View {
-        let consumed = model.consumedToday
-        let available = model.availableNutrientKeys
-        let nutrients = NutrientCatalog.nutrients(in: group.key)
-        let average: Int? = NutritionMath.groupCoverage(group.key, sex: model.sex, consumed: consumed, available: available)
-        let measured = nutrients.filter { available.contains($0.key) }
-        let below: Int = measured.filter { n in
-            guard let target = n.target(sex: model.sex) else { return false }
-            return MicroTarget.isBelow(NutritionMath.coveragePercent(consumed: consumed[n.key] ?? 0, target: target))
-        }.count
-        return MicroGroupHero(group: group, average: average, measured: measured.count, count: nutrients.count, below: below)
-    }
-
-    private var elementGrid: some View {
-        let columns = [GridItem(.adaptive(minimum: 76), spacing: 8)]
-        return LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(NutrientCatalog.nutrients(in: .minerals)) { nutrient in
-                MicroElementCell(nutrient: nutrient, pct: percent(nutrient)) { router.push(.microNutrient(nutrient.key)) }
-            }
-        }
-    }
-
-    /// Nil without a value today or without a reference: shown as words, never as 0.
-    private func percent(_ nutrient: NutrientCatalog.Nutrient) -> Int? {
-        guard model.availableNutrientKeys.contains(nutrient.key), let target = nutrient.target(sex: model.sex) else { return nil }
-        return NutritionMath.coveragePercent(consumed: model.consumedToday[nutrient.key] ?? 0, target: target)
-    }
-
-    private func rows(_ group: NutrientCatalog.Group) -> some View {
-        let consumed = model.consumedToday
-        let statuses = model.todayStatuses
-        return ForEach(NutrientCatalog.nutrients(in: group.key)) { n in
-            MicroNutrientRow(nutrient: n, consumed: consumed[n.key] ?? 0, target: n.target(sex: model.sex), status: statuses[n.key] ?? .noData) {
-                router.push(.microNutrient(n.key))
-            }
-        }
-    }
-}
-
-private struct MicroGroupHero: View {
-    let group: NutrientCatalog.Group
-    /// Nil when nothing in the group has a value today.
-    let average: Int?
-    let measured: Int
-    let count: Int
-    let below: Int
-
-    var body: some View {
-        let tint = FuelTint(group: group.key)
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                if let average {
-                    Text("\(average)%").font(FATypography.sans(64, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.5)
-                    Text(String(localized: "micros.avgCoverage", defaultValue: "average coverage"))
-                        .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(Color.white.opacity(0.7))
+    private func figures(_ key: NutrientCatalog.GroupKey, day: MicroDay) -> some View {
+        let measured = day.measuredCount(key), count = day.readings(in: key).count, below = day.belowCount(key)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if let average = day.average(key) {
+                    MicroNumber(value: "\(average)", unit: MicroWords.of100, size: 76, unitSize: 18)
+                    Spacer(minLength: 4)
+                    Text(String(localized: "micros.averageSoFar", defaultValue: "average so far today"))
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).multilineTextAlignment(.trailing)
                 } else {
-                    Text(String(localized: "micros.noData", defaultValue: "No data")).font(FATypography.sans(34, relativeTo: .largeTitle))
+                    Text(MicroWords.noData).font(.system(size: 48, weight: .light))
                 }
             }
-            .accessibilityElement(children: .combine)
-            FuelLine(fraction: Double(average ?? 0) / 100, tint: tint)
-            VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 14) {
                 Text(String(localized: "micros.measuredOf", defaultValue: "\(measured) of \(count) measured"))
-                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
-                if below > 0 {
-                    HStack(spacing: 6) {
-                        Circle().fill(MicroTarget.amber).frame(width: 7, height: 7).accessibilityHidden(true)
-                        Text(String(localized: "micros.belowTarget", defaultValue: "\(below) below target")).font(FATypography.sans(13, relativeTo: .caption))
-                    }
-                }
+                if below > 0 { Text(String(localized: "micros.belowTarget", defaultValue: "\(below) below target")) }
             }
-            Text(group.description).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(Color.white.opacity(0.75)).lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
+            .font(FATypography.sans(15, relativeTo: .subheadline))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(24)
-        .fuelDeep(tint)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Nutrients
+
+    @ViewBuilder private func nutrients(_ key: NutrientCatalog.GroupKey, readings: [MicroReading]) -> some View {
+        switch key {
+        case .vitamins:
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 12) {
+                ForEach(Array(readings.enumerated()), id: \.element.id) { index, reading in MicroVitaminTile(reading: reading, index: index) }
+            }
+        case .minerals:
+            VStack(alignment: .leading, spacing: 16) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 13, alignment: .top), count: 3), spacing: 20) {
+                    ForEach(Array(readings.enumerated()), id: \.element.id) { index, reading in MicroMineralTile(reading: reading, index: index) }
+                }
+                MicroCaption(String(localized: "micros.minerals.caption", defaultValue: "Each tile fills up as your meals bring the mineral in."))
+            }
+        case .fattyAcids:
+            VStack(spacing: 12) {
+                ForEach(Array(readings.enumerated()), id: \.element.id) { index, reading in MicroChainCard(reading: reading, index: index) }
+            }
+        }
+    }
+
+    private func about(_ group: NutrientCatalog.Group) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MicroParagraph(group.description).padding(.bottom, 10)
+            MicroDisclosure(title: String(localized: "micros.why", defaultValue: "Why it matters")) { MicroParagraph(group.whyItMatters) }
+            MicroDisclosure(title: String(localized: "micros.topFoods", defaultValue: "Top foods")) { MicroParagraph(group.topFoods) }
+        }
     }
 }
 
-/// A mineral as the periodic table draws it, with today's share of the target.
-private struct MicroElementCell: View {
-    let nutrient: NutrientCatalog.Nutrient
-    let pct: Int?
-    let onTap: () -> Void
+/// A tappable card on a group's colour: opens the nutrient and says it in one sentence.
+private struct MicroTileLink: ViewModifier {
+    let reading: MicroReading
+    let radius: CGFloat
 
-    var body: some View {
-        let element = NutrientCatalog.elements[nutrient.key]
-        let value = pct.map { "\($0)%" } ?? String(localized: "micros.noData", defaultValue: "No data")
-        Button(action: onTap) {
-            VStack(spacing: 2) {
-                Text(verbatim: element.map { "\($0.number)" } ?? "")
-                    .font(FATypography.sans(10, .medium, relativeTo: .caption2)).opacity(0.7)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(element?.symbol ?? "").font(FATypography.display(28, relativeTo: .title))
-                Text(nutrient.name).font(FATypography.sans(11, relativeTo: .caption2)).opacity(0.75).lineLimit(1).minimumScaleFactor(0.6)
-                Text(value).font(FATypography.sans(13, .semibold, relativeTo: .caption)).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 2)
-            }
-            .foregroundStyle(Color.white)
-            .padding(8)
-            .frame(maxWidth: .infinity)
-            .background { MicroDeepGround(tint: .minerals, radius: 16) }
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    func body(content: Content) -> some View {
+        NavigationLink(value: Route.microNutrient(reading.nutrient.key)) {
+            content.contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(nutrient.name), \(value)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(reading.spoken)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
-/// One nutrient in a group: its drawing, name, tagline, the line, the amount of the target.
-private struct MicroNutrientRow: View {
-    let nutrient: NutrientCatalog.Nutrient
-    let consumed: Double
-    let target: Double?
-    let status: MicroPresence.Status
-    let onTap: () -> Void
-
-    private var pct: Int? {
-        guard status.hasValue, let target else { return nil }
-        return NutritionMath.coveragePercent(consumed: consumed, target: target)
-    }
-
-    private var amountText: String {
-        let word = String(localized: "micros.target", defaultValue: "target")
-        guard let target else {
-            let none = String(localized: "micros.noReference", defaultValue: "No reference set")
-            return status.hasValue ? "\(NutrientFormat.amount(consumed))\(nutrient.unit) · \(none)" : none
-        }
-        let goal = "\(word) \(NutrientFormat.amount(target))\(nutrient.unit)"
-        return status.hasValue ? "\(NutrientFormat.amount(consumed))\(nutrient.unit) · \(goal)" : goal
-    }
+/// A vitamin: its real structure, its name and share, the white line.
+private struct MicroVitaminTile: View {
+    let reading: MicroReading
+    let index: Int
 
     var body: some View {
-        let tint = FuelTint(group: nutrient.groupKey)
-        Button(action: onTap) {
-            HStack(alignment: .top, spacing: 14) {
-                NutrientTile(nutrientKey: nutrient.key, tint: tint, size: 56)
-                VStack(alignment: .leading, spacing: 6) {
-                    header
-                    Text(nutrient.tagline).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
-                    FuelLine(fraction: Double(pct ?? 0) / 100, tint: tint, onDeep: false)
-                    footer
+        VStack(alignment: .leading, spacing: 8) {
+            MicroMolecule(nutrientKey: reading.nutrient.key, lineScale: reading.nutrient.key == "vitamin_b12" ? 0.9 : 1.25, delay: 0.15 + Double(index) * 0.12)
+                .frame(maxWidth: .infinity).frame(height: 92)
+            Spacer(minLength: 0)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(reading.nutrient.name).font(FATypography.sans(15, relativeTo: .subheadline)).lineLimit(2).minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 2)
+                if let percent = reading.percent {
+                    Text("\(percent)%").font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).monospacedDigit().lineLimit(1).fixedSize()
                 }
-                .multilineTextAlignment(.leading)
             }
-            .fuelPane(padding: 16)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(nutrient.name).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-            Spacer(minLength: 4)
-            if let pct {
-                Text("\(pct)%").font(FATypography.sans(16, .medium, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-            } else if !status.hasValue {
-                Text(String(localized: "micros.noData", defaultValue: "No data")).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
+            if let word = reading.emptyWord {
+                Text(word).font(FATypography.sans(12, relativeTo: .caption)).multilineTextAlignment(.leading)
+            } else {
+                MicroWhiteBar(fraction: reading.fraction).padding(.vertical, 4)
             }
         }
+        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 14)
+        .foregroundStyle(Color.white)
+        .frame(maxWidth: .infinity, minHeight: 184, maxHeight: .infinity, alignment: .topLeading)
+        .background { FuelGround(.vitamins) }
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .modifier(MicroTileLink(reading: reading, radius: 30))
     }
+}
 
-    @ViewBuilder private var footer: some View {
-        Text(amountText).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.ink)
-        if let pct, MicroTarget.isBelow(pct) {
-            MicroBelowMark(text: String(localized: "micros.status.below", defaultValue: "Below target"))
+/// A mineral: its place in the periodic table, filling up.
+private struct MicroMineralTile: View {
+    let reading: MicroReading
+    let index: Int
+
+    var body: some View {
+        VStack(spacing: 8) {
+            MicroElementTile(nutrientKey: reading.nutrient.key, percent: reading.percent, delay: 0.15 + Double(index) * 0.1)
+            Text(reading.nutrient.name).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
-        if let note = MicroPresence.note(status: status, field: MicroCoverage.field(for: nutrient.key)) {
-            Text(MicroNoteText.text(note)).font(FATypography.sans(12, .medium, relativeTo: .caption2)).foregroundStyle(HomeTheme.day.muted)
+        .frame(maxWidth: .infinity)
+        .modifier(MicroTileLink(reading: reading, radius: 24))
+    }
+}
+
+/// A fatty acid or choline: its long chain across the card, the amount of the target in words.
+private struct MicroChainCard: View {
+    let reading: MicroReading
+    let index: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            MicroMolecule(nutrientKey: reading.nutrient.key, lineScale: 1.1, delay: 0.15 + Double(index) * 0.15)
+                .frame(maxWidth: .infinity).frame(height: 84)
+            Spacer(minLength: 0)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(reading.nutrient.shortName).font(FATypography.sans(17, relativeTo: .headline)).multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Text(reading.amountOfTarget ?? reading.emptyWord ?? MicroWords.noData)
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).multilineTextAlignment(.trailing)
+            }
+            if reading.percent != nil { MicroWhiteBar(fraction: reading.fraction) }
         }
+        .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
+        .foregroundStyle(Color.white)
+        .frame(maxWidth: .infinity, minHeight: 176, alignment: .topLeading)
+        .background { FuelGround(.fattyAcids) }
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .modifier(MicroTileLink(reading: reading, radius: 30))
     }
 }

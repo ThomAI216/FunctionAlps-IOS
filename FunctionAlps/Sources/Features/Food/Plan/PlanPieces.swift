@@ -41,25 +41,6 @@ struct RecipePhoto: View {
     #endif
 }
 
-/// A photo strip across the top of a deep card, melting into it. Never takes a touch.
-struct RecipePhotoBand: View {
-    let path: String
-    var height: CGFloat = 180
-
-    var body: some View {
-        Color.clear
-            .frame(height: height)
-            .overlay { RecipePhoto(path: path) }
-            .clipped()
-            .mask {
-                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
 /// A capsule button, on a deep card or on the light sheet.
 struct PlanPill: View {
     let title: String
@@ -94,50 +75,6 @@ struct PlanPill: View {
     private var background: Color {
         if onDeep { return filled ? Color.white : Color.white.opacity(0.16) }
         return filled ? HomeTheme.day.button : Color.white.opacity(0.85)
-    }
-}
-
-/// The kcal and the macros of one serving on a deep card. A value with no data is left out.
-struct PlanMacros: View {
-    let kcal: Double?
-    let nutrition: RecipeNutrition?
-    var showsFibre = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let kcal {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: "\(Int(kcal.rounded()))").font(FATypography.sans(40, relativeTo: .largeTitle)).monospacedDigit()
-                    Text(String(localized: "recipe.kcal", defaultValue: "kcal")).font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.75)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if let nutrition {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 16) { values(nutrition) }
-                    VStack(alignment: .leading, spacing: 4) { values(nutrition) }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func values(_ n: RecipeNutrition) -> some View {
-        if let v = n.proteinG { value(v, String(localized: "recipe.protein", defaultValue: "protein"), .protein) }
-        if let v = n.carbsG { value(v, String(localized: "recipe.carbs", defaultValue: "carbs"), .carbs) }
-        if let v = n.fatG { value(v, String(localized: "recipe.fat", defaultValue: "fat"), .fat) }
-        if showsFibre, let v = n.fiberG { value(v, String(localized: "recipe.fiber", defaultValue: "fibre"), .fibre) }
-    }
-
-    private func value(_ grams: Double, _ label: String, _ tint: FuelTint) -> some View {
-        let amount = GroceryLogic.number(grams, maxFraction: 0) + " g"
-        return HStack(spacing: 6) {
-            Circle().fill(tint.light).frame(width: 7, height: 7).accessibilityHidden(true)
-            Text(verbatim: amount).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).monospacedDigit()
-            Text(label).font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.75)
-        }
-        .fixedSize()
-        .accessibilityElement(children: .combine)
     }
 }
 

@@ -144,8 +144,30 @@ struct NutrientBreakdownCard: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(isOpen ? .isSelected : [])
             if isOpen {
-                ForEach(section.rows) { NutrientValueLine(row: $0) }
+                ForEach(section.rows) { NutrientValueLink(row: $0) }
             }
+        }
+    }
+}
+
+/// A row whose nutrient has a page opens it; the others stay plain lines.
+private struct NutrientValueLink: View {
+    let row: MealNutrients.Row
+
+    var body: some View {
+        if let key = MicroKeys.nutrientKey(field: row.key) {
+            NavigationLink(value: Route.microNutrient(key)) {
+                HStack(spacing: 8) {
+                    NutrientValueLine(row: row)
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            NutrientValueLine(row: row)
         }
     }
 }

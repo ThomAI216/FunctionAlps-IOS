@@ -164,6 +164,16 @@ The Food tab gains a switch at the top, **Logging · Plan · Groceries** (`FASeg
 - **Workout page** (`WorkoutHero`, `WorkoutExerciseList`, `WorkoutStartBar`): the lit body, a few figures, then the video or the exercises. A video-only workout lights the body only once its session carries `primary_muscles` (the RPC does not send it yet).
 - **Moved off Home:** the messages card (a pill shows when something is unread; the thread is in Profile), "My health plan" and "Your week" (now in the actions page).
 
+## Food, connected to the member's day (2026-12-22, the owner's approved mockup; new in iOS, no Expo counterpart)
+Contract: `docs/FOOD_LIFE.md` (day, kitchen, plan) and `docs/SUPPLEMENTS_SCAN.md` (supplements).
+- **The 24 hour dial** (`Features/FoodLife/Day/DayDial.swift`, maths in `DayDialMath`): 96 bars, one bar = 15 minutes. Night purple, training orange, eating green, digestion fading behind each meal, awake quiet. Everything it shows comes from `food-day`.
+- **The member's life** (`Features/FoodLife/`): work week, sleep, sport, household, budget, all in one record (`member_food_life`). "Tell Orbi about your day" listens, asks one question at a time and shows what it understood before anything is saved.
+- **Amounts never move alone.** Carbs and protein follow training only when the member turned it on, is an adult and no practitioner looks first; the server decides (`rhythm.ts`), the app shows the reason when nothing moves. A short night never makes a day stricter, a budget never makes a meal smaller.
+- **Kitchen:** what is at home, filled from groceries and emptied by the meals eaten; recipes ranked by what is at home, what a meal is for and the time there is; prep, prices (rough estimates, always called that) and a restaurant menu reader (`menu-scan`).
+- **Nutrition pages:** macros, micronutrients and targets rebuilt on `FuelScene`; each nutrient shows where to find it, and food and supplements apart.
+- **Orbi answers with cards** (`Core/Coach/CoachCards.swift`, `Features/Coach/Cards/`): recipe, day, meal, nutrient, groceries. An unknown kind of card is left out, never an error, so new ones can be added on the server first.
+- **Supplements:** photographed, read on the phone (Apple Vision; the photo never leaves it), looked up, checked by the member, then ticked and reminded with the prescribed ones. The app never says how much to take. Every added product reaches the practitioner's review list.
+
 ## Decisions for the owner
 - **Bundle id**: keep `com.functionalps.patient` (ship as an update to the existing record) or start `ch.functionalps.app` (parallel app). Default in `Config/Base.xcconfig` is the former.
 - **Staging**: no staging Supabase project exists; `Staging.xcconfig` points at CM OS.

@@ -54,6 +54,7 @@ enum CoachTopics {
                 return [
                     String(localized: "coach.start.day.look", defaultValue: "How does my day look so far?"),
                     String(localized: "coach.start.day.next", defaultValue: "What could I add to my next meal?"),
+                    String(localized: "coach.start.day.cook", defaultValue: "What can I cook with what I have?"),
                     String(localized: "coach.start.day.week", defaultValue: "How was my week?"),
                 ]
             }

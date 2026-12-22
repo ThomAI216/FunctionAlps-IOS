@@ -1,127 +1,111 @@
 import SwiftUI
 
-/// The targets page: the daily calories and their split on top, then goal, calories, macros, meals and snacks,
-/// "About you" and the three macro explainers. Local until Validate; the DB trigger owns the stored targets.
+/// The targets page: the daily calories and their split on top, then goal, macros, calories, the rhythm of eating and
+/// training, meals and snacks, "About you" and the three macro explainers. Local until Validate; the DB trigger owns the
+/// stored targets.
 struct NutritionTargetsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @State private var model = NutritionTargetsModel()
 
+    private var ready: Bool { model.loaded && model.hasBodyData }
+    private var barShows: Bool { ready && (model.dirty || model.saved || model.saveError != nil) }
+
     var body: some View {
-        VStack(spacing: 0) {
-            FuelHeader(title: String(localized: "targets.title", defaultValue: "Macros & Nutrition"))
-            if !model.loaded {
-                FALoadingState().padding(.top, 60)
-                Spacer()
-            } else if !model.hasBodyData {
-                setupPrompt
-                Spacer()
-            } else {
-                banner
-                ScrollViewReader { proxy in
-                    ScrollView(showsIndicators: false) {
-                        panes
-                            .id("showcase.targetsEnd")
-                    }
-                    #if DEBUG
-                    .task { await Showcase.scroll(proxy, to: "showcase.targetsEnd", on: .nutritionTargetsBottom, anchor: .bottom) }
-                    #endif
+        ScrollViewReader { proxy in
+            FuelScene(title: String(localized: "targets.page", defaultValue: "My targets"), look: .kcal,
+                      bottom: barShows ? FASpacing.navBarClearance + 104 : FASpacing.navBarClearance) {
+                if ready { TargetsHero(model: model) } else if model.loaded { setupPrompt }
+            } sheet: {
+                if !model.loaded {
+                    FALoadingState().padding(.top, 40)
+                } else if model.hasBodyData {
+                    panes
                 }
             }
+            #if DEBUG
+            .task { await Showcase.scroll(proxy, to: FuelSceneAnchor.bottom, on: .nutritionTargetsBottom, anchor: .bottom) }
+            #endif
         }
-        .fuelSheet()
-        .toolbar(.hidden, for: .navigationBar)
+        .overlay(alignment: .bottom) {
+            if barShows { bar }
+        }
         .task { await model.load(dependencies) }
     }
 
+    @ViewBuilder
     private var panes: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            TargetsHeroCard(model: model)
-            TargetsGoalPane(model: model)
-            TargetsCaloriePane(model: model)
-            TargetsMacroPanes(model: model)
-            TargetsMealsPane(model: model)
-            TargetsAboutPane(model: model)
-            education
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, FASpacing.navBarClearance)
+        TargetsGoalPane(model: model)
+        TargetsMacroCards(model: model)
+        TargetsRhythmCard(saved: model.saved)
+        TargetsCaloriePane(model: model)
+        TargetsMealsPane(model: model)
+        TargetsAboutPane(model: model)
+        education
     }
 
     private var education: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            FuelSectionTitle(String(localized: "targets.edu.title", defaultValue: "Understanding the 3 macros"))
-                .padding(.top, 10)
-            VStack(spacing: 0) {
-                ForEach(MacroEducation.entries) { entry in
-                    if entry.key != MacroEducation.entries.first?.key { PaneDivider() }
-                    FuelDisclosure(title: entry.title, subtitle: entry.tagline) {
-                        MacroEducationRows(entry: entry, tint: FuelTint(macroKey: entry.key))
-                            .padding(.leading, 12)
-                    }
+        VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(String(localized: "targets.edu.title", defaultValue: "Understanding the 3 macros"))
+            ForEach(MacroEducation.entries) { entry in
+                if entry.key != MacroEducation.entries.first?.key { PaneDivider() }
+                FuelDisclosure(title: entry.title, subtitle: entry.tagline) {
+                    MacroEducationRows(entry: entry, tint: FuelTint(macroKey: entry.key))
+                        .padding(.leading, 12)
                 }
             }
-            .padding(.vertical, -8)
-            .fuelPane()
         }
     }
 
     /// Without body data there is nothing to size the targets from: the baseline editor collects it.
     private var setupPrompt: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "targets.setup.title", defaultValue: "Start with your baseline"))
-                .font(FATypography.sans(22, .semibold, relativeTo: .title2))
+        VStack(alignment: .leading, spacing: 12) {
+            Text(String(localized: "targets.setup.title", defaultValue: "Start with your baseline")).font(FATypography.display(25, relativeTo: .title2))
             Text(String(localized: "targets.setup.body", defaultValue: "Your height, weight, age and activity level give the energy estimate every target is built on. Add them once; you can tune everything here afterwards."))
-                .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(Color.white.opacity(0.8)).lineSpacing(4)
-            Button { router.push(.baseline) } label: {
-                Text(String(localized: "targets.setup.cta", defaultValue: "Set up my baseline"))
-                    .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal)
-                    .frame(maxWidth: .infinity, minHeight: 48).background(Color.white, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 8)
+                .font(FATypography.sans(16, relativeTo: .body)).lineSpacing(4)
+            FuelButton(title: String(localized: "targets.setup.cta", defaultValue: "Set up my baseline"), onDeep: true) { router.push(.baseline) }
+                .padding(.top, 8)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fuelDeep(.kcal)
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 10)
     }
 
-    @ViewBuilder
-    private var banner: some View {
-        if model.saved {
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(HomeTheme.day.green)
-                    .accessibilityHidden(true)
-                Text(String(localized: "targets.validated", defaultValue: "Your changes have been validated."))
-                    .font(FATypography.sans(14, .medium, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+    // MARK: Validate
+
+    /// Above the tab bar while something is not saved, so it is in reach wherever the member stopped.
+    private var bar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let error = model.saveError { LifeNoticeLine(text: error, caution: true) }
+            if model.dirty {
+                HStack(spacing: 12) {
+                    Text(String(localized: "targets.dirty", defaultValue: "Changes are local. Validate to save them."))
+                        .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    validateButton
+                }
+            } else if model.saved {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(HomeTheme.day.green)
+                        .accessibilityHidden(true)
+                    Text(String(localized: "targets.validated", defaultValue: "Your changes have been validated."))
+                        .font(FATypography.sans(15, .medium, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                }
             }
-            .fuelPane(radius: 20, padding: 14)
-            .padding(.horizontal, 20).padding(.bottom, 8)
-        } else if model.dirty {
-            HStack(spacing: 12) {
-                Text(String(localized: "targets.dirty", defaultValue: "Changes are local. Validate to save them."))
-                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                validateButton
-            }
-            .fuelPane(radius: 20, padding: 12)
-            .padding(.horizontal, 20).padding(.bottom, 8)
         }
-        if let error = model.saveError {
-            Text(error).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(ProfilePalette.red)
-                .padding(.horizontal, 22).padding(.bottom, 8)
-        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(HomeTheme.day.sheetTop, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
+        .padding(.horizontal, 16)
+        .padding(.bottom, FASpacing.navBarClearance - 16)
     }
 
     private var validateButton: some View {
         Button { Task { await model.validate(dependencies) } } label: {
             Text(model.saving ? String(localized: "targets.saving", defaultValue: "Saving…") : String(localized: "targets.validate", defaultValue: "Validate"))
-                .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Color.white)
-                .padding(.horizontal, 18).frame(minHeight: 44)
+                .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(Color.white)
+                .padding(.horizontal, 20).frame(minHeight: 48)
                 .background(HomeTheme.day.button, in: Capsule())
                 .contentShape(Capsule())
         }

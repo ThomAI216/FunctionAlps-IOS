@@ -16,6 +16,27 @@ enum MacroPageStyle {
         }
     }
 
+    /// Each macro's own moving colour and white drawing.
+    static func look(_ key: String) -> FuelGround.Look {
+        switch key {
+        case "protein": .protein
+        case "carbs": .carbs
+        case "fat": .fat
+        case "fibre": .fibre
+        default: .kcal
+        }
+    }
+
+    static func instrument(_ key: String) -> FuelInstrument.Kind {
+        switch key {
+        case "protein": .beads
+        case "carbs": .grain
+        case "fat": .oil
+        case "fibre": .strands
+        default: .ticks
+        }
+    }
+
     /// What is left of a target, or how far past it, in neutral words.
     static func remaining(eaten: Double, target: Int, unit: String) -> String {
         let left: Int = target - Int(eaten.rounded())
@@ -28,6 +49,20 @@ enum MacroPageStyle {
 struct PaneDivider: View {
     var body: some View {
         Rectangle().fill(MacroPageStyle.hairline).frame(height: 1).accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// White content on a card of moving colour, as wide as the page.
+    func fuelGroundCard(_ look: FuelGround.Look, padding: CGFloat = 20, radius: CGFloat = 34) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return self
+            .foregroundStyle(Color.white)
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { FuelGround(look) }
+            .clipShape(shape)
+            .contentShape(shape)
     }
 }
 

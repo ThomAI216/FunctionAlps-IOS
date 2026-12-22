@@ -1,69 +1,62 @@
 import SwiftUI
 
-/// The macro page's deep card: today's amount in the ring, what is left and the 7-day average.
-struct MacroHeroCard: View {
+/// The macro on its own colour: the living drawing, today's number and what is left.
+struct MacroHero: View {
     let macroKey: String
     let tagline: String
     let today: Double?
     let target: Int?
-    let average: Double?
 
     private var unit: String { MacroPageStyle.unit(macroKey) }
 
     var body: some View {
-        var fraction = 0.0
-        if let today, let target, target > 0 { fraction = today / Double(target) }
-        return VStack(spacing: 14) {
-            Text(tagline).font(FATypography.sans(16, .medium, relativeTo: .body)).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            FuelRing(fraction: fraction, tint: FuelTint(macroKey: macroKey), size: 196, lineWidth: 11) {
-                ringCentre
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Text(tagline).font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                MacroTargetsButton()
             }
-            footer
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity)
-        .fuelDeep(FuelTint(macroKey: macroKey))
-        .accessibilityElement(children: .combine)
-    }
-
-    private var ringCentre: some View {
-        VStack(spacing: 0) {
-            Text(today.map { "\(Int($0.rounded()))" } ?? "–").font(FATypography.sans(46, relativeTo: .largeTitle)).monospacedDigit()
-            Text(under).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.72))
-        }
-        .lineLimit(1).minimumScaleFactor(0.5)
-    }
-
-    private var under: String {
-        guard let target else { return unit }
-        return String(localized: "macros.of", defaultValue: "of \(target) \(unit)")
-    }
-
-    private var footer: some View {
-        VStack(spacing: 4) {
-            if let target {
-                if let today {
-                    Text(MacroPageStyle.remaining(eaten: today, target: target, unit: unit))
-                        .font(FATypography.sans(16, .semibold, relativeTo: .body))
+            FuelInstrument(kind: MacroPageStyle.instrument(macroKey), value: MacroPageMath.fraction(today, of: target))
+                .frame(height: macroKey == "kcal" ? 200 : 124)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    number
+                    Spacer(minLength: 8)
+                    left
                 }
-            } else {
-                Text(String(localized: "macro.detail.noTarget", defaultValue: "No target yet · set up your profile"))
-                    .font(FATypography.sans(14, relativeTo: .subheadline))
+                VStack(alignment: .leading, spacing: 6) {
+                    number
+                    left
+                }
             }
-            if let average {
-                Text(String(localized: "macro.detail.weekAvg", defaultValue: "7-day average \(Int(average.rounded()))\(" " + unit)"))
-                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.72))
-            }
+            .accessibilityElement(children: .combine)
         }
-        .multilineTextAlignment(.center)
+    }
+
+    private var number: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(today.map { "\(Int($0.rounded()))" } ?? "–").font(.system(size: 80, weight: .light)).tracking(-4).monospacedDigit()
+            Text(target.map { String(localized: "macros.of", defaultValue: "of \($0) \(unit)") } ?? unit).font(FATypography.sans(19, relativeTo: .title3))
+        }
+        .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var left: some View {
+        if let target {
+            if let today { Text(MacroPageStyle.remaining(eaten: today, target: target, unit: unit)).font(FATypography.sans(16, relativeTo: .body)) }
+        } else {
+            Text(String(localized: "macro.detail.noTarget", defaultValue: "No target yet · set up your profile")).font(FATypography.sans(15, relativeTo: .subheadline))
+        }
     }
 }
 
-/// Seven slim bars against a dashed target; a tap or a sideways drag reads a day. A day with nothing logged stays empty.
-struct MacroWeekPane: View {
+/// Seven bars against the target's line; a tap or a sideways drag reads a day. A day with nothing logged stays empty.
+struct MacroWeekSection: View {
     let series: [MacroPageMath.Day]
     let target: Int?
+    let average: Double?
     let macroKey: String
     /// Nil = today, the last day.
     @State private var picked: Int?
@@ -79,16 +72,15 @@ struct MacroWeekPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(String(localized: "micros.weekTrend", defaultValue: "7-day trend"))
-                .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
-                .accessibilityAddTraits(.isHeader)
+            FuelHeading(String(localized: "home.week.title", defaultValue: "Your week"))
             readout
             chart
-            if let target {
-                legend(target)
+            if let target { legend(target) }
+            if let average {
+                Text(String(localized: "macro.detail.weekAvg", defaultValue: "7-day average \(Int(average.rounded()))\(" " + unit)"))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink2)
             }
         }
-        .fuelPane()
     }
 
     @ViewBuilder
@@ -98,7 +90,7 @@ struct MacroWeekPane: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(dayName(point.day)).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                 Spacer(minLength: 8)
-                Text(amount(point.value)).font(FATypography.sans(22, relativeTo: .title2)).monospacedDigit()
+                Text(amount(point.value)).font(.system(size: 28, weight: .light)).monospacedDigit()
                     .foregroundStyle(point.value == nil ? HomeTheme.day.muted : HomeTheme.day.ink)
             }
             .accessibilityElement(children: .combine)
@@ -114,8 +106,7 @@ struct MacroWeekPane: View {
                     }
                 }
                 if let target {
-                    DashLine()
-                        .stroke(HomeTheme.day.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+                    Rectangle().fill(HomeTheme.day.ink.opacity(0.5))
                         .frame(height: 1)
                         .offset(y: -barHeight(Double(target)))
                         .allowsHitTesting(false)
@@ -130,28 +121,28 @@ struct MacroWeekPane: View {
             })
         }
         .frame(height: chartHeight)
-        .padding(.bottom, 22)
+        .padding(.bottom, 28)
     }
 
     private func column(_ index: Int, _ point: MacroPageMath.Day) -> some View {
         Button { picked = index } label: {
             ZStack(alignment: .bottom) {
-                Color.clear
+                Capsule().fill(MacroPageStyle.hairline).frame(maxWidth: 28)
                 if let value = point.value {
                     Capsule()
                         .fill(LinearGradient(stops: FuelTint(macroKey: macroKey).stops, startPoint: .bottom, endPoint: .top))
-                        .frame(width: 10, height: max(6, barHeight(value)))
+                        .frame(maxWidth: 28).frame(height: max(14, barHeight(value)))
                         .opacity(index == selected ? 1 : 0.45)
                 } else {
-                    Circle().stroke(HomeTheme.day.muted.opacity(0.6), lineWidth: 1).frame(width: 7, height: 7)
+                    Circle().stroke(HomeTheme.day.muted.opacity(0.6), lineWidth: 1).frame(width: 7, height: 7).padding(.bottom, 10)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .overlay(alignment: .bottom) {
                 Text(point.day.formatted(.dateTime.weekday(.narrow)))
-                    .font(FATypography.sans(11, index == selected ? .bold : .regular, relativeTo: .caption2))
+                    .font(FATypography.sans(14, index == selected ? .bold : .regular, relativeTo: .subheadline))
                     .foregroundStyle(index == selected ? HomeTheme.day.ink : HomeTheme.day.muted)
-                    .offset(y: 20)
+                    .offset(y: 24)
             }
             .contentShape(Rectangle())
         }
@@ -168,8 +159,7 @@ struct MacroWeekPane: View {
     private func legend(_ target: Int) -> some View {
         let amountText = "\(target) \(unit)"
         return HStack(spacing: 8) {
-            DashLine()
-                .stroke(HomeTheme.day.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+            Rectangle().fill(HomeTheme.day.ink.opacity(0.5))
                 .frame(width: 24, height: 1)
                 .accessibilityHidden(true)
             Text(String(localized: "macros.page.targetLine", defaultValue: "Target \(amountText)"))
@@ -188,17 +178,67 @@ struct MacroWeekPane: View {
     }
 }
 
-private struct DashLine: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        return path
+/// The day's amount over its meals, as the server planned them, and what a day with its own amounts changes.
+struct MacroDaySplit: View {
+    let day: FoodDay
+    let amountsMove: Bool
+    /// The member's saved target: it stays the reference of the page.
+    let saved: Int?
+    let macroKey: String
+
+    private var unit: String { MacroPageStyle.unit(macroKey) }
+
+    private func value(_ amounts: FoodAmounts?) -> Int? {
+        guard let amounts else { return nil }
+        switch macroKey {
+        case "kcal": return amounts.kcal
+        case "protein": return amounts.proteinG
+        case "carbs": return amounts.carbsG
+        case "fat": return amounts.fatG
+        default: return nil
+        }
+    }
+
+    var body: some View {
+        let meals = day.meals.filter { value($0.amounts) != nil }
+        if !meals.isEmpty {
+            VStack(alignment: .leading, spacing: 16) {
+                FuelHeading(String(localized: "macro.detail.split", defaultValue: "Over your meals today"))
+                ForEach(meals) { meal in row(meal, most: meals.compactMap { value($0.amounts) }.max() ?? 1) }
+                if let own { LifeNoticeLine(text: own) }
+                LifeLinkRow(symbol: "clock", title: String(localized: "rhythm.title", defaultValue: "Your rhythm"),
+                            detail: String(localized: "macro.detail.rhythm", defaultValue: "When you eat and when you train"), route: .foodLife(.rhythm))
+            }
+        }
+    }
+
+    private var own: String? {
+        guard amountsMove, let today = value(day.target), let saved, today != saved else { return nil }
+        let amount = "\(today) \(unit)"
+        return day.training.isEmpty
+            ? String(localized: "macro.detail.quietDay", defaultValue: "Today is a quiet day: \(amount).")
+            : String(localized: "macro.detail.trainingDay", defaultValue: "Today is a training day: \(amount).")
+    }
+
+    private func row(_ meal: FoodDayMeal, most: Int) -> some View {
+        let amount: Int = value(meal.amounts) ?? 0
+        return VStack(spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(DayWords.meal(meal.slot)).font(FATypography.sans(17, relativeTo: .body))
+                Text(meal.at).font(FATypography.sans(14, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
+                Spacer(minLength: 8)
+                Text("\(amount)").font(.system(size: 24, weight: .light)).monospacedDigit()
+                Text(unit).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+            }
+            FuelLine(fraction: Double(amount) / Double(max(1, most)), tint: FuelTint(macroKey: macroKey), height: 5, onDeep: false)
+        }
+        .foregroundStyle(HomeTheme.day.ink)
+        .accessibilityElement(children: .combine)
     }
 }
 
 /// Today's meals ranked by how much of this macro they hold.
-struct MacroMealsPane: View {
+struct MacroSourcesSection: View {
     let meals: [MealLog]
     let macroKey: String
     @Environment(AppRouter.self) private var router
@@ -207,23 +247,19 @@ struct MacroMealsPane: View {
         let ranked = MacroPageMath.ranked(macroKey, meals: meals)
         let total: Double = MacroPageMath.total(macroKey, meals: meals) ?? 0
         VStack(alignment: .leading, spacing: 8) {
-            Text(String(localized: "macros.page.sourcesToday", defaultValue: "Where it came from today"))
-                .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
-                .accessibilityAddTraits(.isHeader)
+            FuelHeading(String(localized: "macros.page.sourcesToday", defaultValue: "Where it came from today"))
             if meals.isEmpty {
                 note(String(localized: "macros.meals.none", defaultValue: "No meals logged today"))
             } else if ranked.isEmpty {
                 note(String(localized: "micros.noData", defaultValue: "No data"))
             }
             ForEach(ranked) { meal in
-                if meal.id != ranked.first?.id { PaneDivider() }
                 Button { router.push(.meal(meal.id)) } label: {
                     row(meal, total: total)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .fuelPane()
     }
 
     private func note(_ text: String) -> some View {
@@ -234,20 +270,23 @@ struct MacroMealsPane: View {
         let value: Double = MacroPageMath.value(macroKey, of: meal) ?? 0
         let share: Int = total > 0 ? Int((value / total * 100).rounded()) : 0
         let detail = String(localized: "macros.page.share", defaultValue: "\(share)% of today's total")
-        return HStack(spacing: 12) {
-            MealThumb(meal: meal, size: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(meal.displayName).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
-                    .lineLimit(2).multilineTextAlignment(.leading)
-                Text("\(Format.time(meal.loggedAt)) · \(detail)").font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+        return HStack(spacing: 14) {
+            MealThumb(meal: meal, size: 64)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(meal.displayName).font(FATypography.sans(16, relativeTo: .body))
+                        .lineLimit(2).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("\(Int(value.rounded()))").font(.system(size: 24, weight: .light)).monospacedDigit()
+                    Text(MacroPageStyle.unit(macroKey)).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                }
+                Text("\(Format.time(meal.loggedAt)), \(detail)").font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                     .multilineTextAlignment(.leading)
+                FuelLine(fraction: total > 0 ? value / total : 0, tint: FuelTint(macroKey: macroKey), height: 5, onDeep: false).padding(.top, 4)
             }
-            Spacer(minLength: 6)
-            Text("\(Int(value.rounded())) \(MacroPageStyle.unit(macroKey))")
-                .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(HomeTheme.day.ink)
         }
+        .foregroundStyle(HomeTheme.day.ink)
         .padding(.vertical, 8)
-        .frame(minHeight: 56)
         .contentShape(Rectangle())
     }
 }

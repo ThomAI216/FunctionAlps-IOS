@@ -1,7 +1,54 @@
 import SwiftUI
 
-/// Food › Groceries: the plan week's shopping by aisle in store order, with ticks saved to the member's grocery state
-/// (the same ticks as on the web) and a share button. Ticked lines sink to the end of their aisle.
+/// The top of the groceries: the basket's ring on the moving green, the week it is for, and sharing the list.
+struct GroceriesHero: View {
+    @Bindable var plan: MealPlanViewModel
+
+    var body: some View {
+        FoodHero {
+            FuelGround(.green)
+        } content: {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(String(localized: "grocery.share.title", defaultValue: "Groceries")).font(FATypography.display(36, relativeTo: .largeTitle))
+                    .accessibilityAddTraits(.isHeader)
+                if let list = plan.groceries.value { basket(list) }
+            }
+        }
+    }
+
+    private func basket(_ list: GroceryList) -> some View {
+        let counts = GroceryLogic.counts(list)
+        return HStack(alignment: .center, spacing: 20) {
+            ring(counts)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(String(localized: "grocery.inBasket", defaultValue: "In your basket")).font(FATypography.sans(17, relativeTo: .body))
+                if let period = GroceryLogic.periodLabel(start: list.periodStart, end: list.periodEnd) {
+                    Text(period).font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.9)
+                }
+                DishRoundButton(symbol: "square.and.arrow.up", label: String(localized: "grocery.share", defaultValue: "Save or share the list")) { plan.showShareSheet = true }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func ring(_ counts: GroceryLogic.Counts) -> some View {
+        let fraction: Double = counts.total > 0 ? Double(counts.inBasket) / Double(counts.total) : 0
+        return FuelRing(fraction: fraction, tint: .fibre, size: 156) {
+            VStack(spacing: 0) {
+                Text(verbatim: "\(counts.inBasket)").font(.system(size: 52, weight: .light)).tracking(-1.5).monospacedDigit().contentTransition(.numericText())
+                Text(String(localized: "grocery.ring.of", defaultValue: "of \(counts.total)")).font(FATypography.sans(14, relativeTo: .subheadline))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "grocery.progress", defaultValue: "\(counts.inBasket) of \(counts.total) in the basket"))
+    }
+}
+
+/// Food › Groceries: the plan week's shopping for this household, by aisle in store order. Ticks are saved to the member's
+/// grocery state (the same as on the web); ticked lines sink to the end of their aisle, then go into the kitchen together.
 struct GroceriesView: View {
     @Bindable var plan: MealPlanViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,91 +75,63 @@ struct GroceriesView: View {
     }
 
     private func content(_ list: GroceryList) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            summaryCard(list)
+        VStack(alignment: .leading, spacing: 32) {
+            if let portions = plan.portions { cooksFor(portions) }
             if let message = plan.errorMessage {
                 PlanNotice(message: message) { plan.errorMessage = nil }
             }
-            ForEach(list.aisles) { aisle in aislePane(aisle) }
-            if !list.custom.isEmpty { customPane(list.custom) }
+            ForEach(list.aisles) { aisle in aisleSection(aisle) }
+            if !list.custom.isEmpty { customSection(list.custom) }
+            putAway(list)
+            KitchenLink(title: String(localized: "pantry.title", defaultValue: "At home"), line: String(localized: "food.pantry.line", defaultValue: "What is in your fridge, freezer and cupboard"), route: .foodLife(.pantry))
         }
     }
 
-    private func summaryCard(_ list: GroceryList) -> some View {
-        let counts = GroceryLogic.counts(list)
-        let fraction: Double = counts.total > 0 ? Double(counts.inBasket) / Double(counts.total) : 0
-        return VStack(spacing: 16) {
-            VStack(spacing: 4) {
-                Text(String(localized: "grocery.title", defaultValue: "Your groceries"))
-                    .font(FATypography.sans(20, .semibold, relativeTo: .title3))
-                    .accessibilityAddTraits(.isHeader)
-                if let period = GroceryLogic.periodLabel(start: list.periodStart, end: list.periodEnd) {
-                    Text(String(localized: "grocery.period", defaultValue: "\(period) · from your plan"))
-                        .font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.75)
-                }
+    // MARK: Who it is for
+
+    private func cooksFor(_ portions: Double) -> some View {
+        let label = String(localized: "grocery.portions", defaultValue: "Portions you cook")
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                Text(String(localized: "grocery.portions.line", defaultValue: "The list follows")).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
             }
-            .multilineTextAlignment(.center)
-            ring(counts, fraction: fraction)
-            PlanPill(title: String(localized: "grocery.share", defaultValue: "Save or share the list"), filled: false, onDeep: true) {
-                plan.showShareSheet = true
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+            FuelStepper(label: label, value: Kitchen.portions(portions), canLess: portions > MealPlanViewModel.portionsRange.lowerBound, canMore: portions < MealPlanViewModel.portionsRange.upperBound,
+                        less: { plan.changePortions(by: -0.5) }, more: { plan.changePortions(by: 0.5) })
         }
-        .padding(22)
-        .frame(maxWidth: .infinity)
-        .fuelDeep(.fibre)
     }
 
-    private func ring(_ counts: GroceryLogic.Counts, fraction: Double) -> some View {
-        FuelRing(fraction: fraction, tint: .fibre, size: 156) {
-            VStack(spacing: 0) {
-                Text(verbatim: "\(counts.inBasket)").font(FATypography.sans(44, relativeTo: .largeTitle)).monospacedDigit()
-                Text(String(localized: "grocery.ring.of", defaultValue: "of \(counts.total)"))
-                    .font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.75)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "grocery.progress", defaultValue: "\(counts.inBasket) of \(counts.total) in the basket"))
-    }
+    // MARK: Lines
 
-    private func paneTitle(_ text: String) -> some View {
-        Text(text).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.bottom, 4)
-    }
-
-    private func aislePane(_ aisle: GroceryAisle) -> some View {
+    private func aisleSection(_ aisle: GroceryAisle) -> some View {
         let items: [GroceryItem] = aisle.items.filter { GroceryLogic.isToBuy($0) } + aisle.items.filter { !GroceryLogic.isToBuy($0) }
-        return VStack(alignment: .leading, spacing: 0) {
-            paneTitle(aisle.label)
+        return VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(aisle.label)
             ForEach(items) { item in
                 row(item)
                 if item.id != items.last?.id { PlanHairline() }
             }
         }
-        .fuelPane()
     }
 
-    private func customPane(_ all: [GroceryCustomItem]) -> some View {
+    private func customSection(_ all: [GroceryCustomItem]) -> some View {
         let items: [GroceryCustomItem] = all.filter { !$0.checked } + all.filter(\.checked)
-        return VStack(alignment: .leading, spacing: 0) {
-            paneTitle(String(localized: "grocery.own", defaultValue: "Your own items"))
+        return VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(String(localized: "grocery.own", defaultValue: "Your own items"))
             ForEach(items) { item in
-                tickRow(done: item.checked, name: item.label, details: [], quantity: item.qtyText?.nonBlank ?? "") {
+                GroceryTickRow(state: item.checked ? .inBasket : .toBuy, name: item.label, details: [], quantity: item.qtyText?.nonBlank ?? "") {
                     tick(.custom(item.id), checked: !item.checked)
                 }
                 if item.id != items.last?.id { PlanHairline() }
             }
         }
-        .fuelPane()
     }
 
     private func row(_ item: GroceryItem) -> some View {
-        var details: [String] = []
-        if let context = GroceryLogic.context(item) { details.append(context) }
-        if item.have { details.append(String(localized: "grocery.have", defaultValue: "You have this")) }
-        return tickRow(done: item.checked || item.have, name: item.name, details: details, quantity: GroceryLogic.quantityLabel(item)) {
+        let state: GroceryTickRow.Mark = item.have ? .atHome : (item.checked ? .inBasket : .toBuy)
+        return GroceryTickRow(state: state, name: item.name, details: [GroceryLogic.context(item)].compactMap { $0 }, quantity: GroceryLogic.quantityLabel(item)) {
             tick(.food(item.foodItemId), checked: !item.checked)
         }
         .disabled(item.have)
@@ -124,34 +143,67 @@ struct GroceriesView: View {
         }
     }
 
-    /// The whole line is the tick.
-    private func tickRow(done: Bool, name: String, details: [String], quantity: String, action: @escaping () -> Void) -> some View {
-        let state = done
-            ? String(localized: "grocery.a11y.inBasket", defaultValue: "In the basket")
-            : String(localized: "grocery.a11y.toBuy", defaultValue: "To buy")
-        return Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 24, weight: .regular))
-                    .foregroundStyle(done ? HomeTheme.day.green : HomeTheme.day.muted)
-                    .accessibilityHidden(true)
+    // MARK: Into the kitchen
+
+    @ViewBuilder
+    private func putAway(_ list: GroceryList) -> some View {
+        if plan.putAway {
+            Label(String(localized: "grocery.putAway.done", defaultValue: "It is all in your kitchen now."), systemImage: "checkmark")
+                .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.green)
+        } else if plan.canPutAway(list) {
+            VStack(alignment: .leading, spacing: 10) {
+                FuelButton(title: String(localized: "grocery.putAway", defaultValue: "Put it all away"), busy: plan.puttingAway) { Task { await plan.putAllAway() } }
+                Text(String(localized: "grocery.putAway.line", defaultValue: "Everything you ticked goes into your kitchen list."))
+                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+            }
+        }
+    }
+}
+
+/// One line of the list. The whole line is the tick; what is at home already says so and cannot be ticked.
+struct GroceryTickRow: View {
+    enum Mark { case toBuy, inBasket, atHome }
+
+    let state: Mark
+    let name: String
+    let details: [String]
+    let quantity: String
+    let action: () -> Void
+
+    private var done: Bool { state != .toBuy }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                KitchenTick(on: done)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(FATypography.sans(16, relativeTo: .body)).strikethrough(done).foregroundStyle(HomeTheme.day.ink)
+                    Text(name).font(FATypography.sans(17, relativeTo: .body)).strikethrough(state == .inBasket).foregroundStyle(HomeTheme.day.ink)
                     ForEach(details, id: \.self) { detail in
-                        Text(detail).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
+                        Text(detail).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    }
+                    if state == .atHome {
+                        Text(String(localized: "pantry.title", defaultValue: "At home")).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
                     }
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(quantity).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                Text(quantity).font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
                     .multilineTextAlignment(.trailing)
             }
-            .frame(minHeight: 44)
-            .padding(.vertical, 8)
+            .frame(minHeight: 48)
+            .padding(.vertical, 7)
             .contentShape(Rectangle())
-            .opacity(done ? 0.5 : 1)
+            .opacity(done ? 0.6 : 1)
         }
         .buttonStyle(.plain)
-        .accessibilityValue(state)
+        .accessibilityValue(spoken)
+    }
+
+    private var spoken: String {
+        switch state {
+        case .toBuy: String(localized: "grocery.a11y.toBuy", defaultValue: "To buy")
+        case .inBasket: String(localized: "grocery.a11y.inBasket", defaultValue: "In the basket")
+        case .atHome: String(localized: "pantry.title", defaultValue: "At home")
+        }
     }
 }

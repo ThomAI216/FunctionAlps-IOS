@@ -1,6 +1,98 @@
 import SwiftUI
 import UIKit
 
+/// The top of the Food tab, the same height on its three pages so the tabs under it never move: a ground that fills it,
+/// and what stands on it.
+struct FoodHero<Ground: View, Content: View>: View {
+    static var height: CGFloat { 430 }
+
+    @ViewBuilder let ground: Ground
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 20).padding(.top, 64).padding(.bottom, 58)
+            .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .bottomLeading)
+            .background { ground }
+            .clipped()
+    }
+}
+
+/// "Scan your lunch": the plate under the scan line, edge to edge. The whole picture opens the camera.
+struct FoodScanHero: View {
+    let onScan: () -> Void
+
+    private var title: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case ..<11: String(localized: "food.scan.breakfast", defaultValue: "Scan your breakfast")
+        case 11..<15: String(localized: "food.scan.lunch", defaultValue: "Scan your lunch")
+        case 15..<18: String(localized: "food.scan.snack", defaultValue: "Scan your snack")
+        default: String(localized: "food.scan.dinner", defaultValue: "Scan your dinner")
+        }
+    }
+
+    var body: some View {
+        // The tile writes a small caption at its foot: it falls under the cut, the serif title stands in its place.
+        HomeScanTile(title: title, fades: false, action: onScan)
+            .frame(height: 474)
+            .frame(height: 430, alignment: .top)
+            .clipped()
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { words }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var words: some View {
+        HStack(alignment: .bottom, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(FATypography.display(34, relativeTo: .largeTitle))
+                Text(String(localized: "food.scan.line", defaultValue: "One picture, and your numbers fill in")).font(FATypography.sans(15, relativeTo: .subheadline))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "camera").font(.system(size: 25, weight: .regular)).foregroundStyle(HomeTheme.day.ink)
+                .frame(width: 64, height: 64)
+                .background(Color.white, in: Circle())
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 20).padding(.top, 60).padding(.bottom, 56)
+        .background {
+            LinearGradient(colors: [Color(hex: 0x14120E, opacity: 0), Color(hex: 0x14120E, opacity: 0.82)], startPoint: .top, endPoint: .bottom)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Today · Plan · Groceries as words, the chosen one in a soft shade.
+struct FoodTabs: View {
+    let selection: FoodSection
+    let onSelect: (FoodSection) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(FoodSection.allCases) { section in tab(section) }
+        }
+        .padding(.leading, -18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func tab(_ section: FoodSection) -> some View {
+        let on = section == selection
+        return Button { onSelect(section) } label: {
+            Text(section.title).font(FATypography.sans(17, on ? .semibold : .regular, relativeTo: .body))
+                .foregroundStyle(on ? HomeTheme.day.ink : HomeTheme.day.muted)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 18).frame(minHeight: 44)
+                .background { if on { Capsule().fill(HomeTheme.day.ink.opacity(0.07)) } }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 /// The two other ways to log, side by side under the scan card: a picture from the library, or saying it to Orbi.
 struct FoodLogChoices: View {
     let onUpload: () -> Void

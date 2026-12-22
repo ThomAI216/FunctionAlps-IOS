@@ -60,7 +60,7 @@ struct FoodTodayCard: View {
             FuelRing(fraction: FoodDayTotals.fraction(totals.kcal, of: profile?.targetCalories), tint: .kcal, size: 184) {
                 VStack(spacing: 0) {
                     Text(totals.kcal.map { "\(Int($0.rounded()))" } ?? "–")
-                        .font(FATypography.sans(46, .light, relativeTo: .largeTitle)).monospacedDigit()
+                        .font(.system(size: 46, weight: .light)).monospacedDigit()
                     Text(String(localized: "recipe.kcal", defaultValue: "kcal"))
                         .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.7))
                     if let target = profile?.targetCalories {
@@ -186,11 +186,22 @@ struct FoodMicrosPane: View {
 
     var body: some View {
         NavigationLink(value: Route.micronutrients) {
-            VStack(alignment: .leading, spacing: 14) {
-                header
-                bars
+            VStack(alignment: .leading, spacing: 0) {
+                Text(MicroWords.hubTitle).font(FATypography.sans(16, .medium, relativeTo: .headline))
+                Spacer(minLength: 14)
+                figures
+                Text(MicroWords.pageTitle).font(FATypography.sans(15, relativeTo: .subheadline)).multilineTextAlignment(.leading).padding(.top, 6)
             }
-            .fuelPane()
+            .padding(20)
+            .foregroundStyle(Color.white)
+            .frame(maxWidth: .infinity, minHeight: 166, alignment: .topLeading)
+            .background {
+                FuelGround(.micros).overlay(alignment: .topTrailing) {
+                    MicroMolecule(nutrientKey: "vitamin_c").frame(width: 230, height: 170).opacity(0.5).offset(x: 34, y: -14)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -204,33 +215,24 @@ struct FoodMicrosPane: View {
         return String(localized: "micros.basedOn", defaultValue: "based on \(today.included) of \(today.total) nutrients")
     }
 
-    private var header: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "micros.title", defaultValue: "Micronutrients"))
-                    .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
-                if let basedOn {
-                    Text(basedOn).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
-                }
+    private var figures: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            if let percent = today?.percent {
+                MicroNumber(value: "\(percent)", unit: MicroWords.of100, size: 46, unitSize: 15)
+            } else {
+                Text(MicroWords.noData).font(.system(size: 30, weight: .light))
             }
             Spacer(minLength: 4)
-            if let percent = today?.percent {
-                Text("\(percent)").font(FATypography.sans(28, .light, relativeTo: .title2)).monospacedDigit().foregroundStyle(HomeTheme.day.ink)
-            } else {
-                Text(String(localized: "micros.noData", defaultValue: "No data"))
-                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
-            }
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).padding(.top, 8)
+            // Fourteen days of nothing are not worth fourteen marks.
+            if trend.contains(where: { $0 != nil }) { bars }
         }
     }
 
     private var bars: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            ForEach(Array(trend.enumerated()), id: \.offset) { _, value in
-                bar(value).frame(maxWidth: .infinity)
-            }
+        HStack(alignment: .bottom, spacing: 5) {
+            ForEach(Array(trend.enumerated()), id: \.offset) { _, value in bar(value) }
         }
-        .frame(height: 44, alignment: .bottom)
+        .frame(height: 40, alignment: .bottom)
         .mountFill($fill)
     }
 
@@ -238,11 +240,9 @@ struct FoodMicrosPane: View {
     private func bar(_ value: Int?) -> some View {
         if let value {
             let share: CGFloat = CGFloat(min(100, max(0, value))) / 100
-            Capsule()
-                .fill(LinearGradient(stops: FuelTint.micros.stops, startPoint: .bottom, endPoint: .top))
-                .frame(width: 6, height: max(6, share * 44 * CGFloat(fill)))
+            Capsule().fill(Color.white).frame(width: 4, height: max(4, share * 40 * CGFloat(fill)))
         } else {
-            Capsule().fill(Color(hex: 0x1A1A16, opacity: 0.10)).frame(width: 6, height: 4)
+            Circle().fill(Color.white.opacity(0.4)).frame(width: 4, height: 4)
         }
     }
 }

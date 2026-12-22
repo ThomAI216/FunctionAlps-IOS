@@ -1,67 +1,81 @@
 import SwiftUI
 
-/// One macro (protein, carbs, fats, calories): today against the target, the last 7 days, the meals it came from,
-/// then what the macro is and why it matters (catalogue copy, plus the energy entry).
+/// One macro (protein, carbs, fats, calories): today against the target, the last 7 days, how the day splits over the
+/// meals, where it came from, then what the macro is and why it matters (catalogue copy, plus the energy entry).
 struct MacroDetailView: View {
     let macroKey: String
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @State private var model = NutritionScreenModel()
+    /// Today as the server works it out; nil = not read or no amounts, and the section stays away.
+    @State private var day: FoodDay?
+    @State private var amountsMove = false
+    @State private var explaining: MealScoreKind?
 
     private var entry: MacroEducation.Entry? { MacroEducation.entry(for: macroKey) }
-    private var tint: FuelTint { FuelTint(macroKey: macroKey) }
+    private var ready: Bool { model.loaded && !(model.errorMessage != nil && model.member == nil) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            FuelHeader(title: entry?.title ?? macroKey.capitalized, trailingSymbol: "slider.horizontal.3",
-                       trailingLabel: String(localized: "macro.detail.adjust", defaultValue: "Adjust my targets")) {
-                router.push(.nutritionTargets)
-            }
-            if let entry {
-                ScrollViewReader { proxy in
-                    ScrollView(showsIndicators: false) {
-                        content(entry)
-                            .id("showcase.macroEnd")
-                    }
-                    #if DEBUG
-                    .task { await Showcase.scroll(proxy, to: "showcase.macroEnd", on: .macroProteinBottom, anchor: .bottom) }
-                    #endif
+        ScrollViewReader { proxy in
+            FuelScene(title: entry?.title ?? macroKey.capitalized, look: MacroPageStyle.look(macroKey)) {
+                if let entry, ready { hero(entry) }
+            } sheet: {
+                if let entry {
+                    content(entry)
+                } else {
+                    Text(String(localized: "macro.detail.missing", defaultValue: "Macro not found"))
+                        .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
                 }
-            } else {
-                Spacer()
-                Text(String(localized: "macro.detail.missing", defaultValue: "Macro not found"))
-                    .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
-                Spacer()
             }
+            #if DEBUG
+            .task { await Showcase.scroll(proxy, to: FuelSceneAnchor.bottom, on: .macroProteinBottom, anchor: .bottom) }
+            #endif
         }
-        .fuelSheet()
-        .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $explaining) { kind in ScoreExplainerView(kind: kind) }
         .task { await model.load(dependencies) }
+        .task(id: dependencies.foodLife.version) { await loadDay() }
+    }
+
+    /// The split over the meals is an extra: without it the page is complete.
+    private func loadDay() async {
+        guard let days = try? await dependencies.foodLife.loadDays(count: 1) else { return }
+        day = days.first
+        amountsMove = dependencies.foodLife.amountsMove
+    }
+
+    private func hero(_ entry: MacroEducation.Entry) -> some View {
+        MacroHero(macroKey: macroKey, tagline: entry.tagline, today: MacroPageMath.total(macroKey, meals: model.todayMeals), target: targetValue)
     }
 
     @ViewBuilder
     private func content(_ entry: MacroEducation.Entry) -> some View {
         if !model.loaded {
-            FALoadingState().padding(.top, 60)
+            FALoadingState().padding(.top, 40)
         } else if let message = model.errorMessage, model.member == nil {
             FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: message) { Task { await model.load(dependencies) } }
         } else {
             let series = MacroPageMath.series(macroKey, meals: model.meals)
-            VStack(alignment: .leading, spacing: 14) {
-                MacroHeroCard(macroKey: macroKey, tagline: entry.tagline, today: MacroPageMath.total(macroKey, meals: model.todayMeals),
-                              target: targetValue, average: MacroPageMath.average(series))
-                MacroWeekPane(series: series, target: targetValue, macroKey: macroKey)
-                MacroMealsPane(meals: model.todayMeals, macroKey: macroKey)
-                CoachLink(topic: macroKey)
-                MacroEducationRows(entry: entry, tint: tint)
-                    .padding(.vertical, -8)
-                    .fuelPane()
-                    .padding(.top, 10)
-                adjustButton
+            MacroWeekSection(series: series, target: targetValue, average: MacroPageMath.average(series), macroKey: macroKey)
+            if let day { MacroDaySplit(day: day, amountsMove: amountsMove, saved: targetValue, macroKey: macroKey) }
+            MacroSourcesSection(meals: model.todayMeals, macroKey: macroKey)
+            if let kind = quality {
+                FoodQualityCard(kind: kind, value: MacroPageMath.quality(model.todayMeals).map { kind.value(in: $0) }) { explaining = kind }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, FASpacing.navBarClearance)
+            CoachLink(topic: macroKey)
+            VStack(alignment: .leading, spacing: 4) {
+                FuelHeading(String(localized: "macro.detail.goodToKnow", defaultValue: "Good to know"))
+                MacroEducationRows(entry: entry, tint: FuelTint(macroKey: macroKey))
+            }
+            FuelButton(title: String(localized: "macro.detail.adjust", defaultValue: "Adjust my targets")) { router.push(.nutritionTargets) }
+        }
+    }
+
+    /// Carbs and fats have a score for what they are made of; protein has none.
+    private var quality: MealScoreKind? {
+        switch macroKey {
+        case "carbs": .glycemic
+        case "fat": .inflammation
+        default: nil
         }
     }
 
@@ -74,19 +88,5 @@ struct MacroDetailView: View {
         case "fat": return p.targetFatG
         default: return nil
         }
-    }
-
-    private var adjustButton: some View {
-        Button { router.push(.nutritionTargets) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
-                Text(String(localized: "macro.detail.adjust", defaultValue: "Adjust my targets")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
-            }
-            .foregroundStyle(Color.white)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(HomeTheme.day.button, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
     }
 }

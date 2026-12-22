@@ -20,6 +20,29 @@ struct CoachReply: Decodable, Sendable, Equatable {
     let answer: String
     let suggestions: [String]
     let kind: Kind
+    let cards: [CoachCard]
+
+    static let maxCards = 2
+
+    init(answer: String, suggestions: [String], kind: Kind, cards: [CoachCard] = []) {
+        self.answer = answer
+        self.suggestions = suggestions
+        self.kind = kind
+        self.cards = cards
+    }
+
+    private enum Key: String, CodingKey { case answer, suggestions, kind, cards }
+
+    /// The answer must be whole; its cards are a bonus. A referral or an emergency never shows one, whatever was sent.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: Key.self)
+        answer = try container.decode(String.self, forKey: .answer)
+        suggestions = try container.decode([String].self, forKey: .suggestions)
+        kind = try container.decode(Kind.self, forKey: .kind)
+        let slots: [CoachCardSlot] = (try? container.decodeIfPresent([CoachCardSlot].self, forKey: .cards)) ?? []
+        let known: [CoachCard] = slots.compactMap(\.card)
+        cards = kind == .answer ? Array(known.prefix(Self.maxCards)) : []
+    }
 }
 
 /// The refusals the server names; anything else is an ordinary `AppError`.
@@ -35,6 +58,7 @@ struct CoachTurn: Identifiable, Sendable, Equatable {
     let role: CoachMessage.Role
     let text: String
     var kind: CoachReply.Kind = .answer
+    var cards: [CoachCard] = []
     /// A question a barrier stopped: neither it nor its answer is ever sent again.
     var stopped = false
 }

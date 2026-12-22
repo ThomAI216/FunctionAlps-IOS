@@ -46,6 +46,9 @@ struct SupplementsPlanCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(s.name).font(FATypography.headline).foregroundStyle(FAColor.ink).fixedSize(horizontal: false, vertical: true)
                 Text(SupplementLogic.doseLine(s)).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                if s.isOwn {
+                    Text(SupplementWords.giver(own: true)).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                }
                 if !s.isActive {
                     Label(String(localized: "supp.paused", defaultValue: "Paused"), systemImage: "pause.circle")
                         .font(FATypography.sans(11.5, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
