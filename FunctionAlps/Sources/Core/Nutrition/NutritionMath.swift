@@ -242,13 +242,17 @@ enum NutritionMath {
             while remainder > 0, i < result.count { result[i] += 1; remainder -= 1; i += 1 }
             return result
         }
-        let raw = ratios.map { $0 / sum * Double(total) }
-        var base = raw.map { Int($0.rounded(.down)) }
-        var remainder = total - base.reduce(0, +)
-        let ranking = raw.enumerated().map { (index: $0.offset, fraction: $0.element - $0.element.rounded(.down)) }
-            .sorted { $0.fraction == $1.fraction ? $0.index < $1.index : $0.fraction > $1.fraction }
+        let raw: [Double] = ratios.map { (ratio: Double) -> Double in ratio / sum * Double(total) }
+        var base: [Int] = raw.map { (value: Double) -> Int in Int(value.rounded(.down)) }
+        var remainder: Int = total - base.reduce(0, +)
+        let left: [Double] = raw.map { (value: Double) -> Double in value - value.rounded(.down) }
+        // The largest fractions take the grams that are left; equal ones in order.
+        let ranking: [Int] = Array(ratios.indices).sorted { (a: Int, b: Int) -> Bool in
+            if left[a] == left[b] { return a < b }
+            return left[a] > left[b]
+        }
         var r = 0
-        while remainder > 0, r < ranking.count { base[ranking[r].index] += 1; remainder -= 1; r += 1 }
+        while remainder > 0, r < ranking.count { base[ranking[r]] += 1; remainder -= 1; r += 1 }
         return base
     }
 
@@ -256,9 +260,11 @@ enum NutritionMath {
     /// every meal the same, a snack half a meal with less fat.
     static func repartitionPlan(meals: Int, snacks: Int, targets: MacroTargets) -> [RepartitionSlot] {
         let asked: [SlotKind] = mealSlots(max(1, meals)) + snackSlots(max(0, snacks))
-        let slots: [SlotKind] = asked.enumerated().sorted { a, b in
-            a.element.place == b.element.place ? a.offset < b.offset : a.element.place < b.element.place
-        }.map(\.element)
+        let order: [Int] = Array(asked.indices).sorted { (a: Int, b: Int) -> Bool in
+            if asked[a].place == asked[b].place { return a < b }
+            return asked[a].place < asked[b].place
+        }
+        let slots: [SlotKind] = order.map { asked[$0] }
         let half: [Double] = slots.map { $0.isSnack ? 0.5 : 1 }
         let fatShares: [Double] = slots.map { $0.isSnack ? 0.4 : 1 }
         let proteins = distribute(targets.proteinG, ratios: half)
