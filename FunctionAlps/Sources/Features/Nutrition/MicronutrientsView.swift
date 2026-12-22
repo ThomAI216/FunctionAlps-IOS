@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Today across the 21 nutrients: the average, the three groups with what is lowest in each, what is worth a look, then every nutrient.
+/// Today across the 21 nutrients: all of them afloat, the average, the three groups with what is lowest in each, what is worth a look, then every nutrient.
 struct MicronutrientsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @State private var model = NutritionScreenModel()
@@ -28,14 +28,12 @@ struct MicronutrientsView: View {
 
     private func hero(_ day: MicroDay) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            ZStack(alignment: .bottom) {
-                MicroMolecule(nutrientKey: "folate")
-                    .frame(width: 330, height: 190)
-                    .opacity(0.6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            VStack(alignment: .leading, spacing: 14) {
+                MoleculeDrift(cast: .everything, zone: 264, titleLines: 2)
                 if ready { number(day) }
             }
-            .frame(minHeight: 226)
+            // The number's room is kept while the meals are read, so the sheet does not jump.
+            .frame(minHeight: 380, alignment: .top)
             if ready, let overall = day.overall {
                 FuelInstrument(kind: .dots, value: Double(overall.percent) / 100).frame(height: 48)
                 Text(String(localized: "micros.basedOn", defaultValue: "based on \(overall.included) of \(overall.total) nutrients"))

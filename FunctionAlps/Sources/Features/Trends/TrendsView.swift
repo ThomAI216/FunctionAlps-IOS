@@ -22,8 +22,6 @@ struct TrendsView: View {
             .task { await dependencies.signals.loadIfNeeded() }
             .task { await dependencies.supplements.load() }   // the dots follow every tick: this is the same shared read
             .onAppear {
-                // The scores hub used to hand a pillar over here; Trends no longer has pillars, so the hand-over is dropped.
-                router.pendingPillar = nil
                 Task { await trends.refreshIfStale() }
             }
     }

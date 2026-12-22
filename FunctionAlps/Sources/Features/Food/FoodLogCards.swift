@@ -93,14 +93,14 @@ struct FoodTabs: View {
     }
 }
 
-/// The two other ways to log, side by side under the scan card: a picture from the library, or saying it to Orbi.
+/// The two other ways to log, small under the scan card: a picture from the library, or saying it to Orbi.
 struct FoodLogChoices: View {
     let onUpload: () -> Void
     let onDescribe: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))
+        let layout = typeSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         layout {
             upload
             describe
@@ -109,39 +109,35 @@ struct FoodLogChoices: View {
     }
 
     private var upload: some View {
-        Button(action: onUpload) {
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: "photo").font(.system(size: 22, weight: .regular)).foregroundStyle(HomeTheme.day.green)
-                    .frame(height: 44)
-                    .accessibilityHidden(true)
-                title(String(localized: "food.log.upload", defaultValue: "Upload a picture"))
-                Spacer(minLength: 0)
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .fuelPane(padding: 18)
+        card(title: String(localized: "food.log.upload", defaultValue: "Upload a picture"), line: nil, action: onUpload) {
+            Image(systemName: "photo").font(.system(size: 18, weight: .regular)).foregroundStyle(HomeTheme.day.green)
         }
-        .buttonStyle(.plain)
     }
 
     private var describe: some View {
-        Button(action: onDescribe) {
-            VStack(alignment: .leading, spacing: 8) {
-                FAOrbMark(size: 44)
-                title(String(localized: "food.log.describe", defaultValue: "Describe"))
-                Text(String(localized: "food.log.describeLine", defaultValue: "Tell me what you ate"))
-                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .fuelPane(padding: 18)
+        card(title: String(localized: "food.log.describe", defaultValue: "Describe"),
+             line: String(localized: "food.log.describeLine", defaultValue: "Tell me what you ate"), action: onDescribe) {
+            FAOrbMark(size: 28)
         }
-        .buttonStyle(.plain)
     }
 
-    private func title(_ text: String) -> some View {
-        Text(text).font(FATypography.sans(16, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
-            .multilineTextAlignment(.leading)
+    private func card<Mark: View>(title: String, line: String?, action: @escaping () -> Void, @ViewBuilder mark: () -> Mark) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                mark().frame(width: 28, height: 28).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                    if let line {
+                        Text(line).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity, alignment: .leading)
+            .fuelPane(radius: 20, padding: 12)
+        }
+        .buttonStyle(.plain)
     }
 }
 

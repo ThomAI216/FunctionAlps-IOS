@@ -232,7 +232,7 @@ struct TrendFelt: View {
 
 // MARK: The ways on
 
-/// The devices, the patterns the practitioner shared, and all the scores: lines, not cards.
+/// The devices and the patterns the practitioner shared: lines, not cards.
 struct TrendsWays: View {
     let page: TrendsEngine.Page
 
@@ -244,9 +244,6 @@ struct TrendsWays: View {
             NavigationLink(value: Route.trendPatterns) {
                 line(String(localized: "trends.patterns.row", defaultValue: "Patterns shared by your practitioner"),
                      String(localized: "trends.patterns.note", defaultValue: "Only what your practitioner has reviewed and shared appears here.")) { EmptyView() }
-            }
-            NavigationLink(value: Route.scores) {
-                line(String(localized: "trends.allScores", defaultValue: "All your scores"), nil) { EmptyView() }
             }
         }
         .buttonStyle(.plain)
