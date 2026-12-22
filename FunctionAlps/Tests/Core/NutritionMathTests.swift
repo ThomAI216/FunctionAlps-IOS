@@ -116,6 +116,20 @@ struct NutritionMathTests {
         #expect(NutritionMath.carbsRemainder(calories: 800, proteinG: 130, fatG: 99) == 0)
     }
 
+    @MainActor
+    @Test("More protein takes its calories from the carbs, so the day keeps its goal")
+    func proteinTakesFromCarbs() {
+        let model = NutritionTargetsModel()
+        let before = model.macroTargets
+        model.setProteinPerKg(2.4)
+        let after = model.macroTargets
+        let added: Int = (after.proteinG - before.proteinG) * 4
+        let taken: Int = (before.carbsG - after.carbsG) * 4
+        #expect(added > 0)
+        #expect(abs(added - taken) <= 8)
+        #expect(after.fatG == before.fatG)
+    }
+
     @Test("Coverage helpers and the per-meal nutrient score")
     func coverage() {
         #expect(NutritionMath.coveragePercent(consumed: 30, target: 90) == 33)

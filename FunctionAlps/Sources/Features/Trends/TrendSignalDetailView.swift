@@ -69,6 +69,9 @@ struct TrendSignalDetailView: View {
             if let key = SignalAboutKey(rawValue: signal.rawValue), dependencies.signals.content(for: key.rawValue) != nil {
                 TrendTextLink(title: key.linkTitle) { router.push(.signalAbout(key.rawValue)) }.padding(.top, 2)
             }
+            if signal == .digestion {
+                TrendTextLink(title: String(localized: "gut.dash.title", defaultValue: "Gut Intelligence")) { router.push(.gutIntelligence) }
+            }
             days(page).padding(.top, 26).id("trends.days")
         }
         .padding(.horizontal, 20)

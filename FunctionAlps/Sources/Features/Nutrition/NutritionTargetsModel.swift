@@ -138,15 +138,18 @@ final class NutritionTargetsModel {
     /// without this the new calories would be gone after Validate.
     func nudgeOffset(up: Bool) {
         customOffset = NutritionMath.steppedOffset(activeOffset, up: up)
-        if isCustom {
-            let grams = macroTargets
-            customCarbs = NutritionMath.carbsRemainder(calories: goalCalories, proteinG: grams.proteinG, fatG: grams.fatG)
-        }
+        if isCustom { fillWithCarbs() }
         touch()
     }
 
-    func setProteinPerKg(_ gPerKg: Double) { customProtein = Int((weightValue * gPerKg).rounded()); touch() }
-    func setFatPercent(_ pct: Double) { customFat = Int((Double(goalCalories) * (pct / 100) / 9).rounded()); touch() }
+    /// More protein or fat takes its calories from the carbs, so the day stays at its goal (owner, 2026-12-22: "trop de glucides").
+    private func fillWithCarbs() {
+        let grams = macroTargets
+        customCarbs = NutritionMath.carbsRemainder(calories: goalCalories, proteinG: grams.proteinG, fatG: grams.fatG)
+    }
+
+    func setProteinPerKg(_ gPerKg: Double) { customProtein = Int((weightValue * gPerKg).rounded()); fillWithCarbs(); touch() }
+    func setFatPercent(_ pct: Double) { customFat = Int((Double(goalCalories) * (pct / 100) / 9).rounded()); fillWithCarbs(); touch() }
     func nudgeCarbs(_ delta: Int) { customCarbs = max(0, macroTargets.carbsG + delta); touch() }
 
     // MARK: Validate
