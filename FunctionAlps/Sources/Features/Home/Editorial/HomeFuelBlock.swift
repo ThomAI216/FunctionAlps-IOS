@@ -1,0 +1,142 @@
+import SwiftUI
+
+/// The meal scan and, beside it, what today's meals hold against the member's own targets. Without targets only the scan shows.
+struct HomeFuelBlock: View {
+    let theme: HomeTheme
+    let scanTitle: String
+    let bars: [HomeFuel.Bar]
+    let onScan: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 18) {
+            HomeScanTile(title: scanTitle, action: onScan)
+                .frame(maxWidth: bars.isEmpty ? .infinity : 166)
+                .frame(height: 166)
+            if !bars.isEmpty {
+                NavigationLink(value: Route.macros) {
+                    VStack(alignment: .leading, spacing: 11) {
+                        ForEach(bars) { bar($0) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func bar(_ item: HomeFuel.Bar) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(title(item.kind)).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.ink2)
+                Spacer(minLength: 2)
+                Text(amount(item)).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit().foregroundStyle(theme.ink)
+                    .layoutPriority(1)
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(theme.tint.opacity(0.14))
+                    if item.fraction > 0 {
+                        // The colour spans the whole bar, so a short fill shows only its first tones.
+                        LinearGradient(stops: gradient(item.kind), startPoint: .leading, endPoint: .trailing)
+                            .frame(width: max(6, geo.size.width * CGFloat(item.fraction)))
+                            .clipShape(Capsule())
+                    }
+                }
+            }
+            .frame(height: 6)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func amount(_ item: HomeFuel.Bar) -> String {
+        guard let value = item.value else { return "–" }
+        if item.kind == .micros { return "\(value) / 100" }
+        return String(localized: "home.fuel.grams", defaultValue: "\(value) / \(item.target) g")
+    }
+
+    private func title(_ kind: HomeFuel.Bar.Kind) -> String {
+        switch kind {
+        case .protein: String(localized: "macros.protein", defaultValue: "Protein")
+        case .carbs: String(localized: "macros.carbs", defaultValue: "Carbs")
+        case .fats: String(localized: "macros.fats", defaultValue: "Fats")
+        case .fibre: String(localized: "ob.nutrition.i2", defaultValue: "Fibre")
+        case .micros: String(localized: "micros.title", defaultValue: "Micronutrients")
+        }
+    }
+
+    private func gradient(_ kind: HomeFuel.Bar.Kind) -> [Gradient.Stop] {
+        let c: (UInt32, UInt32, UInt32, Double)
+        switch kind {
+        case .protein: c = (0x9A2F78, 0xF4604A, 0xFF8A5C, 0.6)
+        case .carbs: c = (0xDE5A12, 0xF9B62A, 0xFFD25A, 0.65)
+        case .fats: c = (0x2B4FB8, 0x2FA0C4, 0x5CCBD0, 0.65)
+        case .fibre: c = (0x12806E, 0x4FAE6A, 0xC9CF5E, 0.6)
+        case .micros: c = (0x2C55CC, 0x9B5FE0, 0xD07BE8, 0.65)
+        }
+        return [.init(color: Color(hex: c.0), location: 0), .init(color: Color(hex: c.1), location: CGFloat(c.3)), .init(color: Color(hex: c.2), location: 1)]
+    }
+}
+
+/// The plate with the scan line passing over it. A tap opens the camera.
+private struct HomeScanTile: View {
+    let title: String
+    let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var scanning = false
+
+    var body: some View {
+        Button(action: action) {
+            GeometryReader { geo in
+                ZStack(alignment: .bottom) {
+                    Color(hex: 0x1B1A17)
+                    if let plate = FAMedia.image("plate-demo", ext: "jpg") {
+                        Image(uiImage: plate).resizable().scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height).clipped()
+                    }
+                    if !reduceMotion { band(geo.size.height) }
+                    chip(String(localized: "home.scan.chickpeas", defaultValue: "Chickpeas"))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 52).padding(.trailing, 8)
+                    chip(String(localized: "home.scan.avocado", defaultValue: "Avocado"))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 84).padding(.leading, 8)
+                    LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.7)], startPoint: .top, endPoint: .bottom).frame(height: 62)
+                    HStack {
+                        Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 4)
+                        Image(systemName: "camera").font(.system(size: 16, weight: .medium)).accessibilityHidden(true)
+                    }
+                    .foregroundStyle(Color.white)
+                    .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 12)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .shadow(color: Color(hex: 0x16301F, opacity: 0.32), radius: 14, y: 10)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isButton)
+        .onAppear {
+            guard !reduceMotion, !scanning else { return }
+            withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) { scanning = true }
+        }
+    }
+
+    private func band(_ height: CGFloat) -> some View {
+        let glow = Color(hex: 0x9BE0B0)
+        return LinearGradient(colors: [glow.opacity(0), glow.opacity(0.28), Color.white.opacity(0.6), glow.opacity(0.28), glow.opacity(0)], startPoint: .top, endPoint: .bottom)
+            .frame(height: 56)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .offset(y: scanning ? height - 40 : -30)
+            .allowsHitTesting(false)
+    }
+
+    private func chip(_ text: String) -> some View {
+        Text(text).font(FATypography.sans(11, .semibold, relativeTo: .caption2)).foregroundStyle(FAColor.charcoal)
+            .padding(.horizontal, 8).frame(height: 22)
+            .background(Color.white.opacity(0.94), in: Capsule())
+            .dynamicTypeSize(...DynamicTypeSize.large)
+            .allowsHitTesting(false)
+    }
+}

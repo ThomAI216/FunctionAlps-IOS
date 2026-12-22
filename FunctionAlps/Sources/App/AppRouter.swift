@@ -6,6 +6,10 @@ enum Route: Hashable {
     case settings
     case meal(String)
     case checkin(MomentSlot)
+    /// "How do you feel?": the quick check-in (the ring and five sliders).
+    case feel
+    /// The whole day behind Home's Actions and Supplements pills.
+    case todayActions(supplementsFirst: Bool)
     case track(String)
     case read(String)
     /// One Foundation Track day's reads, on their own page (Library → a day with several reads).
@@ -125,6 +129,14 @@ final class AppRouter {
         tab = .trends
     }
 
+    /// A check-in reminder opens the quick check-in; the screenshots frame the full one.
+    private static func checkinRoute(_ slot: MomentSlot) -> Route {
+        #if DEBUG
+        if Showcase.isOn { return .checkin(slot) }
+        #endif
+        return slot == .midday ? .checkin(slot) : .feel
+    }
+
     /// Push onto the selected tab's stack — the pages that can be reached from several tabs.
     func push(_ route: Route) {
         switch tab {
@@ -139,6 +151,14 @@ final class AppRouter {
     /// Set by Home's mic: Messages opens with the composer focused and dictation started; consumed once.
     var pendingDictation = false
 
+    /// "Want to tell us more?" opens the full check-in on what was just saved, ready to change; consumed once.
+    var pendingCheckinEdit = false
+    func takeCheckinEdit() -> Bool { defer { pendingCheckinEdit = false }; return pendingCheckinEdit }
+
+    /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
+    var homeIsDark = false
+    var showsDarkHome: Bool { homeIsDark && tab == .home && homePath.isEmpty }
+
     /// The morning check-in's end screen: a check-in on top of the selected stack steps aside for `route`, so Back returns
     /// to where the check-in was opened from, not into a finished check-in.
     func replaceCheckin(with route: Route) {
@@ -152,7 +172,9 @@ final class AppRouter {
     }
 
     private static func swapCheckin(_ path: inout [Route], with route: Route) {
-        if let last = path.last, case .checkin = last { path.removeLast() }
+        while let last = path.last {
+            if case .checkin = last { path.removeLast() } else if last == .feel { path.removeLast() } else { break }
+        }
         path.append(route)
     }
 
@@ -188,7 +210,8 @@ final class AppRouter {
         switch parts.first {
         case "checkin":
             tab = .home; homePath = []
-            if let raw = parts.dropFirst().first, let slot = MomentSlot(rawValue: raw) { homePath.append(.checkin(slot)) }
+            if let raw = parts.dropFirst().first, let slot = MomentSlot(rawValue: raw) { homePath.append(Self.checkinRoute(slot)) }
+            else if parts.dropFirst().first == "feel" { homePath.append(.feel) }
             // `checkin/gut` still opens the standalone digestion screen (older pushes link to it);
             // in the app, digestion is answered inside the evening moment.
             else if parts.dropFirst().first == "gut" { homePath.append(.gutCheckin) }
@@ -275,6 +298,7 @@ final class AppRouter {
         case "settings": tab = .profile; profilePath = [.settings]
         case "notifications": tab = .profile; profilePath = [.settings, .notifications]
         case "home": tab = .home; homePath = []
+        case "actions": tab = .home; homePath = [.todayActions(supplementsFirst: false)]
         case "foundation":
             tab = .home
             switch parts.dropFirst().first {
@@ -419,9 +443,10 @@ struct MainTabView: View {
             .tag(AppRouter.Tab.profile)
         }
         .tint(FAColor.brand)
+        .preferredColorScheme(router.showsDarkHome ? .dark : nil)
         .overlay(alignment: .bottom) {
             if !router.hidesTabBar {
-                FloatingTabBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs)
+                FloatingTabBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, dark: router.showsDarkHome)
                     .padding(.bottom, 2)
             }
         }
@@ -487,6 +512,8 @@ struct MainTabView: View {
         case .settings: SettingsView()
         case .meal(let id): MealDetailView(mealId: id)
         case .checkin(let slot): CheckinMomentView(slot: slot)
+        case .feel: FeelView()
+        case .todayActions(let supplementsFirst): TodayActionsView(supplementsFirst: supplementsFirst)
         case .track(let slug): TrackView(slug: slug)
         case .read(let slug): ReaderView(slug: slug)
         case .libraryDay(let day): LibraryDayView(day: day)

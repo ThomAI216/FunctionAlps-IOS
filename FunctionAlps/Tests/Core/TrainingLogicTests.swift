@@ -132,3 +132,44 @@ struct TrainingLogicTests {
         #expect(none.linkedTrainingSessionId == nil)
     }
 }
+
+@Suite("Training — a workout's muscles and equipment")
+struct SessionAnatomyTests {
+    private func decode(_ json: String) throws -> TrainingSession {
+        try JSON.decode(TrainingSession.self, from: Data(json.utf8))
+    }
+
+    private func block(_ id: String, primary: [String], secondary: [String], equipment: [String]) -> TrainingBlock {
+        TrainingBlock(id: id, position: 1, mode: "reps", reps: 5,
+                      exercise: TrainingExercise(id: id, name: id, equipment: equipment, primaryMuscles: primary, secondaryMuscles: secondary))
+    }
+
+    @Test func decodesTheSessionsOwnFields() throws {
+        let s = try decode(#"{"id":"s","primary_muscles":["glutes"],"secondary_muscles":["abs"],"equipment":["mat"]}"#)
+        #expect(s.primaryMuscles == ["glutes"] && s.secondaryMuscles == ["abs"] && s.equipment == ["mat"])
+    }
+
+    @Test func missingOrNullFieldsAreEmpty() throws {
+        for json in [#"{"id":"s"}"#, #"{"id":"s","primary_muscles":null,"secondary_muscles":null,"equipment":null}"#] {
+            let s = try decode(json)
+            #expect(s.primaryMuscles.isEmpty && s.secondaryMuscles.isEmpty && s.equipment.isEmpty)
+            #expect(TrainingLogic.muscles(of: s).isEmpty && TrainingLogic.equipment(of: s).isEmpty)
+        }
+    }
+
+    @Test func unionOverTheExercisesKeepsOrderAndPrimaryWins() {
+        let s = TrainingSession(id: "s", title: "t", blocks: [
+            block("a", primary: ["quads"], secondary: ["glutes", "abs"], equipment: ["chair"]),
+            block("b", primary: ["glutes", "quads"], secondary: ["calves", "abs"], equipment: ["mat", "chair"]),
+        ])
+        #expect(TrainingLogic.muscles(of: s) == SessionMuscles(primary: ["quads", "glutes"], secondary: ["abs", "calves"]))
+        #expect(TrainingLogic.equipment(of: s) == ["chair", "mat"])
+    }
+
+    @Test func theSessionsOwnFieldsWinOverTheExercises() {
+        let s = TrainingSession(id: "s", title: "t", blocks: [block("a", primary: ["quads"], secondary: ["abs"], equipment: ["chair"])],
+                                primaryMuscles: ["chest"], secondaryMuscles: ["chest", "triceps"], equipment: ["mat"])
+        #expect(TrainingLogic.muscles(of: s) == SessionMuscles(primary: ["chest"], secondary: ["triceps"]))
+        #expect(TrainingLogic.equipment(of: s) == ["mat"])
+    }
+}

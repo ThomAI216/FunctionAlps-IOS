@@ -40,7 +40,8 @@ enum ShowcaseTraining {
                 youtubeUrl: "https://www.youtube.com/watch?v=example0001",
                 descriptionMd: "A calm full-body routine you can follow in your living room.\n\nMove at your own pace and **stop** if something hurts.",
                 takeaways: ["Keep your breathing steady", "Choose a pace you could hold for a conversation", "Rest whenever you need to"],
-                inLibrary: true, level: "beginner", audience: "all", focus: ["full_body"])
+                inLibrary: true, level: "beginner", audience: "all", focus: ["full_body"],
+                primaryMuscles: ["glutes", "quads"], secondaryMuscles: ["hamstrings", "abs"], equipment: ["mat"])
         }
         let squat = TrainingExercise(
             id: "ex-squat", name: "Bodyweight squat", nameFr: "Squat au poids du corps", pattern: "squat", equipment: [],

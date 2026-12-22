@@ -6,6 +6,7 @@ import SwiftUI
 /// A legacy midday row opened from a deep link still renders here.
 struct CheckinMomentView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     let slot: MomentSlot
     @State private var model: CheckinMomentViewModel?
@@ -39,6 +40,7 @@ struct CheckinMomentView: View {
                                                gut: dependencies.gut, wearables: dependencies.wearables)
                 model = m
                 await m.prefill()
+                if router.takeCheckinEdit() { m.lock.unlock() }
             }
         }
     }

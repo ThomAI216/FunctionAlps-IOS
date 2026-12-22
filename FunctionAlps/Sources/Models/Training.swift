@@ -42,10 +42,16 @@ struct TrainingSession: Decodable, Sendable, Equatable, Identifiable {
     let level: String?
     let audience: String
     let focus: [String]
+    /// What the whole workout works and needs, when the practice says so (empty until the backend sends them; see
+    /// `TrainingLogic.muscles(of:)`, which falls back to the exercises').
+    let primaryMuscles: [String]
+    let secondaryMuscles: [String]
+    let equipment: [String]
 
     init(id: String, title: String, goal: String? = nil, estMinutes: Int? = nil, carePlanItemId: String? = nil, blocks: [TrainingBlock],
          youtubeUrl: String? = nil, descriptionMd: String = "", takeaways: [String] = [], inLibrary: Bool = false,
-         level: String? = nil, audience: String = "all", focus: [String] = []) {
+         level: String? = nil, audience: String = "all", focus: [String] = [],
+         primaryMuscles: [String] = [], secondaryMuscles: [String] = [], equipment: [String] = []) {
         self.id = id
         self.title = title
         self.goal = goal
@@ -59,10 +65,14 @@ struct TrainingSession: Decodable, Sendable, Equatable, Identifiable {
         self.level = level
         self.audience = audience
         self.focus = focus
+        self.primaryMuscles = primaryMuscles
+        self.secondaryMuscles = secondaryMuscles
+        self.equipment = equipment
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, goal, estMinutes, carePlanItemId, blocks, youtubeUrl, descriptionMd, takeaways, inLibrary, level, audience, focus
+        case primaryMuscles, secondaryMuscles, equipment
     }
 
     init(from decoder: Decoder) throws {
@@ -81,6 +91,9 @@ struct TrainingSession: Decodable, Sendable, Equatable, Identifiable {
         level = try? c.decodeIfPresent(String.self, forKey: .level)
         audience = (try? c.decodeIfPresent(String.self, forKey: .audience)) ?? "all"
         focus = (try? c.decodeIfPresent([String].self, forKey: .focus)) ?? []
+        primaryMuscles = (try? c.decodeIfPresent([String].self, forKey: .primaryMuscles)) ?? []
+        secondaryMuscles = (try? c.decodeIfPresent([String].self, forKey: .secondaryMuscles)) ?? []
+        equipment = (try? c.decodeIfPresent([String].self, forKey: .equipment)) ?? []
     }
 
     /// The block with this id, for the exercise page.

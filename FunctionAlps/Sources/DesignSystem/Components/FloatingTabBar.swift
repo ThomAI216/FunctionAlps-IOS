@@ -7,6 +7,9 @@ struct FloatingTabBar: View {
     var badges: [AppRouter.Tab: Int] = [:]
     /// Tabs the Foundation Track keeps locked for now: a small lock on the icon (the tab still opens, on its lock).
     var locked: Set<AppRouter.Tab> = []
+    /// Over Home's evening look: a charcoal pill with light icons.
+    var dark = false
+    private var ink: Color { dark ? Color(hex: 0xF6F4EE) : FAColor.charcoal }
 
     private struct Item: Identifiable {
         let tab: AppRouter.Tab
@@ -56,7 +59,7 @@ struct FloatingTabBar: View {
                         Text(item.label)
                             .font(FATypography.sans(9.5, .semibold, relativeTo: .caption2))
                     }
-                    .foregroundStyle(focused ? FAColor.charcoal : FAColor.charcoal.opacity(0.5))
+                    .foregroundStyle(focused ? ink : ink.opacity(dark ? 0.62 : 0.5))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
@@ -68,7 +71,7 @@ struct FloatingTabBar: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 66)
-        .modifier(FATabBarGlass())
+        .modifier(FATabBarGlass(dark: dark))
         .padding(.horizontal, 16)
     }
 }
@@ -77,8 +80,15 @@ struct FloatingTabBar: View {
 /// web's frosted white recipe before it) — never the tinted/regular variant, which iOS 26 renders
 /// as an opaque grey slab over the Sage wall.
 private struct FATabBarGlass: ViewModifier {
+    var dark = false
+
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if dark {
+            content
+                .background { Capsule().fill(.ultraThinMaterial).overlay { Capsule().fill(Color(hex: 0x1E2126, opacity: 0.78)) } }
+                .overlay { Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8) }
+                .shadow(color: .black.opacity(0.4), radius: 14, y: 8)
+        } else if #available(iOS 26.0, *) {
             content
                 .glassEffect(.clear.interactive(), in: Capsule())
                 .shadow(color: .black.opacity(0.12), radius: 14, y: 8)

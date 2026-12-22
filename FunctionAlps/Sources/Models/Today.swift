@@ -15,7 +15,9 @@ struct TodaySnapshot: Sendable, Equatable {
     var scores: MemberScores? = nil
     /// A "Feeling for the day" was saved for today (`patient_day_feelings`). A member who answered only that has done the
     /// morning check-in. False when none was saved or the read failed.
-    var dayFeelingSaved: Bool = false
+    var dayFeelingSaved: Bool { dayFeeling != nil }
+    /// Today's "Feeling for the day", which Home's feeling ring reads for the morning's mood and energy.
+    var dayFeeling: DayFeeling? = nil
 
     /// A slot is done when its moment is saved; the MORNING also counts a saved day feeling.
     func isDone(_ slot: MomentSlot) -> Bool {
