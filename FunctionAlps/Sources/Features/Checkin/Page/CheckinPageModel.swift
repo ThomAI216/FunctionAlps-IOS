@@ -5,7 +5,7 @@ import Observation
 /// Every write starts from the server's current row, so a quick answer never wipes a longer one, and each answer goes where it always
 /// lived: last night (and the morning's focus) on the MORNING row, the day's feeling in `patient_day_feelings`, the day on the evening row,
 /// digestion on the day's gut row.
-/// A save is not one write per touch: each submission also records events, so it waits for a pause, runs one at a time, and is flushed by
+/// A save is not one write per touch: each submission also records events, so it waits for a long pause, runs one at a time, and is flushed by
 /// Done, by leaving the page and by the app going to the background.
 @MainActor
 @Observable
@@ -25,6 +25,8 @@ final class CheckinPageModel {
     private(set) var checkedIn = false
     /// The night a watch recorded, when one did.
     private(set) var recorded: WearableNight?
+    /// False while the clock on the card is only what the watch recorded: it is not written until the member touches the night or says Done.
+    private var nightConfirmed = true
     /// The night before this one, offered until the member moves the slider or says "Same as yesterday".
     private(set) var yesterdayNight: (bed: String, wake: String)?
     private var lastNights: [(bed: Int, wake: Int)] = []
@@ -35,11 +37,15 @@ final class CheckinPageModel {
     // What the member said
     private(set) var reading = false
     private(set) var readFailed = false
+    /// What the words filled, with the answer each was given: Undo takes back only what is still that answer.
+    private var fills: [String: Fill] = [:]
+    private struct Fill: Equatable { let slider: Double?, picked: [String] }
     private(set) var filled: [String] = []
     private var lastRead = ""
 
     private var saved: CheckinSheet
     private var touched = false
+    private var wordsOwed = false
     private var debounce: Task<Void, Never>?
     private var writing: Task<Bool, Never>?
 
@@ -51,7 +57,7 @@ final class CheckinPageModel {
     private let pause: Duration
 
     init(kind: CheckinSheet.Kind, checkins: CheckinService, gut: GutService, members: MemberService, auth: AuthService, wearables: WearableService?,
-         yesterday: Bool = false, pause: Duration = .milliseconds(2500)) {
+         yesterday: Bool = false, pause: Duration = .seconds(10)) {
         self.kind = kind
         self.checkins = checkins
         self.gut = gut
@@ -81,6 +87,8 @@ final class CheckinPageModel {
             fill(moments: moments, feeling: feeling, digestion: digestion)
             phase = .ready
             await loadNights(id, startedAt: member.profile?.createdAt)
+            // The practice sees last night this morning, whether or not it fills the card.
+            if let wearables, wearables.isConnected { Task { await wearables.sync() } }
             if let wearables, let night = await wearables.lastNightAnySource(patientId: id) { use(night) }
             else if let wearables, await wearables.mayHaveNight(patientId: id), let night = await wearables.lastNightAfterSync(patientId: id) { use(night) }
         } catch {
@@ -157,10 +165,9 @@ final class CheckinPageModel {
     /// A recorded night fills the card unless the member already told theirs.
     private func use(_ night: WearableNight) {
         recorded = night
-        guard CheckinEngine.sleepIsUnanswered(sheet.night) else { return }
-        let refreshed = sheet.night.sliders
+        guard sheet.bed == nil, sheet.wake == nil, sheet.night.specials.durationMin == nil else { return }
         sheet.apply(night)
-        sheet.night.sliders = refreshed
+        nightConfirmed = false
     }
 
     // MARK: Answering
@@ -168,7 +175,9 @@ final class CheckinPageModel {
     /// The one way an answer changes.
     func edit(_ change: (inout CheckinSheet) -> Void) {
         guard phase == .ready else { return }
+        let night = sheet.night
         change(&sheet)
+        if sheet.night != night { nightConfirmed = true }
         touched = true
         schedule()
     }
@@ -213,26 +222,39 @@ final class CheckinPageModel {
     func flush() async -> Bool {
         debounce?.cancel()
         while let writing { _ = await writing.value }
-        guard phase == .ready, touched, sheet != saved else { return true }
+        guard phase == .ready, touched, due != saved || wordsOwed else { return true }
         let task = Task { await self.write() }
         writing = task
         return await task.value
     }
 
+    /// What may be written now: the page, without a recorded clock nobody has confirmed.
+    private var due: CheckinSheet {
+        guard !nightConfirmed else { return sheet }
+        var out = sheet
+        out.night.specials = saved.night.specials
+        return out
+    }
+
     private func write() async -> Bool {
         defer { writing = nil }
         saveState = .saving
-        let now = sheet
+        let now = due
         do {
             let id = try await members.currentMember().patientId
-            let checkin = now.countsAsCheckin(from: saved)
-            try await writeMoments(id, now)
-            if now.changesFeeling(from: saved) { try await writeFeeling(id, now) }
             // The day's words also ride with its digestion, so the care team reads them wherever it looks.
-            let words = kind == .daily && now.note != saved.note && GutEngine.hasAnyAnswer(now.gut)
-            if now.changesDigestion(from: saved) || words { try await writeDigestion(id, now) }
+            if kind == .daily, now.note != saved.note { wordsOwed = true }
+            // Each part is marked saved as it lands, so a failure half-way never sends a part twice. The moment goes first, digestion last.
+            try await writeMoments(id, now)
+            if now.changesFeeling(from: saved) {
+                try await writeFeeling(id, now)
+                saved.feeling = now.feeling
+                saved.feelingPills = now.feelingPills
+                checkedIn = true
+            }
+            if now.changesDigestion(from: saved) || (wordsOwed && GutEngine.hasAnyAnswer(now.gut)) { try await writeDigestion(id, now) }
+            wordsOwed = false
             saved = now
-            if checkin { checkedIn = true }
             saveState = .saved
             return true
         } catch {
@@ -253,10 +275,18 @@ final class CheckinPageModel {
             answers[.sleep] = now.night
             if kind == .morning { answers[.energy, default: .empty].sliders["mind"] = now.slider("energy.mind"); answers[.energy]?.pills["worst_dip"] = now.picked("energy.worst_dip") }
             let note = kind == .morning ? now.note : row?.note
-            _ = try await checkins.save(slot: .morning, answers: answers, catalogPills: CheckinEngine.catalogPills(from: row), note: note, patientId: id, day: day)
+            _ = try await checkins.save(slot: .morning, answers: answers, catalogPills: CheckinEngine.catalogPills(from: row), note: note, patientId: id, day: day, clearing: row != nil)
+            saved.night = now.night
+            if kind == .morning { saved.answers = now.answers; saved.note = now.note }
+            checkedIn = true
         }
         if dailyChanged {
-            _ = try await checkins.save(slot: .evening, answers: CheckinService.withoutSleep(now.answers), catalogPills: now.catalog, note: now.note, patientId: id, day: day)
+            _ = try await checkins.save(slot: .evening, answers: CheckinService.withoutSleep(now.answers), catalogPills: now.catalog, note: now.note, patientId: id, day: day,
+                                        clearing: CheckinEngine.moment(for: .evening, in: moments) != nil)
+            saved.answers = now.answers
+            saved.catalog = now.catalog
+            saved.note = now.note
+            checkedIn = true
         }
     }
 
@@ -274,12 +304,12 @@ final class CheckinPageModel {
     private func writeDigestion(_ id: String, _ now: CheckinSheet) async throws {
         // In the morning the page does not show the day's words, so it hands back the ones already there.
         let notes = kind == .daily ? now.note : try await gut.load(patientId: id, day: day).today?.notes
-        _ = try await gut.save(patientId: id, answers: now.gut, notes: notes, redFlags: now.redFlags, day: day)
+        _ = try await gut.save(patientId: id, answers: now.gut, notes: notes, redFlags: now.redFlags, day: day, clearing: GutEngine.hasAnyAnswer(saved.gut) || saved.redFlags.any)
     }
 
     /// Done: what the page shows is what the member confirms, a recorded night included.
     func finish() async -> Bool {
-        if recorded != nil, sheet.night != saved.night { touched = true }
+        if !nightConfirmed { nightConfirmed = true; touched = true }
         return await flush()
     }
 
@@ -314,6 +344,7 @@ final class CheckinPageModel {
             let paths = next.fill(from: proposal)
             guard !paths.isEmpty else { return }
             edit { $0 = next }
+            for path in paths { fills[path] = Fill(slider: next.slider(path), picked: next.picked(path)) }
             filled += paths
         } catch {
             readFailed = true
@@ -322,8 +353,10 @@ final class CheckinPageModel {
     }
 
     func undoFill() {
-        let paths = filled
+        let paths = filled.filter { fills[$0] == Fill(slider: sheet.slider($0), picked: sheet.picked($0)) }
         filled = []
+        fills = [:]
+        guard !paths.isEmpty else { return }
         edit { $0.clear(paths) }
     }
 

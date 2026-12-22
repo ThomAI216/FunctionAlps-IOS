@@ -61,7 +61,8 @@ struct CheckinSheetTests {
     @Test("An unanswered card offers no follow-up; a late night asks first what kept them up")
     func questions() {
         let empty = CheckinSheet(kind: .daily)
-        #expect([SignalKind.energy, .focus, .mood, .digestion].allSatisfy { empty.items($0).isEmpty })
+        #expect([SignalKind.energy, .focus, .mood].allSatisfy { empty.items($0).isEmpty })
+        #expect(empty.items(.digestion).map(\.id) == [CheckinItem.flags.id])   // the red flags never wait for an answer
         #expect(empty.items(.sleep).first?.id == "sleep.latency")
         var late = empty
         late.setNight(bed: "01:10", wake: "07:30")

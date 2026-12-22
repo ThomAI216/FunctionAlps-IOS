@@ -91,4 +91,16 @@ struct CheckinPageModelTests {
         #expect(await model.flush())
         #expect(writes(backend).isEmpty)
     }
+
+    @Test("Answers taken back are cleared on the server, not left there")
+    func takenBack() async {
+        let backend = RecordingBackend()
+        let model = make(backend, .daily)
+        await model.load()
+        model.set(.digestion, 7)
+        #expect(await model.flush())
+        model.edit { $0.setSlider("gut.comfort.comfort", nil) }
+        #expect(await model.flush())
+        #expect(writes(backend) == ["gutUpsert:2026-09-02", "gutUpsert:2026-09-02"])
+    }
 }

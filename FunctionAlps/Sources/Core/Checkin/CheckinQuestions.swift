@@ -52,7 +52,8 @@ extension CheckinSheet {
                 labels += q.options.filter { keys.contains($0.key) }.map(\.label)
                 if first == nil { first = q.title }
             case .slider(_, let spec): if first == nil { first = spec.label }
-            case .stool, .flags: break
+            case .stool: break
+            case .flags: if first == nil { first = String(localized: "gut.redflags.title", defaultValue: "Anything serious to flag?") }
             }
         }
         return labels.isEmpty ? first ?? "" : labels.joined(separator: ", ")
@@ -105,7 +106,8 @@ extension CheckinSheet {
     }
 
     private var digestionItems: [CheckinItem] {
-        guard slider("gut.comfort.comfort") != nil else { return [] }
+        // "Anything serious to flag?" never waits for an answer.
+        guard slider("gut.comfort.comfort") != nil else { return [.flags] }
         func asks(_ spec: GutDimensionSpec) -> [CheckinItem] {
             GutSchema.visiblePills(spec, gut[spec.key] ?? .empty).map { .question(Self.question($0, "gut." + spec.key.rawValue)) }
         }
@@ -227,6 +229,10 @@ extension CheckinSheet {
             for case .question(let q) in items(card) where q.path == path {
                 let keys = Set(picked(path))
                 out += q.options.filter { keys.contains($0.key) }.map(\.label)
+            }
+            // A slider inside a card ("Calm", "Ease"), named even while its card is still closed.
+            if let spec = Self.menu(kind).sliders.first(where: { $0.path == path }), let value = slider(path) {
+                out.append("\(spec.label) \(FeelingValues.step(Int(value.rounded())) ?? 1)")
             }
         }
         return out.joined(separator: " · ")

@@ -16,6 +16,9 @@ struct CheckinPageView: View {
     @State private var revealed = false
     @State private var finishing = false
     @State private var finished = false
+    /// The signal this page was opened from, and whether Orbi was asked to listen.
+    @State private var card: SignalKind?
+    @State private var listens = false
 
     private var route: Route { yesterday ? .checkinYesterday : slot.map { .checkin($0) } ?? .feel }
     private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
@@ -38,12 +41,23 @@ struct CheckinPageView: View {
         .task { await start() }
         .onDisappear { leave() }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active, let model { Task { await model.flush() } }
+            guard let model else { return }
+            if phase != .active { Task { await model.flush() } } else if !yesterday, model.day != dependencies.checkins.today {
+                // Left open past midnight: a new day starts a new check-in, once the old one is written.
+                Task {
+                    guard await model.flush() else { return }
+                    self.model = nil
+                    await start()
+                }
+            }
         }
     }
 
     private func start() async {
         guard model == nil else { return }
+        // Taken at once, so a page that never opened leaves nothing for the next one.
+        card = router.takeCheckinCard()
+        listens = router.takeCheckinListening()
         let moment = slot ?? MomentSlot.current(hour: HomeClock.hour())
         let m = CheckinPageModel(kind: moment == .morning && !yesterday ? .morning : .daily, checkins: dependencies.checkins, gut: dependencies.gut, members: dependencies.members,
                                  auth: dependencies.auth, wearables: dependencies.wearables, yesterday: yesterday)
@@ -187,12 +201,15 @@ struct CheckinPageView: View {
 
     /// Opened from one of Home's signals: straight to its card. From "Tell me": listening.
     private func arrive(_ model: CheckinPageModel, _ proxy: ScrollViewProxy) async {
-        if let kind = router.takeCheckinCard() {
-            if CheckinSheet.hidden(model.kind).contains(kind) { revealed = true }
+        if let kind = card {
+            card = nil
+            revealed = true   // from a signal the whole check-in shows, every card of it (owner, 2026-12-22)
             try? await Task.sleep(for: .milliseconds(350))
             withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(kind.rawValue, anchor: UnitPoint(x: 0.5, y: 0.2)) }
         }
-        if router.takeCheckinListening(), let dictation, !dictation.listening { dictation.toggle() }
+        guard listens else { return }
+        listens = false
+        if let dictation, !dictation.listening { dictation.toggle() }
     }
 
     private func done(_ model: CheckinPageModel) {
@@ -226,7 +243,12 @@ struct CheckinPageView: View {
                 quiet = busy ? 0 : quiet + 1
                 try? await Task.sleep(for: .milliseconds(200))
             }
-            await model.flush()
+            // Without a connection it keeps trying while the app lives, unless the check-in is opened again.
+            for wait in [0, 5, 15, 30, 60, 120, 300] {
+                try? await Task.sleep(for: .seconds(wait))
+                if wait > 0, router.holds(route) { break }
+                if await model.flush() { break }
+            }
             closed(model)
             if model.checkedIn, model.kind == .morning { await dependencies.focus.load(recompute: true) }
         }

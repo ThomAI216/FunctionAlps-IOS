@@ -69,12 +69,12 @@ enum SignalPalette {
     /// The colour a grey, unanswered card already hints at in its corner, with its strength.
     static func hint(_ kind: SignalKind) -> (color: SignalRGB, alpha: Double) {
         switch kind {
-        case .sleep: (SignalRGB(hex: 0x9B6EF0), 0.4)
-        case .energy: (SignalRGB(hex: 0xFAB928), 0.42)
-        case .focus: (SignalRGB(hex: 0xF57832), 0.38)
-        case .mood: (SignalRGB(hex: 0xEE5096), 0.34)
-        case .digestion: (SignalRGB(hex: 0x3CA573), 0.38)
-        case .motivation: (SignalRGB(hex: 0x5096C8), 0.4)
+        case .sleep: (SignalRGB(hex: 0x9B6EF0), 0.58)
+        case .energy: (SignalRGB(hex: 0xFAB928), 0.62)
+        case .focus: (SignalRGB(hex: 0xF57832), 0.56)
+        case .mood: (SignalRGB(hex: 0xEE5096), 0.52)
+        case .digestion: (SignalRGB(hex: 0x3CA573), 0.56)
+        case .motivation: (SignalRGB(hex: 0x5096C8), 0.58)
         }
     }
 

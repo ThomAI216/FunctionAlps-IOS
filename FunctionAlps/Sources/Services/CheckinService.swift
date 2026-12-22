@@ -59,12 +59,14 @@ struct CheckinService: Sendable {
 
     /// Returns the moment as the SERVER scored it (+ the day's red flags), or nil when the member answered nothing at all.
     /// `day` is today unless a missed day is being caught up (the RPC accepts today and yesterday).
-    func save(slot: MomentSlot, answers: FunctionalAnswers, catalogPills: [String: [String]], note: String? = nil, patientId: String, day requestedDay: String? = nil) async throws -> CheckinSubmitResult? {
+    func save(slot: MomentSlot, answers: FunctionalAnswers, catalogPills: [String: [String]], note: String? = nil, patientId: String, day requestedDay: String? = nil,
+              clearing: Bool = false) async throws -> CheckinSubmitResult? {
         let submittedAt = now()
         let day = requestedDay ?? ISO8601.dayString(submittedAt, calendar: calendar)
         // The reference engine still builds the moment: it merges the pills, trims the note and is the content guard.
         let reference = CheckinEngine.momentFromAnswers(slot: slot, answers: answers, catalogPills: catalogPills, note: note, submittedAt: submittedAt)
-        guard CheckinEngine.momentHasContent(reference) else { return nil }
+        // `clearing`: the row exists and its answers were taken back, so the empty row is the answer.
+        guard clearing || CheckinEngine.momentHasContent(reference) else { return nil }
 
         let result = try await backend.submitCheckin(day: day, slot: slot, submission: CheckinEngine.submission(from: reference, answers: answers))
         freshness?.homeChanged()

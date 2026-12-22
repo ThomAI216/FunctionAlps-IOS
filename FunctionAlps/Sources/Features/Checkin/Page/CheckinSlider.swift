@@ -9,9 +9,23 @@ struct CheckinCardInk: Equatable {
     var soft: Color { main.opacity(waiting ? 0.78 : 0.88) }
     var track: Color { waiting ? (dark ? Color(hex: 0xC4DECC) : Color(hex: 0x2E5438)).opacity(0.2) : Color.white.opacity(0.3) }
     var fill: Color { .white }
+    /// The slider's orb: white dots on a deep ball, the brand's green on a light one while the card waits.
+    var orbDots: Color { waiting && !dark ? Color(hex: 0x2E5438) : .white }
+    var orbBall: Color { waiting && !dark ? Color(hex: 0xF4F7F3) : waiting ? Color(hex: 0x3B4740) : Color.black.opacity(0.42) }
     var pill: Color { waiting ? main.opacity(0.1) : Color.white.opacity(0.18) }
     var pillOn: Color { waiting && !dark ? Color(hex: 0x2E5438) : .white }
     var pillOnText: Color { waiting && !dark ? .white : Color(hex: 0x1A1A16) }
+}
+
+/// One drag, and whether it set off across the slider or along the page.
+private struct SliderDrag: Equatable {
+    let start: CGPoint
+    let across: Bool
+
+    init(_ drag: DragGesture.Value) {
+        start = drag.startLocation
+        across = abs(drag.translation.width) > abs(drag.translation.height)
+    }
 }
 
 /// One to ten under the finger. Any touch is an answer, also one that lands where the knob already rests.
@@ -24,7 +38,9 @@ struct CheckinSlider: View {
     var shines = false
     let onSet: (Int) -> Void
 
-    private static let knob: CGFloat = 28
+    private static let knob: CGFloat = 36
+    /// Decided once, as a drag starts: a scroll that begins on a slider never changes the answer.
+    @State private var drag: SliderDrag?
 
     var body: some View {
         GeometryReader { geo in
@@ -38,13 +54,16 @@ struct CheckinSlider: View {
                         SignalInstrument(kind: .energy, score: Double(value ?? 5), wide: true).frame(width: max(12, x + Self.knob / 2), height: 20)
                     }
                 }
-                Circle().fill(Color.white).frame(width: Self.knob, height: Self.knob)
-                    .shadow(color: Color.black.opacity(0.24), radius: 5, y: 2)
+                SliderOrb(dots: ink.orbDots, ball: ink.orbBall, size: Self.knob)
+                    .shadow(color: Color.black.opacity(0.2), radius: 5, y: 2)
                     .offset(x: x)
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 8).onChanged { set($0.location.x, width) })
+            .gesture(DragGesture(minimumDistance: 8).onChanged { move in
+                if drag?.start != move.startLocation { drag = SliderDrag(move) }
+                if drag?.across == true { set(move.location.x, width) }
+            })
             .simultaneousGesture(SpatialTapGesture().onEnded { set($0.location.x, width) })
         }
         .frame(height: 44)
@@ -74,8 +93,9 @@ struct NightSlider: View {
     let ink: CheckinCardInk
     let onSet: (String, String) -> Void
 
-    private static let knob: CGFloat = 28
+    private static let knob: CGFloat = 36
     @State private var held: NightRange.Handle?
+    @State private var going: SliderDrag?
 
     private var bedAt: Int { NightRange.position(bed) ?? 150 }
     private var wakeAt: Int { NightRange.position(wake) ?? 630 }
@@ -88,14 +108,16 @@ struct NightSlider: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(ink.track).frame(height: 6)
                 Capsule().fill(told ? ink.fill : ink.track).frame(width: max(0, right - left), height: 6).offset(x: left + Self.knob / 2)
-                handle("moon.fill", .bed).offset(x: left)
-                handle("sun.max.fill", .wake).offset(x: right)
+                handle(.moon, .bed).offset(x: left)
+                handle(.sun, .wake).offset(x: right)
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { drag in
+                        if going?.start != drag.startLocation { going = SliderDrag(drag); held = nil }
+                        guard going?.across == true else { return }
                         let start = drag.startLocation.x - Self.knob / 2
                         let handle = held ?? (abs(start - left) <= abs(start - right) ? .bed : .wake)
                         held = handle
@@ -112,11 +134,10 @@ struct NightSlider: View {
         .frame(height: 44)
     }
 
-    private func handle(_ symbol: String, _ which: NightRange.Handle) -> some View {
+    private func handle(_ look: SliderOrb.Look, _ which: NightRange.Handle) -> some View {
         let label = which == .bed ? String(localized: "sleep.bedtime", defaultValue: "Bedtime") : String(localized: "sleep.wake", defaultValue: "Wake")
-        return Circle().fill(Color.white).frame(width: Self.knob, height: Self.knob)
-            .overlay { Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: 0x4634B4)) }
-            .shadow(color: Color.black.opacity(0.24), radius: 5, y: 2)
+        return SliderOrb(look: look, size: Self.knob)
+            .shadow(color: Color.black.opacity(0.2), radius: 5, y: 2)
             .scaleEffect(held == which ? 1.12 : 1)
             .accessibilityElement()
             .accessibilityLabel(label)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The ground of a card that waits for its answer: soft grey, a hint of its own colour in one corner, breathing slowly.
+/// The ground of a card that waits for its answer: soft grey, its own colour spreading from one corner, breathing slowly.
 struct SignalWaitingGround: View {
     let kind: SignalKind
     var dark = false
@@ -15,9 +15,13 @@ struct SignalWaitingGround: View {
         LinearGradient(colors: colors, startPoint: UnitPoint(x: 0.37, y: 0), endPoint: UnitPoint(x: 0.63, y: 1))
             .overlay {
                 GeometryReader { geo in
-                    EllipticalGradient(colors: [Color(hint.color).opacity(hint.alpha), Color(hint.color).opacity(0)], center: .center)
-                        .frame(width: geo.size.width * 1.2, height: geo.size.height * 1.2)
+                    let tint = Color(hint.color)
+                    EllipticalGradient(colors: [tint.opacity(hint.alpha), tint.opacity(hint.alpha * 0.45), tint.opacity(0)], center: .center)
+                        .frame(width: geo.size.width * 1.9, height: geo.size.height * 1.8)
                         .position(x: geo.size.width * 0.9, y: geo.size.height)
+                    EllipticalGradient(colors: [tint.opacity(hint.alpha * 0.4), tint.opacity(0)], center: .center)
+                        .frame(width: geo.size.width * 1.1, height: geo.size.height)
+                        .position(x: 0, y: 0)
                 }
             }
             .overlay {

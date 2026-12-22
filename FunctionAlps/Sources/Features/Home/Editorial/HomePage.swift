@@ -101,7 +101,6 @@ struct HomePage: View {
 
     private func sheet(_ cards: [HomeCard], moment: HomeMoment, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 14) {
-            Capsule().fill(theme.tint.opacity(0.22)).frame(width: 36, height: 4).accessibilityHidden(true)
             notices
             ForEach(cards) { card in
                 VStack(alignment: .leading, spacing: 8) {
@@ -115,7 +114,7 @@ struct HomePage: View {
             Color.clear.frame(height: 1).id("showcase.homeEnd")
         }
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.top, 22)
         .padding(.bottom, FASpacing.navBarClearance)
         .frame(maxWidth: .infinity)
         .background {

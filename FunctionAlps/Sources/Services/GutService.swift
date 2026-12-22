@@ -40,9 +40,10 @@ struct GutService: Sendable {
 
     /// Nothing answered → nothing written (the Expo rule); otherwise the day upsert + one event per read.
     /// A raised red flag counts as an answer: it is the one thing worth writing on its own.
+    /// `clearing`: the day held answers that were taken back, so the empty row is written too.
     @discardableResult
-    func save(patientId: String, answers: GutAnswerSet, notes: String?, redFlags: RedFlags = .none, day: String? = nil) async throws -> Bool {
-        guard GutEngine.hasAnyAnswer(answers) || redFlags.any else { return false }
+    func save(patientId: String, answers: GutAnswerSet, notes: String?, redFlags: RedFlags = .none, day: String? = nil, clearing: Bool = false) async throws -> Bool {
+        guard clearing || GutEngine.hasAnyAnswer(answers) || redFlags.any else { return false }
         let at = now()
         let stool = GutEngine.dimensionOverall(.stool, answers[.stool] ?? .empty)
         let write = GutCheckinWrite(
