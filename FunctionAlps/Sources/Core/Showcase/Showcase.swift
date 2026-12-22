@@ -70,6 +70,8 @@ enum Showcase {
         case coach
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
+        /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
+        case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -89,10 +91,20 @@ enum Showcase {
 
     static let nutritionPage: String? = argument("-FAPage")
 
+    /// The food score whose page opens by itself, for its two scenes.
+    static var scoreKind: MealScoreKind? {
+        guard screen == .scorePage || screen == .scoreScience else { return nil }
+        switch nutritionPage {
+        case "fat": return .inflammation
+        case "carbs": return .glycemic
+        default: return .digestion
+        }
+    }
+
     /// The lower half of a `FuelScene` page, for `-FABottom 1`.
     @MainActor
     static func scrollScene(_ proxy: ScrollViewProxy) async {
-        guard screen == .nutritionPage, argument("-FABottom") != nil else { return }
+        guard screen == .nutritionPage || screen == .scorePage, argument("-FABottom") != nil else { return }
         try? await Task.sleep(for: .seconds(2))
         proxy.scrollTo(FuelSceneAnchor.bottom, anchor: .bottom)
     }
@@ -144,7 +156,7 @@ enum Showcase {
     static var isTrends: Bool {
         switch screen {
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
-             .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion: true
+             .trendsMeals, .scorePage, .scoreScience, .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion: true
         default: false
         }
     }
@@ -155,9 +167,11 @@ enum Showcase {
     /// Scrolls a screen to the part the screenshot frames (there is no finger in the simulator): only for `on`.
     @MainActor
     static func scroll(_ proxy: ScrollViewProxy, to id: String, on target: Screen, anchor: UnitPoint = .top) async {
-        guard screen == target else { return }
+        // "Your meals" stands just above the plates, so it borrows their scroll.
+        let toMeals = screen == .trendsMeals && target == .trendsBottom
+        guard screen == target || toMeals else { return }
         try? await Task.sleep(for: .seconds(1.5))
-        proxy.scrollTo(id, anchor: anchor)
+        proxy.scrollTo(toMeals ? "trends.meals" : id, anchor: anchor)
     }
 
     /// Where the app opens — the same `functionalps://` links notifications use.
@@ -191,7 +205,7 @@ enum Showcase {
         case .microOmega: "functionalps://nutrition/nutrient/dha"
         case .coach: "functionalps://nutrition/coach/protein"
         case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements: "functionalps://trends"
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .scorePage, .scoreScience: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .movementLab, .movementReview: "functionalps://movement"
