@@ -31,9 +31,11 @@ enum Showcase {
         case supplementsHome = "supplements-home", supplementPage = "supplement-page", trendsSupplements = "trends-supplements"
         case trendsStress = "trends-stress", trendsStressDays = "trends-stress-days", trendsSleep = "trends-sleep", trendsDigestion = "trends-digestion", trendsDevice = "trends-device", trendsPatterns = "trends-patterns"
         /// The signal explanations (owner, 2026-11-11): "About energy" from its top and scrolled to the plate and the actions,
-        /// "About sleep", "About digestion".
+        /// "About sleep", "About digestion", "About stress", the influences and the map of connections, and the score's page.
         case signalAboutEnergy = "signal-about-energy", signalAboutEnergyBottom = "signal-about-energy-bottom"
+        case signalAboutEnergyMiddle = "signal-about-energy-middle", signalAboutStressMiddle = "signal-about-stress-middle"
         case signalAboutSleep = "signal-about-sleep", signalAboutDigestion = "signal-about-digestion"
+        case signalAboutStress = "signal-about-stress", signalAboutScore = "signal-about-score"
         /// The new Library (2026-11-10): the soft-lock sheet, search results, a read with Practice it, a video in the app's player.
         /// (`library` itself is its home.)
         case libraryLocked = "library-locked", librarySearch = "library-search", libraryRead = "library-read", libraryWatch = "library-watch"
@@ -144,7 +146,8 @@ enum Showcase {
     static var isTrends: Bool {
         switch screen {
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
-             .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion: true
+             .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion,
+             .signalAboutEnergyMiddle, .signalAboutStress, .signalAboutStressMiddle, .signalAboutScore: true
         default: false
         }
     }
@@ -203,9 +206,11 @@ enum Showcase {
         case .trendsDigestion: "functionalps://trends/signal/digestion"
         case .trendsDevice: "functionalps://trends/device/\(ShowcaseData.trendsDeviceKey)"
         case .trendsPatterns: "functionalps://trends/patterns"
-        case .signalAboutEnergy, .signalAboutEnergyBottom: "functionalps://trends/about/energy"
+        case .signalAboutEnergy, .signalAboutEnergyMiddle, .signalAboutEnergyBottom: "functionalps://trends/about/energy"
         case .signalAboutSleep: "functionalps://trends/about/sleep"
         case .signalAboutDigestion: "functionalps://trends/about/digestion"
+        case .signalAboutStress, .signalAboutStressMiddle: "functionalps://trends/about/stress"
+        case .signalAboutScore: "functionalps://trends/about/score"
         case .scores: "functionalps://scores"
         case .careplan, .careplanMiddle, .careplanBottom: "functionalps://careplan"
         case .action: "functionalps://action/\(ShowcaseData.actionHabitId)"

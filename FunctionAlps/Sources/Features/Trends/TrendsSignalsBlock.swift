@@ -53,10 +53,10 @@ struct TrendsSignalsBlock: View {
                     TrendSpark(line: line, tint: TrendLineChart.tint(kind, score: line.last.flatMap { line.scores[$0] }))
                     let text = line.averageText(average)
                     Text(String(localized: "trends.avgOnly", defaultValue: "avg \(text)"))
-                        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                        .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
-                .padding(.leading, 20)
+                .padding(.leading, 14)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }

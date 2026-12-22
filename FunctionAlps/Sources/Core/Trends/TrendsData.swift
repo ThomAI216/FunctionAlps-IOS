@@ -298,6 +298,8 @@ enum TrendsEngine {
         let words: [String]
         /// One tone per word, same order — the pill colour. Short or empty = grey.
         var tones: [ReactionTone] = []
+        /// The food's own scores, nil while it has none.
+        var scores: MealScores? = nil
     }
 
     struct FoodDay: Sendable, Equatable, Identifiable {
@@ -330,7 +332,7 @@ enum TrendsEngine {
     static func foodMeal(_ meal: MealLog, reactions: [String: MealReaction]) -> FoodMeal {
         let items = reactionItems(reactions[meal.id])
         return FoodMeal(id: meal.id, time: meal.loggedAt, name: meal.displayName, photoPath: meal.photoPath,
-                        words: items.map(\.word), tones: items.map(\.tone))
+                        words: items.map(\.word), tones: items.map(\.tone), scores: meal.scores)
     }
 
     /// Meals of the given days grouped by day, newest day first, each day's meals in the order they were eaten.
