@@ -10,10 +10,10 @@ struct CheckinCardInk: Equatable {
     var soft: Color { main.opacity(waiting ? 0.78 : 0.88) }
     var track: Color { waiting ? (dark ? Color(hex: 0xC4DECC) : Color(hex: 0x2E5438)).opacity(0.2) : Color.white.opacity(0.3) }
     var fill: Color { .white }
-    /// The slider's orb and line: the brand's green (white at night) until there is an answer, then the score's own colour.
+    /// `value` is the number on the slider. The slider's orb and line: the brand's green (white at night) until there is an answer, then the score's own colour.
     func orb(_ value: Int?) -> SignalRGB {
         guard let value else { return waiting && !dark ? SignalRGB(hex: 0x2E5438) : SignalRGB(r: 1, g: 1, b: 1) }
-        return SignalPalette.shine(kind, score: Double(value), lift: 0.3)
+        return SignalPalette.shine(kind, score: Double(kind.shown(value)), lift: 0.3)
     }
     var pill: Color { waiting ? main.opacity(0.1) : Color.white.opacity(0.18) }
     var pillOn: Color { waiting && !dark ? Color(hex: 0x2E5438) : .white }
@@ -93,7 +93,7 @@ struct CheckinSlider: View {
     /// The answered part, in the score's colour; on the energy card a light travels along it.
     @ViewBuilder private func line(_ width: CGFloat) -> some View {
         if let value {
-            let deep = Color(SignalPalette.shine(ink.kind, score: Double(value), lift: 0.12)).opacity(0.55)
+            let deep = Color(SignalPalette.shine(ink.kind, score: Double(ink.kind.shown(value)), lift: 0.12)).opacity(0.55)
             let bright = Color(ink.orb(value))
             Capsule()
                 .fill(LinearGradient(colors: shines ? [Color.white.opacity(0.2)] : [deep, bright], startPoint: .leading, endPoint: .trailing))

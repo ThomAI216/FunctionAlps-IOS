@@ -61,6 +61,19 @@ struct CheckinPageModelTests {
         #expect(backend.lastSubmission?.note == "early start")
     }
 
+    @Test("The morning's stress is saved as calm on the morning row, beside what that row held")
+    func morningStress() async {
+        let backend = RecordingBackend()
+        backend.moments = [CheckinMoment(slot: .morning, submittedAt: noon, energyMind: 60)]
+        let model = make(backend, .morning)
+        await model.load()
+        model.set(.stress, SignalKind.stress.shown(8))
+        #expect(await model.flush())
+        #expect(writes(backend) == ["submit:morning:2026-09-02"])
+        #expect(backend.lastSubmission?.answers[.stress]?.sliders["calm"] == 30)
+        #expect(backend.lastSubmission?.answers[.energy]?.sliders["mind"] == 60)
+    }
+
     @Test("Digestion alone is saved, and is not a check-in")
     func digestionAlone() async {
         let backend = RecordingBackend()

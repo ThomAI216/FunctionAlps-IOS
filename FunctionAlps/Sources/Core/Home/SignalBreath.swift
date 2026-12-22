@@ -23,6 +23,7 @@ struct SignalBreath: Sendable, Equatable {
         case .focus: 1.5
         case .mood: 1.2
         case .digestion: 2 * Double.pi * 7 / 60
+        case .stress: 1.6
         case .motivation: 1.3
         }
     }
