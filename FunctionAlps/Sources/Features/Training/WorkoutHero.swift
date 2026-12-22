@@ -106,6 +106,8 @@ struct WorkoutBackdrop: View {
     var turned = false
 
     private var ground: Color { WorkoutHero.ground }
+    private var whole: Bool { card ? WorkoutShelf.showsWholeBody(light) : light.isWholeBody }
+    private var veil: Double { whole ? (card ? 0.62 : 0.4) : 0.82 }
 
     var body: some View {
         GeometryReader { proxy in
@@ -113,8 +115,8 @@ struct WorkoutBackdrop: View {
                 RadialGradient(colors: [Color(hex: 0x3F7050), Color(hex: 0x234430), ground],
                                center: UnitPoint(x: 0.72, y: 0.42), startRadius: 0, endRadius: 360)
                 figure(proxy.size)
-                LinearGradient(stops: [.init(color: ground.opacity(light.isWholeBody ? 0.4 : 0.82), location: 0),
-                                       .init(color: ground.opacity(light.isWholeBody ? 0.1 : 0.35), location: 0.42),
+                LinearGradient(stops: [.init(color: ground.opacity(veil), location: 0),
+                                       .init(color: ground.opacity(whole ? (card ? 0.3 : 0.1) : 0.35), location: 0.42),
                                        .init(color: ground.opacity(0), location: 0.62)],
                                startPoint: .leading, endPoint: .trailing)
                 LinearGradient(stops: [.init(color: ground.opacity(card ? 0 : 1), location: 0),
@@ -131,7 +133,7 @@ struct WorkoutBackdrop: View {
 
     @ViewBuilder
     private func figure(_ size: CGSize) -> some View {
-        if light.isWholeBody {
+        if whole {
             let height: CGFloat = tall ? size.height * 0.78 : max(size.height, size.width * 1.35)
             let overhang: CGFloat = size.width * (tall ? 0.04 : 0.08)
             WorkoutBodyPair(light: light, height: height, turned: turned)

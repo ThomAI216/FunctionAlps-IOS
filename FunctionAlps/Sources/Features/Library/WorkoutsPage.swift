@@ -28,13 +28,11 @@ struct WorkoutsPage: View {
             .task {
                 await load(force: false)
             #if DEBUG
-                await Showcase.scroll(scroller, to: Self.moreAnchor, on: .workoutsMore)
+                await Showcase.scroll(scroller, to: ShowcaseTraining.library[5].id, on: .workoutsMore)
             #endif
             }
         }
     }
-
-    private static let moreAnchor = "more"
 
     private func load(force: Bool) async {
         await dependencies.training.loadLibrary(force: force)
@@ -90,7 +88,6 @@ struct WorkoutsPage: View {
                     Text(verbatim: "\(rest.count)").font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
                 }
                 .padding(.top, 14)
-                .id(Self.moreAnchor)
                 cards(rest)
             }
         }

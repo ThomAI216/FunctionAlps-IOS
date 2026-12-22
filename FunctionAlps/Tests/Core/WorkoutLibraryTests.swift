@@ -106,6 +106,16 @@ struct WorkoutLibraryTests {
         #expect(lead([]) == nil)
     }
 
+    @Test func aCardShowsOneAreaCloseUpAndTheWholeFigureOtherwise() {
+        func whole(_ focus: [String], muscles: [String] = []) -> Bool {
+            WorkoutShelf.showsWholeBody(WorkoutShelf.light(WorkoutLibraryItem(id: "x", title: "X", primaryMuscles: muscles, focus: focus)))
+        }
+        #expect(!whole(["core"]) && !whole(["lower_body"]))
+        #expect(whole(["full_body"]) && whole(["mobility"]) && whole(["lower_body", "core"]) && whole([]))
+        #expect(whole(["full_body"], muscles: ["quads"]))   // the tag wins: "Full body" is never drawn as two legs
+        #expect(!whole([], muscles: ["quads"]))
+    }
+
     @Test func theCardTitleLeavesTheLengthToTheLineBelow() {
         #expect(WorkoutShelf.title("Core for beginners · 10 min") == "Core for beginners")
         #expect(WorkoutShelf.title("Full body for beginners (men) · 20 min") == "Full body for beginners (men)")

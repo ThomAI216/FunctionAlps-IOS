@@ -44,9 +44,12 @@ enum WorkoutShelf {
         return parts.joined(separator: " · ")
     }
 
-    /// The workout's own muscles when they are known, else the area its focus tags name.
+    /// What a card lights: the area the focus tags name (it stands for the workout at a glance), else the known muscles.
     static func light(_ item: WorkoutLibraryItem) -> WorkoutLight {
-        let known = BodyMap.known(item.primaryMuscles)
-        return known.isEmpty ? TrainingLogic.light(focus: item.focus) : WorkoutLight(primary: known, secondary: [], fromFocus: false)
+        let named = TrainingLogic.light(focus: item.focus)
+        return named.isEmpty ? WorkoutLight(primary: BodyMap.known(item.primaryMuscles), secondary: [], fromFocus: false) : named
     }
+
+    /// One area is shown close up; more than one, or none, needs the whole figure (a crop between two areas has no head).
+    static func showsWholeBody(_ light: WorkoutLight) -> Bool { light.areas.count != 1 }
 }
