@@ -22,6 +22,8 @@ final class AppDependencies {
     let shows: ShowService
     let profile: ProfileService
     let messaging: MessagingService
+    /// "Ask Orbi": questions about the member's own food log (off until `CoachFeature.launched`).
+    let coach: NutritionCoachService
     let account: AccountService
     let wearables: WearableService
     let notifications: NotificationService
@@ -86,6 +88,7 @@ final class AppDependencies {
         self.shows = ShowService(backend: backend)
         self.profile = ProfileService(backend: backend, members: members)
         self.messaging = MessagingService(backend: backend, members: members)
+        self.coach = NutritionCoachService(backend: backend)
         self.account = AccountService(backend: backend)
         let wearables = WearableService(backend: backend)
         self.wearables = wearables

@@ -625,6 +625,19 @@ struct SupabaseBackend: FunctionAlpsBackend {
         try await functions.invoke("checkin-extract", body: CheckinExtractBody(note: note, locale: locale, menu: menu), snakeCase: false)
     }
 
+    func askCoach(_ request: CoachRequest) async throws -> CoachReply {
+        let reply = try await functions.invokeAccepting([403, 429], "nutrition-coach", body: request, snakeCase: false)
+        if reply.status == 429 { throw CoachError.dailyLimit }
+        if reply.status == 403 {
+            switch ErrorBody.errorCode(from: reply.body) {
+            case "consent_required": throw CoachError.consentRequired
+            case "ai_off": throw CoachError.aiOff
+            default: throw AppError.forbidden
+            }
+        }
+        return try JSON.decode(CoachReply.self, from: reply.body)
+    }
+
     /// Explicit null clears the note (a synthesized encoder would drop the key instead).
     private struct NoteBody: Encodable, Sendable {
         let patientNote: String?

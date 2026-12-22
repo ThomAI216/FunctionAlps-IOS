@@ -188,6 +188,8 @@ struct DayBatchTests {
 /// closing camera was half-presented, cancelled its own capture and ignored its close button (build 60).
 @MainActor
 struct CaptureCoordinatorSequencingTests {
+    private final class Counter { var count = 0 }
+
     private func photo() -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { ctx in
             UIColor.green.setFill()
@@ -207,14 +209,37 @@ struct CaptureCoordinatorSequencingTests {
         #expect(c.request?.input.photos.count == 1)
     }
 
-    @Test func theCameraOpensOnlyOnceTheChooserIsGone() {
+    @Test func cancellingTheCameraActsOnlyOnceItIsGone() {
         let c = MealCaptureCoordinator()
-        c.showPhotoSource = true
-        c.chooseCamera()
-        #expect(!c.showPhotoSource)
-        #expect(!c.showCamera)
-        c.presentPending()
+        let cancelled = Counter()
+        let opened = c.openCamera(access: .ready) { cancelled.count += 1 }
+        #expect(opened)
         #expect(c.showCamera)
+        c.cameraCancelled()
+        #expect(cancelled.count == 0)
+        c.showCamera = false
+        c.presentPending()
+        #expect(cancelled.count == 1)
+        c.presentPending()
+        #expect(cancelled.count == 1)
+    }
+
+    @Test func aPhotoIsNotACancel() {
+        let c = MealCaptureCoordinator()
+        let cancelled = Counter()
+        c.openCamera(access: .ready) { cancelled.count += 1 }
+        c.picked(photo())
+        c.presentPending()
+        #expect(cancelled.count == 0)
+        #expect(c.request != nil)
+    }
+
+    @Test func aDescribedMealOpensOnlyOnceItsSheetIsGone() {
+        let c = MealCaptureCoordinator()
+        c.beginAfterDismiss(MealCaptureInput(description: "soup", source: .text))
+        #expect(c.request == nil)
+        c.presentPending()
+        #expect(c.request != nil)
     }
 
     @Test func aGroupingAnswerOpensAfterTheSheetCloses() {
@@ -226,13 +251,5 @@ struct CaptureCoordinatorSequencingTests {
         #expect(c.request == nil)
         c.presentPending()
         #expect(c.request?.total == 2)
-    }
-
-    @Test func cancellingTheChooserOpensNothing() {
-        let c = MealCaptureCoordinator()
-        c.showPhotoSource = true
-        c.showPhotoSource = false
-        c.presentPending()
-        #expect(!c.showCamera && !c.showLibrary && c.request == nil)
     }
 }

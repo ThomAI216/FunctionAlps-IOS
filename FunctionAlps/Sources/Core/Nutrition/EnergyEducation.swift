@@ -9,7 +9,6 @@ extension MacroEducation {
         Entry(
             key: "kcal",
             title: String(localized: "macroEdu.kcal.title", defaultValue: "Calories"),
-            emoji: "🔥",
             tagline: String(localized: "macroEdu.kcal.tagline", defaultValue: "The energy your day runs on"),
             why: String(localized: "macroEdu.kcal.why", defaultValue: "A calorie is a unit of energy. Your body spends energy all day — most of it just to keep you alive (your basal metabolism), the rest on movement and digestion. Your daily target starts from that estimate (TDEE), then moves up or down with your objective: a moderate deficit to lose fat, a small surplus to build muscle, or maintenance. Where the calories come from matters as much as how many: protein and fibre-rich carbs keep you full and steady; refined sugar and alcohol do not."),
             bestSources: [

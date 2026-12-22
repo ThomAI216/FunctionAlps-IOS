@@ -58,6 +58,11 @@ enum Showcase {
         case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
+        // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
+        case foodBottom = "food-bottom", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
+        case macros, macrosBottom = "macros-bottom", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
+        case micros, microsBottom = "micros-bottom", microVitamins = "micro-vitamins", microMinerals = "micro-minerals", microVitaminD = "micro-vitamin-d", microMagnesium = "micro-magnesium", microOmega = "micro-omega"
+        case coach
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -151,7 +156,17 @@ enum Showcase {
         case .profile: "functionalps://profile"
         case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
-        case .food: "functionalps://food"
+        case .food, .foodBottom, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
+        case .macros, .macrosBottom: "functionalps://nutrition/macros"
+        case .macroProtein, .macroProteinBottom: "functionalps://nutrition/macro/protein"
+        case .nutritionTargets, .nutritionTargetsBottom: "functionalps://nutrition/targets"
+        case .micros, .microsBottom: "functionalps://nutrition/micros"
+        case .microVitamins: "functionalps://nutrition/group/vitamins"
+        case .microMinerals: "functionalps://nutrition/group/minerals"
+        case .microVitaminD: "functionalps://nutrition/nutrient/vitamin_d3"
+        case .microMagnesium: "functionalps://nutrition/nutrient/magnesium"
+        case .microOmega: "functionalps://nutrition/nutrient/dha"
+        case .coach: "functionalps://nutrition/coach/protein"
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"

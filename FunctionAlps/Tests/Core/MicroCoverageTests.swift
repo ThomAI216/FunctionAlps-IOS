@@ -96,4 +96,12 @@ struct MicroCoverageTests {
         #expect(gaps.isEmpty)
         #expect(NutritionMath.groupCoverage(.vitamins, sex: .female, consumed: ["vitamin_k2": 0, "vitamin_c": 75]) > 0)
     }
+
+    @Test("A group's figure leaves out what was not measured, and caps each nutrient at its target")
+    func groupLeavesOutMissing() {
+        let consumed: [String: Double] = ["vitamin_c": 150, "vitamin_e": 7.5]
+        #expect(NutritionMath.groupCoverage(.vitamins, sex: .female, consumed: consumed, available: ["vitamin_c", "vitamin_e"]) == 75)
+        #expect(NutritionMath.groupCoverage(.minerals, sex: .female, consumed: consumed, available: ["vitamin_c", "vitamin_e"]) == nil)
+        #expect(NutritionMath.groupCoverage(.vitamins, sex: .female, consumed: [:], available: ["vitamin_k2"]) == nil)
+    }
 }

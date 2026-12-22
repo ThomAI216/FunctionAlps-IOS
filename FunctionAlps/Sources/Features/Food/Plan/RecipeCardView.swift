@@ -82,7 +82,7 @@ struct RecipeCardView: View {
                 FALoadingState()
             }
         }
-        .faWall()
+        .fuelSheet()
         .task {
             if model == nil { model = RecipeCardModel(service: dependencies.mealPlan) }
         }
@@ -112,13 +112,13 @@ struct RecipeCardView: View {
     private func content(_ meal: PlannedMeal, model: RecipeCardModel) -> some View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     topBar
                     hero(meal)
-                    if let why = (recipeCard?.whyLine ?? meal.note) { whyCard(why) }
+                    if let why = (recipeCard?.whyLine ?? meal.note) { whyPane(why) }
                     recipeBody(meal, model: model)
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
             actions(meal)
@@ -128,53 +128,84 @@ struct RecipeCardView: View {
     private var topBar: some View {
         HStack {
             Button { dismiss() } label: {
-                Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.ink)
+                Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).foregroundStyle(HomeTheme.day.ink)
                     .frame(width: 44, height: 44)
+                    .background(HomeTheme.day.chip, in: Circle())
+                    .contentShape(Circle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "action.close", defaultValue: "Close"))
             Spacer()
         }
-        .padding(.top, 6)
+        .padding(.top, 8)
     }
 
     private func hero(_ meal: PlannedMeal) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ZStack {
-                LinearGradient(colors: [FAColor.forestMist, FAColor.forestGlow], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Image(systemName: "fork.knife").font(.system(size: 38, weight: .light)).foregroundStyle(FAColor.forest.opacity(0.55))
+        let nutrition = recipeCard?.nutrition
+        // Calories show only when the plan allows them.
+        let kcal: Double? = showCalories ? (nutrition?.kcal ?? meal.recipe.kcalPerServing) : nil
+        return VStack(alignment: .leading, spacing: 0) {
+            if let path = meal.recipe.imagePath, RecipePhoto.canShow(path) {
+                RecipePhotoBand(path: path, height: 200)
             }
-            .frame(height: 150)
-            .clipShape(RoundedRectangle(cornerRadius: FACornerRadius.lg, style: .continuous))
-            .accessibilityHidden(true)
-            Text(meal.mealType.localizedName.uppercased() + (isToday ? " · " + String(localized: "plan.recipe.today", defaultValue: "today") : ""))
-                .font(FATypography.label).tracking(0.9).foregroundStyle(FAColor.forestSoft)
-            Text(meal.recipe.title).font(FATypography.display(26, relativeTo: .title)).foregroundStyle(FAColor.ink)
-            if let blurb = recipeCard?.description {
-                Text(blurb).font(FATypography.body).foregroundStyle(FAColor.inkSecondary)
-            }
-            HStack(spacing: 14) {
-                if let prep = PlanLogic.minutesLabel(meal.recipe.prepMinutes) {
-                    Label(String(localized: "recipe.prepMeta", defaultValue: "Prep \(prep)"), systemImage: "clock")
-                }
-                if let cook = PlanLogic.minutesLabel(meal.recipe.cookMinutes) {
-                    Label(String(localized: "recipe.cookMeta", defaultValue: "Cook \(cook)"), systemImage: "flame")
+            VStack(alignment: .leading, spacing: 10) {
+                heroText(meal)
+                if kcal != nil || nutrition != nil {
+                    Text(String(localized: "recipe.nutrition", defaultValue: "Per serving"))
+                        .font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.75)
+                        .padding(.top, 6)
+                    PlanMacros(kcal: kcal, nutrition: nutrition, showsFibre: true)
                 }
             }
-            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-            if meal.excluded {
-                Text(String(localized: "plan.excluded", defaultValue: "This no longer fits your plan · swap it for another meal"))
-                    .font(FATypography.callout).foregroundStyle(FAColor.warning)
-            }
+            .padding(22)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fuelDeep(.kcal)
+    }
+
+    @ViewBuilder
+    private func heroText(_ meal: PlannedMeal) -> some View {
+        Text(slotLine(meal)).font(FATypography.sans(14, relativeTo: .subheadline)).opacity(0.75)
+        Text(meal.recipe.title).font(FATypography.display(28, relativeTo: .title))
+            .accessibilityAddTraits(.isHeader)
+        if let blurb = recipeCard?.description {
+            Text(blurb).font(FATypography.body).opacity(0.85)
+        }
+        if let times = timesLine(meal) {
+            Text(times).font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.75)
+        }
+        if meal.excluded {
+            PlanWarning(text: String(localized: "plan.excluded", defaultValue: "This no longer fits your plan · swap it for another meal"), onDeep: true)
         }
     }
 
-    private func whyCard(_ text: String) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 4) {
-                TrendLabel(text: String(localized: "recipe.why", defaultValue: "Why this meal"))
-                Text(text).font(FATypography.body).foregroundStyle(FAColor.ink)
-            }
+    private func slotLine(_ meal: PlannedMeal) -> String {
+        guard isToday else { return meal.slotLabel }
+        return meal.slotLabel + " · " + String(localized: "plan.recipe.today", defaultValue: "today")
+    }
+
+    private func timesLine(_ meal: PlannedMeal) -> String? {
+        var parts: [String] = []
+        if let prep = PlanLogic.minutesLabel(meal.recipe.prepMinutes) {
+            parts.append(String(localized: "recipe.prepMeta", defaultValue: "Prep \(prep)"))
         }
+        if let cook = PlanLogic.minutesLabel(meal.recipe.cookMinutes) {
+            parts.append(String(localized: "recipe.cookMeta", defaultValue: "Cook \(cook)"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func whyPane(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            paneTitle(String(localized: "recipe.why", defaultValue: "Why this meal"))
+            Text(text).font(FATypography.body).foregroundStyle(HomeTheme.day.ink)
+        }
+        .fuelPane()
+    }
+
+    private func paneTitle(_ text: String) -> some View {
+        Text(text).font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
@@ -195,7 +226,7 @@ struct RecipeCardView: View {
             makeIt(meal, model: model)
             ingredients(card, model: model)
             method(card, model: model)
-            nutrition(card)
+            coverageNote(card)
         }
     }
 
@@ -204,87 +235,105 @@ struct RecipeCardView: View {
     @ViewBuilder
     private func makeIt(_ meal: PlannedMeal, model: RecipeCardModel) -> some View {
         if planAllowsSwap, !model.versions.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                TrendLabel(text: String(localized: "recipe.makeIt", defaultValue: "Make it…"))
+            VStack(alignment: .leading, spacing: 10) {
+                paneTitle(String(localized: "recipe.makeIt", defaultValue: "Make it…"))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(model.versions) { option in
-                            Button {
-                                Task { if await model.apply(option, meal: meal, date: open.date) { await plan.load(refresh: true) } }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    if model.applyingVersion == option.recipeId { ProgressView().controlSize(.mini) }
-                                    Text(option.label)
-                                }
-                                .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
-                                .foregroundStyle(FAColor.ink)
-                                .padding(.horizontal, 14).frame(minHeight: 44)
-                                .background(Color.white.opacity(0.6), in: Capsule())
-                                .overlay { Capsule().strokeBorder(FAColor.forestSoft.opacity(0.45), lineWidth: 1) }
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(model.applyingVersion != nil)
-                        }
+                        ForEach(model.versions) { option in versionChip(option, meal: meal, model: model) }
                     }
                 }
                 Text(String(localized: "recipe.makeIt.note", defaultValue: "Approved versions only. Your practitioner will see the change, and your grocery list updates."))
-                    .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                    .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
                 if let message = model.errorMessage {
-                    Text(message).font(FATypography.caption).foregroundStyle(FAColor.danger)
+                    PlanWarning(text: message)
                 }
             }
+            .fuelPane()
         }
+    }
+
+    private func versionChip(_ option: RecipeLogic.VersionOption, meal: PlannedMeal, model: RecipeCardModel) -> some View {
+        Button {
+            Task { if await model.apply(option, meal: meal, date: open.date) { await plan.load(refresh: true) } }
+        } label: {
+            HStack(spacing: 6) {
+                if model.applyingVersion == option.recipeId { ProgressView().controlSize(.mini) }
+                Text(option.label)
+            }
+            .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
+            .foregroundStyle(HomeTheme.day.ink)
+            .padding(.horizontal, 16).frame(minHeight: 44)
+            .background(Color.white, in: Capsule())
+            .overlay { Capsule().strokeBorder(HomeTheme.day.ink.opacity(0.1), lineWidth: 1) }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.applyingVersion != nil)
     }
 
     // MARK: Ingredients
 
     private func ingredients(_ card: RecipeCard, model: RecipeCardModel) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    TrendLabel(text: String(localized: "recipe.ingredients", defaultValue: "Ingredients"))
-                    Spacer()
-                    stepper(model)
-                }
-                ForEach(card.ingredients) { line in
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(RecipeLogic.ingredientName(line)).font(FATypography.body).foregroundStyle(FAColor.ink)
-                            if let note = line.prepNote {
-                                Text(note).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                            } else if line.isOptional {
-                                Text(String(localized: "recipe.optional", defaultValue: "optional")).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                            }
-                        }
-                        Spacer(minLength: 12)
-                        Text(RecipeLogic.quantityLabel(line, recipeServings: card.servings, chosen: model.servings))
-                            .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                if card.ingredients.isEmpty {
-                    Text(String(localized: "recipe.noIngredients", defaultValue: "No ingredient list for this recipe.")).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            paneTitle(String(localized: "recipe.ingredients", defaultValue: "Ingredients"))
+            stepper(model)
+            ForEach(card.ingredients) { line in
+                ingredientRow(line, card: card, chosen: model.servings)
+                if line.id != card.ingredients.last?.id { PlanHairline() }
+            }
+            if card.ingredients.isEmpty {
+                Text(String(localized: "recipe.noIngredients", defaultValue: "No ingredient list for this recipe."))
+                    .font(FATypography.callout).foregroundStyle(HomeTheme.day.muted)
             }
         }
+        .fuelPane()
+    }
+
+    private func ingredientRow(_ line: RecipeIngredient, card: RecipeCard, chosen: Int) -> some View {
+        let optional: String? = line.isOptional ? String(localized: "recipe.optional", defaultValue: "optional") : nil
+        return HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(RecipeLogic.ingredientName(line)).font(FATypography.body).foregroundStyle(HomeTheme.day.ink)
+                if let note = line.prepNote ?? optional {
+                    Text(note).font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
+                }
+            }
+            Spacer(minLength: 12)
+            Text(RecipeLogic.quantityLabel(line, recipeServings: card.servings, chosen: chosen))
+                .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+        }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
     }
 
     private func stepper(_ model: RecipeCardModel) -> some View {
         HStack(spacing: 4) {
-            Button { model.servings = max(RecipeLogic.servingsRange.lowerBound, model.servings - 1) } label: {
-                Image(systemName: "minus.circle").font(.system(size: 20)).frame(width: 44, height: 44)
-            }
-            .disabled(model.servings <= RecipeLogic.servingsRange.lowerBound)
-            .accessibilityLabel(String(localized: "recipe.servings.less", defaultValue: "Fewer servings"))
             Text(String(localized: "recipe.servings", defaultValue: "\(model.servings) servings"))
-                .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit()
-            Button { model.servings = min(RecipeLogic.servingsRange.upperBound, model.servings + 1) } label: {
-                Image(systemName: "plus.circle").font(.system(size: 20)).frame(width: 44, height: 44)
+                .font(FATypography.sans(14, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            stepButton("minus", label: String(localized: "recipe.servings.less", defaultValue: "Fewer servings"),
+                       disabled: model.servings <= RecipeLogic.servingsRange.lowerBound) {
+                model.servings = max(RecipeLogic.servingsRange.lowerBound, model.servings - 1)
             }
-            .disabled(model.servings >= RecipeLogic.servingsRange.upperBound)
-            .accessibilityLabel(String(localized: "recipe.servings.more", defaultValue: "More servings"))
+            stepButton("plus", label: String(localized: "recipe.servings.more", defaultValue: "More servings"),
+                       disabled: model.servings >= RecipeLogic.servingsRange.upperBound) {
+                model.servings = min(RecipeLogic.servingsRange.upperBound, model.servings + 1)
+            }
         }
-        .foregroundStyle(FAColor.brand)
+        .padding(.vertical, 6)
+    }
+
+    private func stepButton(_ symbol: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(HomeTheme.day.ink)
+                .frame(width: 44, height: 44)
+                .background(Color.white, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.4 : 1)
+        .accessibilityLabel(label)
     }
 
     // MARK: Method
@@ -293,59 +342,43 @@ struct RecipeCardView: View {
     private func method(_ card: RecipeCard, model: RecipeCardModel) -> some View {
         let m = RecipeLogic.method(steps: card.steps)
         if !m.isEmpty {
-            FACard {
-                VStack(alignment: .leading, spacing: 12) {
-                    if m.isSplit {
-                        FASegmentedControl(options: RecipeMethodPart.allCases, selection: model.part, title: \.title) { model.part = $0 }
-                    } else {
-                        TrendLabel(text: String(localized: "recipe.method", defaultValue: "Steps"))
-                    }
-                    let steps = m.isSplit ? (model.part == .preparation ? m.preparation : m.cooking) : m.all
-                    ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text("\(index + 1)").font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.forestSoft)
-                                .frame(width: 20, alignment: .trailing)
-                            Text(step).font(FATypography.body).foregroundStyle(FAColor.ink)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+            VStack(alignment: .leading, spacing: 14) {
+                paneTitle(String(localized: "recipe.method", defaultValue: "Steps"))
+                if m.isSplit {
+                    FASegmentedControl(options: RecipeMethodPart.allCases, selection: model.part, title: \.title) { model.part = $0 }
                 }
+                steps(shownSteps(m, part: model.part))
             }
+            .fuelPane()
         }
     }
 
-    // MARK: Nutrition
+    private func shownSteps(_ m: RecipeLogic.Method, part: RecipeMethodPart) -> [String] {
+        guard m.isSplit else { return m.all }
+        return part == .preparation ? m.preparation : m.cooking
+    }
 
+    private func steps(_ list: [String]) -> some View {
+        ForEach(Array(list.enumerated()), id: \.offset) { index, step in
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(verbatim: "\(index + 1)").font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                    .frame(minWidth: 20, alignment: .trailing)
+                Text(step).font(FATypography.body).foregroundStyle(HomeTheme.day.ink)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: Notes
+
+    /// How much of the per-serving figures the ingredients' data could measure.
     @ViewBuilder
-    private func nutrition(_ card: RecipeCard) -> some View {
-        if let n = card.nutrition {
-            FACard {
-                VStack(alignment: .leading, spacing: 8) {
-                    TrendLabel(text: String(localized: "recipe.nutrition", defaultValue: "Per serving"))
-                    HStack(spacing: 18) {
-                        if showCalories, let kcal = n.kcal { stat(String(Int(kcal.rounded())), String(localized: "recipe.kcal", defaultValue: "kcal")) }
-                        if let v = n.proteinG { stat(grams(v), String(localized: "recipe.protein", defaultValue: "protein")) }
-                        if let v = n.carbsG { stat(grams(v), String(localized: "recipe.carbs", defaultValue: "carbs")) }
-                        if let v = n.fatG { stat(grams(v), String(localized: "recipe.fat", defaultValue: "fat")) }
-                        if let v = n.fiberG { stat(grams(v), String(localized: "recipe.fiber", defaultValue: "fibre")) }
-                    }
-                    if n.total > 0 {
-                        Text(String(localized: "recipe.coverage", defaultValue: "Measured for \(n.measured) of \(n.total) nutrients; \(n.wellCovered) are fully covered by the ingredients' data. A nutrient with no data is left out, never counted as zero."))
-                            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                    }
-                }
-            }
+    private func coverageNote(_ card: RecipeCard) -> some View {
+        if let n = card.nutrition, n.total > 0 {
+            Text(String(localized: "recipe.coverage", defaultValue: "Measured for \(n.measured) of \(n.total) nutrients; \(n.wellCovered) are fully covered by the ingredients' data. A nutrient with no data is left out, never counted as zero."))
+                .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
+                .padding(.horizontal, 6)
         }
-    }
-
-    private func grams(_ value: Double) -> String { GroceryLogic.number(value, maxFraction: 0) + " g" }
-
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(FATypography.sans(16, .bold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-            Text(label).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Actions
@@ -355,21 +388,20 @@ struct RecipeCardView: View {
         HStack(spacing: 10) {
             if meal.isLogged {
                 Label(String(localized: "plan.eaten", defaultValue: "Logged from your plan"), systemImage: "checkmark.circle.fill")
-                    .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.forestSoft)
+                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if isToday && !meal.excluded {
-                FAButton(title: String(localized: "plan.ateThis", defaultValue: "I ate this"), isLoading: plan.isBusy(meal.slotId)) {
+                PlanPill(title: String(localized: "plan.ateThis", defaultValue: "I ate this"), busy: plan.isBusy(meal.slotId)) {
                     plan.ateThis(meal, on: open.date)
                     dismiss()
                 }
             }
             if planAllowsSwap && !meal.isLogged {
-                FAButton(title: String(localized: "plan.swap", defaultValue: "Swap"), style: .secondary) {
+                PlanPill(title: String(localized: "plan.swap", defaultValue: "Swap"), filled: false) {
                     plan.askSwap(meal, on: open.date, from: .card)
                 }
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 10)
-        .background(.clear)
+        .padding(.horizontal, 20).padding(.vertical, 10)
     }
 }

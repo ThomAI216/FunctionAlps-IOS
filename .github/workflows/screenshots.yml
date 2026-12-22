@@ -27,7 +27,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -79,6 +79,8 @@ jobs:
       - name: Shoot
         env:
           # "[checkin-screens]" in the message (or set = checkin by hand): only the daily check-in set, a few minutes.
+          # "[food-screens]": only the food pages.
+          ONLY_FOOD: ${{ contains(github.event.head_commit.message, '[food-screens]') && '1' || '0' }}
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
@@ -97,6 +99,33 @@ jobs:
             echo "shot $1"
           }
           shootfr() { LANG_CODE=fr LOCALE_CODE=fr_CH shoot "$@"; }
+          if [ "$ONLY_FOOD" = "1" ]; then
+            shoot f00-home-fuel home-midday 13
+            shoot f01-food food 12
+            shoot f02-food-bottom food-bottom 13
+            shoot f03-describe food-describe 12
+            shoot f04-plan food-plan 12
+            shoot f05-groceries food-groceries 12
+            shoot f06-macros macros 12
+            shoot f07-macros-bottom macros-bottom 13
+            shoot f08-protein macro-protein 12
+            shoot f09-protein-bottom macro-protein-bottom 13
+            shoot f10-targets nutrition-targets 12
+            shoot f11-targets-bottom nutrition-targets-bottom 13
+            shoot f12-micros micros 12
+            shoot f13-micros-bottom micros-bottom 13
+            shoot f14-vitamins micro-vitamins 12
+            shoot f15-minerals micro-minerals 12
+            shoot f16-vitamin-d micro-vitamin-d 12
+            shoot f17-magnesium micro-magnesium 12
+            shoot f18-dha micro-omega 12
+            shoot f19-coach coach 12
+            shootfr f01-food-fr food 12
+            shootfr f06-macros-fr macros 12
+            shootfr f16-vitamin-d-fr micro-vitamin-d 12
+            shootfr f19-coach-fr coach 12
+            ls -la shots; exit 0
+          fi
           # The editorial Home at its four moments, the quick check-in (light, dark) and the two workout pages (2026-12-22). First in the list, so
           # they are there even when a later scene fails.
           shoot 00a-home-morning today 13

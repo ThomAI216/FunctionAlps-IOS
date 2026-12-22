@@ -43,6 +43,8 @@ final class MealPlanViewModel {
     var openMeal: OpenMeal?
     var showShareSheet = false
     private(set) var busySlots: Set<String> = []
+    /// Per-serving values by recipe id, for the plan's leading meal (the plan itself carries only kcal).
+    private(set) var nutrition: [String: RecipeNutrition] = [:]
 
     /// A meal log was written (id, recipe title, kcal when the plan shows calories): the Food screen shows its toast.
     @ObservationIgnored var onLogged: (@MainActor (String, String, Double?) -> Void)?
@@ -106,6 +108,14 @@ final class MealPlanViewModel {
             }
         } catch {
             await handle(error, context: "plan.load", keepScreen: plan.value != nil)
+        }
+    }
+
+    /// A bonus on the leading card: a failed read just leaves the macros out.
+    func loadNutrition(recipeId: String) async {
+        guard nutrition[recipeId] == nil else { return }
+        if let card = try? await service.recipe(id: recipeId), let values = card.nutrition {
+            nutrition[recipeId] = values
         }
     }
 

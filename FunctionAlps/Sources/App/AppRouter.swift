@@ -77,6 +77,8 @@ enum Route: Hashable {
     case microGroup(String)
     case microNutrient(String)
     case macro(String)
+    /// The nutrition coach (Orbi answers questions about the member's own food log), opened on a topic: `protein`, `iron`, nil = the day.
+    case nutritionCoach(topic: String?)
     case notifications
     case gutCheckin
     case gutIntelligence
@@ -256,6 +258,21 @@ final class AppRouter {
         case "food":
             tab = .food; foodPath = []
             pendingCapture = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "capture" && $0.value == "1" } ?? false
+        case "nutrition":
+            // nutrition[/macros|/targets|/micros|/macro/<key>|/group/<key>|/nutrient/<key>|/coach[/<topic>]]
+            tab = .food; foodPath = []
+            let rest = Array(parts.dropFirst())
+            let key = rest.dropFirst().first
+            switch rest.first {
+            case "macros": foodPath = [.macros]
+            case "targets": foodPath = [.nutritionTargets]
+            case "micros": foodPath = [.micronutrients]
+            case "macro": if let key { foodPath = [.macro(key)] }
+            case "group": if let key { foodPath = [.microGroup(key)] }
+            case "nutrient": if let key { foodPath = [.microNutrient(key)] }
+            case "coach": if CoachFeature.isOn { foodPath = [.nutritionCoach(topic: key)] }
+            default: break
+            }
         case "trends":
             // trends · trends/signal/<sleep|energy|focus|mood|stress|digestion> · trends/device/<apple_health|oura|…> · trends/patterns · trends/about/<signal|score>
             tab = .trends; trendsPath = []
@@ -387,7 +404,7 @@ final class AppRouter {
     var pendingRateMealId: String?
     /// Set by `documents/report/<id>`; the Documents page opens that consultation report once loaded and clears it.
     var pendingReportId: String?
-    /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the photo chooser and clears it.
+    /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the camera and clears it.
     var pendingCapture = false
 
     func pop() {
@@ -597,6 +614,7 @@ struct MainTabView: View {
         case .microGroup(let key): MicroGroupView(groupKey: key)
         case .microNutrient(let key): MicroNutrientView(nutrientKey: key)
         case .macro(let key): MacroDetailView(macroKey: key)
+        case .nutritionCoach(let topic): NutritionCoachView(topic: topic)
         case .notifications: NotificationsSettingsView()
         case .gutCheckin: GutCheckinView()
         case .gutIntelligence: GutIntelligenceView()

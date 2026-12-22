@@ -87,6 +87,17 @@ struct HomeView: View {
         return true
     }
 
+    /// The big food card goes straight to the camera. Leaving it without a photo (or having no camera to open)
+    /// means another way to log: the Food tab offers them.
+    private func scan() {
+        let router = router
+        let toFood: @MainActor () -> Void = {
+            router.foodPath = []
+            router.tab = .food
+        }
+        if !capture.openCamera(onCancel: toFood) { toFood() }
+    }
+
     @ViewBuilder
     private func content(_ model: HomeViewModel) -> some View {
         switch model.state {
@@ -107,7 +118,7 @@ struct HomeView: View {
         case .loaded(let content):
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 HomePage(model: model, content: content, now: context.date, trackDay: trackDay, showsTrackActions: showsTrackActions,
-                         onScan: { capture.openPhotoChooser() }, onQuestionnaire: { questionnaire = TrackQuestionnaireRef(id: $0) })
+                         onScan: { scan() }, onQuestionnaire: { questionnaire = TrackQuestionnaireRef(id: $0) })
             }
         }
     }

@@ -66,29 +66,40 @@ struct SwapSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(String(localized: "swap.title", defaultValue: "Swap \(model.meal.mealType.localizedName.lowercased())"))
-                    .font(FATypography.title).foregroundStyle(FAColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button(String(localized: "action.cancel", defaultValue: "Cancel")) { onDone(false) }
-                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.brand)
-                    .frame(minHeight: 44)
-            }
+            header
             Text(String(localized: "swap.intro", defaultValue: "All of these fit your plan. Your practitioner will see the swap, and your grocery list updates."))
-                .font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
+                .font(FATypography.callout).foregroundStyle(HomeTheme.day.muted)
             Toggle(String(localized: "swap.anyMeal", defaultValue: "Any meal"), isOn: Binding(get: { model.anyMeal }, set: { model.setAnyMeal($0) }))
-                .font(FATypography.sans(14, .medium, relativeTo: .subheadline))
-                .tint(FAColor.forestSoft)
+                .font(FATypography.sans(15, .medium, relativeTo: .subheadline))
+                .foregroundStyle(HomeTheme.day.ink)
+                .tint(HomeTheme.day.button)
+                .frame(minHeight: 44)
             if let message = model.errorMessage {
-                Text(message).font(FATypography.caption).foregroundStyle(FAColor.danger)
+                PlanWarning(text: message)
             }
             list
         }
-        .padding(18)
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .faWall()
+        .fuelSheet()
         .task { await model.load() }
+    }
+
+    private var header: some View {
+        HStack {
+            Text(String(localized: "swap.title", defaultValue: "Swap \(model.meal.mealType.localizedName.lowercased())"))
+                .font(FATypography.sans(22, .semibold, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button { onDone(false) } label: {
+                Text(String(localized: "action.cancel", defaultValue: "Cancel"))
+                    .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder
@@ -106,28 +117,46 @@ struct SwapSheet: View {
                          systemImage: "arrow.2.squarepath")
         case .loaded(let candidates):
             ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 10) {
+                LazyVStack(spacing: 0) {
                     ForEach(candidates) { candidate in
-                        FACard {
-                            HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(candidate.title).font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-                                    if let meta = meta(candidate) {
-                                        Text(meta).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                FAButton(title: String(localized: "swap.use", defaultValue: "Use"), isLoading: model.applyingId == candidate.recipeId,
-                                         isEnabled: model.applyingId == nil) {
-                                    Task { if await model.apply(candidate) { onDone(true) } }
-                                }
-                                .frame(width: 84)
-                            }
-                        }
+                        row(candidate)
+                        if candidate.id != candidates.last?.id { PlanHairline() }
                     }
                 }
+                .fuelPane(padding: 16)
+                .padding(.bottom, 24)
             }
         }
+    }
+
+    private func row(_ candidate: SwapCandidate) -> some View {
+        HStack(spacing: 12) {
+            if let path = candidate.imagePath, RecipePhoto.canShow(path) {
+                thumbnail(path)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(candidate.title).font(FATypography.sans(16, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
+                if let meta = meta(candidate) {
+                    Text(meta).font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            PlanPill(title: String(localized: "swap.use", defaultValue: "Use"), busy: model.applyingId == candidate.recipeId,
+                     disabled: model.applyingId != nil) {
+                Task { if await model.apply(candidate) { onDone(true) } }
+            }
+            .frame(width: 88)
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func thumbnail(_ path: String) -> some View {
+        Color.clear
+            .frame(width: 52, height: 52)
+            .overlay { RecipePhoto(path: path) }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func meta(_ c: SwapCandidate) -> String? {
