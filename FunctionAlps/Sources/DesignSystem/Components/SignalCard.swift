@@ -20,7 +20,7 @@ struct SignalCard: View {
         return kind == .sleep ? SignalPalette.nightScore(score, hours: hours) : score
     }
     private var shown: String { score == nil ? "–" : value }
-    private var height: CGFloat { kind == .focus ? 176 : 168 }
+    private var height: CGFloat { kind == .focus || kind == .stress ? 176 : 168 }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
@@ -36,6 +36,7 @@ struct SignalCard: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .clipShape(shape)
+        .contentShape(shape)
         .overlay { edge(shape) }
         .foregroundStyle(waiting ? (dark ? Color(hex: 0xDCE3DD) : Color(hex: 0x2A3B34)) : Color.white)
         .animation(.easeOut(duration: 0.7), value: waiting)
@@ -59,6 +60,7 @@ struct SignalCard: View {
             switch kind {
             case .focus: focus
             case .digestion: digestion
+            case .stress: stress
             case .energy: standard(instrumentTop: 61)
             case .sleep: standard(instrumentTop: 46)
             case .mood, .motivation: standard(instrumentTop: 48)
@@ -106,6 +108,29 @@ struct SignalCard: View {
         .frame(maxWidth: .infinity, alignment: .top)
     }
 
+    /// Number and word under the half dial, its two ends named.
+    private var stress: some View {
+        ZStack(alignment: .top) {
+            instrument.padding(.top, 24)
+            if waiting {
+                ask(size: 19, alignment: .center).frame(width: 130, height: 54).padding(.top, 84)
+            } else {
+                VStack(spacing: 0) {
+                    number(shown, size: 46, height: 46)
+                    line(word, size: 16, height: 20)
+                }
+                .frame(width: 112)
+                .padding(.top, 78)
+            }
+            HStack(spacing: 142) {
+                line(SignalText.calm, size: 13, height: 16).frame(width: 60)
+                line(SignalText.tense, size: 13, height: 16).frame(width: 60)
+            }
+            .padding(.top, 147)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
     private func standard(instrumentTop: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             instrument
@@ -136,13 +161,13 @@ struct SignalCard: View {
         }
     }
 
-    private func ask(size: CGFloat) -> some View {
+    private func ask(size: CGFloat, alignment: TextAlignment = .leading) -> some View {
         Text(verbatim: question)
             .font(FATypography.sans(size, .regular, relativeTo: .title3))
             .tracking(-0.4)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
-            .multilineTextAlignment(.leading)
+            .multilineTextAlignment(alignment)
     }
 
     private func number(_ text: String, size: CGFloat, height: CGFloat) -> some View {
@@ -183,7 +208,7 @@ struct SignalCard: View {
     }
 }
 
-/// A coloured rim that breathes, faster the higher the score.
+/// A coloured rim that breathes, in step with the ground (`SignalBreath`).
 private struct SignalPulse: View {
     let kind: SignalKind
     let score: Double
@@ -191,29 +216,20 @@ private struct SignalPulse: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
-    @State private var start = Date()
+    @State private var keeper = SignalBreathKeeper()
 
     var body: some View {
         let paused: Bool = reduceMotion || !visible || scenePhase != .active
-        let period: Double = 4.6 - score * 0.3
         let color = Color(SignalPalette.line(kind, score: min(10, score + 1), light: true).to)
         TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: paused)) { timeline in
-            let elapsed: Double = timeline.date.timeIntervalSince(start)
-            let phase: Double = (elapsed / period).truncatingRemainder(dividingBy: 1)
+            let breath = keeper.now(kind, score: score, at: SignalClock.time(timeline.date))
             rim(color)
-                .opacity(reduceMotion ? 0 : Self.strength(phase))
+                .opacity(reduceMotion ? 0 : 0.2 * (1 + breath.swing()))
         }
         .onAppear { visible = true }
         .onDisappear { visible = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    /// 0 at the start, 0.4 at 40 % of the cycle, 0 at the end, eased.
-    private static func strength(_ phase: Double) -> Double {
-        let u: Double = phase < 0.4 ? phase / 0.4 : (1 - phase) / 0.6
-        let c: Double = max(0, min(1, u))
-        return 0.4 * c * c * (3 - 2 * c)
     }
 
     private func rim(_ color: Color) -> some View {
@@ -249,6 +265,9 @@ private func previewCard(_ kind: SignalKind, score: Double) -> SignalCard {
         hours = 3 + score / 2
     case .digestion:
         value = "\(Int(score * 10))"
+        unit = ""
+    case .stress:
+        value = "\(kind.shown(Int(score)))"
         unit = ""
     case .energy, .mood, .motivation: break
     }

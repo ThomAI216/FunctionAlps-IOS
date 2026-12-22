@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The small instrument of a signal card: calm when the score is good, restless when it is low. White on a coloured card; in grey ink,
+/// The small instrument of a signal card: calm when the score is good; when it is low its shape comes apart, in larger, uneven steps, not faster ones. White on a coloured card; in grey ink,
 /// at half speed, on one that waits for its answer.
 struct SignalInstrument: View {
     let kind: SignalKind
@@ -19,7 +19,6 @@ struct SignalInstrument: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
-    @State private var start = Date()
 
     static func size(for kind: SignalKind) -> CGSize {
         switch kind {
@@ -28,6 +27,7 @@ struct SignalInstrument: View {
         case .sleep: CGSize(width: 130, height: 50)
         case .mood: CGSize(width: 134, height: 46)
         case .digestion: CGSize(width: 120, height: 120)
+        case .stress: CGSize(width: 250, height: 122)
         case .motivation: CGSize(width: 134, height: 46)
         }
     }
@@ -36,12 +36,12 @@ struct SignalInstrument: View {
         let frozen: Bool = still || reduceMotion || !visible || scenePhase != .active
         let size: CGSize = Self.size(for: kind)
         TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: frozen)) { timeline in
-            let time: Double = frozen ? 2 : timeline.date.timeIntervalSince(start)
+            let time: Double = frozen ? 2 : SignalClock.time(timeline.date)
             let kind = self.kind
             let score = self.score
             let hours = self.hours
             let wide = self.wide
-            let pen = SignalDrawing(tint: colour ?? (waiting && !dark ? Color(.sRGB, red: 52 / 255, green: 68 / 255, blue: 60 / 255) : .white), strength: waiting ? 0.55 : 1)
+            let pen = SignalDrawing(tint: colour ?? (waiting && !dark ? Color(.sRGB, red: 52 / 255, green: 68 / 255, blue: 60 / 255) : .white), strength: waiting ? 0.55 : 1, waiting: waiting)
             let pace: Double = waiting ? 0.5 : 1
             Canvas { context, canvas in
                 pen.draw(&context, size: canvas, kind: kind, time: time * pace, score: score, hours: hours, wide: wide)
@@ -50,6 +50,7 @@ struct SignalInstrument: View {
         .frame(width: wide ? nil : size.width, height: wide ? nil : size.height)
         .onAppear { visible = true }
         .onDisappear { visible = false }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
@@ -57,6 +58,7 @@ struct SignalInstrument: View {
 private struct SignalDrawing: Sendable {
     let tint: Color
     let strength: Double
+    let waiting: Bool
 
     func draw(_ context: inout GraphicsContext, size: CGSize, kind: SignalKind, time t: Double, score s: Double, hours: Double?, wide: Bool) {
         let w = Double(size.width)
@@ -69,6 +71,7 @@ private struct SignalDrawing: Sendable {
         case .sleep: sleep(&context, w: w, h: h, t: t, bad: bad, hours: hours, wide: wide)
         case .mood: mood(&context, w: w, t: t, s: s, bad: bad)
         case .digestion: digestion(&context, w: w, t: t, s: s, bad: bad)
+        case .stress: gauge(&context, w: w, t: t, s: s, bad: bad)
         case .motivation: sunrise(&context, w: w, h: h, t: t, s: s, bad: bad)
         }
     }
@@ -133,7 +136,7 @@ private struct SignalDrawing: Sendable {
 
     private func tip(_ m: Int, seed: Double, t: Double) -> Double {
         let sign: Double = m % 2 == 0 ? -1 : 1
-        return sign * (2 + 11 * SignalPalette.glide(Double(m) + seed, t * 2.6))
+        return sign * (2 + 14 * SignalPalette.glide(Double(m) + seed, t * 1.3))
     }
 
     /// Only the line lives: a wide slow shine when energy is good, short restless flickers when it is low.
@@ -155,7 +158,7 @@ private struct SignalDrawing: Sendable {
             let q = Double(i) / Double(n)
             let distance: Double = (q - run) * 4.5
             let shine: Double = exp(-distance * distance)
-            let flick: Double = SignalPalette.glide(Double(i) + 30, t * 2.4)
+            let flick: Double = SignalPalette.glide(Double(i) + 30, t * 1.2)
             let calm: Double = (0.16 + 0.34 * q + 0.75 * shine) * (1 - bad)
             let restless: Double = (0.2 + 0.7 * flick) * bad
             stops.append(Gradient.Stop(color: shade(calm + restless), location: CGFloat(q)))
@@ -195,7 +198,7 @@ private struct SignalDrawing: Sendable {
             let wave: Double = sin(q * 0.55 - t * 1.1)
             let swell: Double = wide ? 3 * sin(q * 0.17 - t * 0.6) : 0
             let calm: Double = (12 + 2.5 * wave + swell) * (1 - bad)
-            let restless: Double = (3 + 11 * SignalPalette.glide(q, t * 1.3 * (1 + bad))) * bad
+            let restless: Double = (3 + 14 * SignalPalette.glide(q, t)) * bad
             let height: Double = (calm + restless) * k
             context.stroke(segment(x, c - height, x, c + height), with: ink(0.36 + 0.2 * wave), style: style(1.5))
         }
@@ -216,7 +219,7 @@ private struct SignalDrawing: Sendable {
             let p = Double(i)
             let a: Double = -Double.pi + p / Double(n - 1) * Double.pi * 1.16 - 0.25
             let wave: Double = 0.5 + 0.5 * sin(p * 0.6 - t * 1.3)
-            let flick: Double = SignalPalette.glide(p + 40, t * 2.2)
+            let flick: Double = SignalPalette.glide(p + 40, t * 1.2)
             let len: Double = 3 + 9 * q + 7 * wave * (1 - bad) + 7 * flick * bad
             let alpha: Double = (0.4 + 0.5 * wave) * (1 - bad) + (0.15 + 0.6 * flick) * bad
             let ray = segment(x + cos(a) * (r + 5), cy + sin(a) * (r + 5), x + cos(a) * (r + 5 + len), cy + sin(a) * (r + 5 + len))
@@ -234,9 +237,9 @@ private struct SignalDrawing: Sendable {
             let last: Bool = i == n - 1
             let base: Double = 24 + (goal - 24) * q * q
             let calmSwing: Double = last ? 1.2 : 4.5
-            let restlessSwing: Double = last ? 1 : 15
+            let restlessSwing: Double = last ? 1 : 18
             let calm: Double = calmSwing * sin(Double(i) * 1.15 - t * 1.2) * (1 - bad)
-            let restless: Double = restlessSwing * (SignalPalette.glide(Double(i) + 9, t * 0.9) - 0.5) * bad
+            let restless: Double = restlessSwing * (SignalPalette.glide(Double(i) + 9, t * 0.7) - 0.5) * bad
             let y: Double = base + calm + restless
             context.fill(circle(x, y, 2 + 1.7 * q), with: ink(0.36 + 0.64 * q))
             if last {
@@ -244,6 +247,47 @@ private struct SignalDrawing: Sendable {
                 context.stroke(circle(x, y, 5 + 5 * p), with: ink(0.7 * (1 - p)), style: style(1))
             }
         }
+    }
+
+    /// Stress: digestion's dial cut in half. Calm, its bars roll in one slow wave; tense, they come apart in uneven spikes.
+    /// `s` is how calm the member is, as stored; the needle reads the tension, calm on the left.
+    private func gauge(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
+        let k: Double = w / 250
+        let cx: Double = w / 2
+        let cy: Double = 115 * k
+        let radius: Double = 88 * k
+        let n = w > 200 ? 61 : 39
+        let shake: Double = 0.028 * bad * (SignalPalette.glide(5, t * 1.2) - 0.5)
+        let sway: Double = 0.006 * (1 - bad) * sin(t * 1.1)
+        let at: Double = max(0, min(1, (10 - s) / 9 + shake + sway))
+        let run: Double = (t * 0.3).truncatingRemainder(dividingBy: 1.7) - 0.35
+        for i in 0..<n {
+            let q = Double(i) / Double(n - 1)
+            let a: Double = Double.pi * (1 + q)
+            let distance: Double = (q - run) * 7
+            let glow: Double = exp(-distance * distance)
+            let calm: Double = 9 + 5 * sin(q * 9.4 - t * 1.6) + 6 * glow
+            let reach: Double = i % 2 == 0 ? 8 : 23
+            let spike: Double = 3 + reach * SignalPalette.glide(Double(i), t * 1.2)
+            let r: Double = radius - 7 * k * bad * SignalPalette.glide(Double(i) + 70, t)
+            let len: Double = (calm * (1 - bad) + spike * bad) * k
+            let lit: Bool = !waiting && q <= at + 0.004
+            let alpha: Double = (lit ? 0.92 : 0.34) + 0.3 * glow * (1 - bad)
+            let bar = segment(cx + cos(a) * r, cy + sin(a) * r, cx + cos(a) * (r + len), cy + sin(a) * (r + len))
+            context.stroke(bar, with: ink(alpha), style: style(max(1.4, 1.6 * k)))
+        }
+        guard !waiting else { return }
+        // The needle, short so the number keeps the middle.
+        let angle: Double = Double.pi * (1 + at)
+        let c: Double = cos(angle)
+        let d: Double = sin(angle)
+        let inner: Double = radius - 27 * k
+        let outer: Double = radius - 7 * k
+        let half: Double = 4.2 * max(0.8, k)
+        let point = CGPoint(x: cx + c * outer, y: cy + d * outer)
+        let left = CGPoint(x: cx + c * inner - d * half, y: cy + d * inner + c * half)
+        let right = CGPoint(x: cx + c * inner + d * half, y: cy + d * inner - c * half)
+        context.fill(triangle(point, left, right), with: ink(1))
     }
 
     private func digestion(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
@@ -256,10 +300,9 @@ private struct SignalDrawing: Sendable {
             let gap: Double = abs(Double(i) - run)
             let near: Double = min(gap, Double(n) - gap)
             let glow: Double = exp(-near * near / 14)
-            let jitter: Double = 7 * SignalPalette.glide(Double(i), t * 1.4) * bad
+            let jitter: Double = 7 * SignalPalette.glide(Double(i), t) * bad
             let len: Double = 4 + 3.5 * glow * (1 - bad) + jitter
-            let wobble: Double = SignalPalette.glide(Double(i) + 70, t) - 0.5
-            let r: Double = 48 - 3 * wobble * bad * 2
+            let r: Double = 48 - 8 * SignalPalette.glide(Double(i) + 70, t * 0.8) * bad
             let alpha: Double = (i < lit ? 0.92 : 0.34) + 0.3 * glow
             let tick = segment(c + cos(a) * r, c + sin(a) * r, c + cos(a) * (r + len), c + sin(a) * (r + len))
             context.stroke(tick, with: ink(alpha), style: style(1.5))

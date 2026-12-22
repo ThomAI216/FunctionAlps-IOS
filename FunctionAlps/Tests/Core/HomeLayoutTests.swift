@@ -42,7 +42,7 @@ struct HomeLayoutTests {
     }
 
     @Test func eveningAnswersWinOverTheMornings() {
-        let morning = CheckinMoment(slot: .morning, submittedAt: Date(), energyMind: 40, sleepRefreshed: 82)
+        let morning = CheckinMoment(slot: .morning, submittedAt: Date(), energyMind: 40, stressScore: 30, sleepRefreshed: 82)
         let evening = CheckinMoment(slot: .evening, submittedAt: Date(), energyMind: 70)
         let read = FeelingValues.today(moments: [morning, evening], feeling: DayFeeling(day: "2026-12-22", mood: 35, energy: 60), gut: nil)
         #expect(read[.sleep] == 8)
@@ -50,6 +50,7 @@ struct HomeLayoutTests {
         #expect(read[.energy] == 6)
         #expect(read[.focus] == 7)
         #expect(read[.digestion] == nil)
+        #expect(read[.stress] == 3)   // told in the morning, not yet in the evening
     }
 
     @Test func wordsAndStepsCoverTheScale() {

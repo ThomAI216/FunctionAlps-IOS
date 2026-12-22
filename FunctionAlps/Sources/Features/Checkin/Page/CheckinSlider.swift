@@ -10,10 +10,10 @@ struct CheckinCardInk: Equatable {
     var soft: Color { main.opacity(waiting ? 0.78 : 0.88) }
     var track: Color { waiting ? (dark ? Color(hex: 0xC4DECC) : Color(hex: 0x2E5438)).opacity(0.2) : Color.white.opacity(0.3) }
     var fill: Color { .white }
-    /// The slider's orb and line: the brand's green (white at night) until there is an answer, then the score's own colour.
+    /// `value` is the number on the slider. The slider's orb and line: the brand's green (white at night) until there is an answer, then the score's own colour.
     func orb(_ value: Int?) -> SignalRGB {
         guard let value else { return waiting && !dark ? SignalRGB(hex: 0x2E5438) : SignalRGB(r: 1, g: 1, b: 1) }
-        return SignalPalette.shine(kind, score: Double(value), lift: 0.3)
+        return SignalPalette.shine(kind, score: Double(kind.shown(value)), lift: 0.3)
     }
     var pill: Color { waiting ? main.opacity(0.1) : Color.white.opacity(0.18) }
     var pillOn: Color { waiting && !dark ? Color(hex: 0x2E5438) : .white }
@@ -25,9 +25,11 @@ private struct SliderDrag: Equatable {
     let start: CGPoint
     let across: Bool
 
-    init(_ drag: DragGesture.Value) {
+    /// `handles`: where the orbs are. A drag that starts on one means the slider, so it may lean a good deal more.
+    init(_ drag: DragGesture.Value, handles: [CGFloat]) {
         start = drag.startLocation
-        across = abs(drag.translation.width) > abs(drag.translation.height)
+        let onHandle = handles.contains { abs($0 - drag.startLocation.x) <= 40 }
+        across = abs(drag.translation.width) * (onHandle ? 2 : 1) > abs(drag.translation.height)
     }
 }
 
@@ -42,6 +44,8 @@ struct CheckinSlider: View {
     let onSet: (Int) -> Void
 
     private static let knob: CGFloat = 36
+    /// How tall the area is that takes the finger.
+    private static let reach: CGFloat = 60
     /// Decided once, as a drag starts: a scroll that begins on a slider never changes the answer.
     @State private var drag: SliderDrag?
     /// These two let go by themselves, also when the page takes the touch over.
@@ -67,16 +71,16 @@ struct CheckinSlider: View {
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 8).updating($going) { move, going, _ in
-                if going == nil { going = SliderDrag(move) }
+                if going == nil { going = SliderDrag(move, handles: [middle]) }
             }.onChanged { move in
-                if drag?.start != move.startLocation { drag = SliderDrag(move) }
+                if drag?.start != move.startLocation { drag = SliderDrag(move, handles: [middle]) }
                 if drag?.across == true { set(move.location.x, width) }
             })
             .simultaneousGesture(SpatialTapGesture().onEnded { set($0.location.x, width) })
             // The orb grows as soon as it is touched; past eight points the drag, or the page, takes over.
             .simultaneousGesture(LongPressGesture(minimumDuration: 60, maximumDistance: 8).updating($pressed) { down, pressed, _ in pressed = down })
         }
-        .frame(height: 44)
+        .frame(height: Self.reach)
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue(value == nil ? String(localized: "feel.a11y.none", defaultValue: "Not answered") : spoken)
@@ -89,7 +93,7 @@ struct CheckinSlider: View {
     /// The answered part, in the score's colour; on the energy card a light travels along it.
     @ViewBuilder private func line(_ width: CGFloat) -> some View {
         if let value {
-            let deep = Color(SignalPalette.shine(ink.kind, score: Double(value), lift: 0.12)).opacity(0.55)
+            let deep = Color(SignalPalette.shine(ink.kind, score: Double(ink.kind.shown(value)), lift: 0.12)).opacity(0.55)
             let bright = Color(ink.orb(value))
             Capsule()
                 .fill(LinearGradient(colors: shines ? [Color.white.opacity(0.2)] : [deep, bright], startPoint: .leading, endPoint: .trailing))
@@ -120,6 +124,8 @@ struct NightSlider: View {
     let onSet: (String, String) -> Void
 
     private static let knob: CGFloat = 36
+    /// How tall the area is that takes the finger.
+    private static let reach: CGFloat = 60
     @State private var held: NightRange.Handle?
     @State private var going: SliderDrag? = nil
 
@@ -142,7 +148,7 @@ struct NightSlider: View {
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { drag in
-                        if going?.start != drag.startLocation { going = SliderDrag(drag); held = nil }
+                        if going?.start != drag.startLocation { going = SliderDrag(drag, handles: [left + Self.knob / 2, right + Self.knob / 2]); held = nil }
                         guard going?.across == true else { return }
                         let start = drag.startLocation.x - Self.knob / 2
                         let handle = held ?? (abs(start - left) <= abs(start - right) ? .bed : .wake)
@@ -157,7 +163,7 @@ struct NightSlider: View {
                 move(abs(at - left) <= abs(at - right) ? .bed : .wake, Double(at / max(1, width)) * Double(NightRange.span))
             })
         }
-        .frame(height: 44)
+        .frame(height: Self.reach)
     }
 
     private func handle(_ look: SliderOrb.Look, _ which: NightRange.Handle) -> some View {

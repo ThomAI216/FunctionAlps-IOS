@@ -95,7 +95,7 @@ struct FeelingValues: Sendable, Equatable {
     var values: [SignalKind: Int] = [:]
 
     /// The order of the ring's arcs.
-    static let order: [SignalKind] = [.sleep, .mood, .energy, .focus, .digestion]
+    static let order: [SignalKind] = [.sleep, .mood, .energy, .focus, .digestion, .stress]
 
     subscript(_ kind: SignalKind) -> Int? {
         get { values[kind] }
@@ -128,6 +128,7 @@ struct FeelingValues: Sendable, Equatable {
         out[.energy] = step(evening?.energyBody ?? feeling?.energy ?? latest?.energyBody)
         out[.focus] = step(evening?.energyMind ?? morning?.energyMind ?? latest?.energyMind)
         out[.digestion] = step(gut)
+        out[.stress] = step(evening?.stressScore ?? morning?.stressScore ?? latest?.stressScore)   // kept as calm
         return out
     }
 }

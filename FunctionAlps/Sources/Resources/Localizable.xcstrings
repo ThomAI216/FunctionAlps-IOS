@@ -59768,6 +59768,22 @@
         }
       }
     },
+    "home.ask.stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm or tense?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calme ou tendu ?"
+          }
+        }
+      }
+    },
     "home.ask.digestion": {
       "localizations": {
         "en": {

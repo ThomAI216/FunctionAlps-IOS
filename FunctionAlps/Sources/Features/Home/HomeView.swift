@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Home (the owner's approved mockup, 2026-12-22): a picture with the greeting, the feeling ring and three pills, then one sheet whose
 /// cards and their order come from `HomeLayout` for the moment of the day: what to do now, the meal scan, "Tell us about your day", today's
-/// workout and the five signals. From 18:00 it wears its evening look. The full day (undo, how-to, supplements, care plan) is one tap
+/// workout and the six signals. From 18:00 it wears its evening look. The full day (undo, how-to, supplements, care plan) is one tap
 /// away behind the pills (`TodayActionsView`). It measures nothing: the ring and the signals are the member's own answers.
 struct HomeView: View {
     @Environment(AppDependencies.self) private var dependencies
