@@ -67,4 +67,60 @@ struct WorkoutLibraryTests {
         #expect(TrainingLogic.filter(items, by: .init(level: .beginner, audience: "men")).map(\.id) == ["a", "c"])
         #expect(TrainingLogic.availableFocus(items) == ["full_body", "core", "cardio"])
     }
+
+    // MARK: The library page (2026-12-22)
+
+    private static let now = ISO8601DateFormatter().date(from: "2026-12-22T09:00:00Z")!
+    private static var utc: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
+    private static let shelf = [
+        WorkoutLibraryItem(id: "A", title: "Core", level: "beginner", focus: ["core"]),
+        WorkoutLibraryItem(id: "M", title: "Full body (men)", level: "beginner", audience: "men", focus: ["full_body"]),
+        WorkoutLibraryItem(id: "F", title: "Full body", level: "beginner", focus: ["full_body"]),
+    ]
+    private func lead(_ items: [WorkoutLibraryItem] = shelf, _ entries: [ScheduledWorkout] = []) -> WorkoutShelf.Lead? {
+        WorkoutShelf.lead(items, entries: entries, now: Self.now, calendar: Self.utc)
+    }
+
+    @Test func theFirstCardIsWhatWasPlannedToday() {
+        let later = ScheduledWorkout(id: "e2", sessionId: "f", scheduledOn: "2026-12-24")
+        let today = ScheduledWorkout(id: "e1", sessionId: "a", scheduledOn: "2026-12-22", startTime: "18:00")
+        let found = lead(Self.shelf, [later, today])
+        #expect(found?.item.id == "A" && found?.entry?.id == "e1" && found?.isToday == true)
+    }
+
+    @Test func thenTheNearestPlannedDayLeavingOutWhatIsDoneOrGone() {
+        let entries = [
+            ScheduledWorkout(id: "e4", sessionId: "f", scheduledOn: "2026-12-28"),
+            ScheduledWorkout(id: "e3", sessionId: "m", scheduledOn: "2026-12-25"),
+            ScheduledWorkout(id: "e2", sessionId: "a", scheduledOn: "2026-12-24", status: .done),
+            ScheduledWorkout(id: "e1", sessionId: "not-in-library", scheduledOn: "2026-12-23"),
+            ScheduledWorkout(id: "e0", sessionId: "a", scheduledOn: "2026-12-21"),
+        ]
+        let found = lead(Self.shelf, entries)
+        #expect(found?.item.id == "M" && found?.entry?.id == "e3" && found?.isToday == false)
+    }
+
+    @Test func withNothingPlannedItStartsWithAFullBodyForEveryone() {
+        #expect(lead()?.item.id == "F" && lead()?.entry == nil)
+        #expect(lead([Self.shelf[0]])?.item.id == "A")
+        #expect(lead([]) == nil)
+    }
+
+    @Test func aCardShowsOneAreaCloseUpAndTheWholeFigureOtherwise() {
+        func whole(_ focus: [String], muscles: [String] = []) -> Bool {
+            WorkoutShelf.showsWholeBody(WorkoutShelf.light(WorkoutLibraryItem(id: "x", title: "X", primaryMuscles: muscles, focus: focus)))
+        }
+        #expect(!whole(["core"]) && !whole(["lower_body"]))
+        #expect(whole(["full_body"]) && whole(["mobility"]) && whole(["lower_body", "core"]) && whole([]))
+        #expect(whole(["full_body"], muscles: ["quads"]))   // the tag wins: "Full body" is never drawn as two legs
+        #expect(!whole([], muscles: ["quads"]))
+    }
+
+    @Test func theCardTitleLeavesTheLengthToTheLineBelow() {
+        #expect(WorkoutShelf.title("Core for beginners · 10 min") == "Core for beginners")
+        #expect(WorkoutShelf.title("Full body for beginners (men) · 20 min") == "Full body for beginners (men)")
+        #expect(WorkoutShelf.title("10 min of core") == "10 min of core")
+        #expect(WorkoutShelf.title("Mobility · yoga") == "Mobility · yoga")
+        #expect(WorkoutShelf.title("· 10 min") == "· 10 min")
+    }
 }

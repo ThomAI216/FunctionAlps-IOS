@@ -1,9 +1,10 @@
 import AVKit
 import SwiftUI
 
-/// An exercise's tutorial video, 16:9: its poster (or a quiet placeholder) with a play button; a tap loads the player —
-/// YouTube's own embedded player for a YouTube link, AVKit for our own file. Nothing loads until the member asks, so
-/// opening a session costs no video data.
+/// A workout's or an exercise's video, 16:9: its preview image (or a quiet placeholder) with a play button; a tap loads the
+/// player — YouTube's own embedded player for a YouTube link, AVKit for our own file. A YouTube video without an image of
+/// our own shows YouTube's still, fetched from its image host (no player, no cookie) and kept on the phone (owner,
+/// 2026-12-22). The video itself loads only when the member asks.
 struct TrainingMediaView: View {
     let media: TrainingMedia
     let thumbnail: URL?
@@ -43,24 +44,35 @@ struct TrainingMediaView: View {
     private var poster: some View {
         ZStack {
             LinearGradient(colors: [FAColor.forest, FAColor.forestDark], startPoint: .topLeading, endPoint: .bottomTrailing)
-            if let thumbnail { CachedCoverImage(url: thumbnail) }
+            // Sharpest last, so it covers the others when it exists.
+            ForEach(previews.reversed(), id: \.self) { CachedCoverImage(url: $0) }
             switch media {
             case .none:
-                if thumbnail == nil {
+                if previews.isEmpty {
                     Image(systemName: "figure.strengthtraining.traditional")
                         .font(.system(size: 44)).foregroundStyle(Color.white.opacity(0.55)).accessibilityHidden(true)
                 }
             case .youtube, .video:
                 Button(action: play) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 24, weight: .bold)).foregroundStyle(FAColor.forest)
-                        .frame(width: 64, height: 64).background(Color.white.opacity(0.92), in: Circle())
+                        .font(.system(size: 21, weight: .bold)).foregroundStyle(FAColor.forest)
+                        .frame(width: 56, height: 56).background(Color.white.opacity(0.95), in: Circle())
                         .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
+                        .padding(14)
+                        // The whole preview starts it, not only the button.
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "training.video.play", defaultValue: "Play the tutorial"))
             }
         }
+    }
+
+    private var previews: [URL] {
+        if let thumbnail { return [thumbnail] }
+        if case .youtube(let id) = media { return TrainingLogic.previews(videoID: id) }
+        return []
     }
 
     private func play() {

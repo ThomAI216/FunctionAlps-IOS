@@ -63,7 +63,7 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: FunctionAlps uses the camera to photograph your meals so they can be analysed.
+        NSCameraUsageDescription: FunctionAlps uses the camera to photograph your meals so they can be analysed, and to follow your movement during an exercise. Images used to follow a movement stay on your iPhone and are never saved or sent.
         NSMicrophoneUsageDescription: "FunctionAlps listens while you dictate a meal or a message to your practitioner. The recording is sent to our Swiss transcription service only to write your words down."
         NSSpeechRecognitionUsageDescription: FunctionAlps turns your spoken meal description into text so it can be analysed.
         NSHealthShareUsageDescription: FunctionAlps reads your steps, sleep, heart rate, heart-rate variability, breathing rate, blood oxygen, workouts and weight from Apple Health (including your Apple Watch) so your practitioner can see how your body responds alongside what you log. Nothing is written back to Health.
