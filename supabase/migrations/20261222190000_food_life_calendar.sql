@@ -10,8 +10,8 @@
 -- function that calls it, is not touched: its rights are only said again and checked. No table, no row is changed: a week that
 -- was saved keeps what is in it.
 --
--- NOT APPLIED until a rolled-back dry run, on the owner's go; in ONE transaction (`set local`). Deploy food-day and menu-scan
--- first: before that, a member who saved nothing would see no scheduled workout. Local test: supabase/tests/food_life_local.sql.
+-- APPLIED to CM OS on 2026-12-22, after a rolled-back dry run and after food-day and menu-scan were deployed, which must come
+-- first: a member who saved nothing would otherwise see no scheduled workout. Local test: supabase/tests/food_life_local.sql.
 set local lock_timeout = '5s';
 
 -- Nothing saved yet: a usual week, with what they already answered elsewhere (`from` names those parts). An answer that is
