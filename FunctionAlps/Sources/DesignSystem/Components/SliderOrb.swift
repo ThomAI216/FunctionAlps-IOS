@@ -90,7 +90,6 @@ struct AnswerOrb: View {
         let still: Bool = reduceMotion || !onScreen || scenePhase != .active
         let settled = self.settled
         let colour = self.colour
-        let changed = self.changed
         let calm = reduceMotion
         TimelineView(.animation(minimumInterval: held ? 1.0 / 30.0 : 1.0 / 15.0, paused: still)) { timeline in
             let now = timeline.date
@@ -110,7 +109,7 @@ struct AnswerOrb: View {
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: held)
         .modifier(OnScreenModifier(visible: $onScreen))
         .onDisappear { onScreen = false }
-        .onChange(of: settled) { changed = Date() }
+        .onChange(of: settled) { self.changed = Date() }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
