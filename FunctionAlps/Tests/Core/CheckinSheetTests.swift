@@ -7,8 +7,8 @@ struct CheckinSheetTests {
     @Test("Each moment has its own cards, sleep first")
     func cards() {
         #expect(CheckinSheet.cards(.morning) == [.sleep, .motivation, .mood, .energy])
-        #expect(CheckinSheet.hidden(.morning) == [.focus, .digestion])
-        #expect(CheckinSheet.cards(.daily) == [.sleep, .energy, .focus, .mood, .digestion])
+        #expect(CheckinSheet.hidden(.morning) == [.focus, .stress, .digestion])
+        #expect(CheckinSheet.cards(.daily) == [.sleep, .energy, .focus, .mood, .stress, .digestion])
     }
 
     @Test("A card's answer reads back as it was set, in both moments")
@@ -23,7 +23,7 @@ struct CheckinSheetTests {
         }
     }
 
-    @Test("Motivation is not one of the ring's five")
+    @Test("Motivation is not one of the ring's six")
     func ringIgnoresMotivation() {
         var sheet = CheckinSheet(kind: .morning)
         sheet.setStep(.motivation, 9)
@@ -67,6 +67,25 @@ struct CheckinSheetTests {
         var late = empty
         late.setNight(bed: "01:10", wake: "07:30")
         #expect(late.items(.sleep).first?.id == "sleep.kept_up")
+    }
+
+    @Test("Stress is its own card: kept as calm, read as tension, with its own questions, in both moments")
+    func stress() {
+        #expect((1...10).map(SignalKind.stress.shown) == Array((1...10).reversed()))
+        #expect((1...10).map(SignalKind.mood.shown) == Array(1...10))
+        for kind in [CheckinSheet.Kind.morning, .daily] {
+            let saved = CheckinSheet(kind: kind)
+            var sheet = saved
+            #expect(sheet.items(.stress).isEmpty)
+            sheet.setStep(.stress, SignalKind.stress.shown(9))   // the slider near "tense"
+            #expect(sheet.answers[.stress]?.sliders["calm"] == 20)
+            #expect(sheet.items(.stress).map(\.id) == ["stress.source", "stress.body_signs"])
+            #expect(sheet.countsAsCheckin(from: saved))
+            #expect(sheet.summary(of: ["stress.calm"]).hasSuffix(" 9"))
+        }
+        var mood = CheckinSheet(kind: .daily)
+        mood.setStep(.mood, 3)
+        #expect(!mood.items(.mood).contains { $0.id.contains("stress") })
     }
 
     @Test("The dip is asked once: under focus when it was low, else under energy")

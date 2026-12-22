@@ -20,7 +20,7 @@ struct SignalCard: View {
         return kind == .sleep ? SignalPalette.nightScore(score, hours: hours) : score
     }
     private var shown: String { score == nil ? "–" : value }
-    private var height: CGFloat { kind == .focus ? 176 : 168 }
+    private var height: CGFloat { kind == .focus || kind == .stress ? 176 : 168 }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
@@ -60,6 +60,7 @@ struct SignalCard: View {
             switch kind {
             case .focus: focus
             case .digestion: digestion
+            case .stress: stress
             case .energy: standard(instrumentTop: 61)
             case .sleep: standard(instrumentTop: 46)
             case .mood, .motivation: standard(instrumentTop: 48)
@@ -107,6 +108,29 @@ struct SignalCard: View {
         .frame(maxWidth: .infinity, alignment: .top)
     }
 
+    /// Number and word under the half dial, its two ends named.
+    private var stress: some View {
+        ZStack(alignment: .top) {
+            instrument.padding(.top, 24)
+            if waiting {
+                ask(size: 19, alignment: .center).frame(width: 130, height: 54).padding(.top, 84)
+            } else {
+                VStack(spacing: 0) {
+                    number(shown, size: 46, height: 46)
+                    line(word, size: 16, height: 20)
+                }
+                .frame(width: 112)
+                .padding(.top, 78)
+            }
+            HStack(spacing: 142) {
+                line(SignalText.calm, size: 13, height: 16).frame(width: 60)
+                line(SignalText.tense, size: 13, height: 16).frame(width: 60)
+            }
+            .padding(.top, 147)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
     private func standard(instrumentTop: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             instrument
@@ -137,13 +161,13 @@ struct SignalCard: View {
         }
     }
 
-    private func ask(size: CGFloat) -> some View {
+    private func ask(size: CGFloat, alignment: TextAlignment = .leading) -> some View {
         Text(verbatim: question)
             .font(FATypography.sans(size, .regular, relativeTo: .title3))
             .tracking(-0.4)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
-            .multilineTextAlignment(.leading)
+            .multilineTextAlignment(alignment)
     }
 
     private func number(_ text: String, size: CGFloat, height: CGFloat) -> some View {
@@ -241,6 +265,9 @@ private func previewCard(_ kind: SignalKind, score: Double) -> SignalCard {
         hours = 3 + score / 2
     case .digestion:
         value = "\(Int(score * 10))"
+        unit = ""
+    case .stress:
+        value = "\(kind.shown(Int(score)))"
         unit = ""
     case .energy, .mood, .motivation: break
     }

@@ -16,6 +16,7 @@ struct CheckinCardShell<Content: View>: View {
         case .focus: Color(.sRGB, red: 16 / 255, green: 14 / 255, blue: 40 / 255, opacity: 0.14)
         case .mood: Color.black.opacity(0.12)
         case .digestion: Color.black.opacity(0.20)
+        case .stress: Color(.sRGB, red: 10 / 255, green: 20 / 255, blue: 40 / 255, opacity: 0.16)
         case .motivation: Color.black.opacity(0.16)
         }
     }
@@ -57,7 +58,10 @@ struct CheckinCard: View {
     private var ink: CheckinCardInk { CheckinCardInk(kind: kind, waiting: step == nil, dark: dark) }
     private var isHeard: Bool { model.heard.contains(kind) }
     private var word: String { step.map { SignalText.word(kind, $0) } ?? (kind == .motivation ? SignalText.question(.motivation) : String(localized: "checkin.card.slide", defaultValue: "Slide")) }
+    /// The number the member reads (stress counts tension).
+    private var shown: Int? { step.map(kind.shown) }
     private var hasRing: Bool { kind == .focus || kind == .digestion }
+    private var wordIsLarge: Bool { hasRing || kind == .stress }
 
     var body: some View {
         CheckinCardShell(kind: kind, score: step.map(Double.init), heard: isHeard, dark: dark) {
@@ -65,10 +69,10 @@ struct CheckinCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     CheckinCardName(kind: kind, heard: isHeard)
                     Spacer(minLength: 0)
-                    if !hasRing { Text(word).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(ink.soft) }
+                    if !wordIsLarge { Text(word).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(ink.soft) }
                 }
-                if hasRing { ringRow } else { numberRow }
-                CheckinSlider(label: SignalText.title(kind), value: step, spoken: step.map { "\($0), \(word)" } ?? "", ink: ink, shines: kind == .energy) { model.set(kind, $0) }
+                if kind == .stress { gaugeRow } else if hasRing { ringRow } else { numberRow }
+                CheckinSlider(label: SignalText.title(kind), value: shown, spoken: shown.map { "\($0), \(word)" } ?? "", ink: ink, shines: kind == .energy) { model.set(kind, kind.shown($0)) }
                 CheckinMore(model: model, kind: kind, ink: ink, open: $open)
             }
         }
@@ -102,12 +106,26 @@ struct CheckinCard: View {
         .frame(height: 106)
     }
 
+    /// Stress: the number inside the half dial, the word large beside it.
+    private var gaugeRow: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            Text(word).font(FATypography.sans(step == nil ? 24 : 42, relativeTo: .largeTitle)).tracking(-1)
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .padding(.bottom, 10)
+            Spacer(minLength: 0)
+            instrument.frame(width: 216, height: 106)
+                .overlay(alignment: .bottom) { number(size: 42).frame(maxWidth: 80).padding(.bottom, 10) }
+                .padding(.trailing, -8)
+        }
+        .frame(height: 112)
+    }
+
     private var instrument: some View {
         SignalInstrument(kind: kind, score: Double(step ?? 7), wide: !hasRing, waiting: step == nil, dark: dark)
     }
 
     private func number(size: CGFloat) -> some View {
-        Text(verbatim: step.map(String.init) ?? "–")
+        Text(verbatim: shown.map(String.init) ?? "–")
             .font(FATypography.sans(size, relativeTo: .largeTitle)).monospacedDigit().tracking(-1.5)
             .lineLimit(1).minimumScaleFactor(0.5)
             .accessibilityHidden(true)

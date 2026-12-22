@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "How do you feel?": five arcs, one per answer of the check-in, and the average in the middle.
+/// "How do you feel?": six arcs, one per answer of the check-in, and the average in the middle.
 struct FeelingRing: View {
     let values: FeelingValues
     let theme: HomeTheme
@@ -8,12 +8,12 @@ struct FeelingRing: View {
     var onPhoto = false
     var size: CGFloat = 112
 
-    private static let arc: CGFloat = 46.0 / 301.6
+    private static let arc: CGFloat = 36.0 / 301.6
 
     var body: some View {
         ZStack {
             ForEach(Array(FeelingValues.order.enumerated()), id: \.element) { index, kind in
-                segment(kind).rotationEffect(.degrees(-81.5 + 72 * Double(index)))
+                segment(kind).rotationEffect(.degrees(-81.5 + 60 * Double(index)))
             }
         }
         .frame(width: size, height: size)

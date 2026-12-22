@@ -273,7 +273,7 @@ final class CheckinPageModel {
             let row = CheckinEngine.moment(for: .morning, in: moments)
             var answers = CheckinEngine.answersFromMoment(row)
             answers[.sleep] = now.night
-            if kind == .morning { answers[.energy, default: .empty].sliders["mind"] = now.slider("energy.mind"); answers[.energy]?.pills["worst_dip"] = now.picked("energy.worst_dip") }
+            if kind == .morning { answers[.energy, default: .empty].sliders["mind"] = now.slider("energy.mind"); answers[.energy]?.pills["worst_dip"] = now.picked("energy.worst_dip"); answers[.stress] = now.answers[.stress] ?? .empty }
             let note = kind == .morning ? now.note : row?.note
             _ = try await checkins.save(slot: .morning, answers: answers, catalogPills: CheckinEngine.catalogPills(from: row), note: note, patientId: id, day: day, clearing: row != nil)
             saved.night = now.night

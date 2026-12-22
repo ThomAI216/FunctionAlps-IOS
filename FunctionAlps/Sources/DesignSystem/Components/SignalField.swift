@@ -104,6 +104,9 @@ private enum SignalFieldDrawing {
         case .digestion:
             degrees = 174
             locations = [0, 0.38, 0.68, 1]
+        case .stress:
+            degrees = 174
+            locations = [0, 0.34, 0.72, 1]
         case .energy, .sleep, .mood:
             degrees = 150
             locations = [0, 0.45, 1]
@@ -169,6 +172,8 @@ private enum SignalFieldDrawing {
             return [soft(46, 52, 88, 88, 0, 0.7), soft(44, 44, 78, 6, 1, 0.55), soft(40, 46, 22, 78, 2, 0.6)]
         case .digestion:
             return [soft(40, 32, 50, 54, 0, 0.88), soft(34, 26, 8, 72, 1, 0.55), soft(66, 42, 78, 90, 2, 0.8)]
+        case .stress:
+            return [soft(30, 38, 50, 66, 0, 0.85), soft(36, 40, 14, 14, 1, 0.5), soft(50, 40, 84, 88, 2, 0.7)]
         case .energy, .sleep, .mood:
             let core = Glow(w: 43, h: 39, x: 47, y: 50, stops: [(1, 0.97, 0), (2, 0.92, 0.46), (3, 0.5, 0.8), (3, 0, 1)])
             return [soft(42, 18, 30, 24, 0, 0.94, hold: 0.42), soft(53, 21, 49, 75, 0, 0.95, hold: 0.64), core]
