@@ -17,11 +17,9 @@ enum Showcase {
         /// The Foundation Track, screen by screen, on real content (`ShowcaseTrack`): Home on a day, a questionnaire step,
         /// a track action's card, the day's read, the approved day-7 summary.
         case track, trackQuestionnaire = "track-q", trackCard = "track-card", trackRead = "track-read", trackSummary = "track-summary"
-        /// The daily functional check-in rework (owner, 2026-11-10): the sleep dial, a wearable's night, the stool card,
+        /// The daily functional check-in rework (owner, 2026-11-10): the sleep card, a wearable's night, the stool card,
         /// the red-flag card with the voice note, the Bristol chart open over the stool card.
         case checkinSleep = "checkin-sleep", checkinWearable = "checkin-wearable", checkinStool = "checkin-stool", checkinNote = "checkin-note", bristolChart = "bristol-chart"
-        /// The dial with the moon held under the finger.
-        case checkinSleepDrag = "checkin-sleep-drag"
         /// The moment after a validated meal ("Bon appétit"), over Home.
         case bonAppetit = "bon-appetit"
         /// "My health plan" scrolled to the goals and to the supplements (owner, 2026-11-10).
@@ -42,9 +40,9 @@ enum Showcase {
         /// The habit screens (2026-11-10): the moment card, a row opened a little, a habit's page with a streak, a page on its first day.
         case habits, habitOpen = "habit-open", habitPage = "habit-page", habitFirst = "habit-first"
         /// The new MORNING check-in (owner-validated 2026-11-12): the top (sleep + "Feeling for the day"), the bottom (reveal row,
-        /// done button, yesterday prompt), yesterday revealed, the two end screens, and a saved daily check-in showing the lock question.
+        /// the note, the yesterday prompt) and the two old end screens.
         case morningTop = "morning-top", morningBottom = "morning-bottom", morningYesterday = "morning-yesterday"
-        case morningEndGreen = "morning-end-green", morningEndLowEnergy = "morning-end-lowenergy", checkinLocked = "checkin-locked"
+        case morningEndGreen = "morning-end-green", morningEndLowEnergy = "morning-end-lowenergy"
         /// Today's focus (owner-approved matrix, 2026-11-12): Home's card on P1 · P5 (with the practitioner line) · G1, the habit-choice
         /// sheet, an action opened from it (the two focus buttons), the kickoff morning routine (first step, finish) and the evening follow-up.
         case focusP1 = "focus-p1", focusP5 = "focus-p5", focusG1 = "focus-g1", focusSheet = "focus-sheet", focusAction = "focus-action"
@@ -56,6 +54,8 @@ enum Showcase {
         /// The same row past its deadline (Missed), finished after it (Done late), and a Foundation Track member's Home with it.
         /// The editorial Home (2026-12-22) at midday, before a workout and in the evening; the quick check-in; the two workout pages.
         case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
+        /// Home's end before any answer: the squares wait in grey, by day and in the evening.
+        case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
         /// The workout page at its close-ups, and the page after a workout: the questions, then saved.
         case movementLab = "movement-lab", movementReview = "movement-review"
@@ -77,7 +77,7 @@ enum Showcase {
         switch screen {
         case .homeMidday: 12
         case .homeTraining: 17
-        case .homeEvening, .homeEveningBottom, .feelEvening: 20
+        case .homeEvening, .homeEveningBottom, .homeWaitingEvening, .feelEvening: 20
         default: nil
         }
     }
@@ -93,7 +93,7 @@ enum Showcase {
     /// The two "check-in in progress" shots (Energy & focus, then the whole Mood card): the same filled-in evening.
     static var isCheckinInProgress: Bool {
         switch screen {
-        case .checkin, .checkinMood, .checkinSleep, .checkinSleepDrag, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: true
+        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: true
         default: false
         }
     }
@@ -140,20 +140,19 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeWaiting, .homeWaitingEvening: "functionalps://home"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
         case .focusKickoff, .focusKickoffDone: "functionalps://focus/kickoff"
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.
         case .focusPageP1, .focusPageP5, .focusP1, .focusP5, .focusG1, .focusSheet: "functionalps://focus/today"
         case .focusEvening: "functionalps://checkin/evening"
         case .morningTop, .morningBottom, .morningYesterday: "functionalps://checkin/morning"
-        case .checkinLocked: "functionalps://checkin/evening"
         case .habitPage, .habitFirst: "functionalps://habit/\(ShowcaseHabits.pageKey)"
         case .trackCard: "functionalps://foundation/card/\(ShowcaseTrack.cardId)/\(ShowcaseTrack.face)"
         case .trackRead: "functionalps://foundation/read/\(ShowcaseTrack.slug)"
         case .trackSummary: "functionalps://foundation/summary"
         case .profile: "functionalps://profile"
-        case .checkin, .checkinMood, .checkinSleep, .checkinSleepDrag, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
+        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
         case .food: "functionalps://food"
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsSupplements: "functionalps://trends"

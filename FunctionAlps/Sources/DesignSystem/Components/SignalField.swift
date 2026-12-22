@@ -64,7 +64,7 @@ private enum SignalFieldDrawing {
         let degrees: Double
         let locations: [Double]
         switch kind {
-        case .focus:
+        case .focus, .motivation:
             degrees = 172
             locations = [0, 0.27, 0.62, 1]
         case .digestion:
@@ -131,7 +131,7 @@ private enum SignalFieldDrawing {
 
     private static func glows(_ kind: SignalKind) -> [Glow] {
         switch kind {
-        case .focus:
+        case .focus, .motivation:
             return [soft(46, 52, 88, 88, 0, 0.7), soft(44, 44, 78, 6, 1, 0.55), soft(40, 46, 22, 78, 2, 0.6)]
         case .digestion:
             return [soft(40, 32, 50, 54, 0, 0.88), soft(34, 26, 8, 72, 1, 0.55), soft(66, 42, 78, 90, 2, 0.8)]

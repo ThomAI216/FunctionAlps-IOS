@@ -53,7 +53,7 @@ enum HomeLayout {
         case .morning: order = [.routine, .fuel, .tell]
         case .midday: order = [.fuel, .routine, .tell]
         case .training: order = [.routine, .fuel, .tell]
-        case .evening: order = [.routine, .tell, .fuel]
+        case .evening: order = [.routine, .fuel, .tell]
         }
         return ((workout ? [.workout] : []) + order + [.signals]).map { HomeCard(block: $0) }
     }
@@ -94,7 +94,7 @@ enum HomePill: Sendable, Equatable, Identifiable {
 struct FeelingValues: Sendable, Equatable {
     var values: [SignalKind: Int] = [:]
 
-    /// The order of the ring's arcs and of the check-in's sliders.
+    /// The order of the ring's arcs.
     static let order: [SignalKind] = [.sleep, .mood, .energy, .focus, .digestion]
 
     subscript(_ kind: SignalKind) -> Int? {
@@ -132,25 +132,6 @@ struct FeelingValues: Sendable, Equatable {
     }
 }
 
-/// "How do you want to take on today?": the quick form of the morning's motivation slider.
-enum DayPace: String, Sendable, CaseIterable, Identifiable {
-    case gently, steady, full
-    var id: String { rawValue }
-
-    var motivation: Int {
-        switch self {
-        case .gently: 30
-        case .steady: 55
-        case .full: 85
-        }
-    }
-
-    static func from(motivation: Int?) -> DayPace? {
-        guard let motivation else { return nil }
-        return motivation < 40 ? .gently : motivation < 70 ? .steady : .full
-    }
-}
-
 /// Which part of the day's actions Home shows: the clock's, and once it is done, the next one with something left.
 enum HomeRoutine {
     /// `open` = how many actions are left in each part, `total` = how many it has.
@@ -166,42 +147,6 @@ enum HomeRoutine {
         case .morning: return 8
         case .midday: return HomeLayout.middayHour
         case .evening: return HomeLayout.eveningHour
-        }
-    }
-}
-
-/// The lines of "Tell us about your day": five waves of different lengths, crossing and never parallel. A drawing, not the member's data.
-enum TellWaves {
-    struct Wave: Sendable { let pillX: Double; let offset: Double; let parts: [(amplitude: Double, length: Double, speed: Double, phase: Double)] }
-
-    static let width = 350.0, height = 160.0
-    static let drawOrder: [SignalKind] = [.digestion, .energy, .sleep, .focus, .mood]
-    static let barTops: [Double] = [126, 118, 132, 114, 120, 108, 128, 112, 104, 122, 110, 116, 100, 114, 106, 120, 102, 110, 96, 112, 104, 98, 108, 94, 102, 90]
-
-    static func wave(_ kind: SignalKind) -> Wave {
-        switch kind {
-        case .digestion: Wave(pillX: 46, offset: 6, parts: [(15, 250, 0.32, 0.4), (7, 118, -0.5, 1.9), (3, 61, 0.8, 0.2)])
-        case .energy: Wave(pillX: 121, offset: -7, parts: [(19, 205, -0.38, 2.6), (6, 96, 0.62, 0.7), (3, 52, -0.9, 1.1)])
-        case .sleep: Wave(pillX: 187, offset: 3, parts: [(13, 310, 0.27, 4.1), (9, 140, -0.44, 2.2), (2.5, 70, 0.7, 3)])
-        case .focus: Wave(pillX: 249, offset: -3, parts: [(17, 178, 0.41, 5.3), (8, 109, -0.33, 0.9), (3, 47, 1, 2)])
-        case .mood: Wave(pillX: 313, offset: 1, parts: [(21, 270, -0.3, 1.2), (6, 128, 0.55, 4.4), (3, 58, -0.75, 0.5)])
-        }
-    }
-
-    static func y(_ kind: SignalKind, x: Double, time: Double) -> Double {
-        let w = wave(kind)
-        var y = 112 + w.offset - x / width * 66
-        for p in w.parts { y += p.amplitude * sin(x / p.length * 2 * Double.pi + p.phase + time * p.speed) }
-        return max(14, min(148, y))
-    }
-
-    static func lineWidth(_ kind: SignalKind) -> Double {
-        switch kind {
-        case .sleep: 2
-        case .mood: 2.6
-        case .energy: 1.7
-        case .focus: 2.3
-        case .digestion: 1.5
         }
     }
 }

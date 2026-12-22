@@ -2,16 +2,14 @@ import SwiftUI
 
 /// The meal scan and, beside it, what today's meals hold against the member's own targets. Without targets only the scan shows.
 struct HomeFuelBlock: View {
-    let theme: HomeTheme
     let scanTitle: String
     let bars: [HomeFuel.Bar]
     let onScan: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 18) {
-            HomeScanTile(title: scanTitle, action: onScan)
-                .frame(maxWidth: bars.isEmpty ? .infinity : 166)
-                .frame(height: 166)
+        HStack(alignment: .center, spacing: 10) {
+            HomeScanTile(title: scanTitle, fades: !bars.isEmpty, action: onScan)
+                .frame(maxWidth: bars.isEmpty ? .infinity : 168)
             if !bars.isEmpty {
                 NavigationLink(value: Route.macros) {
                     VStack(alignment: .leading, spacing: 11) {
@@ -20,23 +18,26 @@ struct HomeFuelBlock: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.trailing, 20)
             }
         }
-        .padding(.vertical, 2)
+        .frame(height: 196)
+        .modifier(HomeDeepCard(look: .food))
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func bar(_ item: HomeFuel.Bar) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(title(item.kind)).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.ink2)
+                Text(title(item.kind)).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.86))
                 Spacer(minLength: 2)
-                Text(amount(item)).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit().foregroundStyle(theme.ink)
+                Text(amount(item)).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit()
                     .layoutPriority(1)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(theme.tint.opacity(0.14))
+                    Capsule().fill(Color.white.opacity(0.16))
                     if item.fraction > 0 {
                         // The colour spans the whole bar, so a short fill shows only its first tones.
                         LinearGradient(stops: gradient(item.kind), startPoint: .leading, endPoint: .trailing)
@@ -82,6 +83,8 @@ struct HomeFuelBlock: View {
 /// The plate with the scan line passing over it. A tap opens the camera.
 private struct HomeScanTile: View {
     let title: String
+    /// The picture melts into the card, toward the bars.
+    let fades: Bool
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scanning = false
@@ -97,9 +100,9 @@ private struct HomeScanTile: View {
                     }
                     if !reduceMotion { band(geo.size.height) }
                     chip(String(localized: "home.scan.chickpeas", defaultValue: "Chickpeas"))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 52).padding(.trailing, 8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 60).padding(.trailing, 44)
                     chip(String(localized: "home.scan.avocado", defaultValue: "Avocado"))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 84).padding(.leading, 8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 104).padding(.leading, 14)
                     LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.7)], startPoint: .top, endPoint: .bottom).frame(height: 62)
                     HStack {
                         Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
@@ -107,11 +110,12 @@ private struct HomeScanTile: View {
                         Image(systemName: "camera").font(.system(size: 16, weight: .medium)).accessibilityHidden(true)
                     }
                     .foregroundStyle(Color.white)
-                    .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 12)
+                    .padding(.leading, 18).padding(.trailing, fades ? 10 : 20).padding(.bottom, 16)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .shadow(color: Color(hex: 0x16301F, opacity: 0.32), radius: 14, y: 10)
+            .clipped()
+            .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: fades ? 0.72 : 1), .init(color: .black.opacity(fades ? 0 : 1), location: 1)], startPoint: .leading, endPoint: .trailing) }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)

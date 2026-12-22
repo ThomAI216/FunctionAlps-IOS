@@ -4770,38 +4770,6 @@
         }
       }
     },
-    "checkin.digestion": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your digestion today"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre digestion aujourd'hui"
-          }
-        }
-      }
-    },
-    "checkin.digestion.yesterday": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your digestion yesterday"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre digestion hier"
-          }
-        }
-      }
-    },
     "checkin.editing": {
       "localizations": {
         "en": {
@@ -4862,86 +4830,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment abordez-vous la journée ?"
-          }
-        }
-      }
-    },
-    "checkin.lastNight": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last night"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La nuit dernière"
-          }
-        }
-      }
-    },
-    "checkin.lock.change": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier"
-          }
-        }
-      }
-    },
-    "checkin.lock.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asks before it lets you change your answers"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demande confirmation avant de modifier vos réponses"
-          }
-        }
-      }
-    },
-    "checkin.lock.note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved for %@ · tap anything to change it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistré pour le %@ · touchez pour modifier"
-          }
-        }
-      }
-    },
-    "checkin.lock.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change your check-in for %@?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier votre check-in du %@ ?"
           }
         }
       }
@@ -5122,38 +5010,6 @@
         }
       }
     },
-    "checkin.nothingAnswered": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is answered yet"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rien n’est encore renseigné"
-          }
-        }
-      }
-    },
-    "checkin.nothingAnswered.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move at least one slider or pick an answer, then tap Save."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déplacez au moins un curseur ou choisissez une réponse, puis touchez Enregistrer."
-          }
-        }
-      }
-    },
     "checkin.priority": {
       "localizations": {
         "en": {
@@ -5166,38 +5022,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "À quoi sert cette journée ?"
-          }
-        }
-      }
-    },
-    "checkin.saveFailed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't save this moment"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d'enregistrer ce moment"
-          }
-        }
-      }
-    },
-    "checkin.saveFailed.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your answers are still here · tap Save to try again."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos réponses sont toujours là · touchez Enregistrer pour réessayer."
           }
         }
       }
@@ -7806,38 +7630,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soucieux"
-          }
-        }
-      }
-    },
-    "feeling.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How you feel right now, before the day starts."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment vous vous sentez maintenant, avant que la journée commence."
-          }
-        }
-      }
-    },
-    "feeling.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feeling for the day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sentiment pour la journée"
           }
         }
       }
@@ -23938,22 +23730,6 @@
         }
       }
     },
-    "morning.done": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning check-in done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-in du matin terminé"
-          }
-        }
-      }
-    },
     "morning.end.add": {
       "localizations": {
         "en": {
@@ -23998,70 +23774,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revient à l'accueil"
-          }
-        }
-      }
-    },
-    "morning.note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is required: the button works with whatever you answered."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rien n'est obligatoire : le bouton fonctionne avec ce que vous avez répondu."
-          }
-        }
-      }
-    },
-    "morning.reveal.closed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collapsed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replié"
-          }
-        }
-      }
-    },
-    "morning.reveal.open": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expanded"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déplié"
-          }
-        }
-      }
-    },
-    "morning.reveal.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energy & focus, mood, stress, digestion, what fuelled you · optional"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Énergie et concentration, humeur, stress, digestion, ce qui vous a nourri · facultatif"
           }
         }
       }
@@ -24466,54 +24178,6 @@
         }
       }
     },
-    "morning.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · two minutes, anything you skip is fine."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · deux minutes, ce que vous passez, c'est très bien."
-          }
-        }
-      }
-    },
-    "morning.yesterday.badge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "catching up"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "rattrapage"
-          }
-        }
-      }
-    },
-    "morning.yesterday.label": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yesterday"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hier"
-          }
-        }
-      }
-    },
     "morning.yesterday.prompt": {
       "localizations": {
         "en": {
@@ -24526,38 +24190,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vous n’avez pas fait le check-in d’hier. Le faire maintenant pour garder votre élan ?"
-          }
-        }
-      }
-    },
-    "morning.yesterday.save": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save yesterday"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer hier"
-          }
-        }
-      }
-    },
-    "morning.yesterday.yes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes, do it now"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oui, le faire maintenant"
           }
         }
       }
@@ -42402,38 +42034,6 @@
         }
       }
     },
-    "sleep.dial.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide the moon and the sun"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faites glisser la lune et le soleil"
-          }
-        }
-      }
-    },
-    "sleep.dial.inBed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in bed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "au lit"
-          }
-        }
-      }
-    },
     "sleep.duration": {
       "localizations": {
         "en": {
@@ -42446,22 +42046,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld h %lld min au lit"
-          }
-        }
-      }
-    },
-    "sleep.duration.unset": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set your night to count its length"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réglez vos heures pour compter la nuit"
           }
         }
       }
@@ -42482,54 +42066,6 @@
         }
       }
     },
-    "sleep.recorded.adjust": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjust"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajuster"
-          }
-        }
-      }
-    },
-    "sleep.recorded.adjusted": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjusted · %1$@ recorded %2$@ → %3$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajusté · %1$@ a enregistré %2$@ → %3$@"
-          }
-        }
-      }
-    },
-    "sleep.recorded.asleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asleep"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Endormi"
-          }
-        }
-      }
-    },
     "sleep.recorded.done": {
       "localizations": {
         "en": {
@@ -42542,22 +42078,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminé"
-          }
-        }
-      }
-    },
-    "sleep.recorded.efficiency": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efficiency"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efficacité"
           }
         }
       }
@@ -42590,54 +42110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "D'après %@ · lu dans ce fuseau horaire · vérifiez les heures"
-          }
-        }
-      }
-    },
-    "sleep.recorded.inBed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In bed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Au lit"
-          }
-        }
-      }
-    },
-    "sleep.recorded.noClock": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From %@ · it didn't record when you went to bed · tap Adjust"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "D'après %@ · l'heure du coucher n'a pas été enregistrée · touchez Ajuster"
-          }
-        }
-      }
-    },
-    "sleep.syncing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syncing last night from your wearable…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchronisation de votre nuit depuis votre appareil…"
           }
         }
       }
@@ -53474,38 +52946,6 @@
         }
       }
     },
-    "focus.page.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning check-in done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-in du matin terminé"
-          }
-        }
-      }
-    },
-    "focus.page.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here is what your morning points to for today."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voici ce que votre matinée indique pour aujourd'hui."
-          }
-        }
-      }
-    },
     "focus.page.home": {
       "localizations": {
         "en": {
@@ -56584,422 +56024,6 @@
         }
       }
     },
-    "training.area.legs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Legs and glutes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jambes et fessiers"
-          }
-        }
-      }
-    },
-    "training.area.core": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Core"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sangle abdominale"
-          }
-        }
-      }
-    },
-    "training.area.back": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dos"
-          }
-        }
-      }
-    },
-    "training.area.chest": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chest and shoulders"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Poitrine et épaules"
-          }
-        }
-      }
-    },
-    "training.area.arms": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arms"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bras"
-          }
-        }
-      }
-    },
-    "training.areas.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What it works"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qui travaille"
-          }
-        }
-      }
-    },
-    "training.need.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What you need"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qu’il vous faut"
-          }
-        }
-      }
-    },
-    "training.why.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Why this one"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pourquoi celle-ci"
-          }
-        }
-      }
-    },
-    "training.about.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "About this workout"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À propos de cette séance"
-          }
-        }
-      }
-    },
-    "training.why.from": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From your practitioner"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De la part de votre praticien"
-          }
-        }
-      }
-    },
-    "training.video.channel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ on YouTube"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ sur YouTube"
-          }
-        }
-      }
-    },
-    "training.saved.hard": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How hard"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Difficulté"
-          }
-        }
-      }
-    },
-    "training.saved.good": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How it felt"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ressenti"
-          }
-        }
-      }
-    },
-    "training.equip.none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No equipment"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sans matériel"
-          }
-        }
-      }
-    },
-    "training.equip.mat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mat"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tapis"
-          }
-        }
-      }
-    },
-    "training.equip.dumbbells": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dumbbells"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haltères"
-          }
-        }
-      }
-    },
-    "training.equip.kettlebells": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kettlebells"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kettlebells"
-          }
-        }
-      }
-    },
-    "training.equip.band": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resistance band"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Élastique"
-          }
-        }
-      }
-    },
-    "training.equip.chair": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chair"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaise"
-          }
-        }
-      }
-    },
-    "training.equip.wall": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wall"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mur"
-          }
-        }
-      }
-    },
-    "training.equip.step": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marche"
-          }
-        }
-      }
-    },
-    "training.equip.stairs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stairs"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escaliers"
-          }
-        }
-      }
-    },
-    "training.equip.table": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Table"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Table"
-          }
-        }
-      }
-    },
-    "training.equip.sturdyTable": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sturdy table"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Table solide"
-          }
-        }
-      }
-    },
-    "training.equip.bench": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bench"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Banc"
-          }
-        }
-      }
-    },
-    "training.equip.bar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pull-up bar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Barre de traction"
-          }
-        }
-      }
-    },
     "training.error.title": {
       "localizations": {
         "en": {
@@ -58536,86 +57560,6 @@
         }
       }
     },
-    "story.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Racontez-nous votre journée"
-          }
-        }
-      }
-    },
-    "story.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Talk or type, as much as you like. We fill in what we can below, and your care team reads every word."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez ou écrivez, autant que vous voulez. Nous remplissons ce que nous pouvons ci-dessous, et votre équipe de soins lit chaque mot."
-          }
-        }
-      }
-    },
-    "story.placeholder": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How did you sleep, eat, move, feel? What stood out today?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment avez-vous dormi, mangé, bougé, comment vous sentez-vous ? Qu'est-ce qui a marqué votre journée ?"
-          }
-        }
-      }
-    },
-    "story.voice.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rather talk? Tap the mic and tell us, up to five minutes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plutôt parler ? Touchez le micro et racontez, jusqu'à cinq minutes."
-          }
-        }
-      }
-    },
-    "story.voice.listening": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening… take your time, tap again when you're done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je vous écoute… prenez votre temps, touchez à nouveau quand vous avez fini"
-          }
-        }
-      }
-    },
     "story.voice.start": {
       "localizations": {
         "en": {
@@ -58664,22 +57608,6 @@
         }
       }
     },
-    "story.filled": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We filled in %lld answers from what you said. Check them below, anything can be changed."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nous avons rempli %lld réponses à partir de ce que vous avez dit. Vérifiez-les ci-dessous, tout peut être modifié."
-          }
-        }
-      }
-    },
     "story.undo": {
       "localizations": {
         "en": {
@@ -58696,22 +57624,6 @@
         }
       }
     },
-    "story.extractFailed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We couldn't read it just now. Your words are kept in your note; fill in below as usual."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nous n'avons pas pu le lire pour l'instant. Vos mots restent dans votre note ; remplissez ci-dessous comme d'habitude."
-          }
-        }
-      }
-    },
     "story.more.title": {
       "localizations": {
         "en": {
@@ -58724,70 +57636,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autre chose sur aujourd'hui ?"
-          }
-        }
-      }
-    },
-    "story.more.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A meal, a symptom, a worry, a good moment. Small things help your care team see the pattern."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un repas, un symptôme, un souci, un bon moment. Les petites choses aident votre équipe de soins à voir ce qui se répète."
-          }
-        }
-      }
-    },
-    "story.more.placeholder": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type it here, or tap the mic"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrivez-le ici, ou touchez le micro"
-          }
-        }
-      }
-    },
-    "story.more.add": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter"
-          }
-        }
-      }
-    },
-    "story.more.added": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added to your note at the top."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouté à votre note en haut."
           }
         }
       }
@@ -60504,102 +59352,6 @@
         }
       }
     },
-    "home.tell.sub": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Talk or type, we fill in the rest"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez ou écrivez, nous complétons le reste"
-          }
-        }
-      }
-    },
-    "home.tell.sleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your sleep"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre sommeil"
-          }
-        }
-      }
-    },
-    "home.tell.mood": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your mood"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre humeur"
-          }
-        }
-      }
-    },
-    "home.tell.energy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your energy"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre énergie"
-          }
-        }
-      }
-    },
-    "home.tell.focus": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your focus"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre concentration"
-          }
-        }
-      }
-    },
-    "home.tell.digestion": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tell us about your digestion"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parlez-nous de votre digestion"
-          }
-        }
-      }
-    },
     "home.workout.startsAt": {
       "localizations": {
         "en": {
@@ -60628,38 +59380,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "vidéo de %lld min"
-          }
-        }
-      }
-    },
-    "home.signals.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your signals"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos signaux"
-          }
-        }
-      }
-    },
-    "home.signals.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap one to check in"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez-en un pour répondre"
           }
         }
       }
@@ -60756,134 +59476,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vérifiez votre connexion et réessayez."
-          }
-        }
-      }
-    },
-    "feel.more": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Want to tell us more?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envie de nous en dire plus ?"
-          }
-        }
-      }
-    },
-    "feel.slideBelow": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide below"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glissez ci-dessous"
-          }
-        }
-      }
-    },
-    "feel.slide": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glissez"
-          }
-        }
-      }
-    },
-    "feel.pace.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How do you want to take on today?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment voulez-vous aborder la journée ?"
-          }
-        }
-      }
-    },
-    "feel.pace.gently": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gently"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En douceur"
-          }
-        }
-      }
-    },
-    "feel.pace.steady": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steady"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À mon rythme"
-          }
-        }
-      }
-    },
-    "feel.pace.full": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full energy"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À fond"
-          }
-        }
-      }
-    },
-    "feel.sleep.watch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lldh %2$lldm in bed, from your device"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld h %2$lld au lit, selon votre appareil"
           }
         }
       }
@@ -61032,34 +59624,594 @@
         }
       }
     },
-    "motion.again": {
+    "home.ask.focus": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Again"
+            "value": "How clear is your mind?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommencer"
+            "value": "Votre esprit est-il clair ?"
           }
         }
       }
     },
-    "motion.camera.denied.body": {
+    "home.ask.energy": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To count your repetitions, allow FunctionAlps to use the camera in Settings."
+            "value": "How much today?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour compter vos répétitions, autorisez FunctionAlps à utiliser la caméra dans Réglages."
+            "value": "Combien aujourd’hui ?"
+          }
+        }
+      }
+    },
+    "home.ask.sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was it?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment était-ce ?"
+          }
+        }
+      }
+    },
+    "home.ask.mood": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How are you?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment allez-vous ?"
+          }
+        }
+      }
+    },
+    "home.ask.digestion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settled?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apaisée ?"
+          }
+        }
+      }
+    },
+    "home.ask.motivation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour aujourd’hui"
+          }
+        }
+      }
+    },
+    "after.essentials": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's essentials"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’essentiel du jour"
+          }
+        }
+      }
+    },
+    "after.lighter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A short night, so we made today lighter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une nuit courte : nous avons allégé la journée."
+          }
+        }
+      }
+    },
+    "after.thanks.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you. Next:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci. Ensuite :"
+          }
+        }
+      }
+    },
+    "after.thanks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci."
+          }
+        }
+      }
+    },
+    "after.thanks.name.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you, %@. Next:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci, %@. Ensuite :"
+          }
+        }
+      }
+    },
+    "after.thanks.name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you, %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci, %@."
+          }
+        }
+      }
+    },
+    "after.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your check-in is saved."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre bilan est enregistré."
+          }
+        }
+      }
+    },
+    "home.orbi.morning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How did you sleep?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment avez-vous dormi ?"
+          }
+        }
+      }
+    },
+    "home.orbi.midday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your day going?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment se passe votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.training": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your body today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment va votre corps aujourd’hui ?"
+          }
+        }
+      }
+    },
+    "home.orbi.evening": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was your day?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment était votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.touch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch me and tell me"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez-moi et racontez"
+          }
+        }
+      }
+    },
+    "checkin.stool.less": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One less"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une de moins"
+          }
+        }
+      }
+    },
+    "checkin.stool.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une de plus"
+          }
+        }
+      }
+    },
+    "checkin.stool.choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir"
+          }
+        }
+      }
+    },
+    "feel.a11y.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not answered"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans réponse"
+          }
+        }
+      }
+    },
+    "checkin.save.retry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved yet. Tap to try again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore enregistré. Touchez pour réessayer"
+          }
+        }
+      }
+    },
+    "checkin.save.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré"
+          }
+        }
+      }
+    },
+    "checkin.save.auto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves as you go"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’enregistre au fur et à mesure"
+          }
+        }
+      }
+    },
+    "checkin.morning.feel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you feel about today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment abordez-vous cette journée ?"
+          }
+        }
+      }
+    },
+    "checkin.card.slide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez"
+          }
+        }
+      }
+    },
+    "checkin.card.heard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heard you"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bien entendu"
+          }
+        }
+      }
+    },
+    "checkin.card.enough": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's enough"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est tout"
+          }
+        }
+      }
+    },
+    "checkin.card.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites-nous en plus"
+          }
+        }
+      }
+    },
+    "checkin.talk.listening": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm listening. Talk and slide."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vous écoute. Parlez et glissez."
+          }
+        }
+      }
+    },
+    "checkin.talk.readFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't read it just now. Your words are kept in your note."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture impossible pour l’instant. Vos mots restent dans votre note."
+          }
+        }
+      }
+    },
+    "checkin.night.regular": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular, close to your usual nights"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Régulier, proche de vos nuits habituelles"
+          }
+        }
+      }
+    },
+    "checkin.night.shift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min away from your usual night"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À %lld min de votre nuit habituelle"
+          }
+        }
+      }
+    },
+    "checkin.night.same": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as yesterday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme hier"
+          }
+        }
+      }
+    },
+    "checkin.note.orbi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type it here, or tap Orbi and say it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez-le ici, ou touchez Orbi et dites-le"
+          }
+        }
+      }
+    },
+    "training.area.legs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legs and glutes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jambes et fessiers"
           }
         }
       }
@@ -61080,66 +60232,66 @@
         }
       }
     },
-    "motion.camera.failed.body": {
+    "motion.exercise.squat.how": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close other apps using the camera and try again."
+            "value": "Side to the phone. Start standing, go down, come back up."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermez les autres apps qui utilisent la caméra, puis réessayez."
+            "value": "De profil par rapport au téléphone. Commencez debout, descendez, remontez."
           }
         }
       }
     },
-    "motion.camera.failed.title": {
+    "training.area.core": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The camera could not start"
+            "value": "Core"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La caméra n’a pas pu démarrer"
+            "value": "Sangle abdominale"
           }
         }
       }
     },
-    "motion.camera.openSettings": {
+    "training.equip.bench": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Settings"
+            "value": "Bench"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir Réglages"
+            "value": "Banc"
           }
         }
       }
     },
-    "motion.camera.starting": {
+    "training.why.from": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starting the camera…"
+            "value": "From your practitioner"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Démarrage de la caméra…"
+            "value": "De la part de votre praticien"
           }
         }
       }
@@ -61160,134 +60312,6 @@
         }
       }
     },
-    "motion.camera.unavailable.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Movement tracking needs an iPhone camera."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le suivi du mouvement nécessite la caméra d’un iPhone."
-          }
-        }
-      }
-    },
-    "motion.camera.unavailable.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No camera available"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune caméra disponible"
-          }
-        }
-      }
-    },
-    "motion.complete": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Complete"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminé"
-          }
-        }
-      }
-    },
-    "motion.count.a11y": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld of %2$lld repetitions"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld répétitions sur %2$lld"
-          }
-        }
-      }
-    },
-    "motion.details.toggle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show tracking details"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher les détails du suivi"
-          }
-        }
-      }
-    },
-    "motion.done": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fermer"
-          }
-        }
-      }
-    },
-    "motion.ended": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Session ended"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Séance arrêtée"
-          }
-        }
-      }
-    },
-    "motion.exercise.chestOpener": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chest opener"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouverture de la poitrine"
-          }
-        }
-      }
-    },
     "motion.exercise.chestOpener.how": {
       "localizations": {
         "en": {
@@ -61304,626 +60328,34 @@
         }
       }
     },
-    "motion.exercise.sitToStand": {
+    "training.equip.bar": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sit-to-stand"
+            "value": "Pull-up bar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assis-debout"
+            "value": "Barre de traction"
           }
         }
       }
     },
-    "motion.exercise.sitToStand.how": {
+    "training.area.back": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Side to the phone. Start seated on a chair, stand up, sit back down."
+            "value": "Back"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "De profil par rapport au téléphone. Commencez assis sur une chaise, levez-vous, rasseyez-vous."
-          }
-        }
-      }
-    },
-    "motion.exercise.squat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Squat"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Squat"
-          }
-        }
-      }
-    },
-    "motion.exercise.squat.how": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Side to the phone. Start standing, go down, come back up."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De profil par rapport au téléphone. Commencez debout, descendez, remontez."
-          }
-        }
-      }
-    },
-    "motion.finish": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finish"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer"
-          }
-        }
-      }
-    },
-    "motion.getReady": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get ready"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Préparez-vous"
-          }
-        }
-      }
-    },
-    "motion.go": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GO"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "C’EST PARTI"
-          }
-        }
-      }
-    },
-    "motion.hint.findingYou": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finding you… place your phone upright and step back."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On vous cherche… posez votre téléphone debout et reculez."
-          }
-        }
-      }
-    },
-    "motion.hint.good": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Great – stay there"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parfait – restez là"
-          }
-        }
-      }
-    },
-    "motion.hint.moveBack": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move further back"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reculez un peu"
-          }
-        }
-      }
-    },
-    "motion.hint.moveCloser": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move slightly closer"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rapprochez-vous un peu"
-          }
-        }
-      }
-    },
-    "motion.hint.showFullBody": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep your feet in the frame"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gardez vos pieds dans le cadre"
-          }
-        }
-      }
-    },
-    "motion.hint.showUpperBody": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep your arms and hands in the frame"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gardez vos bras et vos mains dans le cadre"
-          }
-        }
-      }
-    },
-    "motion.hint.turnSideways": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn your side to the phone"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mettez-vous de profil par rapport au téléphone"
-          }
-        }
-      }
-    },
-    "motion.lab.setup": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set up the phone"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installer le téléphone"
-          }
-        }
-      }
-    },
-    "motion.lab.setup.distance": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step back about 3 metres, until your head and feet are both in the picture."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reculez d’environ 3 mètres, jusqu’à voir votre tête et vos pieds à l’image."
-          }
-        }
-      }
-    },
-    "motion.lab.setup.phone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stand it upright at about hip height, leaning on something that does not move."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Posez-le droit, à peu près à hauteur de hanche, contre quelque chose de stable."
-          }
-        }
-      }
-    },
-    "motion.lab.setup.side": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For the squat and the chair, stand with your side to the phone."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour le squat et la chaise, placez-vous de profil par rapport au téléphone."
-          }
-        }
-      }
-    },
-    "motion.lab.setup.sound": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn the sound up. The phone tells you where to stand, and counts out loud."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Montez le son. Le téléphone vous dit où vous placer et compte à voix haute."
-          }
-        }
-      }
-    },
-    "motion.lab.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Movement test"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Test de mouvement"
-          }
-        }
-      }
-    },
-    "motion.phase.bottom": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At the bottom"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En bas"
-          }
-        }
-      }
-    },
-    "motion.phase.down": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Down"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descente"
-          }
-        }
-      }
-    },
-    "motion.phase.standing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standing"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Debout"
-          }
-        }
-      }
-    },
-    "motion.phase.up": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Up"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Montée"
-          }
-        }
-      }
-    },
-    "motion.privacy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Processed on your iPhone. No image or video is saved or sent."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Traité sur votre iPhone. Aucune image ni vidéo n’est enregistrée ni envoyée."
-          }
-        }
-      }
-    },
-    "motion.review.accuracy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These are estimates from one camera. Differences under about 10° or a few tenths of a second mean little."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce sont des estimations faites avec une seule caméra. Un écart de moins de 10° environ ou de quelques dixièmes de seconde ne veut pas dire grand-chose."
-          }
-        }
-      }
-    },
-    "motion.review.angles": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Knee %1$@, trunk %2$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genou %1$@, tronc %2$@"
-          }
-        }
-      }
-    },
-    "motion.review.average": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On average"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En moyenne"
-          }
-        }
-      }
-    },
-    "motion.review.curve": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Knee bend over the set"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flexion du genou pendant la série"
-          }
-        }
-      }
-    },
-    "motion.review.each": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Each repetition"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque répétition"
-          }
-        }
-      }
-    },
-    "motion.review.jump": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows this repetition in the replay"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affiche cette répétition dans la relecture"
-          }
-        }
-      }
-    },
-    "motion.review.knee": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Knee bend"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flexion du genou"
-          }
-        }
-      }
-    },
-    "motion.review.pause": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause"
-          }
-        }
-      }
-    },
-    "motion.review.play": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Play"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture"
-          }
-        }
-      }
-    },
-    "motion.review.rep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repetition %lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Répétition %lld"
-          }
-        }
-      }
-    },
-    "motion.review.replay": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replay of your movement"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre mouvement, rejoué"
-          }
-        }
-      }
-    },
-    "motion.review.reps": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld repetitions measured"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld répétitions mesurées"
-          }
-        }
-      }
-    },
-    "motion.review.share": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share the movement file"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partager le fichier du mouvement"
-          }
-        }
-      }
-    },
-    "motion.review.share.what": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Joint positions and timings only, no picture. Nothing leaves this iPhone unless you share it."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seulement la position des articulations et les durées, aucune image. Rien ne quitte cet iPhone si vous ne le partagez pas."
+            "value": "Dos"
           }
         }
       }
@@ -61944,6 +60376,54 @@
         }
       }
     },
+    "training.equip.mat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tapis"
+          }
+        }
+      }
+    },
+    "motion.review.pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "motion.complete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        }
+      }
+    },
     "motion.trackingLost": {
       "localizations": {
         "en": {
@@ -61960,50 +60440,50 @@
         }
       }
     },
-    "motion.visible.fullBody": {
+    "motion.phase.standing": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Full body visible – stay still for a moment…"
+            "value": "Standing"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corps entier visible – restez immobile un instant…"
+            "value": "Debout"
           }
         }
       }
     },
-    "motion.visible.upperBody": {
+    "motion.getReady": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upper body visible – stay still for a moment…"
+            "value": "Get ready"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haut du corps visible – restez immobile un instant…"
+            "value": "Préparez-vous"
           }
         }
       }
     },
-    "motion.voice.finished": {
+    "training.about.title": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finished"
+            "value": "About this workout"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terminé"
+            "value": "À propos de cette séance"
           }
         }
       }
@@ -62024,6 +60504,950 @@
         }
       }
     },
+    "motion.review.play": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
+          }
+        }
+      }
+    },
+    "motion.hint.turnSideways": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn your side to the phone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettez-vous de profil par rapport au téléphone"
+          }
+        }
+      }
+    },
+    "training.area.chest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest and shoulders"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poitrine et épaules"
+          }
+        }
+      }
+    },
+    "motion.lab.setup.distance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step back about 3 metres, until your head and feet are both in the picture."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reculez d’environ 3 mètres, jusqu’à voir votre tête et vos pieds à l’image."
+          }
+        }
+      }
+    },
+    "motion.voice.finished": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finished"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        }
+      }
+    },
+    "motion.exercise.squat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squat"
+          }
+        }
+      }
+    },
+    "motion.hint.moveBack": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move further back"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reculez un peu"
+          }
+        }
+      }
+    },
+    "motion.details.toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show tracking details"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les détails du suivi"
+          }
+        }
+      }
+    },
+    "motion.exercise.chestOpener": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest opener"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture de la poitrine"
+          }
+        }
+      }
+    },
+    "motion.review.jump": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows this repetition in the replay"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche cette répétition dans la relecture"
+          }
+        }
+      }
+    },
+    "motion.review.each": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each repetition"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque répétition"
+          }
+        }
+      }
+    },
+    "motion.exercise.sitToStand.how": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side to the phone. Start seated on a chair, stand up, sit back down."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De profil par rapport au téléphone. Commencez assis sur une chaise, levez-vous, rasseyez-vous."
+          }
+        }
+      }
+    },
+    "training.video.channel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on YouTube"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sur YouTube"
+          }
+        }
+      }
+    },
+    "motion.camera.failed.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera could not start"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La caméra n’a pas pu démarrer"
+          }
+        }
+      }
+    },
+    "training.area.arms": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arms"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bras"
+          }
+        }
+      }
+    },
+    "motion.review.accuracy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are estimates from one camera. Differences under about 10° or a few tenths of a second mean little."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce sont des estimations faites avec une seule caméra. Un écart de moins de 10° environ ou de quelques dixièmes de seconde ne veut pas dire grand-chose."
+          }
+        }
+      }
+    },
+    "training.equip.stairs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stairs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaliers"
+          }
+        }
+      }
+    },
+    "motion.review.share": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share the movement file"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager le fichier du mouvement"
+          }
+        }
+      }
+    },
+    "motion.lab.setup.side": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the squat and the chair, stand with your side to the phone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour le squat et la chaise, placez-vous de profil par rapport au téléphone."
+          }
+        }
+      }
+    },
+    "motion.privacy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processed on your iPhone. No image or video is saved or sent."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traité sur votre iPhone. Aucune image ni vidéo n’est enregistrée ni envoyée."
+          }
+        }
+      }
+    },
+    "motion.review.knee": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knee bend"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexion du genou"
+          }
+        }
+      }
+    },
+    "motion.visible.fullBody": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full body visible – stay still for a moment…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corps entier visible – restez immobile un instant…"
+          }
+        }
+      }
+    },
+    "training.equip.step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marche"
+          }
+        }
+      }
+    },
+    "motion.phase.bottom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At the bottom"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bas"
+          }
+        }
+      }
+    },
+    "motion.go": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GO"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’EST PARTI"
+          }
+        }
+      }
+    },
+    "motion.hint.good": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Great – stay there"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parfait – restez là"
+          }
+        }
+      }
+    },
+    "motion.again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommencer"
+          }
+        }
+      }
+    },
+    "motion.count.a11y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld repetitions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld répétitions sur %2$lld"
+          }
+        }
+      }
+    },
+    "training.why.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why this one"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pourquoi celle-ci"
+          }
+        }
+      }
+    },
+    "motion.phase.up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montée"
+          }
+        }
+      }
+    },
+    "training.saved.good": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it felt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressenti"
+          }
+        }
+      }
+    },
+    "motion.camera.unavailable.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera available"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune caméra disponible"
+          }
+        }
+      }
+    },
+    "motion.hint.findingYou": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding you… place your phone upright and step back."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On vous cherche… posez votre téléphone debout et reculez."
+          }
+        }
+      }
+    },
+    "training.equip.sturdyTable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sturdy table"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table solide"
+          }
+        }
+      }
+    },
+    "motion.lab.setup.phone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand it upright at about hip height, leaning on something that does not move."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posez-le droit, à peu près à hauteur de hanche, contre quelque chose de stable."
+          }
+        }
+      }
+    },
+    "training.equip.band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resistance band"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élastique"
+          }
+        }
+      }
+    },
+    "motion.lab.setup.sound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the sound up. The phone tells you where to stand, and counts out loud."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montez le son. Le téléphone vous dit où vous placer et compte à voix haute."
+          }
+        }
+      }
+    },
+    "training.equip.chair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chair"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaise"
+          }
+        }
+      }
+    },
+    "training.saved.hard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How hard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Difficulté"
+          }
+        }
+      }
+    },
+    "motion.lab.setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up the phone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer le téléphone"
+          }
+        }
+      }
+    },
+    "training.areas.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it works"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui travaille"
+          }
+        }
+      }
+    },
+    "training.equip.kettlebells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kettlebells"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kettlebells"
+          }
+        }
+      }
+    },
+    "motion.visible.upperBody": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper body visible – stay still for a moment…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haut du corps visible – restez immobile un instant…"
+          }
+        }
+      }
+    },
+    "training.equip.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No equipment"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans matériel"
+          }
+        }
+      }
+    },
+    "motion.exercise.sitToStand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit-to-stand"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assis-debout"
+          }
+        }
+      }
+    },
+    "training.equip.wall": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mur"
+          }
+        }
+      }
+    },
+    "training.equip.dumbbells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbells"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haltères"
+          }
+        }
+      }
+    },
+    "motion.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
+    "motion.hint.moveCloser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move slightly closer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapprochez-vous un peu"
+          }
+        }
+      }
+    },
+    "training.equip.table": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
+          }
+        }
+      }
+    },
+    "motion.review.rep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetition %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répétition %lld"
+          }
+        }
+      }
+    },
+    "training.need.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you need"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qu’il vous faut"
+          }
+        }
+      }
+    },
+    "motion.hint.showFullBody": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your feet in the frame"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez vos pieds dans le cadre"
+          }
+        }
+      }
+    },
+    "motion.review.reps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld repetitions measured"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld répétitions mesurées"
+          }
+        }
+      }
+    },
+    "motion.finish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer"
+          }
+        }
+      }
+    },
+    "motion.camera.denied.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To count your repetitions, allow FunctionAlps to use the camera in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour compter vos répétitions, autorisez FunctionAlps à utiliser la caméra dans Réglages."
+          }
+        }
+      }
+    },
+    "motion.review.replay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay of your movement"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre mouvement, rejoué"
+          }
+        }
+      }
+    },
+    "motion.review.curve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knee bend over the set"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexion du genou pendant la série"
+          }
+        }
+      }
+    },
+    "motion.phase.down": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descente"
+          }
+        }
+      }
+    },
     "motion.voice.toggle": {
       "localizations": {
         "en": {
@@ -62036,6 +61460,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Consignes vocales"
+          }
+        }
+      }
+    },
+    "motion.camera.unavailable.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement tracking needs an iPhone camera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le suivi du mouvement nécessite la caméra d’un iPhone."
+          }
+        }
+      }
+    },
+    "motion.review.share.what": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joint positions and timings only, no picture. Nothing leaves this iPhone unless you share it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement la position des articulations et les durées, aucune image. Rien ne quitte cet iPhone si vous ne le partagez pas."
+          }
+        }
+      }
+    },
+    "motion.review.average": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On average"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En moyenne"
+          }
+        }
+      }
+    },
+    "motion.ended": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session ended"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séance arrêtée"
+          }
+        }
+      }
+    },
+    "motion.camera.failed.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close other apps using the camera and try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermez les autres apps qui utilisent la caméra, puis réessayez."
+          }
+        }
+      }
+    },
+    "motion.lab.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement test"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test de mouvement"
+          }
+        }
+      }
+    },
+    "motion.camera.starting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting the camera…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage de la caméra…"
+          }
+        }
+      }
+    },
+    "motion.review.angles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knee %1$@, trunk %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genou %1$@, tronc %2$@"
+          }
+        }
+      }
+    },
+    "motion.hint.showUpperBody": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your arms and hands in the frame"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez vos bras et vos mains dans le cadre"
+          }
+        }
+      }
+    },
+    "motion.camera.openSettings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages"
           }
         }
       }

@@ -1,12 +1,20 @@
 import SwiftUI
 
-/// The small white instrument of a signal card: calm when the score is good, restless when it is low.
+/// The small instrument of a signal card: calm when the score is good, restless when it is low. White on a coloured card; in grey ink,
+/// at half speed, on one that waits for its answer.
 struct SignalInstrument: View {
     let kind: SignalKind
     let score: Double
     var hours: Double? = nil
     /// Holds the drawing on one frame.
     var still = false
+    /// The check-in's sleep card: the same wave, as wide as the card. Energy: only the light, along the slider's own fill.
+    var wide = false
+    /// No answer yet.
+    var waiting = false
+    var dark = false
+    /// Another colour than white, for the light on the energy slider.
+    var colour: Color? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -20,6 +28,7 @@ struct SignalInstrument: View {
         case .sleep: CGSize(width: 130, height: 50)
         case .mood: CGSize(width: 134, height: 46)
         case .digestion: CGSize(width: 120, height: 120)
+        case .motivation: CGSize(width: 134, height: 46)
         }
     }
 
@@ -31,62 +40,70 @@ struct SignalInstrument: View {
             let kind = self.kind
             let score = self.score
             let hours = self.hours
+            let wide = self.wide
+            let pen = SignalDrawing(tint: colour ?? (waiting && !dark ? Color(.sRGB, red: 52 / 255, green: 68 / 255, blue: 60 / 255) : .white), strength: waiting ? 0.55 : 1)
+            let pace: Double = waiting ? 0.5 : 1
             Canvas { context, canvas in
-                SignalDrawing.draw(&context, size: canvas, kind: kind, time: time, score: score, hours: hours)
+                pen.draw(&context, size: canvas, kind: kind, time: time * pace, score: score, hours: hours, wide: wide)
             }
         }
-        .frame(width: size.width, height: size.height)
+        .frame(width: wide ? nil : size.width, height: wide ? nil : size.height)
         .onAppear { visible = true }
         .onDisappear { visible = false }
         .accessibilityHidden(true)
     }
 }
 
-private enum SignalDrawing {
-    static func draw(_ context: inout GraphicsContext, size: CGSize, kind: SignalKind, time t: Double, score s: Double, hours: Double?) {
+private struct SignalDrawing: Sendable {
+    let tint: Color
+    let strength: Double
+
+    func draw(_ context: inout GraphicsContext, size: CGSize, kind: SignalKind, time t: Double, score s: Double, hours: Double?, wide: Bool) {
         let w = Double(size.width)
         let h = Double(size.height)
         let bad: Double = SignalPalette.bad(s)
         switch kind {
         case .focus: focus(&context, w: w, h: h, t: t, bad: bad)
+        case .energy where wide: shine(&context, from: 3, to: max(5, w - 3), y: h / 2, t: t, bad: bad, glow: false)
         case .energy: energy(&context, w: w, t: t, s: s, bad: bad)
-        case .sleep: sleep(&context, w: w, t: t, bad: bad, hours: hours)
+        case .sleep: sleep(&context, w: w, h: h, t: t, bad: bad, hours: hours, wide: wide)
         case .mood: mood(&context, w: w, t: t, s: s, bad: bad)
         case .digestion: digestion(&context, w: w, t: t, s: s, bad: bad)
+        case .motivation: sunrise(&context, w: w, h: h, t: t, s: s, bad: bad)
         }
     }
 
-    private static func ink(_ alpha: Double) -> GraphicsContext.Shading {
-        .color(white(alpha))
+    private func ink(_ alpha: Double) -> GraphicsContext.Shading {
+        .color(shade(alpha))
     }
 
-    private static func white(_ alpha: Double) -> Color {
-        Color.white.opacity(max(0, min(1, alpha)))
+    private func shade(_ alpha: Double) -> Color {
+        tint.opacity(max(0, min(1, alpha * strength)))
     }
 
-    private static func style(_ width: Double) -> StrokeStyle {
+    private func style(_ width: Double) -> StrokeStyle {
         StrokeStyle(lineWidth: CGFloat(width), lineCap: .round, lineJoin: .miter, miterLimit: 8)
     }
 
-    private static func segment(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) -> Path {
+    private func segment(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: x1, y: y1))
         path.addLine(to: CGPoint(x: x2, y: y2))
         return path
     }
 
-    private static func circle(_ x: Double, _ y: Double, _ r: Double) -> Path {
+    private func circle(_ x: Double, _ y: Double, _ r: Double) -> Path {
         Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
     }
 
-    private static func triangle(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> Path {
+    private func triangle(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> Path {
         var path = Path()
         path.addLines([a, b, c])
         path.closeSubpath()
         return path
     }
 
-    private static func focus(_ context: inout GraphicsContext, w: Double, h: Double, t: Double, bad: Double) {
+    private func focus(_ context: inout GraphicsContext, w: Double, h: Double, t: Double, bad: Double) {
         let radius: Double = 46
         let n = 240
         let teeth: Double = 34
@@ -114,18 +131,23 @@ private enum SignalDrawing {
         }
     }
 
-    private static func tip(_ m: Int, seed: Double, t: Double) -> Double {
+    private func tip(_ m: Int, seed: Double, t: Double) -> Double {
         let sign: Double = m % 2 == 0 ? -1 : 1
         return sign * (2 + 11 * SignalPalette.glide(Double(m) + seed, t * 2.6))
     }
 
     /// Only the line lives: a wide slow shine when energy is good, short restless flickers when it is low.
-    private static func energy(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
+    private func energy(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
         let x: Double = 7 + (s - 1) / 9 * (w - 14)
         let y: Double = 10
         let end: Double = max(5, x - 8)
         context.stroke(segment(min(w - 3, x + 8), y, w - 3, y), with: ink(0.26), style: style(5))
+        shine(&context, from: 3, to: end, y: y, t: t, bad: bad, glow: true)
+        let cursor = triangle(CGPoint(x: x, y: y - 4), CGPoint(x: x + 7, y: y + 10), CGPoint(x: x - 7, y: y + 10))
+        context.fill(cursor, with: ink(1))
+    }
 
+    private func shine(_ context: inout GraphicsContext, from start: Double, to end: Double, y: Double, t: Double, bad: Double, glow glows: Bool) {
         let run: Double = (t * 0.3).truncatingRemainder(dividingBy: 1.7) - 0.35
         let n = 16
         var stops: [Gradient.Stop] = []
@@ -136,46 +158,74 @@ private enum SignalDrawing {
             let flick: Double = SignalPalette.glide(Double(i) + 30, t * 2.4)
             let calm: Double = (0.16 + 0.34 * q + 0.75 * shine) * (1 - bad)
             let restless: Double = (0.2 + 0.7 * flick) * bad
-            stops.append(Gradient.Stop(color: white(calm + restless), location: CGFloat(q)))
+            stops.append(Gradient.Stop(color: shade(calm + restless), location: CGFloat(q)))
         }
-        let glow: Double = 16 * (1 - bad) * max(0, sin(min(1, max(0, run)) * Double.pi))
+        let glow: Double = !glows ? 0 : 16 * (1 - bad) * max(0, sin(min(1, max(0, run)) * Double.pi))
         var line = context
         if glow > 0 {
-            line.addFilter(.shadow(color: white(0.9 * (1 - bad)), radius: CGFloat(glow / 2)))
+            line.addFilter(.shadow(color: shade(0.9 * (1 - bad)), radius: CGFloat(glow / 2)))
         }
         line.stroke(
-            segment(3, y, end, y),
-            with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: 3, y: 0), endPoint: CGPoint(x: end, y: 0)),
+            segment(start, y, end, y),
+            with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: start, y: 0), endPoint: CGPoint(x: end, y: 0)),
             style: style(5)
         )
-
-        let cursor = triangle(CGPoint(x: x, y: y - 4), CGPoint(x: x + 7, y: y + 10), CGPoint(x: x - 7, y: y + 10))
-        context.fill(cursor, with: ink(1))
     }
 
-    private static func sleep(_ context: inout GraphicsContext, w: Double, t: Double, bad: Double, hours: Double?) {
-        let n = 19
+    /// The night as a wave of bars, with a marker at the hours slept.
+    private func sleep(_ context: inout GraphicsContext, w: Double, h: Double, t: Double, bad: Double, hours: Double?, wide: Bool) {
+        let n = wide ? 45 : 19
+        let inset: Double = wide ? 6 : 3
+        let k: Double = h / 50
+        let c: Double = 31 * k
         var mark = -1
         if let hours {
             let position: Double = hours / 10 * Double(n - 1)
             mark = Int(max(0, min(Double(n - 1), position)).rounded())
         }
         for i in 0..<n {
-            let x: Double = 3 + Double(i) * (w - 6) / Double(n - 1)
-            let wave: Double = sin(Double(i) * 0.55 - t * 1.1)
+            let q = Double(i)
+            let x: Double = inset + q * (w - 2 * inset) / Double(n - 1)
             if i == mark {
-                context.stroke(segment(x, 17, x, 47), with: ink(1), style: style(2.2))
-                context.fill(triangle(CGPoint(x: x, y: 12), CGPoint(x: x - 6, y: 2), CGPoint(x: x + 6, y: 2)), with: ink(1))
+                context.stroke(segment(x, c - 14 * k, x, c + 16 * k), with: ink(1), style: style(2.2))
+                let top: Double = c - 19 * k
+                context.fill(triangle(CGPoint(x: x, y: top), CGPoint(x: x - 6, y: top - 10), CGPoint(x: x + 6, y: top - 10)), with: ink(1))
                 continue
             }
-            let calm: Double = (12 + 2.5 * wave) * (1 - bad)
-            let restless: Double = (3 + 11 * SignalPalette.glide(Double(i), t * 1.3)) * bad
-            let height: Double = calm + restless
-            context.stroke(segment(x, 31 - height, x, 31 + height), with: ink(0.36 + 0.2 * wave), style: style(1.5))
+            let wave: Double = sin(q * 0.55 - t * 1.1)
+            let swell: Double = wide ? 3 * sin(q * 0.17 - t * 0.6) : 0
+            let calm: Double = (12 + 2.5 * wave + swell) * (1 - bad)
+            let restless: Double = (3 + 11 * SignalPalette.glide(q, t * 1.3 * (1 + bad))) * bad
+            let height: Double = (calm + restless) * k
+            context.stroke(segment(x, c - height, x, c + height), with: ink(0.36 + 0.2 * wave), style: style(1.5))
         }
     }
 
-    private static func mood(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
+    /// Motivation: the sun over a horizon, higher and longer-rayed the more there is.
+    private func sunrise(_ context: inout GraphicsContext, w: Double, h: Double, t: Double, s: Double, bad: Double) {
+        let y0: Double = h - 5
+        let x: Double = w - 62
+        let q: Double = (s - 1) / 9
+        let r: Double = 11
+        let cy: Double = y0 + 9 - q * 25
+        let n = 21
+        context.stroke(segment(3, y0, w - 3, y0), with: ink(0.45), style: style(1.5))
+        var sky = context
+        sky.clip(to: Path(CGRect(x: -20, y: -60, width: w + 40, height: y0 + 59)))
+        for i in 0..<n {
+            let p = Double(i)
+            let a: Double = -Double.pi + p / Double(n - 1) * Double.pi * 1.16 - 0.25
+            let wave: Double = 0.5 + 0.5 * sin(p * 0.6 - t * 1.3)
+            let flick: Double = SignalPalette.glide(p + 40, t * 2.2)
+            let len: Double = 3 + 9 * q + 7 * wave * (1 - bad) + 7 * flick * bad
+            let alpha: Double = (0.4 + 0.5 * wave) * (1 - bad) + (0.15 + 0.6 * flick) * bad
+            let ray = segment(x + cos(a) * (r + 5), cy + sin(a) * (r + 5), x + cos(a) * (r + 5 + len), cy + sin(a) * (r + 5 + len))
+            sky.stroke(ray, with: ink(alpha), style: style(1.5))
+        }
+        sky.fill(circle(x, cy, r), with: ink(1))
+    }
+
+    private func mood(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
         let n = 11
         let goal: Double = 36 - (s - 1) / 9 * 27
         for i in 0..<n {
@@ -196,7 +246,7 @@ private enum SignalDrawing {
         }
     }
 
-    private static func digestion(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
+    private func digestion(_ context: inout GraphicsContext, w: Double, t: Double, s: Double, bad: Double) {
         let c: Double = w / 2
         let n = 60
         let lit = Int((s / 10 * Double(n)).rounded())

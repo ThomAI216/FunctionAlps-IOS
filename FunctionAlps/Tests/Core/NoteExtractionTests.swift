@@ -2,23 +2,44 @@ import Foundation
 import Testing
 @testable import FunctionAlps
 
-@Suite("Tell us about your day — the menu sent, and filling only what the member has not answered")
+@Suite("Tell me about your day: the menu sent, and filling only what the member has not answered")
 struct NoteExtractionTests {
-    @Test("The menu: the daily markers and the digestion, no sleep, no catalog twins, one 'How did it show up?'")
-    func menu() {
-        let m = NoteExtraction.menu(includeDigestion: true)
-        let sliders = m.sliders.map(\.path)
-        #expect(sliders.contains("energy.body"))
-        #expect(sliders.contains("mood.mood"))
-        #expect(sliders.contains("stress.calm"))
-        #expect(sliders.contains("gut.comfort.comfort"))
-        #expect(!sliders.contains { $0.hasPrefix("sleep.") })
-        #expect(m.sliders.allSatisfy { $0.words.count == 5 })
-        let modules = m.modules.map(\.path)
-        #expect(!modules.contains("energy.drained") && !modules.contains("energy.fuelled"))
-        #expect(modules.filter { $0.hasPrefix("mood.flavour") } == ["mood.flavour_mix"])
-        #expect(modules.contains("gut.comfort.symptoms"))
-        #expect(!NoteExtraction.menu(includeDigestion: false).sliders.contains { $0.path.hasPrefix("gut.") })
+    /// What `checkin-extract` accepts; anything over is refused whole.
+    private func fits(_ m: NoteExtraction.Menu) -> Bool {
+        m.sliders.count <= 24 && m.modules.count <= 40
+            && m.sliders.allSatisfy { $0.words.count == 5 && $0.path.count <= 40 && !$0.label.isEmpty && $0.label.count <= 80 && $0.words.allSatisfy { !$0.isEmpty && $0.count <= 80 } }
+            && m.modules.allSatisfy { m in
+                m.path.count <= 40 && !m.title.isEmpty && m.title.count <= 80 && (1...16).contains(m.options.count)
+                    && m.options.allSatisfy { !$0.key.isEmpty && $0.key.count <= 40 && !$0.label.isEmpty && $0.label.count <= 80 }
+            }
+    }
+
+    @Test("Both menus stay inside the server's limits, without the same path twice")
+    func limits() {
+        for kind in [CheckinSheet.Kind.morning, .daily] {
+            let m = CheckinSheet.menu(kind)
+            #expect(fits(m))
+            #expect(Set(m.modules.map(\.path)).count == m.modules.count)
+            #expect(Set(m.sliders.map(\.path)).count == m.sliders.count)
+        }
+    }
+
+    @Test("The morning asks the night, the feeling and motivation; the day asks its markers; both ask digestion")
+    func menus() {
+        let morning = CheckinSheet.menu(.morning), daily = CheckinSheet.menu(.daily)
+        #expect(Set(morning.sliders.map(\.path)).isSuperset(of: ["sleep.refreshed", "feeling.motivation", "feeling.mood", "feeling.energy", "energy.mind", "gut.comfort.comfort"]))
+        #expect(!morning.sliders.contains { $0.path == "energy.body" || $0.path == "mood.mood" })
+        #expect(Set(daily.sliders.map(\.path)).isSuperset(of: ["sleep.refreshed", "energy.body", "energy.mind", "mood.mood", "stress.calm", "gut.comfort.comfort"]))
+        #expect(!daily.sliders.contains { $0.path.hasPrefix("feeling.") })
+        #expect(daily.modules.map(\.path).filter { $0.hasPrefix("mood.flavour") } == ["mood.flavour_mix"])
+    }
+
+    @Test("Every card has its own slider in the menu, so Orbi can hear each of them")
+    func everyCardIsHeard() {
+        for kind in [CheckinSheet.Kind.morning, .daily] {
+            let paths = Set(CheckinSheet.menu(kind).sliders.map(\.path))
+            for card in CheckinSheet.cards(kind) + CheckinSheet.hidden(kind) { #expect(paths.contains(CheckinSheet.path(card, kind))) }
+        }
     }
 
     @Test("A word index becomes the value whose word it is")
@@ -28,56 +49,28 @@ struct NoteExtractionTests {
         #expect(NoteExtraction.value(forWordIndex: 5) == nil)
     }
 
-    @Test("Fills an untouched slider and the questions it opens; never overwrites what the member answered")
+    @Test("Fills an untouched slider and the question it opens; never what the member answered; Undo takes back only that")
     func fillsOnlyEmpty() {
-        var answers = FunctionalAnswers.blank
-        answers[.mood]?.sliders["mood"] = 80
-        let p = NoteExtraction.Proposal(
-            sliders: ["energy.body": 0, "energy.mind": 1, "mood.mood": 0],
-            pills: ["energy.worst_dip": ["afternoon"], "mood.flavour_mix": ["joyful", "anxious"]]
-        )
-        let out = NoteExtraction.apply(p, answers: answers, gut: nil)
-        #expect(out.answers[.energy]?.sliders["body"] == 0)
-        #expect(out.answers[.energy]?.sliders["mind"] == 25)
-        #expect(out.answers[.energy]?.pills["worst_dip"] == ["afternoon"])
-        #expect(out.answers[.mood]?.sliders["mood"] == 80)            // the member's own answer stays
-        // Mood is bright (80): the keys land on the bright question, kept to its options.
-        #expect(out.answers[.mood]?.pills["flavour_pos"] == ["joyful"])
-        #expect(out.answers[.mood]?.pills["flavour_mix"] == nil)
-        #expect(out.filled.contains("energy.body") && !out.filled.contains("mood.mood"))
+        var sheet = CheckinSheet(kind: .daily)
+        sheet.setStep(.mood, 8)
+        let before = sheet
+        let filled = sheet.fill(from: .init(sliders: ["energy.body": 3, "energy.mind": 0, "mood.mood": 0], pills: ["energy.worst_dip": ["afternoon", "nonsense"]]))
+        #expect(sheet.step(.mood) == 8)
+        #expect(sheet.slider("energy.body") == 75)
+        #expect(sheet.picked("energy.worst_dip") == ["afternoon"])
+        #expect(Set(filled) == ["energy.body", "energy.mind", "energy.worst_dip"])
+        #expect(Set(filled.map(CheckinSheet.card(of:))) == [.energy, .focus])
+        sheet.clear(filled)
+        #expect(sheet.step(.mood) == 8 && sheet.step(.energy) == nil && sheet.step(.focus) == nil)
+        #expect(sheet.picked("energy.worst_dip").isEmpty)
+        #expect(sheet.values == before.values)
     }
 
-    @Test("A pill question that the answers do not open stays empty")
+    @Test("A question that is not asked is not filled")
     func hiddenQuestionStaysEmpty() {
-        // Energy is high: "When was the dip?" is not on screen, so nothing is filed there.
-        let p = NoteExtraction.Proposal(sliders: ["energy.body": 4, "energy.mind": 4], pills: ["energy.worst_dip": ["afternoon"]])
-        let out = NoteExtraction.apply(p, answers: .blank, gut: nil)
-        #expect(out.answers[.energy]?.pills["worst_dip"] == nil)
-    }
-
-    @Test("Digestion: a symptom opens 'When?', which is filled in the same pass")
-    func gutChain() {
-        let p = NoteExtraction.Proposal(
-            sliders: ["gut.comfort.comfort": 0],
-            pills: ["gut.comfort.symptoms": ["bloating"], "gut.comfort.timing": ["after_meals"], "gut.comfort.trigger": ["not_an_option"]]
-        )
-        let out = NoteExtraction.apply(p, answers: .blank, gut: .blank)
-        #expect(out.gut[.comfort]?.sliders["comfort"] == 0)
-        #expect(out.gut[.comfort]?.pills["symptoms"] == ["bloating"])
-        #expect(out.gut[.comfort]?.pills["timing"] == ["after_meals"])
-        #expect(out.gut[.comfort]?.pills["trigger"] == nil)
-    }
-
-    @Test("Undo clears exactly what was filled")
-    func undo() {
-        var answers = FunctionalAnswers.blank
-        answers[.stress]?.sliders["calm"] = 30
-        let p = NoteExtraction.Proposal(sliders: ["energy.body": 0, "gut.stool.ease": 1])
-        let out = NoteExtraction.apply(p, answers: answers, gut: .blank)
-        let back = NoteExtraction.remove(out.filled, answers: out.answers, gut: out.gut)
-        #expect(back.answers[.energy]?.sliders["body"] == nil)
-        #expect(back.gut?[.stool]?.sliders["ease"] == nil)
-        #expect(back.answers[.stress]?.sliders["calm"] == 30)
+        var sheet = CheckinSheet(kind: .daily)
+        #expect(sheet.fill(from: .init(sliders: [:], pills: ["energy.worst_dip": ["afternoon"]])).isEmpty)
+        #expect(sheet == CheckinSheet(kind: .daily))
     }
 
     @Test("The reply decodes with its paths intact through the app's snake_case decoder")

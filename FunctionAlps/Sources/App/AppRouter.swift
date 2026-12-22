@@ -6,8 +6,10 @@ enum Route: Hashable {
     case settings
     case meal(String)
     case checkin(MomentSlot)
-    /// "How do you feel?": the quick check-in (the ring and five sliders).
+    /// The check-in by the clock: the morning's or the day's.
     case feel
+    /// Yesterday's daily check-in, caught up on.
+    case checkinYesterday
     /// The whole day behind Home's Actions and Supplements pills.
     case todayActions(supplementsFirst: Bool)
     case track(String)
@@ -133,12 +135,12 @@ final class AppRouter {
         tab = .trends
     }
 
-    /// A check-in reminder opens the quick check-in; the screenshots frame the full one.
+    /// A check-in reminder opens the check-in by the clock; the screenshots name the moment they frame.
     private static func checkinRoute(_ slot: MomentSlot) -> Route {
         #if DEBUG
         if Showcase.isOn { return .checkin(slot) }
         #endif
-        return slot == .midday ? .checkin(slot) : .feel
+        return .feel
     }
 
     /// Push onto the selected tab's stack — the pages that can be reached from several tabs.
@@ -155,13 +157,46 @@ final class AppRouter {
     /// Set by Home's mic: Messages opens with the composer focused and dictation started; consumed once.
     var pendingDictation = false
 
-    /// "Want to tell us more?" opens the full check-in on what was just saved, ready to change; consumed once.
-    var pendingCheckinEdit = false
-    func takeCheckinEdit() -> Bool { defer { pendingCheckinEdit = false }; return pendingCheckinEdit }
+    /// The signal tapped on Home: the check-in opens on its card; consumed once.
+    var pendingCheckinCard: SignalKind?
+    func takeCheckinCard() -> SignalKind? { defer { pendingCheckinCard = nil }; return pendingCheckinCard }
+
+    /// Orbi was tapped: the check-in opens listening; consumed once.
+    var pendingCheckinListening = false
+    func takeCheckinListening() -> Bool { defer { pendingCheckinListening = false }; return pendingCheckinListening }
+
+    /// The check-in, from one of Home's signals or from Orbi.
+    func openCheckin(card: SignalKind? = nil, listening: Bool = false) {
+        pendingCheckinCard = card
+        pendingCheckinListening = listening
+        push(.feel)
+    }
+
+    /// Bumped when a check-in has saved after its page closed: Home, already on screen, reads again.
+    var homeChanges = 0
 
     /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
     var homeIsDark = false
-    var showsDarkHome: Bool { homeIsDark && tab == .home && (homePath.isEmpty || homePath.last == .feel) }
+    var showsDarkHome: Bool { homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.isCheckinPage) == true) }
+
+    /// The pages of the check-in: they wear Home's look, and their own bar at the bottom.
+    static func isCheckinPage(_ route: Route) -> Bool {
+        switch route {
+        case .feel, .checkin, .checkinYesterday, .todayFocus: true
+        default: false
+        }
+    }
+    /// The page is still somewhere on a stack: covered by another one, or behind another tab.
+    func holds(_ route: Route) -> Bool { [homePath, trendsPath, foodPath, libraryPath, profilePath].contains { $0.contains(route) } }
+    private var currentPath: [Route] {
+        switch tab {
+        case .home: homePath
+        case .trends: trendsPath
+        case .food: foodPath
+        case .library: libraryPath
+        case .profile: profilePath
+        }
+    }
 
     /// The morning check-in's end screen: a check-in on top of the selected stack steps aside for `route`, so Back returns
     /// to where the check-in was opened from, not into a finished check-in.
@@ -177,7 +212,7 @@ final class AppRouter {
 
     private static func swapCheckin(_ path: inout [Route], with route: Route) {
         while let last = path.last {
-            if case .checkin = last { path.removeLast() } else if last == .feel { path.removeLast() } else { break }
+            if last != .todayFocus, isCheckinPage(last) { path.removeLast() } else { break }
         }
         path.append(route)
     }
@@ -390,7 +425,7 @@ final class AppRouter {
         if case .libraryVideo = top { return true }
         if case .motionLab = top { return true }
         if case .motionTest = top { return true }   // the camera screen owns the bottom edge
-        if case .feel = top { return true }   // its Save button sits at the bottom of the page
+        if let top, Self.isCheckinPage(top) { return true }   // Done and Orbi sit at the bottom of the page
         return false
     }
 }
@@ -457,7 +492,9 @@ struct MainTabView: View {
         .overlay(alignment: .bottom) {
             if !router.hidesTabBar {
                 FloatingTabBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, dark: router.showsDarkHome)
+                    .padding(.trailing, 76)
                     .padding(.bottom, 2)
+                    .overlay(alignment: .bottomTrailing) { OrbiButton { router.openCheckin(listening: true) }.padding(.trailing, 12) }
             }
         }
         .environment(router)
@@ -521,8 +558,9 @@ struct MainTabView: View {
         case .profile: ProfileView()
         case .settings: SettingsView()
         case .meal(let id): MealDetailView(mealId: id)
-        case .checkin(let slot): CheckinMomentView(slot: slot)
-        case .feel: FeelView()
+        case .checkin(let slot): CheckinPageView(slot: slot)
+        case .feel: CheckinPageView()
+        case .checkinYesterday: CheckinPageView(slot: .evening, yesterday: true)
         case .todayActions(let supplementsFirst): TodayActionsView(supplementsFirst: supplementsFirst)
         case .track(let slug): TrackView(slug: slug)
         case .read(let slug): ReaderView(slug: slug)
