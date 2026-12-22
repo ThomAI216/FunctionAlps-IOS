@@ -6,7 +6,7 @@ import SwiftUI
 struct OrbiAskPage<Content: View>: View {
     let title: String
     let subtitle: String
-    /// "1 of 4", when the page is a step.
+    /// "1 of 3", when the page is a step.
     var progress: String? = nil
     /// Nil leaves the page.
     var onBack: (() -> Void)? = nil

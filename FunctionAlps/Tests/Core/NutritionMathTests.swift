@@ -52,11 +52,24 @@ struct NutritionMathTests {
         #expect(plan.map(\.protein).reduce(0, +) == 130)
         #expect(plan.map(\.carbs).reduce(0, +) == 205)
         #expect(plan.map(\.fat).reduce(0, +) == 99)
-        #expect(plan[0].kind == .breakfast && plan[4].kind == .eveningSnack)
+        #expect(plan.map(\.kind) == [.breakfast, .morningSnack, .lunch, .afternoonSnack, .dinner])
         #expect(NutritionMath.mealSlots(5).count == 5)
         #expect(NutritionMath.snackSlots(3).count == 3)
         #expect(NutritionMath.distribute(10, ratios: [0, 0]) == [5, 5])
         #expect(NutritionMath.distribute(7, ratios: [1, 1, 1]) == [3, 2, 2])
+    }
+
+    /// The same figures as `food-day/tests/rhythm.test.ts`: My targets and the rhythm show one split.
+    @Test("Repartition: every meal the same, a snack half a meal, to the gram as the server splits it")
+    func repartitionShares() {
+        let targets = NutritionMath.MacroTargets(proteinG: 180, carbsG: 300, fatG: 100, calories: 2820)
+        let five = NutritionMath.repartitionPlan(meals: 3, snacks: 2, targets: targets)
+        #expect(five.map(\.protein) == [45, 23, 45, 22, 45])
+        #expect(five.map(\.carbs) == [75, 38, 75, 37, 75])
+        #expect(NutritionMath.repartitionPlan(meals: 3, snacks: 0, targets: targets).map(\.protein) == [60, 60, 60])
+        let many = NutritionMath.repartitionPlan(meals: 3, snacks: 4, targets: targets)
+        #expect(many.count == 7 && many.map(\.protein).reduce(0, +) == 180 && many.last?.kind == .dinner)
+        #expect(Set(many.map(\.id)).count == 7)
     }
 
     @Test("The catalogue's RDA values are the coverage table's")

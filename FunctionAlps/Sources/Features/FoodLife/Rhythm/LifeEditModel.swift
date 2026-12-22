@@ -26,13 +26,18 @@ final class LifeEditModel {
 
     @ObservationIgnored private let parts: Set<LifePart>
     @ObservationIgnored private let previews: Bool
+    /// The rhythm: its week starts from the numbers of My targets, and saving it settles them.
+    @ObservationIgnored private let settlesCounts: Bool
+    /// The meals and snacks a day set in My targets, when the page opened with a week that did not have them yet.
+    private(set) var fromTargets: MealCounts?
     @ObservationIgnored private var service: FoodLifeService?
     @ObservationIgnored private var auth: AuthService?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
 
-    init(parts: Set<LifePart>, previews: Bool = false) {
+    init(parts: Set<LifePart>, previews: Bool = false, settlesCounts: Bool = false) {
         self.parts = parts
         self.previews = previews
+        self.settlesCounts = settlesCounts
     }
 
     var dirty: Bool { base.taking(parts, from: draft) != base }
@@ -55,12 +60,14 @@ final class LifeEditModel {
         if phase != .ready { phase = .loading }
         do {
             let read = try await service.loadLife(refresh: refresh)
+            let wanted = settlesCounts ? await service.targetCounts(for: read.life) : nil
             let first = phase != .ready
             let keep = !first && dirty
             base = read.life
             stored = read.saved
             fromAnswers = read.fromAnswers
-            draft = keep ? read.life.taking(parts, from: draft) : read.life
+            draft = keep ? read.life.taking(parts, from: draft) : (wanted?.applied(to: read.life) ?? read.life)
+            if !keep { fromTargets = draft == read.life ? nil : wanted }
             phase = .ready
             if preview == nil || !keep { askPreview(after: .zero) }
         } catch {
@@ -75,6 +82,7 @@ final class LifeEditModel {
         let before = draft
         change(&draft)
         guard draft != before else { return }
+        if settlesCounts { draft = MovementBreaks.following(from: before, to: draft) }
         justSaved = false
         saveError = nil
         askPreview(after: .milliseconds(350))
@@ -88,7 +96,7 @@ final class LifeEditModel {
         defer { saving = false }
         let sent = draft
         do {
-            try await service.save(service.life.taking(parts, from: sent))
+            try await service.save(service.life.taking(parts, from: sent), settlesCounts: settlesCounts)
         } catch {
             saveError = await words(for: error)
             return false
@@ -98,6 +106,7 @@ final class LifeEditModel {
         draft = draft == sent ? answer : answer.taking(parts, from: draft)
         base = answer
         stored = true
+        fromTargets = nil
         fromAnswers = service.read?.fromAnswers ?? []
         justSaved = !dirty
         saves += 1

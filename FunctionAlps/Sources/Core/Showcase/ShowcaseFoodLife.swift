@@ -74,8 +74,8 @@ enum ShowcaseFoodLife {
         let base = FoodAmounts(kcal: 1960, proteinG: 95, carbsG: 210, fatG: 70)
         let target = FoodAmounts(kcal: trains ? 2160 : 1810, proteinG: 95, carbsG: trains ? 260 : 173, fatG: 70)
         let shares: [LifeMeal.Slot: (Double, Double, Double)] = trains
-            ? [.breakfast: (0.25, 0.2, 0.28), .lunch: (0.29, 0.28, 0.36), .snack: (0.08, 0.2, 0.06), .dinner: (0.38, 0.32, 0.3)]
-            : [.breakfast: (0.25, 0.25, 0.25), .lunch: (0.29, 0.3, 0.35), .snack: (0.1, 0.12, 0.1), .dinner: (0.36, 0.33, 0.3)]
+            ? [.breakfast: (0.28, 0.26, 0.33), .lunch: (0.28, 0.26, 0.33), .snack: (0.14, 0.19, 0.05), .dinner: (0.3, 0.29, 0.29)]
+            : [.breakfast: (0.286, 0.286, 0.294), .lunch: (0.286, 0.286, 0.294), .snack: (0.143, 0.143, 0.118), .dinner: (0.286, 0.286, 0.294)]
         let meals: [FoodDayMeal] = day.meals.map { meal in
             let s = shares[meal.slot] ?? (0.25, 0.25, 0.25)
             let p = Int(Double(target.proteinG) * s.0), c = Int(Double(target.carbsG) * s.1), f = Int(Double(target.fatG) * s.2)
@@ -83,7 +83,8 @@ enum ShowcaseFoodLife {
             return FoodDayMeal(slot: meal.slot, at: meal.at, place: meal.place, role: role, movedFrom: nil, amounts: FoodAmounts(kcal: p * 4 + c * 4 + f * 9, proteinG: p, carbsG: c, fatG: f))
         }
         var notes: [FoodDayNote] = []
-        if trains { notes.append(FoodDayNote(code: "carbs_before", value: nil, at: "16:30")); notes.append(FoodDayNote(code: "protein_after", value: 20, at: "19:30")) }
+        let dinner: Double = Double(meals.last?.amounts?.proteinG ?? 0)
+        if trains { notes.append(FoodDayNote(code: "carbs_before", value: nil, at: "16:30")); notes.append(FoodDayNote(code: "protein_after", value: dinner, at: "19:30")) }
         if long { notes.append(FoodDayNote(code: "long_day_more", value: nil, at: nil)) }
         return FoodDay(date: date, weekday: day.weekday, wake: day.wake, sleep: day.sleep, work: day.work, training: day.training, meals: meals, target: target, base: base,
                        limits: FoodDayLimits(lastCoffee: "13:45", dinnerBy: "20:15", lightsLow: "21:45"), notes: notes, change: nil)

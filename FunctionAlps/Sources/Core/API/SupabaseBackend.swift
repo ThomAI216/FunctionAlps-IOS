@@ -2073,6 +2073,13 @@ struct SupabaseBackend: FunctionAlpsBackend {
         }
     }
 
+    private struct MealCountsBody: Encodable, Sendable { let mealsPerDay: Int; let snacksPerDay: Int }
+
+    /// Two columns the macro trigger does not read, so the targets stay as they are. No row yet = nothing to keep in step.
+    func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws {
+        try await rest.update("nb_patient_app_profiles", query: [PG.eq("patient_id", patientId)], body: MealCountsBody(mealsPerDay: meals, snacksPerDay: snacks))
+    }
+
     // MARK: Messaging (patient_messages)
 
     private struct ClinicRow: Decodable, Sendable { let id: String; let clinicId: String? }

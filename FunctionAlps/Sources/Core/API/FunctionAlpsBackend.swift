@@ -204,6 +204,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
     func saveBaseline(patientId: String, values: BaselineValues) async throws
     /// The targets page (nutrition-macros) — see `NutritionProfileWrite`.
     func saveNutritionProfile(patientId: String, profile: NutritionProfileWrite) async throws
+    /// The meals and snacks a day and nothing else: no target and no input of a target is written.
+    func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws
 
     // MARK: Lab results (get_member_lab_results — CLINICAL migration 223)
 
@@ -532,6 +534,7 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 
 /// Reads only Trends needs: a backend that does not model them answers "nothing logged", never an error.
 extension FunctionAlpsBackend {
+    func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws {}
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
     func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal { NoteExtraction.Proposal() }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
