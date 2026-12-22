@@ -119,6 +119,10 @@ jobs:
           shoot 00k2-workout-areas workout-areas 13
           shoot 00k3-workout-done workout-done 13
           shoot 00k4-workout-saved workout-saved 13
+          shoot 00w1-workouts workouts 13
+          shoot 00w2-workouts-more workouts-more 14
+          shoot 00w3-library-workouts library-workouts 14
+          shootfr 00w1-workouts-fr workouts 13
           shoot 00k5-movement-lab movement-lab 12
           shoot 00k6-movement-review movement-review 12
           shootfr 00l-home-midday-fr home-midday 13

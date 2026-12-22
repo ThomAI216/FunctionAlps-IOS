@@ -18,7 +18,16 @@ enum ShowcaseTraining {
                            level: "beginner", audience: "all", focus: ["lower_body", "core"]),
         WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000003", title: "Mobility flow", estMinutes: 15,
                            youtubeUrl: "https://www.youtube.com/watch?v=0VrLgzwTmTg", takeawaysCount: 2, blockCount: 4,
-                           level: "intermediate", audience: "women", focus: ["mobility", "stretching"]),
+                           level: "intermediate", audience: "women", focus: ["mobility", "stretching"]),        WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000004", title: "Core for beginners · 10 min", estMinutes: 11,
+                           youtubeUrl: "https://www.youtube.com/watch?v=UItWltVZZmE", level: "beginner", focus: ["core"]),
+        WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000005", title: "Full body dumbbells · 20 min", estMinutes: 24,
+                           youtubeUrl: "https://www.youtube.com/watch?v=UItWltVZZmE", level: "intermediate", focus: ["full_body"]),
+        WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000006", title: "Glutes and hamstrings · 20 min", estMinutes: 24,
+                           youtubeUrl: "https://www.youtube.com/watch?v=UItWltVZZmE", level: "intermediate", focus: ["lower_body"]),
+        WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000007", title: "Upper body for beginners · 30 min", estMinutes: 29,
+                           youtubeUrl: "https://www.youtube.com/watch?v=UItWltVZZmE", level: "beginner", focus: ["upper_body"]),
+        WorkoutLibraryItem(id: "5a1e0000-0000-4000-8000-000000000008", title: "Wind-down before bed · 12 min", estMinutes: 12,
+                           youtubeUrl: "https://www.youtube.com/watch?v=UItWltVZZmE", level: "beginner", focus: ["stretching"]),
     ]
 
     /// Three sample calendar entries this week (no network): today at 18:00, tomorrow with no set time, and one in three days.

@@ -104,6 +104,8 @@ enum Route: Hashable {
     /// "About <signal>": the practice's explanation of one signal (`SignalAboutKey`: sleep · energy · focus · mood · stress ·
     /// digestion · score), from its Trends row, its page, or the Functional score card.
     case signalAbout(String)
+    /// The workout library (Library → "See all").
+    case workouts
     /// A prescribed training session (the sports module), by its `training_sessions` id; one of its exercises by block id.
     case training(String)
     /// The same session opened from a calendar entry (Home's next session / "Your week", a workout reminder): finishing it marks the entry done.
@@ -309,6 +311,8 @@ final class AppRouter {
             } else if rest.first == "sent" {
                 // library/sent — the mini track of what the practice sent (a reply-with-resources push lands here).
                 libraryPath.append(.sentTrack)
+            } else if rest.first == "workouts" {
+                libraryPath.append(.workouts)
             } else if rest.first == "show" {
                 // While the show is coming soon (`ShowFeature`), an episode link lands on the Library itself.
                 if ShowFeature.episodesReachable(), rest.count > 1, !rest[1].isEmpty { libraryPath.append(.episode(rest[1])) }
@@ -623,6 +627,7 @@ struct MainTabView: View {
         case .trendDevice(let key): WearableSourceDetailView(deviceKey: key)
         case .trendPatterns: MemberPatternsView()
         case .signalAbout(let key): SignalAboutView(key: key)
+        case .workouts: WorkoutsPage()
         case .training(let id): SessionOverviewView(sessionId: id)
         case .trainingEntry(let sessionId, let entryId): SessionOverviewView(sessionId: sessionId, entryId: entryId)
         case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)

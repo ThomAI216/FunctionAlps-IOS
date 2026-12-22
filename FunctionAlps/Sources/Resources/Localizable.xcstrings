@@ -58504,50 +58504,130 @@
         }
       }
     },
-    "training.library.kind.video": {
+    "training.library.chosen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video"
+            "value": "Chosen for you"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vidéo"
+            "value": "Choisie pour vous"
           }
         }
       }
     },
-    "training.library.kind.session": {
+    "training.library.more": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Session"
+            "value": "More workouts"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Séance"
+            "value": "Plus de séances"
           }
         }
       }
     },
-    "training.library.kind.both": {
+    "training.library.seeAll": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video + session"
+            "value": "See all %lld workouts"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vidéo + séance"
+            "value": "Voir les %lld séances"
+          }
+        }
+      }
+    },
+    "training.library.everything": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes"
+          }
+        }
+      }
+    },
+    "training.library.anyLevel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any level"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les niveaux"
+          }
+        }
+      }
+    },
+    "training.library.madeFor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made for"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conçue pour"
+          }
+        }
+      }
+    },
+    "training.library.everyone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout le monde"
+          }
+        }
+      }
+    },
+    "training.library.filter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by level"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrer par niveau"
           }
         }
       }

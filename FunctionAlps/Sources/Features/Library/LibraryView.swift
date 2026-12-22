@@ -67,6 +67,12 @@ private struct LibraryScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await model.load() }
+            #if DEBUG
+            .task(id: model.phase) {
+                guard model.phase == .loaded else { return }
+                await Showcase.scroll(proxy, to: LibraryViewModel.Anchor.workouts.rawValue, on: .libraryWorkouts)
+            }
+            #endif
         }
         .sheet(item: $softLock) { lock in
             LibrarySoftLockSheet(lock: lock, today: model.today, dayTitle: model.dayTitle(lock.day))

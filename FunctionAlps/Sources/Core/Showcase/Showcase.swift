@@ -60,6 +60,8 @@ enum Showcase {
         /// The workout page at its close-ups, and the page after a workout: the questions, then saved.
         case movementLab = "movement-lab", movementReview = "movement-review"
         case workoutAreas = "workout-areas", workoutDone = "workout-done", workoutSaved = "workout-saved"
+        /// The workout library: its page, the same scrolled to the cards below, and its place in the Library tab.
+        case workouts, workoutsMore = "workouts-more", libraryWorkouts = "library-workouts"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
     }
 
@@ -175,7 +177,8 @@ enum Showcase {
         case .card, .cardMiddle, .cardBottom: "functionalps://action/\(ShowcaseData.anatomyHabitId)"
         case .cardBreath: "functionalps://bank/\(ShowcaseData.breathCardId)"
         case .bank: "functionalps://bank"
-        case .library, .libraryLocked, .librarySearch: "functionalps://library"
+        case .library, .libraryLocked, .librarySearch, .libraryWorkouts: "functionalps://library"
+        case .workouts, .workoutsMore: "functionalps://library/workouts"
         case .libraryRead: "functionalps://library/\(ShowcaseLibrary.readSlug)"
         case .libraryWatch: "functionalps://library/watch"
         case .messages: "functionalps://messages"

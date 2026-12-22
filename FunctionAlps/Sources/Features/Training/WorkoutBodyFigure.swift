@@ -81,14 +81,16 @@ struct WorkoutBodyPair: View {
     let light: WorkoutLight
     /// The front figure's height; the pair is about 0.73 of it wide.
     let height: CGFloat
+    /// The back in front, the front a step behind.
+    var turned = false
 
     static func width(for height: CGFloat) -> CGFloat { height * 0.73 }
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            figure(.back, height: height * 0.87).opacity(0.5)
+            figure(turned ? .front : .back, height: height * 0.87).opacity(0.5)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            figure(.front, height: height)
+            figure(turned ? .back : .front, height: height)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .frame(width: Self.width(for: height), height: height)
