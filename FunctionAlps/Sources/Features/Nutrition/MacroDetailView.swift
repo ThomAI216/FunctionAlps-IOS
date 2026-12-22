@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One macro (protein, carbs, fats, calories): today against the target, the last 7 days, how the day splits over the
+/// One macro (protein, carbs, fats, fibre, calories): today against the target, the last 7 days, how the day splits over the
 /// meals, where it came from, then what the macro is and why it matters (catalogue copy, plus the energy entry).
 struct MacroDetailView: View {
     let macroKey: String
@@ -61,20 +61,21 @@ struct MacroDetailView: View {
             if let kind = quality {
                 FoodQualityCard(kind: kind, value: MacroPageMath.quality(model.todayMeals).map { kind.value(in: $0) }) { explaining = kind }
             }
-            CoachLink(topic: macroKey)
+            CoachLink(topic: macroKey == "fibre" ? nil : macroKey)
             VStack(alignment: .leading, spacing: 4) {
                 FuelHeading(String(localized: "macro.detail.goodToKnow", defaultValue: "Good to know"))
                 MacroEducationRows(entry: entry, tint: FuelTint(macroKey: macroKey))
             }
-            FuelButton(title: String(localized: "macro.detail.adjust", defaultValue: "Adjust my targets")) { router.push(.nutritionTargets) }
+            FuelButton(title: MacroPageStyle.adjust(macroKey)) { router.openTarget(macroKey) }
         }
     }
 
-    /// Carbs and fats have a score for what they are made of; protein has none.
+    /// Carbs, fats and fibre have a score for what they are made of; protein has none.
     private var quality: MealScoreKind? {
         switch macroKey {
         case "carbs": .glycemic
         case "fat": .inflammation
+        case "fibre": .digestion
         default: nil
         }
     }
@@ -86,6 +87,7 @@ struct MacroDetailView: View {
         case "protein": return p.targetProteinG
         case "carbs": return p.targetCarbsG
         case "fat": return p.targetFatG
+        case "fibre": return NutritionMath.fiberTarget(for: p)
         default: return nil
         }
     }

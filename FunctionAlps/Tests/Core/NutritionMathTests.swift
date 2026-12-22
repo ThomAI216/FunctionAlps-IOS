@@ -36,8 +36,6 @@ struct NutritionMathTests {
         #expect(NutritionMath.goal(fromHealthGoals: ["build_muscle"]) == .build)
         #expect(NutritionMath.goal(fromHealthGoals: ["lose_weight"]) == .cut)
         #expect(NutritionMath.goal(fromHealthGoals: ["sleep"]) == .maintain)
-        #expect(NutritionMath.fiberTarget(calories: 1500) == 25)
-        #expect(NutritionMath.fiberTarget(calories: 2500) == 35)
         #expect(NutritionMath.offsetWarning(offset: 0, goal: .maintain, bodyFatPercent: 22) == nil)
         #expect(NutritionMath.offsetWarning(offset: -700, goal: .cut, bodyFatPercent: 22)?.tone == .caution)
         #expect(NutritionMath.offsetWarning(offset: -550, goal: .cut, bodyFatPercent: 30)?.tone == .ok)
@@ -73,7 +71,36 @@ struct NutritionMathTests {
         #expect(MacroEducation.entries.map(\.key) == ["protein", "carbs", "fat"])
         #expect(MacroEducation.entry(for: "kcal")?.key == "kcal")
         #expect(MacroEducation.entry(for: "fat")?.bestSources.count == 6)
-        #expect(MacroEducation.entry(for: "fibre") == nil)
+        #expect(MacroEducation.entry(for: "fibre")?.bestSources.isEmpty == false)
+        #expect(MacroEducation.guide.map(\.key) == ["protein", "carbs", "fat", "fibre"])
+        #expect(MacroEducation.entry(for: "sugar") == nil)
+    }
+
+    @Test("Fibre follows the body weight inside its two limits, and the calories only without a weight")
+    func fibre() {
+        #expect(NutritionMath.fiberTarget(weightKg: 72, calories: 2500) == 29)
+        #expect(NutritionMath.fiberTarget(weightKg: 50, calories: 2500) == 25)
+        #expect(NutritionMath.fiberTarget(weightKg: 140, calories: 1500) == 45)
+        #expect(NutritionMath.fiberTarget(weightKg: nil, calories: 1500) == 25)
+        #expect(NutritionMath.fiberTarget(weightKg: nil, calories: 2500) == 35)
+        #expect(NutritionMath.fiberTarget(weightKg: 0, calories: 2500) == 35)
+        #expect(NutritionMath.fiberTarget(for: nil) == nil)
+    }
+
+    @Test("The calorie adjustment steps on round fifties inside its range, and carbs take what protein and fat leave")
+    func adjustment() {
+        let eased = NutritionMath.goalMacros(tdee: 2635, weightKg: 72, sex: .male, goal: .cut, bodyFatPercent: nil, offset: -200)
+        #expect(eased.calories == 2435)
+        #expect(eased.proteinG == 130)
+        #expect(eased.fatG == 108)
+        #expect(NutritionMath.steppedOffset(0, up: true) == 50)
+        #expect(NutritionMath.steppedOffset(0, up: false) == -50)
+        #expect(NutritionMath.steppedOffset(-330, up: true) == -300)
+        #expect(NutritionMath.steppedOffset(-330, up: false) == -350)
+        #expect(NutritionMath.steppedOffset(600, up: true) == 600)
+        #expect(NutritionMath.steppedOffset(-800, up: false) == -800)
+        #expect(NutritionMath.carbsRemainder(calories: 2235, proteinG: 130, fatG: 99) == 206)
+        #expect(NutritionMath.carbsRemainder(calories: 800, proteinG: 130, fatG: 99) == 0)
     }
 
     @Test("Coverage helpers and the per-meal nutrient score")

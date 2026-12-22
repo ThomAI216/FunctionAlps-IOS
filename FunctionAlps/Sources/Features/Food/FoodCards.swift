@@ -226,7 +226,7 @@ struct MacroLine: View {
         let gap: Text = Text("   ").foregroundColor(FAColor.inkMuted)
         let p: Text = Text("P \(figures.protein)").foregroundColor(FAColor.protein).bold()
         let c: Text = Text("C \(figures.carbs)").foregroundColor(FAColor.carbs).bold()
-        let f: Text = Text("F \(figures.fat)").foregroundColor(FAColor.fat).bold()
+        let f: Text = Text("F \(figures.fat)").foregroundColor(FuelTint.fat.deep).bold()
         let start: Text = energy + dot + p
         let line: Text = start + gap + c
         let whole: Text = line + gap + f

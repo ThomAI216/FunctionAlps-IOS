@@ -71,6 +71,12 @@ enum MacroPageMath {
         return (p, max(0, 100 - p - f), f)
     }
 
+    /// A day's grams over its meals, along each meal's energy. Whole grams that always add up to the total; none without any energy.
+    static func shared(_ total: Int, over energy: [Int]) -> [Int] {
+        guard total > 0, energy.contains(where: { $0 > 0 }) else { return [] }
+        return NutritionMath.distribute(total, ratios: energy.map { Double(max(0, $0)) })
+    }
+
     /// The catalogue's warnings open with a warning sign; the pages say it with words and a dot instead.
     static func plainWarning(_ message: String) -> String {
         message.replacingOccurrences(of: "\u{26A0}\u{FE0F}", with: "")

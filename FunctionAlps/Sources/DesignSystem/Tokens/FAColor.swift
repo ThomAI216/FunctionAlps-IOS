@@ -37,11 +37,11 @@ enum FAColor {
     static let inkSecondary = stone
     static let inkMuted = stoneLight
 
-    // Locked macro palette (app-wide)
+    // Macro palette (app-wide): carbs blue, fats yellow (owner, 2026-12-22)
     static let kcal = Color(hex: 0x2A3B34)
     static let protein = Color(hex: 0xE0654F)
-    static let carbs = Color(hex: 0xE8A23D)
-    static let fat = Color(hex: 0x6C8AE4)
+    static let carbs = Color(hex: 0x2B6CD4)
+    static let fat = Color(hex: 0xD9A800)            // a mark, not text: words use FuelTint.fat.deep
 
     // Per-meal food-score colours
     static let scoreInflammation = Color(hex: 0xD98A2B)

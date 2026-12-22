@@ -182,6 +182,13 @@ jobs:
             PAGE=nutrient/dha BOTTOM=1 shoot m-nutrient-dha nutrition-page 12
             PAGE=macros BOTTOM=1 shoot m-macros nutrition-page 12
             PAGE=targets BOTTOM=1 shoot m-targets nutrition-page 12
+            PAGE=macro/kcal shoot n01-kcal nutrition-page 12
+            PAGE=macro/carbs shoot n02-carbs nutrition-page 12
+            PAGE=macro/fat shoot n03-fat nutrition-page 12
+            PAGE=macro/fibre shoot n04-fibre nutrition-page 12
+            PAGE=macro/fibre BOTTOM=1 shoot n04-fibre-bottom nutrition-page 13
+            PAGE=targets/kcal shoot n05-targets-kcal nutrition-page 13
+            PAGE=targets/fibre shoot n06-targets-fibre nutrition-page 13
             PAGE=life/day shootfr l02-day-fr nutrition-page 11
             PAGE=life shootfr l01-hub-fr nutrition-page 11
             shootfr f01-food-fr food 12

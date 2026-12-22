@@ -64,7 +64,7 @@ struct BudgetVerdict: View {
                 }
             }
             .lineLimit(1).minimumScaleFactor(0.6)
-            if weekly != nil { FuelLine(fraction: min(1, share), tint: over ? .carbs : .fibre, height: 8, onDeep: false) }
+            if weekly != nil { FuelLine(fraction: min(1, share), tint: over ? .fattyAcids : .fibre, height: 8, onDeep: false) }
         }
         .accessibilityElement(children: .combine)
     }

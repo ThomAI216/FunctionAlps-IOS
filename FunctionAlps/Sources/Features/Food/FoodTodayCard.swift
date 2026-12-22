@@ -6,6 +6,7 @@ struct FoodDayTotals: Equatable, Sendable {
     let protein: Double?
     let carbs: Double?
     let fat: Double?
+    let fibre: Double?
 
     init(meals: [MealLog]) {
         func sum(_ values: [Double]) -> Double? { values.isEmpty ? nil : values.reduce(0, +) }
@@ -13,6 +14,7 @@ struct FoodDayTotals: Equatable, Sendable {
         protein = sum(meals.compactMap(\.totalProteinG))
         carbs = sum(meals.compactMap(\.totalCarbsG))
         fat = sum(meals.compactMap(\.totalFatG))
+        fibre = sum(meals.compactMap { $0.totalFiberG ?? $0.micros["fiber_g"] })
     }
 
     /// How full a line or ring is; empty without a value or a target.
@@ -22,7 +24,8 @@ struct FoodDayTotals: Equatable, Sendable {
     }
 }
 
-/// The page's one deep card: today's energy in the ring, then protein, carbs and fats against the member's targets.
+/// Today's energy in its ring of ticks, then protein, carbs, fats and fibre against the member's targets, on the living green and
+/// orange of the calories.
 struct FoodTodayCard: View {
     let totals: FoodDayTotals
     let profile: MemberProfile?
@@ -47,30 +50,30 @@ struct FoodTodayCard: View {
                 line("protein", String(localized: "macros.protein", defaultValue: "Protein"), totals.protein, profile?.targetProteinG, .protein)
                 line("carbs", String(localized: "macros.carbs", defaultValue: "Carbs"), totals.carbs, profile?.targetCarbsG, .carbs)
                 line("fat", String(localized: "macros.fats", defaultValue: "Fats"), totals.fat, profile?.targetFatG, .fat)
+                line("fibre", MacroPageStyle.name("fibre"), totals.fibre, NutritionMath.fiberTarget(for: profile), .fibre)
             }
             footer
         }
-        .padding(22)
-        .frame(maxWidth: .infinity)
-        .fuelDeep(.kcal)
+        .fuelGroundCard(.kcal, padding: 22, radius: 36)
     }
 
     private var ring: some View {
         Button(action: onOpen) {
-            FuelRing(fraction: FoodDayTotals.fraction(totals.kcal, of: profile?.targetCalories), tint: .kcal, size: 184) {
+            ZStack {
+                FuelInstrument(kind: .ticks, value: FoodDayTotals.fraction(totals.kcal, of: profile?.targetCalories))
                 VStack(spacing: 0) {
                     Text(totals.kcal.map { "\(Int($0.rounded()))" } ?? "–")
-                        .font(.system(size: 46, weight: .light)).monospacedDigit()
-                    Text(String(localized: "recipe.kcal", defaultValue: "kcal"))
-                        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.7))
+                        .font(.system(size: 50, weight: .light)).tracking(-1.5).monospacedDigit()
+                    Text(String(localized: "recipe.kcal", defaultValue: "kcal")).font(FATypography.sans(14, relativeTo: .footnote))
                     if let target = profile?.targetCalories {
-                        Text(String(localized: "food.today.kcalOf", defaultValue: "of \(target)"))
-                            .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.7))
+                        Text(String(localized: "food.today.kcalOf", defaultValue: "of \(target)")).font(FATypography.sans(14, relativeTo: .footnote))
                     }
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .padding(.horizontal, 40)
             }
+            .frame(width: 196, height: 196)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
@@ -88,11 +91,11 @@ struct FoodTodayCard: View {
         Button { onMacro(key) } label: {
             VStack(spacing: 7) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(Color.white.opacity(0.86))
+                    Text(title).font(FATypography.sans(15, relativeTo: .subheadline))
                     Spacer(minLength: 4)
                     Text(amount(value, target)).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).monospacedDigit()
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.5)).accessibilityHidden(true)
+                        .foregroundStyle(Color.white.opacity(0.8)).accessibilityHidden(true)
                 }
                 FuelLine(fraction: FoodDayTotals.fraction(value, of: target), tint: tint)
             }
@@ -113,7 +116,7 @@ struct FoodTodayCard: View {
                         .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
                     if let score = macroScore {
                         Text(String(localized: "food.today.macroScore", defaultValue: "Macro score \(score) out of 100"))
-                            .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(Color.white.opacity(0.7))
+                            .font(FATypography.sans(13, relativeTo: .footnote))
                     }
                 }
                 Spacer(minLength: 4)

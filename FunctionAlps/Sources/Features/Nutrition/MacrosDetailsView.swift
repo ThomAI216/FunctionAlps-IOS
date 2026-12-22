@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "Macros today", behind the figures of Home's food card: the day against the member's targets, the quality of
-/// the food, micronutrient coverage, today's meals and the check-in summary. The sliders icon opens the targets page.
+/// the food, micronutrient coverage, today's meals and the check-in summary. "Adjust my calories" opens the targets page.
 struct MacrosDetailsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @State private var model = NutritionScreenModel()
@@ -31,7 +31,7 @@ struct MacrosDetailsView: View {
         } else if let message = model.errorMessage, model.member == nil {
             FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: message) { Task { await model.load(dependencies) } }
         } else {
-            TodayMacroCards(profile: model.profile, meals: model.todayMeals) { qualityOpen = true }
+            TodayMacroCards(profile: model.profile, meals: model.todayMeals)
             TodayQualitySection(scores: MacroPageMath.quality(model.todayMeals)) { qualityOpen = true }
             TodayMicrosSection(meals: model.todayMeals, sex: model.sex)
             TodayMealsSection(meals: model.todayMeals, sex: model.sex)

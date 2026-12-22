@@ -8,8 +8,10 @@ struct TodayHero: View {
 
     var body: some View {
         if let p = profile, p.hasBodyData, p.hasTargets {
-            calories(target: p.targetCalories)
-                .overlay(alignment: .topTrailing) { MacroTargetsButton().offset(y: -4) }
+            VStack(spacing: 18) {
+                calories(target: p.targetCalories)
+                MacroAdjustButton(macroKey: "kcal")
+            }
         } else {
             setup
         }
@@ -56,19 +58,21 @@ struct TodayHero: View {
     }
 }
 
-/// The sliders in a page's colour: opens the targets.
-struct MacroTargetsButton: View {
+/// "Adjust my calories", in words on the page's colour: opens the targets on that card.
+struct MacroAdjustButton: View {
+    let macroKey: String
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        Button { router.push(.nutritionTargets) } label: {
-            Image(systemName: "slider.horizontal.3").font(.system(size: 17, weight: .medium)).foregroundStyle(Color.white)
-                .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.18), in: Circle())
-                .contentShape(Circle())
+        Button { router.openTarget(macroKey) } label: {
+            Text(MacroPageStyle.adjust(macroKey)).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 22).padding(.vertical, 10)
+                .frame(minHeight: 48)
+                .background(Color.white, in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "macro.detail.adjust", defaultValue: "Adjust my targets"))
     }
 }
 
@@ -76,8 +80,6 @@ struct MacroTargetsButton: View {
 struct TodayMacroCards: View {
     let profile: MemberProfile?
     let meals: [MealLog]
-    /// Fibre belongs to the quality of the plate.
-    let openQuality: () -> Void
     @Environment(AppRouter.self) private var router
 
     var body: some View {
@@ -86,7 +88,7 @@ struct TodayMacroCards: View {
                 card("protein", target: p.targetProteinG) { router.push(.macro("protein")) }
                 card("carbs", target: p.targetCarbsG) { router.push(.macro("carbs")) }
                 card("fat", target: p.targetFatG) { router.push(.macro("fat")) }
-                card("fibre", target: p.targetCalories.map { NutritionMath.fiberTarget(calories: $0) }, action: openQuality)
+                card("fibre", target: NutritionMath.fiberTarget(for: p)) { router.push(.macro("fibre")) }
             }
         }
     }

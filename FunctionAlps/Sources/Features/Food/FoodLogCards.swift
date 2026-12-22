@@ -278,7 +278,7 @@ struct LogMealCard: View {
             Button(action: onToggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(isFavorite ? FuelTint.carbs.deep : HomeTheme.day.muted)
+                    .foregroundStyle(isFavorite ? FuelTint.fat.deep : HomeTheme.day.muted)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
             }
