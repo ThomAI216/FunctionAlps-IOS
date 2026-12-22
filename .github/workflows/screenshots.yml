@@ -28,9 +28,9 @@ jobs:
   shoot:
     name: Shoot the showcase screens
     if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[workout-screens]')
-    # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
-    runs-on: macos-26
-    timeout-minutes: 45
+    # Intel first, as in ios.yml: on 2026-12-22 no arm64 Mac was free for hours.
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: &shoot-steps
@@ -331,8 +331,8 @@ jobs:
     name: Shoot the showcase screens (try 2)
     needs: shoot
     if: "!cancelled() && needs.shoot.result != 'success' && needs.shoot.result != 'skipped' && needs.shoot.outputs.started != 'true'"
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-26
+    timeout-minutes: 90
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *shoot-steps
@@ -342,8 +342,8 @@ jobs:
     name: Shoot the showcase screens (try 3)
     needs: shoot-2
     if: "!cancelled() && needs.shoot-2.result != 'success' && needs.shoot-2.result != 'skipped' && needs.shoot-2.outputs.started != 'true'"
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: macos-15
+    timeout-minutes: 90
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *shoot-steps
