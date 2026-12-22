@@ -83,6 +83,8 @@ struct AnswerOrb: View {
     @State private var onScreen = false
     /// When it last settled or woke; nil while it is as it appeared.
     @State private var changed: Date?
+    /// While it changes shape it draws twice as often, so the change looks smooth; then it goes back to saving power.
+    @State private var changing = false
 
     private var settled: Bool { answered && !held }
 
@@ -91,7 +93,7 @@ struct AnswerOrb: View {
         let settled = self.settled
         let colour = self.colour
         let calm = reduceMotion
-        TimelineView(.animation(minimumInterval: held ? 1.0 / 30.0 : 1.0 / 15.0, paused: still)) { timeline in
+        TimelineView(.animation(minimumInterval: held || changing ? 1.0 / 30.0 : 1.0 / 15.0, paused: still)) { timeline in
             let now = timeline.date
             let time: Double = calm ? 0 : now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000) * 0.8
             let since: Double = changed.map { max(0, now.timeIntervalSince($0)) } ?? 60
@@ -109,7 +111,14 @@ struct AnswerOrb: View {
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: held)
         .modifier(OnScreenModifier(visible: $onScreen))
         .onDisappear { onScreen = false }
-        .onChange(of: settled) { self.changed = Date() }
+        .onChange(of: settled) {
+            self.changed = Date()
+            changing = true
+        }
+        .task(id: settled) {
+            try? await Task.sleep(for: .milliseconds(800))
+            if !Task.isCancelled { changing = false }
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
