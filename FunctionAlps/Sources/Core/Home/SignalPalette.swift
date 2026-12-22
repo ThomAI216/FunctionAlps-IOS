@@ -40,6 +40,9 @@ struct SignalRGB: Sendable, Equatable {
 
 /// Palettes and maths of the approved web mockup. Scores run from 1 to 10.
 enum SignalPalette {
+    /// Stress wherever the app gives it one flat colour (Trends, details, curves): its card's calm blue, never the red of an alarm.
+    static let stressTint: UInt32 = 0x2F93B4
+
     /// 0 = low (score 3 and below), 1 = okay (5), 2 = good (7 and above).
     static func level(_ score: Double) -> Double {
         score <= 5 ? max(0, (score - 3) / 2) : min(2, 1 + (score - 5) / 2)
