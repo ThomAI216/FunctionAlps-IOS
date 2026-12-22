@@ -155,7 +155,7 @@ enum FunctionalSchema {
     static let stress = DimensionSpec(
         key: .stress,
         title: String(localized: "dim.stress", defaultValue: "Stress"),
-        accentHex: 0xE11D48,
+        accentHex: SignalPalette.stressTint,
         sliders: [
             SliderSpec(key: "calm", label: String(localized: "slider.calm", defaultValue: "Calmness"), lowLabel: String(localized: "slider.calm.low", defaultValue: "Tense"), highLabel: String(localized: "slider.calm.high", defaultValue: "Calm"),
                        words: [String(localized: "w.tense", defaultValue: "Tense"), String(localized: "w.edgy", defaultValue: "Edgy"), String(localized: "w.okay", defaultValue: "Okay"), String(localized: "w.eased", defaultValue: "Eased"), String(localized: "w.calm", defaultValue: "Calm")]),
