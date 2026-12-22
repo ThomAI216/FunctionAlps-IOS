@@ -9,7 +9,7 @@ import SwiftUI
 /// Launched by the `Screenshots` workflow: `-FAShowcase <screen>` (see `Screen`).
 enum Showcase {
     enum Screen: String, CaseIterable {
-        case today, todayBottom = "today-bottom", profile, checkin, checkinMood = "checkin-mood", checkinDone = "checkin-done", meal, food, trends, scores, careplan, action, library, episode, symptoms, article, onboarding
+        case today, todayBottom = "today-bottom", profile, checkin, checkinMood = "checkin-mood", checkinDone = "checkin-done", meal, food, trends, careplan, action, library, episode, symptoms, article, onboarding
         /// The practice's answer with resources, and the mini track they land on (2026-11-05).
         case messages, sentTrack = "sent-track", personalTrack = "personal-track"
         /// The action-card anatomy for the content brief: one complete card from the top, middle and bottom, a breathing card, the bank.
@@ -206,7 +206,6 @@ enum Showcase {
         case .signalAboutEnergy, .signalAboutEnergyBottom: "functionalps://trends/about/energy"
         case .signalAboutSleep: "functionalps://trends/about/sleep"
         case .signalAboutDigestion: "functionalps://trends/about/digestion"
-        case .scores: "functionalps://scores"
         case .careplan, .careplanMiddle, .careplanBottom: "functionalps://careplan"
         case .action: "functionalps://action/\(ShowcaseData.actionHabitId)"
         case .card, .cardMiddle, .cardBottom: "functionalps://action/\(ShowcaseData.anatomyHabitId)"

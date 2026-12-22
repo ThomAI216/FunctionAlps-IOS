@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One group: its average on the moving colour, then every nutrient in it as a molecule, an element or a long chain.
+/// One group: its members afloat on the moving colour with the average, then every nutrient in it as a molecule, an element or a long chain.
 struct MicroGroupView: View {
     let groupKey: String
     @Environment(AppDependencies.self) private var dependencies
@@ -40,26 +40,11 @@ struct MicroGroupView: View {
 
     private func hero(_ key: NutrientCatalog.GroupKey, day: MicroDay) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if key == .fattyAcids {
-                MicroMolecule(nutrientKey: "dha").frame(maxWidth: .infinity).frame(height: 104).opacity(0.75).padding(.top, 26)
-            }
-            Spacer(minLength: key == .fattyAcids ? 26 : 76)
+            MoleculeDrift(cast: .group(key))
             if ready { figures(key, day: day) }
         }
-        .frame(maxWidth: .infinity, minHeight: key == .fattyAcids ? 290 : 190, alignment: .leading)
-        .background(alignment: .topTrailing) { backdrop(key) }
-    }
-
-    @ViewBuilder private func backdrop(_ key: NutrientCatalog.GroupKey) -> some View {
-        switch key {
-        case .vitamins:
-            MicroMolecule(nutrientKey: "vitamin_b12").frame(width: 330, height: 235).opacity(0.32).offset(x: 116, y: -80)
-        case .minerals:
-            // A faint tile behind the title, not a reading: it stays empty.
-            MicroElementTile(nutrientKey: "calcium", percent: nil, showsPercent: false).frame(width: 190).rotationEffect(.degrees(8)).opacity(0.3).offset(x: 66, y: -66)
-        case .fattyAcids:
-            EmptyView()
-        }
+        // The figures' room is kept while the meals are read, so the sheet does not jump.
+        .frame(maxWidth: .infinity, minHeight: 360, alignment: .topLeading)
     }
 
     private func figures(_ key: NutrientCatalog.GroupKey, day: MicroDay) -> some View {

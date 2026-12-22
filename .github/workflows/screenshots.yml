@@ -141,9 +141,10 @@ jobs:
             shoot f09-protein-bottom macro-protein-bottom 13
             shoot f10-targets nutrition-targets 12
             shoot f11-targets-bottom nutrition-targets-bottom 13
-            shoot f12-micros micros 12
-            shoot f14-vitamins micro-vitamins 12
-            shoot f15-minerals micro-minerals 12
+            # The top of these pages draws itself in for five seconds.
+            shoot f12-micros micros 14
+            shoot f14-vitamins micro-vitamins 14
+            shoot f15-minerals micro-minerals 14
             shoot f16-vitamin-d micro-vitamin-d 12
             shoot f17-magnesium micro-magnesium 12
             shoot f18-dha micro-omega 12
@@ -165,7 +166,7 @@ jobs:
             PAGE=life/pantry shoot l14-pantry nutrition-page 11
             PAGE=life/recipes shoot l15-recipes nutrition-page 11
             PAGE=recipe/r-bowl shoot l16-recipe nutrition-page 11
-            PAGE=group/fatty_acids shoot l17-omegas nutrition-page 11
+            PAGE=group/fatty_acids shoot l17-omegas nutrition-page 14
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
             PAGE=life BOTTOM=1 shoot m-life nutrition-page 12
@@ -291,7 +292,6 @@ jobs:
           shoot 04-meal-log meal 12
           shoot 05-food-day food 12
           shoot 06-trends trends 12
-          shoot 06b-scores scores
           shoot 07-care-plan careplan
           shoot 07b-action-card action 10
           shoot 08-library library 14

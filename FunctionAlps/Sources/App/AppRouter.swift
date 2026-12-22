@@ -88,10 +88,6 @@ enum Route: Hashable {
     case notifications
     case gutCheckin
     case gutIntelligence
-    // The scores hub (the Expo `(screens)/scores`) and its signal pages (`score/[key]`)
-    case scores
-    case bodySignal(BodySignal)
-    case gutSignal(GutSignal)
     // Released lab results (labs workspace v2, WP-7b): the list, one release, one marker of it
     case labResults
     case labResult(String)
@@ -135,15 +131,6 @@ final class AppRouter {
     var tab: Tab = .home
     /// Items the practice sent and the member never opened — the Library tab's badge (refreshed on each tab change).
     var libraryBadge = 0
-    /// The pillar the Trends tab should open on arrival (the hub's pillar tiles); consumed once.
-    var pendingPillar: MemberScores.Pillar?
-
-    /// The scores hub's way into the Trends tab: switch, pop, and hand over the pillar to expand.
-    func openTrends(pillar: MemberScores.Pillar?) {
-        pendingPillar = pillar
-        trendsPath = []
-        tab = .trends
-    }
 
     /// A check-in reminder opens the check-in by the clock; the screenshots name the moment they frame.
     private static func checkinRoute(_ slot: MomentSlot) -> Route {
@@ -300,7 +287,9 @@ final class AppRouter {
             } else if rest.first == "about", rest.count > 1, let key = SignalAboutKey(rawValue: rest[1]) {
                 trendsPath = [.signalAbout(key.rawValue)]
             }
-        case "scores": tab = .trends; trendsPath = [.scores]
+        case "scores":
+            // The scores page is gone (2026-12-23): an old link lands where the scores live now.
+            tab = .trends; trendsPath = []
         case "action":
             // action/<habitId> — one action of the plan, on its card (a reminder can open it).
             tab = .home; homePath = []
@@ -644,9 +633,6 @@ struct MainTabView: View {
         case .notifications: NotificationsSettingsView()
         case .gutCheckin: GutCheckinView()
         case .gutIntelligence: GutIntelligenceView()
-        case .scores: ScoresHubView()
-        case .bodySignal(let s): SignalDetailView(kind: .body(s))
-        case .gutSignal(let s): SignalDetailView(kind: .gut(s))
         case .labResults: LabResultsView()
         case .documents: DocumentsView()
         case .reportDoc(let id): ReportDocView(reportId: id)
