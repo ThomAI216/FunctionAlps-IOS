@@ -53,10 +53,11 @@ enum NutritionMath {
         }
     }
 
-    /// Women 1.5 g/kg, men 1.8 g/kg protein; fat 40 % of goal calories; carbs the remainder (floor 0).
-    static func goalMacros(tdee: Int, weightKg: Double, sex: MemberProfile.Sex, goal: Goal, bodyFatPercent: Double?) -> MacroTargets {
+    /// Women 1.5 g/kg, men 1.8 g/kg protein; fat 40 % of goal calories; carbs the remainder (floor 0). `offset` is the member's own
+    /// adjustment, which the database's `compute_macro_targets` takes as well; nil = the goal's.
+    static func goalMacros(tdee: Int, weightKg: Double, sex: MemberProfile.Sex, goal: Goal, bodyFatPercent: Double?, offset: Int? = nil) -> MacroTargets {
         let bf = bodyFatPercent ?? 22
-        let goalCalories = Double(tdee + goalOffset(goal: goal, bodyFatPercent: bf))
+        let goalCalories = Double(tdee + (offset ?? goalOffset(goal: goal, bodyFatPercent: bf)))
         let proteinPerKg = sex == .female ? 1.5 : 1.8
         let proteinG = Int((weightKg * proteinPerKg).rounded())
         let proteinKcal = Double(proteinG * 4)
@@ -74,8 +75,42 @@ enum NutritionMath {
         return .maintain
     }
 
-    /// Fibre target: 14 g per 1000 kcal, never under 25 g.
-    static func fiberTarget(calories: Int) -> Int { max(25, Int((Double(calories) / 1000 * 14).rounded())) }
+    /// The owner asked for a fibre target sized on body weight (2026-12-22). The factor and its two limits are a first proposal
+    /// and wait for his confirmation; change them here only.
+    static let fiberPerKg: Double = 0.4
+    static let fiberLimits: ClosedRange<Int> = 25...45
+
+    /// Fibre target in grams, worked out here and not stored. Without a weight: 14 g per 1000 kcal, never under 25 g.
+    static func fiberTarget(weightKg: Double?, calories: Int) -> Int {
+        guard let weightKg, weightKg > 0 else { return max(fiberLimits.lowerBound, Int((Double(calories) / 1000 * 14).rounded())) }
+        let grams = Int((weightKg * fiberPerKg).rounded())
+        return min(fiberLimits.upperBound, max(fiberLimits.lowerBound, grams))
+    }
+
+    /// The fibre target of a member's row; nil with neither a weight nor a calorie target.
+    static func fiberTarget(for profile: MemberProfile?) -> Int? {
+        guard let profile else { return nil }
+        let weight: Double? = (profile.weightKg ?? 0) > 0 ? profile.weightKg : nil
+        guard weight != nil || profile.targetCalories != nil else { return nil }
+        return fiberTarget(weightKg: weight, calories: profile.targetCalories ?? 0)
+    }
+
+    // MARK: Calorie adjustment
+
+    static let offsetRange: ClosedRange<Int> = -800...600
+
+    /// The next adjustment 50 kcal up or down, on a round fifty and inside the range.
+    static func steppedOffset(_ offset: Int, up: Bool) -> Int {
+        let fifties: Double = Double(offset) / 50
+        let next: Double = up ? fifties.rounded(.down) + 1 : fifties.rounded(.up) - 1
+        return min(offsetRange.upperBound, max(offsetRange.lowerBound, Int(next) * 50))
+    }
+
+    /// What is left for carbs once protein and fat are set, never under zero.
+    static func carbsRemainder(calories: Int, proteinG: Int, fatG: Int) -> Int {
+        let left: Int = calories - proteinG * 4 - fatG * 9
+        return max(0, Int((Double(left) / 4).rounded()))
+    }
 
     // MARK: Slider context copy
 

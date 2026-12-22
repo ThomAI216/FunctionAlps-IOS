@@ -96,7 +96,7 @@ final class NutritionTargetsModel {
     var isCustom: Bool { customProtein != nil || customCarbs != nil || customFat != nil }
 
     var macroTargets: NutritionMath.MacroTargets {
-        var t = NutritionMath.goalMacros(tdee: tdee, weightKg: weightValue, sex: sex, goal: goal, bodyFatPercent: bodyFat)
+        var t = NutritionMath.goalMacros(tdee: tdee, weightKg: weightValue, sex: sex, goal: goal, bodyFatPercent: bodyFat, offset: customOffset)
         if let customProtein { t.proteinG = customProtein }
         if let customCarbs { t.carbsG = customCarbs }
         if let customFat { t.fatG = customFat }
@@ -120,7 +120,8 @@ final class NutritionTargetsModel {
     var snacksCount: Int { min(MealCounts.maxSnacks, max(0, snacksPerDay ?? week?.snacks ?? loggedSnacks)) }
 
     var consumedFiber: Double { meals.reduce(0) { $0 + ($1.totalFiberG ?? $1.micros["fiber_g"] ?? 0) } }
-    var fiberTarget: Int { NutritionMath.fiberTarget(calories: displayMacros.calories) }
+    /// Worked out from the weight on the page: there is no stored fibre target.
+    var fiberTarget: Int { NutritionMath.fiberTarget(weightKg: weightKg, calories: displayMacros.calories) }
 
     // MARK: Edits
 
@@ -130,6 +131,17 @@ final class NutritionTargetsModel {
         goal = g
         customOffset = nil
         customProtein = nil; customCarbs = nil; customFat = nil
+        touch()
+    }
+
+    /// 50 kcal up or down. Hand-tuned protein and fat stay and carbs take the difference: a tuned row is saved from its grams, so
+    /// without this the new calories would be gone after Validate.
+    func nudgeOffset(up: Bool) {
+        customOffset = NutritionMath.steppedOffset(activeOffset, up: up)
+        if isCustom {
+            let grams = macroTargets
+            customCarbs = NutritionMath.carbsRemainder(calories: goalCalories, proteinG: grams.proteinG, fatG: grams.fatG)
+        }
         touch()
     }
 

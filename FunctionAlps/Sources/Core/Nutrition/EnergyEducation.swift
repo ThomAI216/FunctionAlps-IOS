@@ -25,8 +25,8 @@ extension MacroEducation {
         )
     }
 
-    /// The entry for a macro bar key: `kcal`, `protein`, `carbs`, `fat`.
+    /// The entry for a macro bar key: `kcal`, `protein`, `carbs`, `fat`, `fibre`.
     static func entry(for key: String) -> Entry? {
-        key == "kcal" ? energy : entries.first { $0.key == key }
+        key == "kcal" ? energy : guide.first { $0.key == key }
     }
 }

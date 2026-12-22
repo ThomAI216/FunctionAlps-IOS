@@ -75,6 +75,8 @@ enum Route: Hashable {
     // Macros & micros (the Expo `macros-details`, `nutrition-macros`, `micronutrients`, `micro-group/*`, `micro-nutrient/*`)
     case macros
     case nutritionTargets
+    /// The targets, scrolled to one card: `kcal` · `protein` · `carbs` · `fat` · `fibre`.
+    case nutritionTarget(String)
     case micronutrients
     case microGroup(String)
     case microNutrient(String)
@@ -148,6 +150,23 @@ final class AppRouter {
         case .food: foodPath.append(route)
         case .library: libraryPath.append(route)
         case .profile: profilePath.append(route)
+        }
+    }
+
+    /// "Adjust my protein". A macro page opened from the targets goes back to them: they may hold changes not yet validated.
+    func openTarget(_ key: String) {
+        let behind: Route? = currentPath.dropLast().last
+        let fromTargets: Bool = switch behind {
+        case .nutritionTargets, .nutritionTarget: true
+        default: false
+        }
+        guard fromTargets else { push(.nutritionTarget(key)); return }
+        switch tab {
+        case .home: homePath.removeLast()
+        case .trends: trendsPath.removeLast()
+        case .food: foodPath.removeLast()
+        case .library: libraryPath.removeLast()
+        case .profile: profilePath.removeLast()
         }
     }
 
@@ -258,13 +277,13 @@ final class AppRouter {
             tab = .food; foodPath = []
             pendingCapture = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "capture" && $0.value == "1" } ?? false
         case "nutrition":
-            // nutrition[/macros|/targets|/micros|/macro/<key>|/group/<key>|/nutrient/<key>|/life[/<page>]|/recipe/<id>|/coach[/<topic>]]
+            // nutrition[/macros|/targets[/<key>]|/micros|/macro/<key>|/group/<key>|/nutrient/<key>|/life[/<page>]|/recipe/<id>|/coach[/<topic>]]
             tab = .food; foodPath = []
             let rest = Array(parts.dropFirst())
             let key = rest.dropFirst().first
             switch rest.first {
             case "macros": foodPath = [.macros]
-            case "targets": foodPath = [.nutritionTargets]
+            case "targets": foodPath = [key.map(Route.nutritionTarget) ?? .nutritionTargets]
             case "micros": foodPath = [.micronutrients]
             case "macro": if let key { foodPath = [.macro(key)] }
             case "group": if let key { foodPath = [.microGroup(key)] }
@@ -623,6 +642,7 @@ struct MainTabView: View {
         case .health: HealthView()
         case .macros: MacrosDetailsView()
         case .nutritionTargets: NutritionTargetsView()
+        case .nutritionTarget(let key): NutritionTargetsView(focus: key)
         case .micronutrients: MicronutrientsView()
         case .microGroup(let key): MicroGroupView(groupKey: key)
         case .microNutrient(let key): MicroNutrientView(nutrientKey: key)

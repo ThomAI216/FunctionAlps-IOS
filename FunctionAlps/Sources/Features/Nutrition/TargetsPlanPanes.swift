@@ -19,62 +19,51 @@ struct TargetsGoalPane: View {
     }
 }
 
-/// Energy estimate, the goal's adjustment and the resulting daily calories.
+/// Energy estimate, the adjustment in steps of 50 on the page itself, and the resulting daily calories.
 struct TargetsCaloriePane: View {
     let model: NutritionTargetsModel
-    @State private var offsetOpen = false
-
-    private var extreme: Bool { model.activeOffset < -500 || model.activeOffset > 500 }
 
     private func offsetText(_ o: Int) -> String { o == 0 ? "±0 kcal" : "\(o > 0 ? "+" : "")\(o) kcal" }
+
+    /// Read by the direction of the number, not of the goal: a cut brought up to +50 is no deficit.
+    private var warning: NutritionMath.OffsetWarning? {
+        let offset: Int = model.activeOffset
+        guard offset != 0 else { return nil }
+        return NutritionMath.offsetWarning(offset: offset, goal: offset < 0 ? .cut : .build, bodyFatPercent: model.bodyFatForGoal)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             FuelHeading(String(localized: "macros.calories", defaultValue: "Calories"))
             figure(String(localized: "targets.tdee", defaultValue: "TDEE"), value: "\(model.displayTdee) kcal")
-            if model.goal != .maintain {
-                PaneDivider()
-                adjustment
-            }
+            PaneDivider()
+            adjustment
             PaneDivider()
             figure(String(localized: "targets.calorieTarget", defaultValue: "Calorie target"), value: "\(model.displayGoalCalories) kcal")
-            if let warning = NutritionMath.offsetWarning(offset: model.activeOffset, goal: model.goal, bodyFatPercent: model.bodyFatForGoal) {
-                note(warning)
-            }
-        }
-        .sheet(isPresented: $offsetOpen) {
-            WheelPickerSheet(title: String(localized: "targets.offset.title", defaultValue: "Calorie Adjustment"), value: Double(model.activeOffset), range: -800...600, step: 50, format: { v in "\(v >= 0 ? "+" : "")\(Int(v)) kcal" }, onConfirm: { v in
-                model.customOffset = Int(v); model.touch()
-            })
+            if let warning { note(warning) }
         }
     }
 
     private func figure(_ label: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(label).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink2)
+            Text(label).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
             Spacer(minLength: 8)
             Text(value).font(FATypography.sans(17, .semibold, relativeTo: .body)).monospacedDigit().foregroundStyle(HomeTheme.day.ink)
+                .contentTransition(.numericText())
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
 
     private var adjustment: some View {
-        Button { offsetOpen = true } label: {
-            HStack(spacing: 8) {
-                Text(String(localized: "targets.adjustment", defaultValue: "Adjustment")).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink2)
-                Spacer(minLength: 8)
-                if extreme {
-                    Circle().fill(FAColor.warning).frame(width: 8, height: 8).accessibilityHidden(true)
-                }
-                Text(offsetText(model.activeOffset)).font(FATypography.sans(17, .semibold, relativeTo: .body)).monospacedDigit().foregroundStyle(HomeTheme.day.green)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+        let title = String(localized: "targets.adjustment", defaultValue: "Adjustment")
+        let offset: Int = model.activeOffset
+        let range = NutritionMath.offsetRange
+        return LifeSettingRow(title: title) {
+            FuelStepper(label: title, value: offsetText(offset), canLess: offset > range.lowerBound, canMore: offset < range.upperBound,
+                        less: { model.nudgeOffset(up: false) }, more: { model.nudgeOffset(up: true) })
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 4)
     }
 
     private func note(_ warning: NutritionMath.OffsetWarning) -> some View {

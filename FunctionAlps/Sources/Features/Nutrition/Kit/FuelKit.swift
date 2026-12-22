@@ -1,9 +1,9 @@
 import SwiftUI
 
-// The food pages in Home's language (approved Home, 2026-12-22): one deep card per page, thin gradient lines, soft white
+// The food pages in Home's language (approved Home, 2026-12-22): one card of moving colour per page, thin lines, soft white
 // panes on a cream sheet. Every food screen takes its colours and pieces from here, so they stay one family.
 
-/// The colour of each thing we count. The five first are the lines of Home's food card.
+/// The colour of each thing we count, everywhere in the app: carbs blue, fats yellow (owner, 2026-12-22).
 enum FuelTint: Sendable, Equatable {
     case kcal, protein, carbs, fat, fibre, micros
     case vitamins, minerals, fattyAcids
@@ -31,13 +31,14 @@ enum FuelTint: Sendable, Equatable {
         switch self {
         case .kcal: (0x1F7A4D, 0x7CC36A, 0xDDE58A, 0.6)
         case .protein: (0x9A2F78, 0xF4604A, 0xFF8A5C, 0.6)
-        case .carbs: (0xDE5A12, 0xF9B62A, 0xFFD25A, 0.65)
-        case .fat: (0x2B4FB8, 0x2FA0C4, 0x5CCBD0, 0.65)
+        case .carbs: (0x1D4FC0, 0x3F8FEA, 0x9CCBFF, 0.65)
+        case .fat: (0x856100, 0xF2C516, 0xFFE873, 0.6)
         case .fibre: (0x12806E, 0x4FAE6A, 0xC9CF5E, 0.6)
-        case .micros: (0x2C55CC, 0x9B5FE0, 0xD07BE8, 0.65)
+        // Starts violet: a short line must not read as the blue of carbs.
+        case .micros: (0x5438C8, 0x9B5FE0, 0xD07BE8, 0.65)
         case .vitamins: (0x5B2FC4, 0xA06BF0, 0xE0A6F5, 0.6)
         case .minerals: (0x1B6E8C, 0x3FB6B8, 0xA6E3CF, 0.6)
-        case .fattyAcids: (0xB4600F, 0xE9A62E, 0xFBE08A, 0.6)
+        case .fattyAcids: (0xA8481A, 0xE8893A, 0xF9C596, 0.6)
         }
     }
 
@@ -51,6 +52,8 @@ enum FuelTint: Sendable, Equatable {
     var main: Color { Color(hex: hexes.1) }
     /// The last tone: readable on the deep cards.
     var light: Color { Color(hex: hexes.2) }
+    /// The line on a moving colour. Protein's own light tone would melt into the orange of the calories.
+    var onColour: Color { self == .protein ? Color(hex: 0xFFA6A8) : light }
 }
 
 /// One thin line, filled to `fraction`. The colour spans the whole line, so a short fill shows only its first tones.
@@ -58,16 +61,16 @@ struct FuelLine: View {
     let fraction: Double
     let tint: FuelTint
     var height: CGFloat = 6
-    /// On a deep card the track is white glass, on a light pane a grey hairline.
+    /// On a moving colour the line is the tint's light tone on a shaded track, so all of them read; on a light pane it keeps its gradient.
     var onDeep = true
     @State private var shown: Double = 0
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(onDeep ? Color.white.opacity(0.16) : Color(hex: 0x1A1A16, opacity: 0.08))
+                Capsule().fill(onDeep ? Color.black.opacity(0.26) : Color(hex: 0x1A1A16, opacity: 0.08))
                 if fraction > 0 {
-                    LinearGradient(stops: tint.stops, startPoint: .leading, endPoint: .trailing)
+                    LinearGradient(stops: onDeep ? [Gradient.Stop(color: tint.onColour, location: 0)] : tint.stops, startPoint: .leading, endPoint: .trailing)
                         .mask(alignment: .leading) { Capsule().frame(width: max(height, geo.size.width * CGFloat(min(1, fraction) * shown))) }
                 }
             }
@@ -105,32 +108,6 @@ struct FuelRing<Center: View>: View {
     }
 }
 
-/// The deep card of a food page: Home's warm black, lit in the page's own colour.
-struct FuelDeepCard: ViewModifier {
-    let tint: FuelTint
-    var radius: CGFloat = 36
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .foregroundStyle(Color.white)
-            .background {
-                ZStack {
-                    LinearGradient(colors: [Color(hex: 0x1A1815), Color(hex: 0x2A2721)], startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
-                    RadialGradient(colors: [tint.deep.opacity(0.75), tint.deep.opacity(0)], center: UnitPoint(x: 0.95, y: 0.05), startRadius: 0, endRadius: 300)
-                    RadialGradient(colors: [tint.main.opacity(0.32), tint.main.opacity(0)], center: UnitPoint(x: 0.1, y: 1), startRadius: 0, endRadius: 260)
-                }
-                .allowsHitTesting(false)
-            }
-            .clipShape(shape)
-            .contentShape(shape)
-            .overlay {
-                shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.34), Color.white.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-    }
-}
-
 /// The light pane under the deep card: Home's white glass.
 struct FuelPane: ViewModifier {
     var radius: CGFloat = 26
@@ -146,7 +123,6 @@ struct FuelPane: ViewModifier {
 }
 
 extension View {
-    func fuelDeep(_ tint: FuelTint, radius: CGFloat = 36) -> some View { modifier(FuelDeepCard(tint: tint, radius: radius)) }
     func fuelPane(radius: CGFloat = 26, padding: CGFloat = 20) -> some View { modifier(FuelPane(radius: radius, padding: padding)) }
 
     /// The ground of every food page: the cream-to-sage sheet Home stands on.

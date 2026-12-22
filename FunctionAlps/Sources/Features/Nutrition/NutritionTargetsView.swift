@@ -1,12 +1,16 @@
 import SwiftUI
 
-/// The targets page: the daily calories and their split on top, then goal, macros, calories, the rhythm of eating and
-/// training, meals and snacks, "About you" and the three macro explainers. Local until Validate; the DB trigger owns the
+/// The targets page: the daily calories and their split on top, then goal, calories, macros and fibre, the rhythm of eating and
+/// training, meals and snacks, "About you" and the way in to each macro's page. Local until Validate; the DB trigger owns the
 /// stored targets.
 struct NutritionTargetsView: View {
+    /// The card to open on (`TargetsAnchor`), when the member came to adjust one thing.
+    var focus: String? = nil
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @State private var model = NutritionTargetsModel()
+    @State private var focused = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var ready: Bool { model.loaded && model.hasBodyData }
     private var barShows: Bool { ready && (model.dirty || model.saved || model.saveError != nil) }
@@ -23,6 +27,7 @@ struct NutritionTargetsView: View {
                     panes
                 }
             }
+            .task(id: ready) { await goToFocus(proxy) }
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: FuelSceneAnchor.bottom, on: .nutritionTargetsBottom, anchor: .bottom) }
             #endif
@@ -36,25 +41,21 @@ struct NutritionTargetsView: View {
     @ViewBuilder
     private var panes: some View {
         TargetsGoalPane(model: model)
+        TargetsCaloriePane(model: model).id(TargetsAnchor.id("kcal"))
         TargetsMacroCards(model: model)
         TargetsRhythmCard(saved: model.saved)
-        TargetsCaloriePane(model: model)
         TargetsMealsPane(model: model)
         TargetsAboutPane(model: model)
-        education
+        TargetsLearnCards()
     }
 
-    private var education: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            FuelHeading(String(localized: "targets.edu.title", defaultValue: "Understanding the 3 macros"))
-            ForEach(MacroEducation.entries) { entry in
-                if entry.key != MacroEducation.entries.first?.key { PaneDivider() }
-                FuelDisclosure(title: entry.title, subtitle: entry.tagline) {
-                    MacroEducationRows(entry: entry, tint: FuelTint(macroKey: entry.key))
-                        .padding(.leading, 12)
-                }
-            }
-        }
+    /// Once, after the push has settled and the cards exist.
+    private func goToFocus(_ proxy: ScrollViewProxy) async {
+        guard ready, !focused, let focus else { return }
+        focused = true
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) { proxy.scrollTo(TargetsAnchor.id(focus), anchor: UnitPoint(x: 0.5, y: 0.2)) }
     }
 
     /// Without body data there is nothing to size the targets from: the baseline editor collects it.

@@ -1,18 +1,28 @@
 import SwiftUI
 
-/// The Expo `WheelPickerSheet`: a single wheel over a stepped range, confirm or cancel.
+/// The Expo `WheelPickerSheet`: a single wheel over a stepped range, confirm or cancel. Always light: the wheel took the phone's own
+/// text colour, so in dark mode its values were white on this cream sheet and it looked empty (owner, 2026-12-22).
 struct WheelPickerSheet: View {
     let title: String
-    let value: Double
-    let range: ClosedRange<Double>
     let step: Double
     var unit: String = ""
-    var format: ((Double) -> String)? = nil
+    let range: ClosedRange<Double>
     let onConfirm: (Double) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var selection: Double = 0
+    @State private var selection: Double
 
-    private var values: [Double] {
+    /// The wheel opens on the member's value: a selection that is not on it would leave the wheel where it is.
+    init(title: String, value: Double, range: ClosedRange<Double>, step: Double, unit: String = "", onConfirm: @escaping (Double) -> Void) {
+        self.title = title
+        self.range = range
+        self.step = step
+        self.unit = unit
+        self.onConfirm = onConfirm
+        let steps: [Double] = Self.values(range, step: step)
+        _selection = State(initialValue: steps.min(by: { abs($0 - value) < abs($1 - value) }) ?? value)
+    }
+
+    private static func values(_ range: ClosedRange<Double>, step: Double) -> [Double] {
         var out: [Double] = []
         var v = range.lowerBound
         while v <= range.upperBound + 0.0001 { out.append((v * 100).rounded() / 100); v += step }
@@ -20,7 +30,6 @@ struct WheelPickerSheet: View {
     }
 
     private func label(_ v: Double) -> String {
-        if let format { return format(v) }
         let n = v == v.rounded() ? "\(Int(v))" : String(format: "%.1f", v)
         return unit.isEmpty ? n : "\(n) \(unit)"
     }
@@ -30,31 +39,35 @@ struct WheelPickerSheet: View {
             Capsule().fill(MacroPageStyle.hairline).frame(width: 40, height: 4).padding(.top, 10)
             Text(title).font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink).padding(.top, 6)
             Picker(title, selection: $selection) {
-                ForEach(values, id: \.self) { v in
-                    Text(label(v)).font(FATypography.sans(17, .semibold, relativeTo: .body)).tag(v)
+                ForEach(Self.values(range, step: step), id: \.self) { v in
+                    Text(label(v)).font(FATypography.sans(17, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink).tag(v)
                 }
             }
             .pickerStyle(.wheel)
             .frame(height: 180)
             HStack(spacing: 10) {
                 Button { dismiss() } label: {
-                    Text(String(localized: "common.cancel", defaultValue: "Cancel")).font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
+                    Text(String(localized: "common.cancel", defaultValue: "Cancel")).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                         .background(Color(hex: 0x1A1A16, opacity: 0.05), in: Capsule()).overlay { Capsule().strokeBorder(MacroPageStyle.hairline, lineWidth: 1) }
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 Button { onConfirm(selection); dismiss() } label: {
-                    Text(String(localized: "action.confirm", defaultValue: "Confirm")).font(FATypography.sans(14, .bold, relativeTo: .body)).foregroundStyle(Color.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13).background(HomeTheme.day.button, in: Capsule())
+                    Text(String(localized: "action.confirm", defaultValue: "Confirm")).font(FATypography.sans(15, .bold, relativeTo: .body)).foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 48).background(HomeTheme.day.button, in: Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 20).padding(.bottom, 24)
         }
-        .background(FAColor.warm)
+        .foregroundStyle(HomeTheme.day.ink)
         .presentationDetents([.height(340)])
         .presentationDragIndicator(.hidden)
-        .onAppear { selection = values.min(by: { abs($0 - value) < abs($1 - value) }) ?? value }
+        .presentationBackground(FAColor.warm)
+        .environment(\.colorScheme, .light)
+        .preferredColorScheme(.light)
     }
 }
 
@@ -85,6 +98,8 @@ struct ActivityPickerSheet: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
-        .background(FAColor.warm)
+        .presentationBackground(FAColor.warm)
+        .environment(\.colorScheme, .light)
+        .preferredColorScheme(.light)
     }
 }

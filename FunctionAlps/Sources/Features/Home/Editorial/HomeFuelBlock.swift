@@ -83,15 +83,13 @@ struct HomeFuelBlock: View {
     }
 
     private func gradient(_ kind: HomeFuel.Bar.Kind) -> [Gradient.Stop] {
-        let c: (UInt32, UInt32, UInt32, Double)
         switch kind {
-        case .protein: c = (0x9A2F78, 0xF4604A, 0xFF8A5C, 0.6)
-        case .carbs: c = (0xDE5A12, 0xF9B62A, 0xFFD25A, 0.65)
-        case .fats: c = (0x2B4FB8, 0x2FA0C4, 0x5CCBD0, 0.65)
-        case .fibre: c = (0x12806E, 0x4FAE6A, 0xC9CF5E, 0.6)
-        case .micros: c = (0x2C55CC, 0x9B5FE0, 0xD07BE8, 0.65)
+        case .protein: FuelTint.protein.stops
+        case .carbs: FuelTint.carbs.stops
+        case .fats: FuelTint.fat.stops
+        case .fibre: FuelTint.fibre.stops
+        case .micros: FuelTint.micros.stops
         }
-        return [.init(color: Color(hex: c.0), location: 0), .init(color: Color(hex: c.1), location: CGFloat(c.3)), .init(color: Color(hex: c.2), location: 1)]
     }
 }
 

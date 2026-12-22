@@ -189,7 +189,7 @@ struct HomePage: View {
         return HomeFuel.bars(protein: today.totalProteinG, carbs: today.totalCarbsG, fat: today.totalFatG, fibre: fibre,
                              micros: MicroCoverage.overall(meals: today.meals, sex: profile?.sex),
                              targetProtein: profile?.targetProteinG, targetCarbs: profile?.targetCarbsG, targetFat: profile?.targetFatG,
-                             targetFibre: profile?.targetCalories.map { NutritionMath.fiberTarget(calories: $0) })
+                             targetFibre: NutritionMath.fiberTarget(for: profile))
     }
 
     // MARK: Actions

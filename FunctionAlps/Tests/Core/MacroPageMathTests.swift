@@ -62,4 +62,24 @@ struct MacroPageMathTests {
         #expect(MacroPageMath.split(protein: 0, carbs: 0, fat: 0).carbs == 0)
         #expect(MacroPageMath.plainWarning("\u{26A0}\u{FE0F} Aggressive deficit.") == "Aggressive deficit.")
     }
+
+    @Test("Fibre over the day's meals follows their energy and adds up to the target")
+    func shared() {
+        #expect(MacroPageMath.shared(30, over: [500, 700, 800]).reduce(0, +) == 30)
+        #expect(MacroPageMath.shared(30, over: [600, 0, 600]) == [15, 0, 15])
+        #expect(MacroPageMath.shared(30, over: [0, 0]).isEmpty)
+        #expect(MacroPageMath.shared(30, over: []).isEmpty)
+    }
+
+    @Test("Adjusting from a macro page opened on the targets goes back to them, else it opens them on that card")
+    @MainActor func adjusting() {
+        let router = AppRouter()
+        router.tab = .food
+        router.foodPath = [.nutritionTargets, .macro("protein")]
+        router.openTarget("protein")
+        #expect(router.foodPath == [.nutritionTargets])
+        router.foodPath = [.macro("fibre")]
+        router.openTarget("fibre")
+        #expect(router.foodPath == [.macro("fibre"), .nutritionTarget("fibre")])
+    }
 }

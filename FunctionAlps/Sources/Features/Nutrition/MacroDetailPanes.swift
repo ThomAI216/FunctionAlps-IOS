@@ -11,12 +11,9 @@ struct MacroHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                Text(tagline).font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                MacroTargetsButton()
-            }
+            Text(tagline).font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             FuelInstrument(kind: MacroPageStyle.instrument(macroKey), value: MacroPageMath.fraction(today, of: target))
                 .frame(height: macroKey == "kcal" ? 200 : 124)
             ViewThatFits(in: .horizontal) {
@@ -31,6 +28,7 @@ struct MacroHero: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            MacroAdjustButton(macroKey: macroKey).padding(.top, 6)
         }
     }
 
@@ -188,6 +186,21 @@ struct MacroDaySplit: View {
 
     private var unit: String { MacroPageStyle.unit(macroKey) }
 
+    private struct Portion: Identifiable {
+        let meal: FoodDayMeal
+        let amount: Int
+        var id: String { meal.id }
+    }
+
+    /// The server plans energy and the three macros; fibre has no amount of its own there, so its target follows each meal's energy.
+    private var portions: [Portion] {
+        let planned = day.meals.filter { $0.amounts != nil }
+        guard macroKey == "fibre" else { return planned.compactMap { meal in value(meal.amounts).map { Portion(meal: meal, amount: $0) } } }
+        guard let saved else { return [] }
+        let shares: [Int] = MacroPageMath.shared(saved, over: planned.map { $0.amounts?.kcal ?? 0 })
+        return zip(planned, shares).map { Portion(meal: $0, amount: $1) }
+    }
+
     private func value(_ amounts: FoodAmounts?) -> Int? {
         guard let amounts else { return nil }
         switch macroKey {
@@ -200,11 +213,11 @@ struct MacroDaySplit: View {
     }
 
     var body: some View {
-        let meals = day.meals.filter { value($0.amounts) != nil }
-        if !meals.isEmpty {
+        let portions = self.portions
+        if !portions.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
                 FuelHeading(String(localized: "macro.detail.split", defaultValue: "Over your meals today"))
-                ForEach(meals) { meal in row(meal, most: meals.compactMap { value($0.amounts) }.max() ?? 1) }
+                ForEach(portions) { portion in row(portion.meal, amount: portion.amount, most: portions.map(\.amount).max() ?? 1) }
                 if let own { LifeNoticeLine(text: own) }
                 LifeLinkRow(symbol: "clock", title: String(localized: "rhythm.title", defaultValue: "Your rhythm"),
                             detail: String(localized: "macro.detail.rhythm", defaultValue: "When you eat and when you train"), route: .foodLife(.rhythm))
@@ -220,9 +233,8 @@ struct MacroDaySplit: View {
             : String(localized: "macro.detail.trainingDay", defaultValue: "Today is a training day: \(amount).")
     }
 
-    private func row(_ meal: FoodDayMeal, most: Int) -> some View {
-        let amount: Int = value(meal.amounts) ?? 0
-        return VStack(spacing: 7) {
+    private func row(_ meal: FoodDayMeal, amount: Int, most: Int) -> some View {
+        VStack(spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(DayWords.meal(meal.slot)).font(FATypography.sans(17, relativeTo: .body))
                 Text(meal.at).font(FATypography.sans(14, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)

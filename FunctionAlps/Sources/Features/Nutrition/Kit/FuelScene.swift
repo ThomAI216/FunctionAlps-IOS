@@ -28,20 +28,22 @@ struct FuelGround: View {
 
     private struct Glow { let color: UInt32; let alpha: Double; let x: Double; let y: Double; let w: Double; let h: Double }
 
+    /// Carbs are blue and fats yellow; energy is green melting into orange (owner, 2026-12-22). White text stands on all of them, so the
+    /// yellow is a deep gold and the bright glows stay away from where words sit.
     private var base: [Gradient.Stop] {
         func stops(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32, _ p: CGFloat, _ q: CGFloat) -> [Gradient.Stop] {
             [.init(color: Color(hex: a), location: 0), .init(color: Color(hex: b), location: p), .init(color: Color(hex: c), location: q), .init(color: Color(hex: d), location: 1)]
         }
         switch look {
         case .protein: return stops(0x571450, 0x93286A, 0xC9434F, 0xDB6248, 0.36, 0.74)
-        case .carbs: return stops(0x7A3402, 0x9A4C04, 0xAE6206, 0x9E5204, 0.4, 0.76)
-        case .fat: return stops(0x17306F, 0x1C5490, 0x1F7C9E, 0x2B8F98, 0.4, 0.76)
+        case .carbs: return stops(0x15348C, 0x1C52B4, 0x1E6AC4, 0x2276C2, 0.4, 0.76)
+        case .fat: return stops(0x7C5600, 0x8E6700, 0x966D00, 0x8A6A04, 0.4, 0.76)
         case .fibre: return stops(0x0E4A45, 0x176651, 0x2F8052, 0x5B8A3C, 0.4, 0.74)
-        case .kcal: return stops(0x1A1815, 0x211E18, 0x28241D, 0x2E2A20, 0.4, 0.76)
+        case .kcal: return stops(0x0E6A50, 0x27804A, 0x99641A, 0xC2520E, 0.36, 0.7)
         case .micros: return stops(0x1C2F8C, 0x46379F, 0x7A47BC, 0x9A5AC6, 0.4, 0.76)
         case .vitamins: return stops(0x381787, 0x5B2BB0, 0x8648C8, 0xA45FCF, 0.4, 0.76)
         case .minerals: return stops(0x0E3F58, 0x15627A, 0x1F8088, 0x3A8F82, 0.42, 0.78)
-        case .fattyAcids: return stops(0x5E2D03, 0x7F4606, 0x96600C, 0x8C560B, 0.42, 0.78)
+        case .fattyAcids: return stops(0x6A2A0C, 0x8C3F10, 0xA65318, 0x984A12, 0.42, 0.78)
         case .green: return stops(0x173F3A, 0x1B4939, 0x1F5138, 0x37714A, 0.3, 0.55)
         case .night: return stops(0x16133F, 0x2A2266, 0x47358C, 0x5C4AA0, 0.4, 0.76)
         case .energy: return stops(0x1C2434, 0x4A3440, 0x9C4A24, 0xC4622A, 0.36, 0.8)
@@ -51,14 +53,14 @@ struct FuelGround: View {
     private var glows: [Glow] {
         switch look {
         case .protein: [Glow(color: 0xFF9660, alpha: 0.6, x: 0.88, y: 0.9, w: 0.92, h: 1.04), Glow(color: 0x963CBE, alpha: 0.55, x: 0.14, y: 0.1, w: 0.92, h: 0.88)]
-        case .carbs: [Glow(color: 0xF0A01E, alpha: 0.42, x: 0.84, y: 0.26, w: 0.96, h: 0.92), Glow(color: 0x6E2C00, alpha: 0.7, x: 0.12, y: 0.92, w: 1, h: 1)]
-        case .fat: [Glow(color: 0x62D6CE, alpha: 0.55, x: 0.86, y: 0.88, w: 1, h: 0.96), Glow(color: 0x5262E0, alpha: 0.55, x: 0.12, y: 0.14, w: 0.88, h: 0.88)]
+        case .carbs: [Glow(color: 0x6CC4FF, alpha: 0.36, x: 0.9, y: 0.48, w: 1, h: 0.66), Glow(color: 0x4A4FE6, alpha: 0.42, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .fat: [Glow(color: 0xFFD62E, alpha: 0.26, x: 1, y: 0.47, w: 0.9, h: 0.62), Glow(color: 0x6A5200, alpha: 0.5, x: 0.1, y: 0.92, w: 1, h: 1)]
         case .fibre: [Glow(color: 0xCECE58, alpha: 0.5, x: 0.88, y: 0.92, w: 0.96, h: 0.92), Glow(color: 0x289696, alpha: 0.5, x: 0.12, y: 0.12, w: 0.96, h: 0.92)]
-        case .kcal: [Glow(color: 0x78603A, alpha: 0.5, x: 0.96, y: 0.04, w: 1, h: 1.2), Glow(color: 0x46683C, alpha: 0.55, x: 0.8, y: 1, w: 1.12, h: 1.2)]
+        case .kcal: [Glow(color: 0xFF9E36, alpha: 0.42, x: 1, y: 0.56, w: 0.84, h: 0.7), Glow(color: 0x2FB48A, alpha: 0.32, x: 0.06, y: 0.14, w: 0.9, h: 0.72), Glow(color: 0xA8C043, alpha: 0.16, x: 0.34, y: 0.46, w: 0.96, h: 0.6)]
         case .micros: [Glow(color: 0xE28CF0, alpha: 0.5, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x3C78F0, alpha: 0.6, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .vitamins: [Glow(color: 0xF0A0F0, alpha: 0.5, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x5C4CF0, alpha: 0.55, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .minerals: [Glow(color: 0x96E2C4, alpha: 0.45, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x2C78BE, alpha: 0.5, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
-        case .fattyAcids: [Glow(color: 0xDEA83C, alpha: 0.4, x: 0.86, y: 0.86, w: 0.96, h: 0.96), Glow(color: 0xBE4614, alpha: 0.5, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .fattyAcids: [Glow(color: 0xF0A05A, alpha: 0.34, x: 0.86, y: 0.86, w: 0.96, h: 0.96), Glow(color: 0xBE3414, alpha: 0.45, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .green: [Glow(color: 0x96C478, alpha: 0.55, x: 0.88, y: 0.96, w: 0.92, h: 1.2), Glow(color: 0x3C8C8C, alpha: 0.45, x: 0.14, y: 0.08, w: 1, h: 1.2)]
         case .night: [Glow(color: 0x9C7BE8, alpha: 0.5, x: 0.88, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x3A4CC0, alpha: 0.5, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
         case .energy: [Glow(color: 0xF4742C, alpha: 0.6, x: 0.9, y: 0.92, w: 0.96, h: 1.1), Glow(color: 0x6078AA, alpha: 0.5, x: 0.3, y: 0, w: 1, h: 1)]

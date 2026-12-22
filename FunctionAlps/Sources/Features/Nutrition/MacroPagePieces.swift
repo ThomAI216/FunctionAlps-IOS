@@ -16,6 +16,16 @@ enum MacroPageStyle {
         }
     }
 
+    static func adjust(_ key: String) -> String {
+        switch key {
+        case "protein": String(localized: "macro.adjust.protein", defaultValue: "Adjust my protein")
+        case "carbs": String(localized: "macro.adjust.carbs", defaultValue: "Adjust my carbs")
+        case "fat": String(localized: "macro.adjust.fat", defaultValue: "Adjust my fats")
+        case "fibre": String(localized: "macro.adjust.fibre", defaultValue: "Adjust my fibre")
+        default: String(localized: "macro.adjust.kcal", defaultValue: "Adjust my calories")
+        }
+    }
+
     /// Each macro's own moving colour and white drawing.
     static func look(_ key: String) -> FuelGround.Look {
         switch key {

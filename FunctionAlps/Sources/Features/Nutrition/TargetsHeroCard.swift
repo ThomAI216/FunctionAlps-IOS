@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The daily calories as the page's number, and their split as one white bar that moves while the member edits.
+/// The daily calories as the page's number, and their split as one bar that moves while the member edits.
 struct TargetsHero: View {
     let model: NutritionTargetsModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,16 +15,20 @@ struct TargetsHero: View {
                 column("protein", grams: macros.proteinG, percent: split.protein)
                 column("carbs", grams: macros.carbsG, percent: split.carbs)
                 column("fat", grams: macros.fatG, percent: split.fat)
+                // Fibre stands apart: it is no share of the energy split.
+                Rectangle().fill(Color.white.opacity(0.4)).frame(width: 1, height: 46).accessibilityHidden(true)
+                column("fibre", grams: model.fiberTarget, percent: nil)
             }
         }
         .padding(.top, 6)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: macros)
     }
 
-    private func column(_ key: String, grams: Int, percent: Int) -> some View {
+    private func column(_ key: String, grams: Int, percent: Int?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("\(MacroPageStyle.name(key)) \(percent)%").font(FATypography.sans(15, relativeTo: .subheadline))
-            Text("\(grams) g").font(.system(size: 24, weight: .light)).monospacedDigit()
+            Text(MacroPageStyle.name(key)).font(FATypography.sans(15, relativeTo: .subheadline))
+            Text("\(grams) g").font(.system(size: 24, weight: .light)).monospacedDigit().contentTransition(.numericText())
+            if let percent { Text("\(percent)%").font(FATypography.sans(14, relativeTo: .subheadline)).monospacedDigit() }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -32,6 +36,7 @@ struct TargetsHero: View {
     }
 }
 
+/// The three colours on a white rail, so each one reads on the page's green and orange.
 private struct SplitBar: View {
     let protein: Int
     let carbs: Int
@@ -47,6 +52,8 @@ private struct SplitBar: View {
             }
         }
         .frame(height: 12)
+        .padding(4)
+        .background(Color.white, in: Capsule())
         .accessibilityHidden(true)
     }
 
