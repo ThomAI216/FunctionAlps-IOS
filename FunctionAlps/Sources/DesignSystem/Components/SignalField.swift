@@ -6,7 +6,27 @@ extension Color {
     }
 }
 
-/// The coloured ground of a signal card: a linear base with soft elliptical glows that drift slowly.
+/// One clock for the instruments and the grounds behind them, so they keep the same beat.
+enum SignalClock {
+    private static let zero = Date()
+    static func time(_ date: Date) -> Double { date.timeIntervalSince(zero) }
+}
+
+/// Holds a card's breath between two frames.
+@MainActor
+final class SignalBreathKeeper {
+    private var breath: SignalBreath?
+
+    func now(_ kind: SignalKind, score: Double, at time: Double) -> SignalBreath {
+        var next = breath ?? SignalBreath(kind: kind, score: score, at: time)
+        next.advance(kind: kind, score: score, to: time)
+        breath = next
+        return next
+    }
+}
+
+/// The coloured ground of a signal card: a linear base with soft elliptical glows that drift slowly, and breathe: they swell and come
+/// together, then part, at the pace of the card's instrument (`SignalBreath`).
 struct SignalField: View {
     let kind: SignalKind
     let score: Double
@@ -15,18 +35,19 @@ struct SignalField: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
-    @State private var start = Date()
+    @State private var keeper = SignalBreathKeeper()
 
     var body: some View {
         let paused: Bool = reduceMotion || !visible || scenePhase != .active
         TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: paused)) { timeline in
-            let time: Double = timeline.date.timeIntervalSince(start)
+            let time: Double = SignalClock.time(timeline.date)
             let still: Bool = reduceMotion
             let kind = self.kind
             let score = self.score
             let dark = self.dark
+            let breath: SignalBreath? = still ? nil : keeper.now(kind, score: score, at: time)
             Canvas { context, size in
-                SignalFieldDrawing.draw(&context, size: size, kind: kind, score: score, dark: dark, time: still ? nil : time)
+                SignalFieldDrawing.draw(&context, size: size, kind: kind, score: score, dark: dark, time: still ? nil : time, breath: breath)
             }
         }
         .onAppear { visible = true }
@@ -47,7 +68,7 @@ private enum SignalFieldDrawing {
         let stops: [(Int, Double, Double)]
     }
 
-    static func draw(_ context: inout GraphicsContext, size: CGSize, kind: SignalKind, score: Double, dark: Bool, time: Double?) {
+    static func draw(_ context: inout GraphicsContext, size: CGSize, kind: SignalKind, score: Double, dark: Bool, time: Double?, breath: SignalBreath?) {
         let colors = SignalPalette.field(kind, score: score, dark: dark)
         base(&context, size: size, kind: kind, colors: colors.edges)
 
@@ -56,9 +77,19 @@ private enum SignalFieldDrawing {
             drift(&layer, size: size, kind: kind, time: time)
         }
         // The first CSS layer is on top, so paint from the last.
-        for glow in glows(kind).reversed() {
-            paint(glow, in: layer, size: size, colors: colors.glows)
+        for (index, glow) in glows(kind).enumerated().reversed() {
+            let swing: Double = breath?.swing(delay: Double(index) * 0.45) ?? 0
+            paint(breathing(glow, swing: swing, unrest: breath?.unrest ?? 0), in: layer, size: size, colors: colors.glows)
         }
+    }
+
+    /// Breathed in, a glow is larger, stronger and nearer the middle, where the colours meet; gently when all is well, deeper when it is not.
+    private static func breathing(_ glow: Glow, swing: Double, unrest: Double) -> Glow {
+        let swell: Double = 1 + swing * (0.09 + 0.06 * unrest)
+        let pull: Double = swing * (0.10 + 0.05 * unrest)
+        let light: Double = 1 - (0.10 + 0.08 * unrest) * (1 - swing) / 2
+        return Glow(w: glow.w * swell, h: glow.h * swell, x: glow.x + (50 - glow.x) * pull, y: glow.y + (50 - glow.y) * pull,
+                    stops: glow.stops.map { ($0.0, $0.1 * light, $0.2) })
     }
 
     private static func base(_ context: inout GraphicsContext, size: CGSize, kind: SignalKind, colors: [SignalRGB]) {

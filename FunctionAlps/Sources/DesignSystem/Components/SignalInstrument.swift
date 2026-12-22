@@ -19,7 +19,6 @@ struct SignalInstrument: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
-    @State private var start = Date()
 
     static func size(for kind: SignalKind) -> CGSize {
         switch kind {
@@ -36,7 +35,7 @@ struct SignalInstrument: View {
         let frozen: Bool = still || reduceMotion || !visible || scenePhase != .active
         let size: CGSize = Self.size(for: kind)
         TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: frozen)) { timeline in
-            let time: Double = frozen ? 2 : timeline.date.timeIntervalSince(start)
+            let time: Double = frozen ? 2 : SignalClock.time(timeline.date)
             let kind = self.kind
             let score = self.score
             let hours = self.hours

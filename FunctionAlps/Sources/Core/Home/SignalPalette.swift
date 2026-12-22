@@ -48,9 +48,14 @@ enum SignalPalette {
 
     static func field(_ kind: SignalKind, score: Double, dark: Bool) -> (edges: [SignalRGB], glows: [SignalRGB]) {
         let k: Double = dark ? 0.8 : 1
-        let edges: [SignalRGB] = mix(edgeRows(kind), score: score).map { $0.scaled(k) }
-        let glows: [SignalRGB] = mix(glowRows(kind), score: score).map { $0.scaled(k) }
-        return (edges, glows)
+        var edges: [SignalRGB] = mix(edgeRows(kind), score: score)
+        var glows: [SignalRGB] = mix(glowRows(kind), score: score)
+        if kind == .sleep, score < 3 {
+            let deep: Double = min(1, (3 - score) / 2)
+            edges = zip(edges, alarmEdges).map { $0.mixed(with: SignalRGB(hex: $1), deep) }
+            glows = zip(glows, alarmGlows).map { $0.mixed(with: SignalRGB(hex: $1), deep) }
+        }
+        return (edges.map { $0.scaled(k) }, glows.map { $0.scaled(k) })
     }
 
     /// The two ends of a signal's line colour; `light` lifts them for dark surfaces.
@@ -66,11 +71,17 @@ enum SignalPalette {
         return mix(rows, score: score)[0].lightened(lift)
     }
 
-    /// A night reddens and quickens its card twice: by how rested the member felt, and by how short it was.
+    /// A night reddens and quickens its card twice: by how rested the member felt, and by how short it was. Under five hours it is red
+    /// whatever they felt, and redder still down to one hour (owner, 2026-12-22).
     static func nightScore(_ score: Double, hours: Double?) -> Double {
-        guard let hours else { return score }
-        return max(1, score - max(0, 6.5 - hours))
+        guard let hours, hours < 6.5 else { return score }
+        let ceiling: Double = hours >= 5 ? 3 + (hours - 5) / 1.5 * 7 : 3 - (5 - hours) / 2
+        return max(1, min(score - (6.5 - hours), ceiling))
     }
+
+    /// The night at its very worst (1): a deeper red than the low row, which every signal reaches at 3.
+    private static let alarmEdges: [UInt32] = [0xF0142A, 0xC80A1C, 0xFF4A44]
+    private static let alarmGlows: [UInt32] = [0x8A0014, 0x56000E, 0x84000E, 0xE81426]
 
     /// The colour a grey, unanswered card already hints at in its corner, with its strength.
     static func hint(_ kind: SignalKind) -> (color: SignalRGB, alpha: Double) {
