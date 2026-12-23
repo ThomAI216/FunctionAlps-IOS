@@ -1,4 +1,4 @@
-// Labels and the outside world for the supplement tests. The shapes of NIH DSLD, Open Food Facts and Exa follow their
+// Labels and the outside world for the supplement tests. The shapes of NIH DSLD and Open Food Facts follow their
 // documentation: nothing here was fetched. Nobody's real data.
 import { fakeDb, type World, world } from "../../food-day/tests/fixtures.ts"
 import type { Db } from "../../food-day/member.ts"
@@ -25,7 +25,7 @@ export function net(hosts: Record<string, Reply>) {
   }
   return { fetch: send as typeof fetch, sent, to: (host: string) => sent.filter((s) => s.url.host === host) }
 }
-export const NIH = "api.ods.od.nih.gov", OFF = "world.openfoodfacts.org", AI = "api.infomaniak.com", WEB = "api.exa.ai"
+export const NIH = "api.ods.od.nih.gov", OFF = "world.openfoodfacts.org", AI = "api.infomaniak.com"
 export const model = (value: unknown) => ({ choices: [{ message: { content: typeof value === "string" ? value : JSON.stringify(value) } }] })
 
 export const DSLD_LABEL = {
@@ -42,7 +42,7 @@ export const nih = (label: Record<string, unknown> = DSLD_LABEL) => (url: URL) =
   url.pathname.endsWith("/label/999") ? { ...label, id: 999, fullName: "Zinc Picolinate", upcSku: "1 11111 11111 1" } : url.pathname.includes("/label/") ? label : { hits: [{ _id: "999", _source: { fullName: "Zinc Picolinate", brandName: "Other", entryDate: "2024-01-01" } }, { _id: "178310", _source: { fullName: label.fullName, brandName: label.brandName, entryDate: "2019-01-07" } }] }
 
 export type More = { plans?: unknown; catalogue?: unknown; world?: Partial<World> }
-/** The member's database: the food fixtures, and the two functions this one calls besides. */
+/** The member's database: the food fixtures, and the two functions this one calls besides. `catalogue` can answer by what is asked. */
 export function memberDb(more: More = {}): { db: Db; log: string[]; asked: unknown[] } {
   const { db, log } = fakeDb(world(more.world)), asked: unknown[] = []
   const extra: Record<string, unknown> = { member_supplements: more.plans ?? [], member_supplement_catalogue: more.catalogue ?? [] }
@@ -54,7 +54,8 @@ export function memberDb(more: More = {}): { db: Db; log: string[]; asked: unkno
         if (!(name in extra)) return db.rpc(name, args)
         log.push(name)
         if (name === "member_supplement_catalogue") asked.push(args)
-        return Promise.resolve(extra[name] instanceof Error ? { data: null, error: { message: "secret words" } } : { data: extra[name], error: null })
+        const given = extra[name], data = typeof given === "function" ? given(String(args?.p_query)) : given
+        return Promise.resolve(data instanceof Error ? { data: null, error: { message: "secret words" } } : { data, error: null })
       },
     } as Db,
   }
