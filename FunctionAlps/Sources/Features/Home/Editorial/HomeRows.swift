@@ -100,6 +100,23 @@ enum HomeRows {
         }
     }
 
+    /// The lines a widget can show, in the order of the day. The check-in is Orbi's own question there.
+    static func widgetActions(_ rows: [HomeActionRow]) -> [OrbiWidgetState.Action] {
+        HomeDay.arranged(rows, wake: nil, bed: nil).compactMap { row in
+            let part: OrbiWidgetState.Part = switch row.part {
+            case .morning: .morning
+            case .midday: .midday
+            case .evening: .evening
+            }
+            let title = HomeDay.shortName(row.title)
+            switch row.kind {
+            case .checkin: return nil
+            case .kickoff: return .init(row: row.id, title: title, part: part, done: row.done, link: "functionalps://focus/kickoff")
+            case .habit, .track: return .init(row: row.id, title: title, part: part, done: row.done)
+            }
+        }
+    }
+
     private static func slot(_ moment: DayMoment) -> HabitSlot {
         switch moment {
         case .morning: .morning

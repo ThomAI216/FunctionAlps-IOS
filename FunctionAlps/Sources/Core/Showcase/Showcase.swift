@@ -58,6 +58,8 @@ enum Showcase {
         /// The same row past its deadline (Missed), finished after it (Done late), and a Foundation Track member's Home with it.
         /// The editorial Home (2026-12-22) at midday, before a workout and in the evening; the quick check-in; the two workout pages.
         case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
+        /// The Home Screen's widgets at their real sizes (`-FAPage small|medium|medium-2|large|large-2|large-3|lock`), and what they open in the app.
+        case widgets, orbiAsk = "orbi-ask", orbiSupplements = "orbi-supplements"
         /// Home at its food: the next planned meal at midday and in the evening, and the scan for a member without a plan.
         case homeRecipe = "home-recipe", homeRecipeEvening = "home-recipe-evening", homeScan = "home-scan"
         /// Home at its day card in the morning, the whole card in view.
@@ -98,6 +100,9 @@ enum Showcase {
     }
 
     static let nutritionPage: String? = argument("-FAPage")
+
+    /// The minute of the day the widgets pretend it is, for the shots of the simulator's own Home Screen.
+    static let widgetMinute: Int? = argument("-FAWidgetMinute").flatMap(Int.init)
 
     /// The food score whose page opens by itself, for its two scenes.
     static var scoreKind: MealScoreKind? {
@@ -192,7 +197,9 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening, .widgets: "functionalps://home"
+        case .orbiAsk: "functionalps://orbi"
+        case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
         case .focusKickoff, .focusKickoffDone: "functionalps://focus/kickoff"
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.

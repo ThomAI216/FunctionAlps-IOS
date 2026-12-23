@@ -27,7 +27,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -72,7 +72,7 @@ jobs:
           xcodebuild build \
             -project FunctionAlps.xcodeproj -scheme FunctionAlps -configuration Debug \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO -skipMacroValidation \
+            -derivedDataPath build/DerivedData ${{ contains(github.event.head_commit.message, '[widget-screens]') && 'CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual' || 'CODE_SIGNING_ALLOWED=NO' }} -skipMacroValidation \
             | tee build/build.log | grep -E "error:|BUILD" || true
           grep -q "BUILD SUCCEEDED" build/build.log
 
@@ -94,6 +94,8 @@ jobs:
           # "[home-screens]": only Home, Trends and the signals (the food set alone takes most of the 45 minutes).
           ONLY_HOME: ${{ contains(github.event.head_commit.message, '[home-screens]') && '1' || '0' }}
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
+          # "[widget-screens]": only the Home Screen widgets, and the pages they open.
+          ONLY_WIDGETS: ${{ contains(github.event.head_commit.message, '[widget-screens]') && '1' || '0' }}
           # "[workout-screens]": only the workout pages, the shortest set.
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
@@ -142,6 +144,14 @@ jobs:
             shootfr 50-about-energy-fr signal-about-energy 12
             shootfr 50b-about-energy-middle-fr signal-about-energy-middle 13
           }
+          if [ "$ONLY_WIDGETS" = "1" ]; then
+            for page in small medium medium-2 large large-2 large-3 lock; do PAGE=$page shootfr "w-$page-fr" widgets 9; done
+            for page in small medium large; do PAGE=$page shoot "w-$page" widgets 9; done
+            shootfr w-app-orbi-fr orbi-ask 12
+            shootfr w-app-supplements-fr orbi-supplements 12
+            shootfr w-talk-over-fr talk-over 12
+            ls -la shots; exit 0
+          fi
           if [ "$ONLY_FOOD" = "1" ]; then
             # Home with "Your day" first: morning, before a workout, evening, their lower halves, in French, and with large words.
             shoot h01-home-morning today 13
@@ -387,6 +397,21 @@ jobs:
           shootfr 24-bank-fr bank 10
           ls -la shots
 
+      # The same widgets where they live: added to the simulator's Home Screen by a small UI test. Signed "to run locally", because
+      # without a signature the app and its widgets cannot share the day. A bonus: Apple's Home Screen may change under it.
+      - name: Widgets on the Home Screen
+        if: contains(github.event.head_commit.message, '[widget-screens]')
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          TEST_RUNNER_SHOTS_DIR: ${{ github.workspace }}/FunctionAlps/shots
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          xcodebuild test -project FunctionAlps.xcodeproj -scheme WidgetShots -destination "id=$UDID" -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual -skipMacroValidation > build/widget-shots.log 2>&1 || true
+          grep -E "error:|Test Case|TEST" build/widget-shots.log | tail -40
+          xcrun simctl spawn "$UDID" log show --last 12m --predicate 'process == "FunctionAlpsWidgets"' > build/widget-process.log 2>/dev/null || true
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -394,6 +419,8 @@ jobs:
           name: showcase-screens
           path: |
             FunctionAlps/shots/*.png
+            FunctionAlps/shots/*.txt
+            FunctionAlps/build/widget-*.log
             FunctionAlps/build/build.log
           if-no-files-found: warn
           retention-days: 14

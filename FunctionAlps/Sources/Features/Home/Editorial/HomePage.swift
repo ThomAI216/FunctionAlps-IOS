@@ -70,7 +70,21 @@ struct HomePage: View {
         }
         .background { theme.sheetBottom.ignoresSafeArea() }
         .onChange(of: theme.dark, initial: true) { _, dark in router.homeIsDark = dark }
+        .onChange(of: widgetDay(rows), initial: true) { _, day in dependencies.widgets.take(day) }
         .task(id: rows.contains { $0.id == "kickoff" }) { await offerKickoff(rows) }
+    }
+
+    /// The same day, for the widgets.
+    private func widgetDay(_ rows: [HomeActionRow]) -> OrbiWidgetDay {
+        let last = content.today.moments.map(\.submittedAt).max()
+        let times = dependencies.notifications.prefs.supplementTimes
+        var workout: OrbiWidgetState.Workout?
+        if let next = ScheduleLogic.nextToday(dependencies.schedule.entries, now: now), let start = HomeLayout.minutes(of: next.startTime) {
+            workout = .init(sessionId: next.sessionId, entryId: next.id, start: start, minutes: next.estMinutes)
+        }
+        return OrbiWidgetDay(day: content.today.day, sleepTold: values[.sleep] != nil, lastAnswer: last.map { Calendar.current.component(.hour, from: $0) },
+                             workout: workout, actions: HomeRows.widgetActions(rows),
+                             times: Dictionary(uniqueKeysWithValues: SupplementMoment.timed.compactMap { m in HomeLayout.minutes(of: times.time(for: m)).map { (m.rawValue, $0) } }))
     }
 
     private var greeting: String {

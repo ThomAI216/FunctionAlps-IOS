@@ -28,6 +28,8 @@ final class SupplementService {
     /// Moves with every tick and every change of the member's own: what today's supplements brought is read again.
     private(set) var version = 0
     private(set) var dayNutrients: SupplementNutrients?
+    /// Every new state of the list, for the widgets.
+    @ObservationIgnored var onList: (([Supplement]) -> Void)?
 
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
@@ -106,7 +108,7 @@ final class SupplementService {
             if fresh != nil { ownDay = today }
             let list = SupplementLogic.merged(prescribed: prescribed, own: fresh ?? kept)
             phase = .loaded(list)
-            await notifications.updateSupplements(list)
+            await publish(list)
         } catch let error as AppError {
             Log.error(error, in: Log.data, context: "supplements.load")
             if case .unauthorized = error { await auth.handleUnauthorized(); return }
@@ -115,6 +117,11 @@ final class SupplementService {
             Log.data.error("supplements.load: \(String(describing: error), privacy: .public)")
             if supplements.isEmpty { phase = .failed(AppError.unknown(detail: String(describing: error)).userMessage) }
         }
+    }
+
+    private func publish(_ list: [Supplement]) async {
+        onList?(list)
+        await notifications.updateSupplements(list)
     }
 
     /// Signed out: nothing of this member stays in memory.
@@ -152,7 +159,7 @@ final class SupplementService {
         var updated = list
         updated[index] = previous.setting(moment, taken: taken, at: now())
         phase = .loaded(updated)
-        await notifications.updateSupplements(updated)
+        await publish(updated)
         do {
             try await write(id: supplementId, moment: moment, taken: taken, day: nil)
             version += 1
@@ -162,7 +169,7 @@ final class SupplementService {
             if case .loaded(var current) = phase, let i = current.firstIndex(where: { $0.id == supplementId }) {
                 current[i] = previous
                 phase = .loaded(current)
-                await notifications.updateSupplements(current)
+                await publish(current)
             }
             report(error, context: "supplements.tick")
             tickError = (error as? AppError)?.userMessage ?? AppError.unknown(detail: String(describing: error)).userMessage
@@ -185,6 +192,25 @@ final class SupplementService {
         version += 1
         await notifications.supplementAnswered(moment: group.moment, day: group.day)
         await reload()
+    }
+
+    /// Ticks made on a widget, for the day they were made. Returns the ones that were written; the others are tried again later.
+    func record(_ taken: Bool, ids: [String], moment: SupplementMoment, day: String) async -> Set<String> {
+        let today = ISO8601.dayString(now())
+        var written: Set<String> = []
+        for id in ids {
+            do {
+                try await write(id: id, moment: moment, taken: taken, day: day == today ? nil : day)
+                written.insert(id)
+            } catch {
+                report(error, context: "supplements.widget")
+            }
+        }
+        guard !written.isEmpty else { return [] }
+        version += 1
+        if taken { await notifications.supplementAnswered(moment: moment, day: day) }
+        await reload()
+        return written
     }
 
     /// The id alone says where a tick goes, so a notification's button works before anything is loaded.

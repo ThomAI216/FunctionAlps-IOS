@@ -270,3 +270,18 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **To check on a real iPhone:** French recognition (accents, Swiss words, noise), the time to the card (goal 0.3 s) and to the value (goal 1.5 s after the pause), a call during a talk, AirPods.
 - **Known limits:** Orbi writes, he does not speak. The language is the app's: a member who uses the app in English and speaks French is not understood live. `checkin-extract` does not check
   the member's "AI off" switch (the coach and the food functions do).
+
+## Orbi's widgets (2026-12-23, the owner's approved mockup; branch `claude/eloquent-einstein-ip7l3p`, not shipped; new in iOS, no Expo counterpart)
+
+- **What there is:** Orbi small, wide and large on the Home Screen; one line, a rectangle and a circle on the Lock Screen; a second circle with the supplements left today; "Talk to Orbi" in
+  Control Center and on the Action button (iOS 18). Target `FunctionAlpsWidgets`.
+- **What he says** is `OrbiFace` (pure, tested): the workout's question from an hour before it until it is over; the supplements from 30 minutes before their time to two hours after, while one is
+  open; else Home's own questions by the hour and by what was told. The colour, the shape of Orbi and the lines follow. The phone gets two days of faces at once and turns from one to the next by itself.
+- **What he knows** is `OrbiWidgetState`, written by `OrbiWidgetSync` when Home or the supplements are read: no value of any answer, only that it was given. Kept in the Keychain, in a group the app
+  and its widgets share; deleted at sign-out. A widget never talks to the server. Supplements are known for a week ahead; the other lines only for the day Home was opened.
+- **Ticks** run in the app's process (`OrbiTickIntent`, a `LiveActivityIntent`): shown at once, written by the same services as in the app, kept and sent later without a connection.
+- **The microphone:** "Talk" opens the app, which listens in plain sight. Only a link with the key the app itself wrote can do that; any other `functionalps://orbi` link opens Orbi waiting for a tap.
+- **Links:** `functionalps://orbi`, `orbi/talk?k=…`, `orbi/supplements[/<moment>]` (`OrbiSupplementsView`).
+- **On the Lock Screen** a question or a number, never a name. On a locked phone the lines of the Home Screen widgets are hidden.
+- **To look at them:** a commit with `[widget-screens]`, which also puts them on the simulator's own Home Screen (`WidgetShots`).
+- **To check on a real iPhone:** a tick with the app closed, the tinted and clear looks, "Talk to Orbi" from the Lock Screen, the change of face at 10:00 and 18:00.

@@ -57,6 +57,8 @@ final class AppDependencies {
     let trends: TrendsService
     /// The practice's signal explanations (`signal_explanations`), read once per launch; no content = the blocks stay hidden.
     let signals: SignalContentService
+    /// The Home Screen's widgets: the day they show, and the ticks made on them.
+    let widgets: OrbiWidgetSync
     /// The domain seam, for screens that read a single server-computed object.
     let backend: any FunctionAlpsBackend
 
@@ -123,13 +125,17 @@ final class AppDependencies {
         self.trends = trends
         self.signals = SignalContentService(backend: backend)
         self.backend = backend
+        let widgets = OrbiWidgetSync(supplements: supplements, habits: habits, track: track, members: members, auth: auth)
+        self.widgets = widgets
         // A session that ends (sign-out, dead token) drops everything cached for that member.
-        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements] in
+        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, widgets] in
             await members.invalidate()
             await unlocks.reset()
             await trends.reset()
             await foodLife.reset()
             await supplements.reset()
+            await widgets.clear()
+            await AppDelegate.sessionEnded()
         }
     }
 

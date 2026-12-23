@@ -22,6 +22,10 @@ struct CheckinPageView: View {
     @State private var card: SignalKind?
     @State private var listens = false
 
+    /// Orbi was called from outside the app (a widget), with the question he had there.
+    @State private var called = false
+    @State private var ask: String?
+
     private enum Talk { case offered, on }
     /// The loaded day has been shown once.
     @State private var isOpen = false
@@ -49,6 +53,7 @@ struct CheckinPageView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await start() }
+        .onChange(of: router.orbiCalls) { calledAgain() }
         .onDisappear {
             // Nobody sees Orbi any more: the microphone closes, whatever took his place.
             speech?.leave()
@@ -74,6 +79,7 @@ struct CheckinPageView: View {
         // Taken at once, so a page that never opened leaves nothing for the next one.
         card = router.takeCheckinCard()
         listens = router.takeCheckinListening()
+        takeCall()
         let moment = slot ?? MomentSlot.current(hour: HomeClock.hour())
         let m = CheckinPageModel(kind: moment == .morning && !yesterday ? .morning : .daily, checkins: dependencies.checkins, gut: dependencies.gut, members: dependencies.members,
                                  auth: dependencies.auth, wearables: dependencies.wearables, yesterday: yesterday)
@@ -81,7 +87,7 @@ struct CheckinPageView: View {
         let ear = self.ear(for: m)
         speech = ear
         isOpen = false
-        talk = listens ? .on : card == nil && m.kind == .morning && !yesterday ? .offered : nil
+        talk = listens ? .on : called || (card == nil && m.kind == .morning && !yesterday) ? .offered : nil
         await m.load()
     }
 
@@ -94,7 +100,25 @@ struct CheckinPageView: View {
         if Showcase.isMorningShot { talk = nil }
         #endif
         if talk == .on { listens = false; speech?.toggle() }
-        if talk == .offered, !model.answeredBefore.isEmpty { talk = nil }
+        if talk == .offered, !called, !model.answeredBefore.isEmpty { talk = nil }
+    }
+
+    private func takeCall() {
+        called = router.takeOrbi()
+        guard called else { return }
+        let line = dependencies.widgets.face.line
+        if case .pills = line { ask = nil } else { ask = line.text }
+    }
+
+    /// A widget was touched while this page was already open.
+    private func calledAgain() {
+        guard isOpen, router.pendingOrbi else { return }   // still loading: `start` takes it
+        takeCall()
+        let listening = router.takeCheckinListening()
+        if listening {
+            show(.on)
+            if speech?.listening == false { speech?.toggle() }
+        } else if talk != .on { show(.offered) }
     }
 
     private func ear(for model: CheckinPageModel) -> LiveSpeech {
@@ -109,7 +133,7 @@ struct CheckinPageView: View {
     }
 
     private func talkPage(_ model: CheckinPageModel, _ speech: LiveSpeech, _ talk: Talk) -> some View {
-        CheckinTalkView(model: model, speech: speech, theme: theme, offered: talk == .offered, finishing: finishing,
+        CheckinTalkView(model: model, speech: speech, theme: theme, offered: talk == .offered, ask: ask, finishing: finishing,
                         onTalk: { self.talk = .on; speech.toggle() },
                         onCards: { show(nil) },
                         onLeave: { router.pop() },

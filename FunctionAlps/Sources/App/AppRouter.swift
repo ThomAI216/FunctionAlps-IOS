@@ -38,6 +38,8 @@ enum Route: Hashable {
     case action(String)
     /// One supplement's page (Home's "Supplements today", the Plan's list), by its plan id.
     case supplement(String)
+    /// The supplements of one moment, ticked with Orbi (a widget opens it); nil = the whole day.
+    case orbiSupplements(SupplementMoment?)
     /// Photograph a supplement to add it (the food page).
     case supplementScan
     /// The bank of foundation actions a member may add themselves, and one card of it.
@@ -181,6 +183,29 @@ final class AppRouter {
     var pendingCheckinListening = false
     func takeCheckinListening() -> Bool { defer { pendingCheckinListening = false }; return pendingCheckinListening }
 
+    /// Orbi was opened from outside (a widget): the check-in opens on him and his question; consumed once.
+    var pendingOrbi = false
+    func takeOrbi() -> Bool { defer { pendingOrbi = false }; return pendingOrbi }
+    /// Moves when Orbi is called while his page is already open.
+    private(set) var orbiCalls = 0
+    /// The key a link must carry to open the microphone (`OrbiWidgetState.talkKey`).
+    var talkKey: () -> String = { "" }
+
+    nonisolated static func isTalkLink(_ url: URL) -> Bool { url.host == "orbi" && url.pathComponents.contains("talk") }
+
+    private func callOrbi(listening: Bool) {
+        tab = .home
+        pendingCheckinCard = nil
+        pendingOrbi = true
+        pendingCheckinListening = listening
+        if homePath.first == .feel {
+            homePath = [.feel]
+            orbiCalls += 1
+        } else {
+            homePath = [.feel]
+        }
+    }
+
     /// The check-in, from one of Home's signals or from Orbi.
     func openCheckin(card: SignalKind? = nil, listening: Bool = false) {
         pendingCheckinCard = card
@@ -193,7 +218,7 @@ final class AppRouter {
 
     /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
     var homeIsDark = false
-    var showsDarkHome: Bool { homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.isCheckinPage) == true) }
+    var showsDarkHome: Bool { homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true) }
 
     /// The pages of the check-in: they wear Home's look, and their own bar at the bottom.
     static func isCheckinPage(_ route: Route) -> Bool {
@@ -201,6 +226,11 @@ final class AppRouter {
         case .feel, .checkin, .checkinYesterday, .todayFocus: true
         default: false
         }
+    }
+    /// The check-in's pages, and Orbi's own.
+    static func wearsHomeLook(_ route: Route) -> Bool {
+        if case .orbiSupplements = route { return true }
+        return isCheckinPage(route)
     }
     /// The page is still somewhere on a stack: covered by another one, or behind another tab.
     func holds(_ route: Route) -> Bool { [homePath, trendsPath, foodPath, libraryPath, profilePath].contains { $0.contains(route) } }
@@ -252,6 +282,7 @@ final class AppRouter {
     }
 
     /// `functionalps://…` from a notification or a link: switch tab, then push.
+    ///   orbi (Orbi and his question) · orbi/talk?k=<key> (Orbi listening, from the app's own widgets only) · orbi/supplements[/<moment>] ·
     ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements[/add] · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
     ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
     ///   training/<session uuid>[?entry=<calendar entry uuid>] (a prescribed training session, optionally from the workout calendar) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
@@ -270,6 +301,17 @@ final class AppRouter {
             // `checkin/gut` still opens the standalone digestion screen (older pushes link to it);
             // in the app, digestion is answered inside the evening moment.
             else if parts.dropFirst().first == "gut" { homePath.append(.gutCheckin) }
+        case "orbi":
+            switch parts.dropFirst().first {
+            case "supplements":
+                tab = .home
+                homePath = [.orbiSupplements(parts.dropFirst(2).first.flatMap(SupplementMoment.init(rawValue:)))]
+            case "talk":
+                // Without the key Orbi opens and waits: a link found elsewhere never opens the microphone.
+                let key = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "k" }?.value ?? ""
+                callOrbi(listening: !key.isEmpty && key == talkKey())
+            default: callOrbi(listening: false)
+            }
         case "meal":
             tab = .food; foodPath = []
             if let id = parts.dropFirst().first { foodPath.append(.meal(id)); pendingRateMealId = rate ? id : nil }
@@ -464,7 +506,7 @@ final class AppRouter {
         if case .libraryVideo = top { return true }
         if case .motionLab = top { return true }
         if case .motionTest = top { return true }   // the camera screen owns the bottom edge
-        if let top, Self.isCheckinPage(top) { return true }   // Done and Orbi sit at the bottom of the page
+        if let top, Self.wearsHomeLook(top) { return true }   // Done and Orbi sit at the bottom of the page
         return false
     }
 }
@@ -547,19 +589,20 @@ struct MainTabView: View {
             if phase == .active {
                 Task { router.libraryBadge = await dependencies.messaging.unopenedSentCount() }
                 Task { await dependencies.unlocks.refresh() }
+                Task { await dependencies.widgets.send() }
                 Task { await dependencies.supplements.load() }   // a new day's ticks, and its reminders
             }
         }
         // Notifications: taps and links land here; the badge clears whenever the app comes forward.
-        .onOpenURL { router.open($0) }
         .onAppear {
+            let widgets = dependencies.widgets
+            router.talkKey = { widgets.state.talkKey }
             // The show is coming soon: drop any experiment reminder an internal tester scheduled on build 55.
             if ShowFeature.comingSoon { Task { await ShowReminders().cancelAll() } }
             AppDelegate.router = router
             AppDelegate.notifications = dependencies.notifications
             AppDelegate.supplements = dependencies.supplements
-            if let url = AppDelegate.pendingRoute {
-                AppDelegate.pendingRoute = nil
+            if let url = AppDelegate.takePendingRoute() {
                 Task { @MainActor in
                     await Task.yield()
                     router.open(url)
@@ -577,6 +620,7 @@ struct MainTabView: View {
             // (idempotent server-side) and read where the member stands — once per foreground.
             let track = dependencies.track
             Task { await track.foreground() }
+            Task { await widgets.send() }   // what was ticked on a widget without a connection
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -617,6 +661,7 @@ struct MainTabView: View {
         case .carePlanAction(let id): HabitDetailView(habitId: id, kind: .action)
         case .action(let habitId): ActionCardView(source: .habit(habitId))
         case .supplement(let id): SupplementPage(supplementId: id)
+        case .orbiSupplements(let moment): OrbiSupplementsView(moment: moment)
         case .supplementScan: SupplementScanView()
         case .actionBank: ActionBankView()
         case .bankCard(let cardId): ActionCardView(source: .bankCard(cardId))

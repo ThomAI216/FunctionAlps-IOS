@@ -8,6 +8,8 @@ struct CheckinTalkView: View {
     let theme: HomeTheme
     /// Before the first word: Orbi offers the morning check-in.
     let offered: Bool
+    /// Orbi's own question when he was opened from outside (a widget); nil = he offers the check-in.
+    var ask: String?
     let finishing: Bool
     let onTalk: () -> Void
     /// To the page with every card.
@@ -21,6 +23,8 @@ struct CheckinTalkView: View {
 
     private var working: Bool { speech.transcribing || (!speech.listening && model.reading) }
     private var over: Bool { !speech.preparing && !speech.listening && !working }
+    /// Three cards or more at the end: Orbi, his words and the cards draw in, so every card stands above the buttons.
+    private var tight: Bool { over && model.fixedReply == nil && model.talkCards.count > 2 }
     private var words: String { speech.text.tail(typeSize >= .xxLarge ? 60 : 84) }
 
     var body: some View {
@@ -37,10 +41,10 @@ struct CheckinTalkView: View {
                     .buttonStyle(.plain)
                     .accessibilityHidden(true)
                     .padding(.top, 56).padding(.bottom, 6)
-                Text(String(localized: "talk.offer.title", defaultValue: "Shall we do your check-in?"))
+                Text(ask ?? String(localized: "talk.offer.title", defaultValue: "Shall we do your check-in?"))
                     .font(FATypography.display(35, relativeTo: .largeTitle)).foregroundStyle(theme.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text(String(localized: "talk.offer.line", defaultValue: "How do you feel? Just tell me, that's all."))
+                Text(ask == nil ? String(localized: "talk.offer.line", defaultValue: "How do you feel? Just tell me, that's all.") : String(localized: "home.orbi.tell", defaultValue: "Tell me, I'll note it all."))
                     .font(FATypography.sans(18, relativeTo: .title3)).foregroundStyle(theme.muted)
             }
             .multilineTextAlignment(.center)
@@ -90,7 +94,7 @@ struct CheckinTalkView: View {
             }
             orbi.padding(.top, -34)
             status
-            if !words.isEmpty {
+            if !words.isEmpty, !tight {
                 Text(String(localized: "talk.quote", defaultValue: "“\(words)”"))
                     .font(FATypography.display(23, relativeTo: .title2)).foregroundStyle(theme.ink)
                     .multilineTextAlignment(.center)
@@ -105,7 +109,7 @@ struct CheckinTalkView: View {
 
     private var orbi: some View {
         Button { speech.toggle() } label: {
-            FAOrbMark(size: typeSize >= .xxLarge ? 88 : 122, tone: theme.dark ? .white : .brand)
+            FAOrbMark(size: typeSize >= .xxLarge || tight ? 88 : 122, tone: theme.dark ? .white : .brand)
                 .background {
                     if speech.listening { Circle().fill(Color(hex: 0x3B774D, opacity: theme.dark ? 0.5 : 0.28)).blur(radius: 18).padding(-14) }
                 }
@@ -156,7 +160,7 @@ struct CheckinTalkView: View {
                 VStack(spacing: 14) {
                     if let reply = model.fixedReply { CheckinFixedReply(reply: reply, theme: theme, onMessages: onMessages) }
                     ForEach(model.talkCards) { kind in
-                        CheckinCard(model: model, kind: kind, dark: theme.dark, open: .constant(false), brief: true)
+                        CheckinCard(model: model, kind: kind, dark: theme.dark, open: .constant(false), brief: true, slim: tight)
                             .id(kind.rawValue)
                             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     }
@@ -225,7 +229,7 @@ struct CheckinFixedReply: View {
     }
 }
 
-private struct TalkButton: View {
+struct TalkButton: View {
     let title: String
     let theme: HomeTheme
     let main: Bool
@@ -245,7 +249,7 @@ private struct TalkButton: View {
     }
 }
 
-private struct TalkLink: View {
+struct TalkLink: View {
     let title: String
     let theme: HomeTheme
     let action: () -> Void
