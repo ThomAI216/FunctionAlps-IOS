@@ -50,7 +50,7 @@ it shows inside the wheel of the day when they take it and how long it acts." Bu
 | `member_supplement_tips(p_id text)` | `[SupplementTip]` for `own:<uuid>` or a prescription |
 | `supplement_lookup_start / _step / _finish` | service_role only |
 | `staff_supplement_reviews()`, `staff_supplement_decide(p_kind, p_id, p_approve, p_edits jsonb)` | lead or above: what waits for a look, and the decision; every decision is dated and signed |
-| `supplement_learned_refresh()` | nightly cron |
+| `supplement_learned_refresh()` | nobody yet: not scheduled, the signed health consent excludes research, even anonymised |
 
 ## App
 - **Food page**: the supplements are one card in the blue of their page, a pill in its background, today's next moment and its tick.

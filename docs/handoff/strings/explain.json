@@ -1,0 +1,290 @@
+{
+ "explain.foodDay.title": {
+  "en": "How your food page works",
+  "fr": "Comment marche votre page Repas"
+ },
+ "explain.today.title": {
+  "en": "How to read your day",
+  "fr": "Comment lire votre journée"
+ },
+ "explain.protein.title": {
+  "en": "What is protein?",
+  "fr": "Que sont les protéines ?"
+ },
+ "explain.carbs.title": {
+  "en": "What are carbohydrates?",
+  "fr": "Que sont les glucides ?"
+ },
+ "explain.fats.title": {
+  "en": "What are fats?",
+  "fr": "Que sont les lipides ?"
+ },
+ "explain.fibre.title": {
+  "en": "What is fibre?",
+  "fr": "Que sont les fibres ?"
+ },
+ "explain.plantsScore.title": {
+  "en": "How the Plants & Fibre score works",
+  "fr": "Comment marche le score Végétaux & fibres"
+ },
+ "explain.fatScore.title": {
+  "en": "How the Fat Quality score works",
+  "fr": "Comment marche le score Qualité des graisses"
+ },
+ "explain.carbScore.title": {
+  "en": "How the Carb Quality score works",
+  "fr": "Comment marche le score Qualité des glucides"
+ },
+ "explain.micros.title": {
+  "en": "What are vitamins and minerals?",
+  "fr": "Que sont les vitamines et les minéraux ?"
+ },
+ "explain.foodDay.watch": {
+  "en": "Watch: how this page works",
+  "fr": "À voir : comment marche cette page"
+ },
+ "explain.today.watch": {
+  "en": "Watch: how to read your day",
+  "fr": "À voir : comment lire votre journée"
+ },
+ "explain.protein.watch": {
+  "en": "Watch: what is protein?",
+  "fr": "À voir : que sont les protéines ?"
+ },
+ "explain.carbs.watch": {
+  "en": "Watch: what are carbohydrates?",
+  "fr": "À voir : que sont les glucides ?"
+ },
+ "explain.fats.watch": {
+  "en": "Watch: what are fats?",
+  "fr": "À voir : que sont les lipides ?"
+ },
+ "explain.fibre.watch": {
+  "en": "Watch: what is fibre?",
+  "fr": "À voir : que sont les fibres ?"
+ },
+ "explain.plantsScore.watch": {
+  "en": "Watch: the Plants & Fibre score",
+  "fr": "À voir : le score Végétaux & fibres"
+ },
+ "explain.fatScore.watch": {
+  "en": "Watch: the Fat Quality score",
+  "fr": "À voir : le score Qualité des graisses"
+ },
+ "explain.carbScore.watch": {
+  "en": "Watch: the Carb Quality score",
+  "fr": "À voir : le score Qualité des glucides"
+ },
+ "explain.micros.watch": {
+  "en": "Watch: what are vitamins and minerals?",
+  "fr": "À voir : que sont les vitamines et les minéraux ?"
+ },
+ "explain.foodDay.1": {
+  "en": "One picture, and your numbers fill in.",
+  "fr": "Une photo, et vos chiffres se remplissent."
+ },
+ "explain.foodDay.2": {
+  "en": "Each meal rises in orange. Digestion comes after it, in light green.",
+  "fr": "Chaque repas monte en orange. La digestion suit, en vert clair."
+ },
+ "explain.foodDay.3": {
+  "en": "Three lines go with it: protein in pink, carbs in blue, fats in yellow.",
+  "fr": "Trois lignes l’accompagnent : les protéines en rose, les glucides en bleu, les lipides en jaune."
+ },
+ "explain.foodDay.4": {
+  "en": "When your practitioner shares a meal plan, its recipes and your grocery list are here too.",
+  "fr": "Quand votre praticien partage un plan de repas, ses recettes et votre liste de courses sont ici aussi."
+ },
+ "explain.today.1": {
+  "en": "Each meal adds to your day: energy, protein, carbs, fats and fibre.",
+  "fr": "Chaque repas s’ajoute à votre journée : énergie, protéines, glucides, lipides et fibres."
+ },
+ "explain.today.2": {
+  "en": "The lines show how close you are to your targets.",
+  "fr": "Les lignes montrent où vous en êtes par rapport à vos objectifs."
+ },
+ "explain.today.3": {
+  "en": "Tap one to open it: your week, day by day, and the foods it comes from.",
+  "fr": "Touchez une ligne pour l’ouvrir : votre semaine, jour par jour, et les aliments d’où elle vient."
+ },
+ "explain.protein.1": {
+  "en": "Proteins are long chains of small parts: the amino acids.",
+  "fr": "Les protéines sont de longues chaînes de petits éléments : les acides aminés."
+ },
+ "explain.protein.2": {
+  "en": "Each chain folds into its own shape, and the shape gives it its job.",
+  "fr": "Chaque chaîne se replie dans une forme bien à elle, et cette forme lui donne son rôle."
+ },
+ "explain.protein.3": {
+  "en": "Your body takes the proteins you eat apart into amino acids, and builds its own with them.",
+  "fr": "Votre corps défait les protéines que vous mangez en acides aminés, et construit les siennes avec."
+ },
+ "explain.protein.4": {
+  "en": "They repair and build muscle, and much more.",
+  "fr": "Elles réparent et construisent les muscles, et bien plus encore."
+ },
+ "explain.protein.5": {
+  "en": "You find them in eggs, fish, yoghurt, lentils and beans.",
+  "fr": "On en trouve dans les œufs, le poisson, le yaourt, les lentilles et les haricots."
+ },
+ "explain.carbs.1": {
+  "en": "Carbohydrates are sugars: some alone, some linked in long chains.",
+  "fr": "Les glucides sont des sucres : certains seuls, d’autres reliés en longues chaînes."
+ },
+ "explain.carbs.2": {
+  "en": "Sugar on its own passes into the blood quickly.",
+  "fr": "Un sucre seul passe vite dans le sang."
+ },
+ "explain.carbs.3": {
+  "en": "Starch still wrapped in its fibre is taken apart link by link, more slowly.",
+  "fr": "L’amidon encore entouré de ses fibres se défait maillon par maillon, plus lentement."
+ },
+ "explain.carbs.4": {
+  "en": "Your brain and your muscles run on them.",
+  "fr": "Votre cerveau et vos muscles fonctionnent grâce à eux."
+ },
+ "explain.carbs.5": {
+  "en": "Whole grains, legumes and whole fruit carry their fibre with them.",
+  "fr": "Les céréales complètes, les légumineuses et les fruits entiers gardent leurs fibres."
+ },
+ "explain.fats.1": {
+  "en": "Fats are long chains too: the fatty acids, held three by three.",
+  "fr": "Les lipides sont aussi de longues chaînes : les acides gras, réunis trois par trois."
+ },
+ "explain.fats.2": {
+  "en": "Straight chains pack tight, like butter. Kinked ones stay loose, like olive oil.",
+  "fr": "Les chaînes droites se serrent, comme dans le beurre. Les chaînes coudées restent souples, comme dans l’huile d’olive."
+ },
+ "explain.fats.3": {
+  "en": "Every cell of your body is wrapped in a thin double layer of fats.",
+  "fr": "Chaque cellule de votre corps est entourée d’une fine double couche de lipides."
+ },
+ "explain.fats.4": {
+  "en": "Your body cannot make the omega-3 called ALA: food has to bring it. From ALA it makes only a little EPA and DHA, so oily fish counts.",
+  "fr": "Votre corps ne sait pas fabriquer l’oméga-3 appelé ALA : il doit venir de l’alimentation. Il n’en tire qu’un peu d’EPA et de DHA : les poissons gras comptent donc."
+ },
+ "explain.fats.5": {
+  "en": "Olive oil, nuts, avocado and oily fish bring mostly kinked chains.",
+  "fr": "L’huile d’olive, les noix, l’avocat et les poissons gras apportent surtout des chaînes coudées."
+ },
+ "explain.fibre.1": {
+  "en": "Fibre is the part of plants your body cannot fully digest.",
+  "fr": "Les fibres sont la partie des végétaux que votre corps ne peut pas digérer entièrement."
+ },
+ "explain.fibre.2": {
+  "en": "The rest of your meal is taken up on the way. Fibre travels on.",
+  "fr": "Le reste du repas est absorbé en chemin. Les fibres, elles, continuent."
+ },
+ "explain.fibre.3": {
+  "en": "In the large intestine, it feeds the bacteria that live there.",
+  "fr": "Dans le gros intestin, elles nourrissent les bactéries qui y vivent."
+ },
+ "explain.fibre.4": {
+  "en": "They turn it into short chains, a fuel for the cells of your gut wall.",
+  "fr": "Elles en font des chaînes courtes, un carburant pour les cellules de la paroi de l’intestin."
+ },
+ "explain.fibre.5": {
+  "en": "Vegetables, fruit, legumes, whole grains, nuts and seeds each bring different fibres.",
+  "fr": "Légumes, fruits, légumineuses, céréales complètes, noix et graines : chacun apporte des fibres différentes."
+ },
+ "explain.plantsScore.1": {
+  "en": "This score looks at the plants in a meal, from 0 to 100.",
+  "fr": "Ce score regarde les végétaux d’un repas, de 0 à 100."
+ },
+ "explain.plantsScore.2": {
+  "en": "First, how much fibre the meal contains.",
+  "fr": "D’abord, la quantité de fibres du repas."
+ },
+ "explain.plantsScore.3": {
+  "en": "Then, how many different plants. The first ones add the most.",
+  "fr": "Ensuite, le nombre de végétaux différents. Les premiers comptent le plus."
+ },
+ "explain.plantsScore.4": {
+  "en": "Last, how much of the plate is plants.",
+  "fr": "Enfin, la part de l’assiette qui est végétale."
+ },
+ "explain.fatScore.1": {
+  "en": "This score looks at where the fat comes from, not at how much there is.",
+  "fr": "Ce score regarde d’où viennent les graisses, pas leur quantité."
+ },
+ "explain.fatScore.2": {
+  "en": "Nuts, olive oil and oily fish lift it most. Fried food and processed meat lift it least.",
+  "fr": "Les noix, l’huile d’olive et les poissons gras le font monter le plus. La friture et la charcuterie, le moins."
+ },
+ "explain.fatScore.3": {
+  "en": "Then, the share of unsaturated fat: the kinked chains.",
+  "fr": "Ensuite, la part de graisses insaturées : les chaînes coudées."
+ },
+ "explain.fatScore.4": {
+  "en": "Omega-3 adds a little more.",
+  "fr": "Les oméga-3 ajoutent encore un peu."
+ },
+ "explain.carbScore.1": {
+  "en": "This score asks how much of the carbohydrate still comes with its fibre.",
+  "fr": "Ce score regarde quelle part des glucides vient encore avec ses fibres."
+ },
+ "explain.carbScore.2": {
+  "en": "First, how much fibre there is for the carbohydrate.",
+  "fr": "D’abord, la quantité de fibres par rapport aux glucides."
+ },
+ "explain.carbScore.3": {
+  "en": "Then, how much comes from whole foods: grains, legumes, vegetables, fruit.",
+  "fr": "Ensuite, la part qui vient d’aliments entiers : céréales complètes, légumineuses, légumes, fruits."
+ },
+ "explain.carbScore.4": {
+  "en": "Last, an estimate of the sugar in sweetened foods. The sugar inside whole fruit does not count.",
+  "fr": "Enfin, une estimation du sucre des aliments sucrés. Le sucre d’un fruit entier ne compte pas."
+ },
+ "explain.micros.1": {
+  "en": "Vitamins are small molecules. Minerals are elements, like iron and zinc.",
+  "fr": "Les vitamines sont de petites molécules. Les minéraux sont des éléments, comme le fer et le zinc."
+ },
+ "explain.micros.2": {
+  "en": "You need far less of them than of protein, carbs or fats.",
+  "fr": "Il vous en faut bien moins que de protéines, de glucides ou de lipides."
+ },
+ "explain.micros.3": {
+  "en": "Many of them help enzymes, the small tools that run your body's reactions.",
+  "fr": "Beaucoup aident les enzymes, les petits outils qui font tourner les réactions de votre corps."
+ },
+ "explain.micros.4": {
+  "en": "Iron, for example, holds the oxygen your blood carries.",
+  "fr": "Le fer, par exemple, retient l’oxygène que transporte votre sang."
+ },
+ "explain.micros.5": {
+  "en": "Your body cannot make most of them: they come from food.",
+  "fr": "Votre corps ne sait pas en fabriquer la plupart : ils viennent de l’alimentation."
+ },
+ "explain.seconds": {
+  "en": "%lld seconds",
+  "fr": "%lld secondes"
+ },
+ "explain.step": {
+  "en": "Step %1$lld of %2$lld",
+  "fr": "Étape %1$lld sur %2$lld"
+ },
+ "explain.dismiss": {
+  "en": "Hide this film",
+  "fr": "Masquer ce film"
+ },
+ "explain.back": {
+  "en": "Previous",
+  "fr": "Précédent"
+ },
+ "explain.next": {
+  "en": "Next",
+  "fr": "Suivant"
+ },
+ "explain.pause": {
+  "en": "Pause",
+  "fr": "Pause"
+ },
+ "explain.play": {
+  "en": "Play",
+  "fr": "Lire"
+ },
+ "explain.replay": {
+  "en": "Watch again",
+  "fr": "Revoir"
+ }
+}

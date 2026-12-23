@@ -1105,7 +1105,7 @@ create policy supplement_images_staff_read on storage.objects for select to auth
 -- the wider door's equals. The bucket is empty today and no code of ours reads it. To close it:
 --   drop policy "Public read access for product images" on storage.objects;
 
--- ══ 12. Rights on functions, nightly run ════════════════════════════════════════════════════════
+-- ══ 12. Rights on functions ════════════════════════════════════════════════════════
 do $$
 declare f record;
 begin
@@ -1121,7 +1121,6 @@ begin
     if f.name like 'member\_%' or f.name like 'staff\_%' or f.name = 'supplement_image_member_can_read' then execute format('grant execute on function %s to authenticated', f.sig); end if;
   end loop;
 
-  if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('supplement-learned-refresh', '50 3 * * *', 'select public.supplement_learned_refresh()');
-  end if;
+  -- supplement_learned_refresh() is NOT scheduled: the health consent members signed excludes research, even anonymised.
+  -- It needs a separate, optional consent first.
 end $$;
