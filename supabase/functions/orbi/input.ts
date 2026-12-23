@@ -1,0 +1,58 @@
+// orbi — what the phone sends, read and bounded, and the closed lists both sides know. Contract: docs/orbi.md.
+import { type Menu, validMenu } from "../checkin-extract/extract.ts"
+import { lang } from "../food-day/ai.ts"
+import { line } from "./say.ts"
+
+export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 10, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30 }
+
+export const WORKOUTS = ["strength", "endurance", "intervals", "match", "yoga", "mobility", "walk", "snack"] as const
+export const MOMENTS = ["breath", "mindful", "journal"] as const
+export const PAGES = ["home", "day", "trends", "food", "library", "profile", "messages", "supplements", "workouts", "careplan", "documents", "settings", "health", "actions", "groceries", "pantry", "recipes"] as const
+/** Where an ache can be said to be. The app then runs its own fixed script: no model reads the answers. */
+export const AREAS = ["neck", "shoulder", "upper_back", "lower_back", "hip", "knee", "ankle", "wrist_hand", "elbow", "other"] as const
+/** The small things Orbi may suggest. The words of each one are the app's, approved in advance (docs/orbi.md). */
+export const TIPS = ["water", "water_between_drinks", "eat_before_going_out", "walk_after_meal", "walk_next_day", "protein_breakfast", "vegetables_next_day", "light_dinner", "early_night", "daylight", "easy_day", "breathe", "break_from_sitting", "last_coffee_earlier"] as const
+export const PHOTOS = ["meal", "menu", "supplement", "fridge"] as const
+export type Photo = typeof PHOTOS[number]
+export const SCOPES = ["today", "usual"] as const
+/** The days that leave the usual week, as the app stores them (`DayChange`). `custom` is the dial's, never Orbi's. */
+export const CHANGES = ["slept_badly", "late_meeting", "eating_out", "no_time", "travelling", "guests"] as const
+export const PLACES = ["fridge", "freezer", "cupboard"] as const
+
+export type Named = { id: string; name: string }
+export type Recent = { ref: string; type: string; about: string }
+export type Act = { type: string; ref?: string } & Record<string, unknown>
+export type Raw = Record<string, unknown>
+export type Input = {
+  text: string; locale: "en" | "fr"; timeZone: unknown; page: string; menu: Menu | null; history: { role: "member" | "orbi"; text: string }[]
+  drinks: Named[]; actions: Named[]; supplements: Named[]; workouts: Named[]; exercises: Named[]; articles: Named[]; bank: Named[]; recent: Recent[]
+  /** A JPEG in base64, as it came: photo.ts checks it. */
+  image: unknown; photoOf: Photo | null
+  /** `acts_version` 2: this phone knows the acts of 2026-12-23 (kitchen, answer…). A build before them gets what it knows. */
+  newer: boolean
+}
+
+export const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v)
+const named = (v: unknown): Named[] =>
+  (Array.isArray(v) ? v : []).filter(isObject).map((r) => ({ id: line(r.id, 60), name: line(r.name, 80) })).filter((r) => r.id && r.name).slice(0, LIMITS.list)
+
+export function validInput(raw: unknown): Input | null {
+  if (!isObject(raw) || (raw.text != null && typeof raw.text !== "string")) return null
+  const said = typeof raw.text === "string" ? raw.text : "", photo = raw.image != null
+  if (said.length > LIMITS.textChars) return null
+  const text = said.replace(/"{3,}/g, '"').trim()
+  // A photo speaks for itself.
+  if (text.length < 2 && !photo) return null
+  const menu = raw.menu == null ? null : validMenu(raw.menu)
+  if (raw.menu != null && !menu) return null
+  return {
+    text: text.length < 2 ? "" : text, locale: lang(raw.locale), timeZone: raw.time_zone, page: line(raw.page, 40), menu,
+    history: (Array.isArray(raw.history) ? raw.history : []).filter(isObject).slice(-LIMITS.turns)
+      .map((t) => ({ role: t.role === "orbi" ? "orbi" as const : "member" as const, text: line(t.text, LIMITS.turnChars) })).filter((t) => t.text),
+    drinks: named(raw.drinks), actions: named(raw.actions), supplements: named(raw.supplements),
+    workouts: named(raw.workouts), exercises: named(raw.exercises), articles: named(raw.articles), bank: named(raw.bank),
+    recent: (Array.isArray(raw.recent) ? raw.recent : []).filter(isObject).map((r) => ({ ref: line(r.ref, 40), type: line(r.type, 20), about: line(r.about, 120) }))
+      .filter((r) => r.ref && r.type).slice(-LIMITS.acts),
+    image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: raw.acts_version === 2,
+  }
+}

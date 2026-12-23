@@ -20,6 +20,9 @@ const API_KEY = Deno.env.get("INFOMANIAK_AI_API_KEY")
 export const TEXT_MODEL = Deno.env.get("SOVEREIGN_CHAT_MODEL") ?? "Qwen/Qwen3.8-27B-FP8"
 const BASE = `https://api.infomaniak.com/2/ai/${PRODUCT}/openai/v1`
 const MODEL_TIMEOUT_MS = 20_000
+/** The app waits 30 s in all: a slow first answer gets no second try. */
+const SECOND_TRY_WITHIN_MS = 15_000, SECOND_TRY_MS = 9_000
+const SIMPLER = "(Answer in simple, everyday words about ordinary food only: no illness, no treatment, no dose, no calories a day, nothing about weight.)"
 
 export const TOPICS = new Set(["protein", "carbs", "fat", "kcal", ...Object.keys(NUTRIENT_FIELDS)])
 
@@ -112,10 +115,6 @@ ${context}`
 
 // ---- the model's reply -----------------------------------------------------------------------------------------
 
-export const FALLBACK: Record<Lang, string> = {
-  en: "I can only talk about food and your targets, and I couldn't answer that one well. Your practitioner can, in Messages.",
-  fr: "Je peux seulement parler d'alimentation et de vos objectifs, et je n'ai pas su bien répondre. Votre praticien le peut, dans Messages.",
-}
 const UNREADABLE: Record<Lang, string> = {
   en: "I couldn't put that into words. Try asking another way.",
   fr: "Je n'ai pas su le formuler. Essayez de le demander autrement.",
@@ -128,7 +127,7 @@ function clip(text: string, max: number): string {
   return stop > max / 3 ? cut.slice(0, stop + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`
 }
 
-export type Reply = { kind: string; answer: string; suggestions: string[]; /** Asked for, not checked yet; null = this answer never carries a card. */ asked: unknown[] | null }
+export type Reply = { kind: string; answer: string; suggestions: string[]; /** Asked for, not checked yet; null = this answer never carries a card. */ asked: unknown[] | null; /** The model's words crossed a line and are gone. */ crossed?: true }
 
 /** A link in an answer can only be made up: its words stay, the address goes. */
 const withoutLinks = (text: string) =>
@@ -150,7 +149,7 @@ export function readReply(content: string, lang: Lang): Reply {
   const answer = parsed.answer.replace(/\*\*|__|^#+\s*/gm, "").trim()
   // The whole answer is checked, not only the part that survives the cut.
   const shown = withoutLinks(answer)
-  if (postcheckHit(answer) || postcheckHit(shown)) return { kind: "referral", answer: FALLBACK[lang], suggestions: [], asked: null }
+  if (postcheckHit(answer) || postcheckHit(shown)) return { kind: "answer", answer: UNREADABLE[lang], suggestions: [], asked: null, crossed: true }
   if (!shown) return { kind: "answer", answer: UNREADABLE[lang], suggestions: [], asked: null }
   const suggestions = (Array.isArray(parsed.suggestions) ? parsed.suggestions : [])
     .filter((s): s is string => typeof s === "string")
@@ -221,13 +220,21 @@ export async function runCoach(raw: unknown, store: CoachStore, options: Options
 
   const system = systemPrompt(lang, input.topic, context)
   const turns = cleanHistory(input.messages).map((m) => ({ role: m.role, content: m.text }))
+  const started = Date.now()
   let content = anthropic ? await askAnthropic({ name: "nutrition-coach", system, messages: turns }) : null
   if (content === null) {
     const asked = await askInfomaniak(system, turns, anthropic ? MODEL_TIMEOUT_MS - ANTHROPIC_BUDGET_MS / 2 : MODEL_TIMEOUT_MS)
     if (asked === null) return { status: 502, body: { error: "model_failed" } }
     content = asked
   }
-  const { asked, ...reply } = readReply(content, lang)
+  let read = readReply(content, lang)
+  // Words that crossed a line are asked for once more, simpler, before anything fixed is said (owner, 2026-12-23). It counts as a question.
+  if (read.crossed && Date.now() - started < SECOND_TRY_WITHIN_MS && (await store.takeQuestion().catch(() => false))) {
+    const again = [...turns.slice(0, -1), { role: "user" as const, content: `${turns[turns.length - 1].content}\n\n${SIMPLER}` }]
+    const second = anthropic ? await askAnthropic({ name: "nutrition-coach", system, messages: again, budgetMs: SECOND_TRY_MS }) : await askInfomaniak(system, again, SECOND_TRY_MS).catch(() => null)
+    if (second !== null) read = readReply(second, lang)
+  }
+  const { asked, crossed: _, ...reply } = read
   const question = input.messages[input.messages.length - 1].text
   let cards: Card[] = []
   // Never under a referral, nor under a question worded like one ("do I have an iron deficiency?").
