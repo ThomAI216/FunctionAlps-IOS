@@ -13,7 +13,7 @@ struct PlannedNowCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// One person's portions of the recipe against the member's own targets; a value the recipe does not have is left out.
-    static func shares(_ nutrition: RecipeNutrition?, portions: Double?, profile: MemberProfile?) -> [FuelShare] {
+    nonisolated static func shares(_ nutrition: RecipeNutrition?, portions: Double?, profile: MemberProfile?) -> [FuelShare] {
         guard let nutrition else { return [] }
         let times: Double = portions ?? 1
         let all = [
