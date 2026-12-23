@@ -1,103 +1,64 @@
 import SwiftUI
 
-// The moments of a day: a meal, a walk, deep work, digestion. A port of the approved mockup's `art()`.
+// The moments of a day: a meal, deep work, digestion. A port of the approved mockup's `art()`. A walk uses `mind`.
 extension FineScene {
     // MARK: A meal
 
-    private static let segments = 10
-
-    /// A fruit cut open, its segments full of fine rays, turning slowly.
-    static func citrus(_ brush: FineBrush) {
-        let r = brush.radius
-        brush.line(120, 0.9, 1.4) { u in onRim(brush, r * 0.98, u * FineMath.tau) }
-        brush.line(120, 0.45, 0.8) { u in onRim(brush, r * 0.9, u * FineMath.tau) }
-        var rays = FineBuckets()
-        for i in 0..<segments { citrusSegment(i, brush, &rays) }
-        rays.stroke(brush, 0.8)
-        brush.dot(brush.cx, brush.cy, r * 0.035, 1)
+    /// One point of the cloud: its place on the ball, how far out, how it wanders and how big it is.
+    private struct Speck: Sendable {
+        let y: Double
+        let turn: Double
+        let out: Double
+        let phaseX: Double
+        let phaseY: Double
+        let phaseLight: Double
+        let pace: Double
+        let size: Double
     }
 
-    private static func onRim(_ brush: FineBrush, _ radius: Double, _ a: Double) -> CGPoint {
-        CGPoint(x: brush.cx + radius * cos(a), y: brush.cy + radius * sin(a))
-    }
+    /// The same 170 points every time, from a seeded generator.
+    private static let specks: [Speck] = {
+        var seed: Int = 11
+        func random() -> Double {
+            seed = seed * 16807 % 2147483647
+            return Double(seed) / 2147483647
+        }
+        var out: [Speck] = []
+        out.reserveCapacity(170)
+        for i in 0..<170 {
+            let y: Double = 1 - 2 * (Double(i) + 0.5) / 170
+            let reach: Double = 0.34 + 0.66 * pow(random(), 0.55)
+            let phaseX: Double = random() * 6.28
+            let phaseY: Double = random() * 6.28
+            let phaseLight: Double = random() * 6.28
+            let pace: Double = 0.35 + random() * 0.5
+            let size: Double = random()
+            out.append(Speck(y: y, turn: Double(i) * 2.39996, out: reach, phaseX: phaseX, phaseY: phaseY, phaseLight: phaseLight, pace: pace, size: size))
+        }
+        return out
+    }()
 
-    private static func citrusSegment(_ i: Int, _ brush: FineBrush, _ rays: inout FineBuckets) {
+    /// The Food sign, large: a cloud of points drifting around one another.
+    static func cloud(_ brush: FineBrush) {
         let t = brush.t
         let r = brush.radius
-        let n = Double(i)
-        let middle: Double = (n + 0.5) / Double(segments) * FineMath.tau + t * 0.06
-        let half: Double = Double.pi / Double(segments) * 0.86
-        let light: Double = 0.5 + 0.5 * sin(t * 0.8 - n * 0.63)
-        let inner: Double = 0.13
-        let outer: Double = 0.84
-        func rim(_ v: Double) -> Double {
-            let full: Double = (1 - v * v * 0.82).squareRoot()
-            return r * (inner + (outer - inner) * (0.72 + 0.28 * full))
+        let yaw: Double = t * 0.09
+        let grain: Double = max(0.45, r / 84)
+        // One white ink: the order the points are laid down does not show.
+        var dots = FineBuckets()
+        for p in specks {
+            let wide: Double = (1 - p.y * p.y).squareRoot()
+            let driftX: Double = 0.07 * sin(t * p.pace + p.phaseX)
+            let driftY: Double = 0.07 * sin(t * p.pace * 0.8 + p.phaseY)
+            let x: Double = wide * cos(p.turn + yaw) * p.out + driftX
+            let y: Double = p.y * p.out + driftY
+            let near: Double = (wide * sin(p.turn + yaw) * p.out + 1) / 2
+            let base: Double = p.size > 0.84 ? 4.6 : (p.size > 0.55 ? 2.3 : 1.15)
+            let radius: Double = base * (0.5 + 0.75 * near) * grain
+            let shimmer: Double = 0.82 + 0.18 * sin(t * 0.9 + p.phaseLight)
+            dots.dot(brush.cx + x * r * 0.94, brush.cy + y * r * 0.94, radius, (0.2 + 0.75 * near) * shimmer)
         }
-        for j in 0...14 {
-            let v: Double = Double(j) / 14 * 2 - 1
-            let full: Double = (1 - v * v * 0.82).squareRoot()
-            let a: Double = middle + v * half
-            let from = onRim(brush, r * (inner + 0.1 * abs(v)), a)
-            let to = onRim(brush, rim(v), a)
-            if j == 0 || j == 14 {
-                brush.segment(from, to, 0.9, 1.2)
-            } else {
-                rays.segment(from, to, (0.16 + 0.5 * light) * (0.55 + 0.45 * full))
-            }
-        }
-        brush.line(16, 0.9, 1.2) { u in
-            let v: Double = u * 2 - 1
-            return onRim(brush, rim(v), middle + v * half)
-        }
-        let run: Double = FineMath.frac(t * 0.12 + n * 0.37)
-        let at = onRim(brush, r * (0.36 + 0.3 * run), middle)
-        brush.dot(Double(at.x), Double(at.y), 1.7, 0.95 * sin(Double.pi * run))
-    }
-
-    // MARK: Walk
-
-    private static let strides = 17
-
-    /// One step after the other, as a line of light would draw the two legs.
-    static func striding(_ brush: FineBrush) {
-        let head: Double = (brush.t * 0.34).truncatingRemainder(dividingBy: 1.25) - 0.1
-        let top: Double = brush.height * 0.14
-        for i in 0..<strides {
-            let u: Double = Double(i) / Double(strides - 1)
-            let x: Double = brush.width * (0.2 + 0.6 * u)
-            let away: Double = (u - head) / 0.13
-            let light: Double = exp(-away * away)
-            let alpha: Double = 0.16 + 0.84 * light
-            leg(brush, x: x, u: u, phase: 0, alpha: alpha, light: light)
-            leg(brush, x: x, u: u, phase: Double.pi, alpha: alpha, light: light)
-            brush.dot(x, top, 1.4 + 1.6 * light, 0.3 + 0.7 * light)
-        }
-    }
-
-    private static func leg(_ brush: FineBrush, x: Double, u: Double, phase: Double, alpha: Double, light: Double) {
-        let height = brush.height
-        let thigh: Double = height * 0.37
-        let shin: Double = height * 0.37
-        let q: Double = u * 10.5 + phase
-        let hip: Double = 0.5 * sin(q)
-        let knee: Double = 0.75 * max(0, cos(q - 0.35)) + 0.06
-        let y: Double = height * 0.14 + height * 0.012 * cos(q * 2)
-        let kneeX: Double = x + thigh * sin(hip)
-        let kneeY: Double = y + thigh * cos(hip)
-        let lean: Double = hip - knee
-        let ankleX: Double = kneeX + shin * sin(lean)
-        let ankleY: Double = kneeY + shin * cos(lean)
-        let toe = CGPoint(x: ankleX + height * 0.07 * cos(lean * 0.6), y: ankleY + height * 0.02)
-        var path = Path()
-        path.move(to: CGPoint(x: x, y: y))
-        path.addLine(to: CGPoint(x: kneeX, y: kneeY))
-        path.addLine(to: CGPoint(x: ankleX, y: ankleY))
-        path.addLine(to: toe)
-        // The far leg is fainter.
-        brush.stroke(path, alpha * (phase > 0 ? 0.6 : 1), 1 + 0.9 * light)
-        brush.dot(kneeX, kneeY, 1.1 + 1.1 * light, alpha)
-        brush.dot(ankleX, ankleY, 1 + light, alpha)
+        dots.fill(brush)
     }
 
     // MARK: Deep work

@@ -94,9 +94,9 @@ struct YourDayCircle: View {
 
     private static func kind(_ art: YourDaySnapshot.Art?) -> FineArtKind? {
         switch art {
-        case .food?: .citrus
+        case .food?: .cloud
         case .move?: .move
-        case .walk?: .stride
+        case .walk?: .mind
         case .breath?: .breath
         case .mind?: .mind
         case .sun?: .sun
