@@ -162,6 +162,11 @@ jobs:
             shootfr h02-home-training-fr home-training 13
             shoot h03-home-evening home-evening 13
             shoot h04-home-bottom today-bottom 14
+            # The ground of the hour: dawn, noon, early evening, night, and one page further down.
+            for H in dawn noon dusk night; do
+              shoot "h20-home-$H" "home-$H" 13
+              PAGE=2 shoot "h21-home-$H-lower" "home-$H" 14
+            done
             shoot h05-home-evening-bottom home-evening-bottom 14
             shootfr h01-home-morning-fr today 13
             shootfr h03-home-evening-fr home-evening 13

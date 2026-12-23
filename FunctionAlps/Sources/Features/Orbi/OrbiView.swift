@@ -20,7 +20,7 @@ struct OrbiView: View {
     /// `unreachable`: they have not said yes and the words could not be read.
     private enum Gate: Equatable { case checking, asking(OrbiConsent), unreachable, open }
 
-    private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
+    private var theme: HomeTheme { .now }
 
     var body: some View {
         stage

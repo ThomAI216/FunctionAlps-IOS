@@ -33,7 +33,7 @@ struct CheckinPageView: View {
     @State private var isOpen = false
 
     private var route: Route { yesterday ? .checkinYesterday : slot.map { .checkin($0) } ?? .feel }
-    private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
+    private var theme: HomeTheme { .now }
 
     var body: some View {
         ZStack {
