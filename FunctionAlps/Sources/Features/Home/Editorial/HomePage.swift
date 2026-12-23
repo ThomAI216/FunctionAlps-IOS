@@ -135,27 +135,6 @@ struct HomePage: View {
         return String(localized: "home.hero.slept", defaultValue: "\(minutes / 60) h \(minutes % 60) min of sleep")
     }
 
-    // MARK: The pills
-
-    private func pills(_ rows: [HomeActionRow]) -> [HomePill] {
-        let supplements = dependencies.supplements.rows()
-        let snapshot = dependencies.wearables.snapshot
-        return HomePill.pick(actions: (rows.filter(\.done).count, rows.count), unread: content.today.unreadClinicianMessages,
-                             supplements: (supplements.filter(\.taken).count, supplements.count), meals: content.today.meals.count,
-                             sleepMinutes: model.lastNightSleep.map { Int(($0 * 60).rounded()) },
-                             steps: snapshot?.stat(.steps)?.today.map { Int($0.rounded()) })
-    }
-
-    private func open(_ pill: HomePill) {
-        switch pill {
-        case .actions: router.push(.todayActions(supplementsFirst: false))
-        case .supplements: router.push(.todayActions(supplementsFirst: true))
-        case .messages: router.push(.messages)
-        case .meals: router.tab = .food
-        case .sleep, .steps: router.push(.health)
-        }
-    }
-
     // MARK: The sheet
 
     /// The cards almost touch the screen's edges; what has no ground of its own keeps the page's 20.
@@ -163,8 +142,6 @@ struct HomePage: View {
 
     private func sheet(_ cards: [HomeCard], ask: HomeAsk, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 16) {
-            HomePillsBlock(pills: pills(rows), theme: theme, onPill: open)
-                .padding(.top, -28)   // half on the picture
             HomeOrbiAsk(ask: ask, theme: theme) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
             notices
             HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
@@ -179,6 +156,7 @@ struct HomePage: View {
             Color.clear.frame(height: 1).id("showcase.homeEnd")
         }
         .padding(.horizontal, Self.margin)
+        .padding(.top, 14)
         .padding(.bottom, FASpacing.navBarClearance)
         .frame(maxWidth: .infinity)
         .background {

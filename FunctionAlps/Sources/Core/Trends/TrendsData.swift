@@ -300,6 +300,8 @@ enum TrendsEngine {
         var tones: [ReactionTone] = []
         /// Its three food scores; nil until all three exist.
         var scores: MealScores? = nil
+        /// The row it was made from, for its card.
+        var log: MealLog? = nil
     }
 
     struct FoodDay: Sendable, Equatable, Identifiable {
@@ -332,7 +334,7 @@ enum TrendsEngine {
     static func foodMeal(_ meal: MealLog, reactions: [String: MealReaction]) -> FoodMeal {
         let items = reactionItems(reactions[meal.id])
         return FoodMeal(id: meal.id, time: meal.loggedAt, name: meal.displayName, photoPath: meal.photoPath,
-                        words: items.map(\.word), tones: items.map(\.tone), scores: meal.scores)
+                        words: items.map(\.word), tones: items.map(\.tone), scores: meal.scores, log: meal)
     }
 
     /// Meals of the given days grouped by day, newest day first, each day's meals in the order they were eaten.

@@ -9218,38 +9218,6 @@
         }
       }
     },
-    "food.when.today": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "today · %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aujourd’hui · %@"
-          }
-        }
-      }
-    },
-    "food.when.yesterday": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "yesterday · %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hier · %@"
-          }
-        }
-      }
-    },
     "forgot.backToSignIn": {
       "localizations": {
         "en": {
@@ -16381,7 +16349,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Score fonctionnel %@"
+            "value": "Score Fonctionnel %@"
           }
         }
       }
@@ -21998,22 +21966,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Évaluer"
-          }
-        }
-      }
-    },
-    "meal.felt.unrated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How did it feel?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment l’avez-vous ressenti ?"
           }
         }
       }
@@ -39213,7 +39165,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En savoir plus sur votre score fonctionnel"
+            "value": "En savoir plus sur votre Score Fonctionnel"
           }
         }
       }
@@ -39294,6 +39246,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pour aller plus loin"
+          }
+        }
+      }
+    },
+    "signal.about.others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The other signals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les autres signaux"
+          }
+        }
+      }
+    },
+    "signal.about.six": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your six signals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos six signaux"
           }
         }
       }
@@ -57122,70 +57106,6 @@
         }
       }
     },
-    "home.pill.of": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld of %2$lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld sur %2$lld"
-          }
-        }
-      }
-    },
-    "home.pill.new": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld new"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld à lire"
-          }
-        }
-      }
-    },
-    "home.pill.sleepTime": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lldh %2$lldm"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld h %2$lld"
-          }
-        }
-      }
-    },
-    "home.pill.actions": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actions"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actions"
-          }
-        }
-      }
-    },
     "home.routine.allDone": {
       "localizations": {
         "en": {
@@ -73159,13 +73079,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Functional score"
+            "value": "Functional Score"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Score fonctionnel"
+            "value": "Score Fonctionnel"
           }
         }
       }
@@ -73181,7 +73101,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revenir à votre score fonctionnel"
+            "value": "Revenir à votre Score Fonctionnel"
           }
         }
       }
@@ -76717,7 +76637,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre score fonctionnel, 14 derniers jours"
+            "value": "Votre Score Fonctionnel, 14 derniers jours"
           }
         }
       }
@@ -85534,6 +85454,470 @@
           "stringUnit": {
             "state": "translated",
             "value": "Équilibre oméga"
+          }
+        }
+      }
+    },
+    "home.day.count": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld of %3$lld done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ : %2$lld sur %3$lld faites"
+          }
+        }
+      }
+    },
+    "micros.intro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The small amounts in your meals, sorted by family."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les petites quantités de vos repas, rangées par famille."
+          }
+        }
+      }
+    },
+    "micros.family.vitamins.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essential for growth, energy and immune function."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indispensables à la croissance, à l’énergie et aux défenses."
+          }
+        }
+      }
+    },
+    "micros.family.minerals.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For bones, nerves, fluid balance and carrying oxygen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour les os, les nerfs, l’équilibre en eau et le transport de l’oxygène."
+          }
+        }
+      }
+    },
+    "micros.family.fattyAcids.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some fats the body does not make: they come from meals."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certaines graisses, le corps ne les fabrique pas : elles viennent des repas."
+          }
+        }
+      }
+    },
+    "micros.family.aminoAcids.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The building blocks of proteins, yours included."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les éléments dont sont faites les protéines, les vôtres comprises."
+          }
+        }
+      }
+    },
+    "micros.family.carotenoids.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow, orange and red pigments of plants."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des pigments jaunes, orange et rouges des végétaux."
+          }
+        }
+      }
+    },
+    "micros.family.compounds.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choline, caffeine, polyols and starch."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choline, caféine, polyols et amidon."
+          }
+        }
+      }
+    },
+    "micros.family.vitamins.about": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compounds essential for growth, energy and immune function. Most of them come from food."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des composés indispensables à la croissance, à l’énergie et aux défenses. La plupart viennent de l’alimentation."
+          }
+        }
+      }
+    },
+    "micros.card.onTarget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld on target"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur %lld à l’objectif"
+          }
+        }
+      }
+    },
+    "micros.card.measured": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld measured"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur %lld mesurés"
+          }
+        }
+      }
+    },
+    "micros.yourFamily": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %1$lld %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "micros.rows.reference": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of the official daily reference. Lowest first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part de la référence officielle du jour. Les plus basses d’abord."
+          }
+        }
+      }
+    },
+    "micros.rows.amounts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What today’s meals brought."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que les repas d’aujourd’hui ont apporté."
+          }
+        }
+      }
+    },
+    "micros.learnMore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learn more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En savoir plus"
+          }
+        }
+      }
+    },
+    "meal.sign.protein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protéines"
+          }
+        }
+      }
+    },
+    "meal.sign.fibre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fibre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fibres"
+          }
+        }
+      }
+    },
+    "meal.sign.antioxidants": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antioxidants"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antioxydants"
+          }
+        }
+      }
+    },
+    "meal.sign.omega3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omega-3"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oméga-3"
+          }
+        }
+      }
+    },
+    "meal.sign.carbs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carbs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glucides"
+          }
+        }
+      }
+    },
+    "meal.sign.vitamins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitamins"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitamines"
+          }
+        }
+      }
+    },
+    "meal.sign.minerals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minerals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minéraux"
+          }
+        }
+      }
+    },
+    "meal.sign.plants": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plants"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Végétaux"
+          }
+        }
+      }
+    },
+    "meal.sign.fats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fats"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graisses"
+          }
+        }
+      }
+    },
+    "meal.card.ask": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was it?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment c’était ?"
+          }
+        }
+      }
+    },
+    "meal.card.see": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the meal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le repas"
+          }
+        }
+      }
+    },
+    "meal.card.unfold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir plus"
+          }
+        }
+      }
+    },
+    "meal.card.fold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir moins"
+          }
+        }
+      }
+    },
+    "meal.card.digestion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated digestion: %1$@ to %2$@ h"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digestion estimée : %1$@ à %2$@ h"
           }
         }
       }

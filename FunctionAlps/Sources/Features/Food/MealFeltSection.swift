@@ -43,9 +43,20 @@ struct MealFeltSection: View {
         .task(id: refresh) {
             let stored = await dependencies.meals.reaction(mealId: mealId)
             // An answer being given is never taken away by a read, and a failed read keeps what is shown.
-            if let stored, !changing, !feedback.hasAnswer, !saving { saved = stored }
+            guard let stored, !feedback.hasAnswer, !saving else { return }
+            if !changing {
+                saved = stored
+            } else if saved == nil {
+                // Asked again after an answer: the cards open on what was said, and can be left as they were.
+                saved = stored
+                feedback = MealFeedback(stored)
+            }
         }
-        .onChange(of: asked, initial: true) { if asked { changing = true } }
+        .onChange(of: asked, initial: true) {
+            guard asked else { return }
+            changing = true
+            if let saved, !feedback.hasAnswer { feedback = MealFeedback(saved) }
+        }
     }
 
     @ViewBuilder private var cards: some View {

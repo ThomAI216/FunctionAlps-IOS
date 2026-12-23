@@ -141,8 +141,11 @@ jobs:
             shoot 54-about-stress signal-about-stress 12
             shoot 54b-about-stress-middle signal-about-stress-middle 13
             shoot 55-about-score signal-about-score 12
+            shoot 55b-about-score-six signal-about-score-six 13
+            shoot 56-about-reading signal-about-reading 13
             shootfr 50-about-energy-fr signal-about-energy 12
             shootfr 50b-about-energy-middle-fr signal-about-energy-middle 13
+            shootfr 55b-about-score-six-fr signal-about-score-six 13
           }
           if [ "$ONLY_WIDGETS" = "1" ]; then
             for page in small medium medium-2 large large-2 large-3 lock; do PAGE=$page shootfr "w-$page-fr" widgets 9; done
@@ -184,6 +187,9 @@ jobs:
             shoot f01-food food 12
             shoot f01b-food-today food-today 13
             shoot f02-food-bottom food-bottom 13
+            shoot f02b-food-recent food-recent 14
+            shoot f02c-food-recent-open food-recent-open 15
+            shootfr f02c-food-recent-open-fr food-recent-open 15
             shoot f03-describe food-describe 12
             shoot f04-plan food-plan 12
             shoot f05-groceries food-groceries 12
@@ -197,6 +203,8 @@ jobs:
             # The top of these pages draws itself in for five seconds.
             shoot f12-micros micros 14
             shoot f14-vitamins micro-vitamins 14
+            shootfr f12-micros-fr micros 14
+            shootfr f14-vitamins-fr micro-vitamins 14
             # The one big nutrients card (2026-12-23): on the Today page, open on a family, and under a meal; the new families and one nutrient of each.
             shoot f20-nutrients-today macros-nutrients 13
             PAGE=amino_acid shoot f21-nutrients-today-amino macros-nutrients 13

@@ -63,7 +63,7 @@ struct TrendsRing: View {
             value = values[kind].map { TrendsFormat.whole(TrendsEngine.reading(signal, marker: Double(FeelingValues.stored($0)))) } ?? "–"
             unit = kind == .digestion ? Self.hundred : String(localized: "trends.score.outOfTen", defaultValue: "out of 10")
         } else {
-            title = String(localized: "trends.score.name", defaultValue: "Functional score")
+            title = String(localized: "trends.score.name", defaultValue: "Functional Score")
             value = score.value.map(String.init) ?? "–"
             unit = Self.hundred
             // The score belongs to the newest day with an answer: said when that is not today.

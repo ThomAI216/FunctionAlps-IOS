@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A family the catalogue never had: the amino acids, the carotenoids, the other compounds, the sugars. Its structures afloat, how many the
-/// day measured, then each nutrient with its own drawing and its amount.
+/// A family's page: its drawing and name on its colour with what it is and the day's figure, then each nutrient on a row with its
+/// ticked line, lowest first. A row opens the nutrient's own page.
 struct NutrientFamilyView: View {
     let pageKey: String
     @Environment(AppDependencies.self) private var dependencies
@@ -21,98 +21,144 @@ struct NutrientFamilyView: View {
 
     private func page(_ family: NutrientFamily) -> some View {
         let shelf = model.dayNutrients.payload.flatMap { payload in NutrientShelf.all(payload, leaving: []).first { $0.family == family } }
-        return FuelScene(title: shelf?.name ?? family.title, look: family.look, backLabel: MicroWords.hubTitle) {
-            hero(family, shelf: shelf)
+        let name = shelf?.name ?? family.title
+        return FuelScene(title: name, look: family.look, backLabel: MicroWords.hubTitle, titleInHero: true) {
+            FamilyHero(family: family, name: name, shelf: shelf)
         } sheet: {
-            switch model.dayNutrients {
-            case .loading: FALoadingState().padding(.top, 40)
-            case .failed: NutrientsPlace(load: .failed, retry: { await model.loadNutrients(dependencies) }, open: { _ in })
-            case .ready:
-                if let shelf {
-                    nutrients(shelf)
-                    if !shelf.lines.contains(where: { $0.reference != nil }) {
-                        MicroCaption(String(localized: "nutrients.noReferences", defaultValue: "No official body sets a daily intake for these, so the amounts stand on their own."))
-                    }
-                    CoachLink(topic: nil)
-                } else {
-                    MicroCaption(MicroWords.noData)
-                }
-            }
+            content(family, name: name, shelf: shelf)
         }
         .task { await model.loadNutrients(dependencies) }
     }
 
-    private func hero(_ family: NutrientFamily, shelf: NutrientShelf?) -> some View {
-        let cast = MoleculeDriftCast.family(family)
-        return VStack(alignment: .leading, spacing: 10) {
-            if !cast.items.isEmpty { MoleculeDrift(cast: cast, zone: 196) }
+    @ViewBuilder private func content(_ family: NutrientFamily, name: String, shelf: NutrientShelf?) -> some View {
+        switch model.dayNutrients {
+        case .loading: FALoadingState().padding(.top, 40)
+        case .failed: NutrientsPlace(load: .failed, retry: { await model.loadNutrients(dependencies) }, open: { _ in })
+        case .ready(let payload):
+            if let shelf {
+                FamilyRows(family: family, name: name, digest: FamilyDigest(shelf.lines))
+                if family == .fattyAcids, let omega = payload.omega { FamilyOmegas(omega: omega) }
+                if !shelf.hasReferences {
+                    MicroCaption(String(localized: "nutrients.noReferences", defaultValue: "No official body sets a daily intake for these, so the amounts stand on their own."))
+                }
+            } else {
+                MicroCaption(MicroWords.noData)
+            }
+            FamilyWhy(family: family)
+            ExplainSpot(family.catalogueGroup.map { ExplainFilm(group: $0) })
+            CoachLink(topic: nil)
+        }
+    }
+}
+
+/// The top: the drawing, the serif name, what it is, and the day's mean where the family is read against references.
+private struct FamilyHero: View {
+    let family: NutrientFamily
+    let name: String
+    let shelf: NutrientShelf?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FamilyArt(family: family).frame(maxWidth: .infinity).frame(height: 140)
+            Text(name).font(FATypography.display(48, relativeTo: .largeTitle))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let about = FamilyWords.about(family) {
+                Text(about).font(FATypography.sans(17, relativeTo: .body)).lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             // Its room is kept while the day is read, so the sheet does not jump.
             Group {
-                if let shelf {
-                    if shelf.measured > 0 {
-                        MicroNumber(value: "\(shelf.measured)", unit: String(localized: "nutrients.measuredToday", defaultValue: "of \(shelf.lines.count) measured today"), size: 60, unitSize: 16)
-                    } else {
-                        Text(MicroWords.noData).font(.system(size: 40, weight: .light))
-                    }
-                }
+                if let shelf { figure(shelf) }
             }
-            .frame(minHeight: 72, alignment: .bottomLeading)
+            .frame(maxWidth: .infinity, minHeight: 90, alignment: .bottomLeading)
+            .padding(.top, 6)
             .accessibilityElement(children: .combine)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    @ViewBuilder private func nutrients(_ shelf: NutrientShelf) -> some View {
-        let lines = shelf.brought + shelf.zero + shelf.unknown
-        switch shelf.family {
-        case .fibre, .energy, .omegas, .vitamins, .minerals, .fattyAcids:
-            NutrientList(title: nil, family: shelf.family, lines: lines)
-        case .carotenoids, .fats:
-            VStack(spacing: 10) { ForEach(lines) { NutrientTile(line: $0, family: shelf.family, long: true) } }
-        case .aminoAcids, .compounds, .carbs:
-            NutrientTileGrid(lines: lines, family: shelf.family)
+    @ViewBuilder private func figure(_ shelf: NutrientShelf) -> some View {
+        let digest = FamilyDigest(shelf.lines)
+        if digest.isEmpty {
+            Text(MicroWords.noData).font(.system(size: 40, weight: .light))
+        } else if digest.againstReferences, let share = shelf.share {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                MicroNumber(value: "\(share)", unit: MicroWords.of100, size: 76, unitSize: 17)
+                Spacer(minLength: 4)
+                Text(String(localized: "micros.averageSoFar", defaultValue: "average so far today"))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).multilineTextAlignment(.trailing)
+            }
+        } else {
+            MicroNumber(value: "\(shelf.measured)", unit: String(localized: "nutrients.measuredToday", defaultValue: "of \(shelf.lines.count) measured today"),
+                        size: 60, unitSize: 16)
         }
     }
 }
 
-private struct NutrientTileGrid: View {
-    let lines: [NutrientPayload.Line]
+/// The nutrients, one row each.
+private struct FamilyRows: View {
     let family: NutrientFamily
-    @Environment(\.dynamicTypeSize) private var typeSize
+    let name: String
+    let digest: FamilyDigest
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
-            ForEach(lines) { NutrientTile(line: $0, family: family, long: false) }
+        VStack(alignment: .leading, spacing: 6) {
+            FuelHeading(String(localized: "micros.yourFamily", defaultValue: "Your \(digest.total) \(name.localizedLowercase)"))
+            MicroCaption(subtitle)
+            rows(digest.main, from: 0)
+            if !digest.others.isEmpty {
+                FuelHeading(String(localized: "nutrients.others", defaultValue: "Also in your food")).padding(.top, 22)
+                rows(digest.others, from: digest.main.count)
+            }
+            if (digest.main + digest.others).contains(where: { $0.isPartial && $0.amount != nil }) {
+                MicroCaption(String(localized: "nutrients.partial", defaultValue: "Some foods have no value for every nutrient, so a few amounts are partial."))
+                    .padding(.top, 10)
+            }
+        }
+    }
+
+    private var subtitle: String {
+        digest.againstReferences
+            ? String(localized: "micros.rows.reference", defaultValue: "Share of the official daily reference. Lowest first.")
+            : String(localized: "micros.rows.amounts", defaultValue: "What today's meals brought.")
+    }
+
+    private func rows(_ lines: [NutrientPayload.Line], from start: Int) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
+                if index > 0 { Rectangle().fill(HomeTheme.day.ink.opacity(0.13)).frame(height: 1) }
+                FamilyRow(family: family, line: line, phase: start + index)
+            }
         }
     }
 }
 
-/// A nutrient on its family's colour: its structure drawing itself in, its name, its amount; the white line where there is a reference.
-private struct NutrientTile: View {
-    let line: NutrientPayload.Line
+/// One nutrient: name and share, the ticked line where there is a reference, the amount against it.
+private struct FamilyRow: View {
     let family: NutrientFamily
-    /// Across the page, for the long chains.
-    let long: Bool
+    let line: NutrientPayload.Line
+    let phase: Int
+
+    private var share: Int? { line.amount == nil ? nil : line.percent }
 
     var body: some View {
         NavigationLink(value: Route.microNutrient(NutrientFamily.nutrientPage(line.key))) {
-            VStack(alignment: .leading, spacing: 8) {
-                NutrientGlyphDrawn(nutrientKey: line.key).frame(maxWidth: .infinity).frame(height: long ? 58 : 72)
-                    .opacity(line.amount == nil ? 0.7 : 1)
-                Spacer(minLength: 0)
-                if long {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) { name; Spacer(minLength: 4); amount }
-                } else {
-                    VStack(alignment: .leading, spacing: 1) { name; amount }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(line.name).font(FATypography.sans(18, relativeTo: .headline)).multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    if let share {
+                        Text(verbatim: "\(share)%").font(.system(size: 25, weight: .light)).monospacedDigit().lineLimit(1).fixedSize()
+                    }
                 }
-                if line.amount != nil, let percent = line.percent { MicroWhiteBar(fraction: Double(percent) / 100, height: 2.5) }
+                if line.reference != nil { TickLine(fraction: Double(share ?? 0) / 100, colors: colors, phase: phase) }
+                Text(amounts).font(FATypography.sans(13.5, relativeTo: .footnote)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
             }
-            .padding(14)
-            .foregroundStyle(Color.white)
-            .frame(maxWidth: .infinity, minHeight: long ? 108 : 146, maxHeight: .infinity, alignment: .topLeading)
-            .background { LinearGradient(stops: NutrientBandColours.stops(family.tint), startPoint: .topLeading, endPoint: .bottomTrailing) }
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .foregroundStyle(HomeTheme.day.ink)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -120,36 +166,55 @@ private struct NutrientTile: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private var name: some View { Text(line.name).font(FATypography.sans(15, relativeTo: .subheadline)).multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.8) }
-    private var amount: some View { Text(NutrientWords.amount(line)).font(FATypography.sans(13, relativeTo: .footnote)).monospacedDigit().lineLimit(1) }
+    private var colors: [Color] { Array(NutrientBandColours.stops(family.tint).map(\.color).suffix(2)) }
+
+    /// "2.1 µg of 15 µg"; the amount alone without a reference.
+    private var amounts: String {
+        guard let amount = line.amount else { return MicroWords.noData }
+        let said = NutrientAmount.text(amount, unit: line.unit)
+        guard let reference = line.reference else { return said }
+        let target = NutrientAmount.text(reference.amount, unit: reference.unit)
+        return String(localized: "micros.amountOf", defaultValue: "\(said) of \(target)")
+    }
 }
 
-/// Nutrients one under the other on one colour, each opening its page; what has no data says so.
-struct NutrientList: View {
-    let title: String?
-    let family: NutrientFamily
-    let lines: [NutrientPayload.Line]
+/// Omega-3, omega-6, their ratio, EPA and DHA on the family's colour; a tap opens the omega-3 page.
+private struct FamilyOmegas: View {
+    let omega: NutrientPayload.Omega
 
     var body: some View {
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                if let title { FuelHeading(title) }
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(lines) { line in
-                        NavigationLink(value: Route.microNutrient(NutrientFamily.nutrientPage(line.key))) {
-                            NutrientLine(line: line, references: lines.contains { $0.percent != nil })
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(NutrientWords.spoken(line))
-                        .accessibilityAddTraits(.isButton)
+        NavigationLink(value: Route.microNutrient("omega3")) {
+            NutrientOmegas(omega: omega)
+                .foregroundStyle(Color.white)
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { FuelGround(.fattyAcids) }
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Why it matters", for the families the catalogue has words for: the first sentence, the rest and the top foods on demand.
+private struct FamilyWhy: View {
+    let family: NutrientFamily
+
+    var body: some View {
+        if let key = family.catalogueGroup {
+            let group = NutrientCatalog.group(key)
+            let words = MicroWords.lead(group.whyItMatters)
+            VStack(alignment: .leading, spacing: 8) {
+                FuelHeading(String(localized: "micros.why", defaultValue: "Why it matters"))
+                MicroParagraph(words.first)
+                MicroDisclosure(title: String(localized: "micros.learnMore", defaultValue: "Learn more")) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        if !words.rest.isEmpty { MicroParagraph(words.rest) }
+                        Text(String(localized: "micros.topFoods", defaultValue: "Top foods")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+                        MicroParagraph(group.topFoods)
                     }
                 }
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 18).padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background { LinearGradient(stops: NutrientBandColours.stops(family.tint), startPoint: .topLeading, endPoint: .bottomTrailing) }
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             }
         }
     }

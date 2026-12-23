@@ -32,6 +32,21 @@ Laid over the usual week **by date** (`food-day/calendar.ts`, read with `member_
 - A week has breakfast, lunch, dinner and up to 4 snacks. A new snack goes to the END of the day's list (16:30, 10:30, then the middle of the longest wait): the last of the list is the last added, and the first to go.
 - **One number of meals and snacks** (`MealCounts`): the week holds the meals, `meals_per_day` / `snacks_per_day` on the profile hold the counts. The rhythm opens with the profile's counts; saving it, or any page that changes the usual day's counts, writes the two columns back and nothing else (the macro trigger does not read them); validating My targets fits a saved week. The usual day = what most days have; a meal that stays keeps its time. A fourth meal is a snack.
 
+## The signs on a meal card (owner's proposal, 2026-12-23)
+A meal shows a sign for what it brings enough of. Every line describes the food, none the person. The thresholds live in one place, `MealSignPicker.Threshold`:
+
+| Sign | Shown when |
+|---|---|
+| Protein, Fibre | a quarter of the member's own daily target (no target: no sign) |
+| Omega-3 | 0.5 g in the meal, the amount the fat score already names |
+| Carbs, Fats | that quality score is "Good baseline" (60) or better, with at least 5 g of carbs / 3 g of fat (below that the score is a default 60, not a judgement) |
+| Vitamins, Minerals | a mean of 25 % of the references over the ones that were measured, the micronutrient pages' own table and rule |
+| Plants | 3 different plant foods |
+| Antioxidants | vitamin C, vitamin E or selenium reaches 25 % of its reference |
+
+At most four, the furthest past its threshold first; equal ones in a fixed order. A missing value never shows a sign, and a meal that is not read has none.
+**"Antioxidants" still has to be approved by the clinical side before members get it.** The other thresholds are the owner's proposal too.
+
 ## The rhythm's questions
 Three: meals, training, before or after; then the result, where each can be opened again. No safety question: finishing sets `safety = ok` and `follow_rhythm = true` when nothing was answered before. An earlier `practitioner` stays; the toggle at the bottom of the result sets it or takes it away.
 The training step shows the practice's workouts of the coming week first (from the previewed days, read only), then the member's own (up to 3 a day), then movement breaks.

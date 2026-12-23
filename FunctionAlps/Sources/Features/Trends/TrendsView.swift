@@ -12,6 +12,8 @@ struct TrendsView: View {
     @State private var picked: SignalKind?
     /// The page has chosen what to open once; after that only the member does.
     @State private var hasOpened = false
+    /// What the member had written when the page was last seen: a meal answered on its own page shows here at once.
+    @State private var seen: Int?
 
     var body: some View {
         let trends = dependencies.trends
@@ -24,7 +26,10 @@ struct TrendsView: View {
             .task { await dependencies.signals.loadIfNeeded() }
             .task { await dependencies.supplements.load() }   // the dots follow every tick: this is the same shared read
             .onAppear {
-                Task { await trends.refreshIfStale() }
+                let version = dependencies.freshness.homeVersion
+                let changed = seen.map { $0 != version } ?? false
+                seen = version
+                Task { if changed { await trends.load(refresh: true) } else { await trends.refreshIfStale() } }
             }
     }
 
@@ -50,7 +55,7 @@ struct TrendsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional score"))
+                    Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional Score"))
                         .font(FATypography.display(34, relativeTo: .largeTitle))
                         .contentTransition(.opacity)
                         .fixedSize(horizontal: false, vertical: true)
@@ -67,7 +72,7 @@ struct TrendsView: View {
                 .padding(.top, 10)
                 .padding(.bottom, FASpacing.navBarClearance)
                 .reportsUnderClock()
-                .steadyWidth()
+                .steadyWidth().environment(\.pageScroll, proxy)
             }
             .clockVeil()
             .refreshable { await trends.load(refresh: true) }

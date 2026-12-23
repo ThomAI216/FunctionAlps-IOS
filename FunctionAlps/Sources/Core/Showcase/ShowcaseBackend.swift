@@ -66,7 +66,11 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func showEpisode(slug: String) async throws -> ShowEpisode? { ShowcaseData.showEpisode(slug: slug) }
     func showProgress(patientId: String) async throws -> [ShowProgressRow] { ShowcaseData.showProgress() }
     func mealReaction(mealId: String) async throws -> MealReaction? { nil }
-    func mealReactions(patientId: String, since: Date) async throws -> [String: MealReaction] { Showcase.isTrends ? ShowcaseData.trendMealReactions() : [:] }
+    func mealReactions(patientId: String, since: Date) async throws -> [String: MealReaction] {
+        // The first meal is left without an answer: unfolded, it shows the question and the estimate.
+        if Showcase.isRecentMeals { return ShowcaseData.trendMealReactions().filter { $0.key != "showcase-meal-breakfast-0" } }
+        return Showcase.isTrends ? ShowcaseData.trendMealReactions() : [:]
+    }
     func mealDigestion(mealId: String) async throws -> MealDigestionProfile? { ShowcaseData.digestion }
     func saveMealReaction(_ write: MealReactionWrite) async throws {}
     func registerPatient(firstName: String, lastName: String, email: String) async throws -> RegisterOutcome { .patient(id: ShowcaseData.patientId) }
