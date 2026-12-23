@@ -29,7 +29,15 @@ extension AppRouter {
 
     /// The page on screen, by the server's names (`PAGES` in `orbi.ts`).
     var orbiPageName: String {
-        switch topRoute {
+        let tabName = switch tab {
+        case .home: "home"
+        case .trends: "trends"
+        case .food: "food"
+        case .library: "library"
+        case .profile: "profile"
+        }
+        guard let top = topRoute else { return tabName }
+        return switch top {
         case .messages, .messagesAbout: "messages"
         case .supplements, .supplement, .supplementScan, .orbiSupplements: "supplements"
         case .workouts, .training, .trainingEntry, .trainingExercise: "workouts"
@@ -39,21 +47,17 @@ extension AppRouter {
         case .health: "health"
         case .todayActions: "actions"
         case .recipe: "recipes"
-        case .foodLife(let page):
-            switch page {
-            case .day, .hub, .week, .different: "day"
-            case .pantry: "pantry"
-            case .recipes: "recipes"
-            default: "food"
-            }
-        default:
-            switch tab {
-            case .home: "home"
-            case .trends: "trends"
-            case .food: "food"
-            case .library: "library"
-            case .profile: "profile"
-            }
+        case .foodLife(let page): Self.orbiName(page, else: tabName)
+        default: tabName
+        }
+    }
+
+    private static func orbiName(_ page: FoodLifePage, else tabName: String) -> String {
+        switch page {
+        case .day, .hub, .week, .different: "day"
+        case .pantry: "pantry"
+        case .recipes: "recipes"
+        default: tabName
         }
     }
 

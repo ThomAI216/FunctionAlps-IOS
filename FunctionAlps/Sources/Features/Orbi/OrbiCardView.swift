@@ -14,7 +14,7 @@ struct OrbiCardView: View {
         if folded {
             foldedLine
         } else if card.state == .undone {
-            OrbiLine(title: OrbiTitles.title(card), detail: String(localized: "orbi.undone", defaultValue: "Taken back."), theme: theme)
+            OrbiPlainCard(title: OrbiTitles.title(card), detail: String(localized: "orbi.undone", defaultValue: "Taken back."), theme: theme)
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 content
@@ -42,7 +42,7 @@ struct OrbiCardView: View {
         switch card.result {
         case .meal(let id, let row): OrbiMealCard(id: id, row: row, words: card.act.words, theme: theme)
         case .drinks(let name, let ml, let count):
-            OrbiLine(title: name, detail: count > 1 ? "\(count) × \(ml) ml" : "\(ml) ml", theme: theme)
+            OrbiPlainCard(title: name, detail: count > 1 ? "\(count) × \(ml) ml" : "\(ml) ml", theme: theme)
         case .entry(let entry): OrbiEntryCard(entry: entry, name: card.act.name)
         case .checkin(let day, let cards): checkin(day, cards)
         case .ticked(let names, let already): ticked(names, already)
@@ -67,7 +67,7 @@ struct OrbiCardView: View {
         case .message: OrbiDraft(words: card.act.words ?? "", theme: theme)
         case .photo: OrbiPhotoCard(model: model, card: card, theme: theme)
         case .open: OrbiOpenCard(page: card.act.page ?? "home", theme: theme)
-        default: OrbiLine(title: OrbiTitles.kind(card.act.type), detail: card.act.words, theme: theme)
+        default: OrbiPlainCard(title: OrbiTitles.kind(card.act.type), detail: card.act.words, theme: theme)
         }
     }
 
@@ -83,10 +83,10 @@ struct OrbiCardView: View {
     private func ticked(_ names: [String], _ already: [String]) -> some View {
         VStack(spacing: 10) {
             if !names.isEmpty {
-                OrbiLine(title: names.joined(separator: ", "), detail: String(localized: "orbi.ticked", defaultValue: "Ticked for today."), theme: theme)
+                OrbiPlainCard(title: names.joined(separator: ", "), detail: String(localized: "orbi.ticked", defaultValue: "Ticked for today."), theme: theme)
             }
             if !already.isEmpty {
-                OrbiLine(title: already.joined(separator: ", "), detail: String(localized: "orbi.ticked.already", defaultValue: "Already ticked."), theme: theme)
+                OrbiPlainCard(title: already.joined(separator: ", "), detail: String(localized: "orbi.ticked.already", defaultValue: "Already ticked."), theme: theme)
             }
         }
     }

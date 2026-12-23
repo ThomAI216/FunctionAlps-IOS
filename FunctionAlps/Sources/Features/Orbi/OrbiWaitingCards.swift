@@ -35,7 +35,7 @@ struct OrbiPhotoCard: View {
 
     var body: some View {
         if model.added.contains(card.ref + "|photo") {
-            OrbiLine(title: OrbiTitles.kind(.photo), detail: String(localized: "orbi.photo.added", defaultValue: "Added to your meal above."), theme: theme)
+            OrbiPlainCard(title: OrbiTitles.kind(.photo), detail: String(localized: "orbi.photo.added", defaultValue: "Added to your meal above."), theme: theme)
         } else {
             VStack(spacing: 10) {
                 TalkButton(title: String(localized: "orbi.photo.take", defaultValue: "Take a photo"), theme: theme, main: true, action: take)

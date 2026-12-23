@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The plain glass card: a serif title and a line.
-struct OrbiLine: View {
+struct OrbiPlainCard: View {
     let title: String
     var detail: String?
     let theme: HomeTheme
