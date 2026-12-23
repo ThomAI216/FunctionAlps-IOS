@@ -435,6 +435,19 @@ final class AppRouter {
     var pendingReportId: String?
     /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the camera and clears it.
     var pendingCapture = false
+    /// Set by a recipe's basket: the Food tab opens on the groceries and clears it.
+    private(set) var pendingGroceries = false
+
+    func openGroceries() {
+        pendingGroceries = true
+        tab = .food
+        foodPath = []
+    }
+
+    func takePendingGroceries() -> Bool {
+        defer { pendingGroceries = false }
+        return pendingGroceries
+    }
 
     func pop() {
         switch tab {

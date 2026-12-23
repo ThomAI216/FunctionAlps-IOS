@@ -8,7 +8,7 @@ struct PantryView: View {
     @State private var open: PantryItem?
 
     var body: some View {
-        FuelScene(title: String(localized: "pantry.title", defaultValue: "At home"), look: .green) {
+        FuelScene(title: String(localized: "pantry.title", defaultValue: "At home"), look: .green, kitchen: true) {
             hero
         } sheet: {
             if let model { sheet(model) } else { loading }
@@ -36,10 +36,9 @@ struct PantryView: View {
                 .font(FATypography.sans(16, relativeTo: .body))
         } else {
             FuelNumber(value: "\(items.count)", unit: countUnit, size: 64)
-            PantryShelf(levels: items.prefix(12).map(PantryLogic.fraction))
-                .frame(height: 84)
-                .padding(.top, 10)
         }
+        FridgeScene().frame(maxWidth: .infinity).padding(.vertical, 10)
+        KitchenPhotoLink(title: String(localized: "kitchen.photo.fridge", defaultValue: "Photograph your fridge"), page: .fridge)
     }
 
     private var countUnit: String {

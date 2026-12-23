@@ -104,6 +104,8 @@ struct FuelScene<Hero: View, Sheet: View>: View {
     var backLabel: String? = nil
     /// Room kept at the bottom, for a page with its own fixed bar.
     var bottom: CGFloat = FASpacing.navBarClearance
+    /// The kitchen's picture behind the top, in place of `look`.
+    var kitchen = false
     @ViewBuilder let hero: Hero
     @ViewBuilder let sheet: Sheet
     @Environment(\.dismiss) private var dismiss
@@ -161,7 +163,7 @@ struct FuelScene<Hero: View, Sheet: View>: View {
         .padding(.top, 56)
         .padding(.bottom, 60)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { FuelGround(look) }
+        .background { if kitchen { KitchenGround() } else { FuelGround(look) } }
     }
 }
 

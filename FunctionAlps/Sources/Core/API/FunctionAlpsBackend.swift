@@ -3,7 +3,7 @@ import Foundation
 /// Domain operations the app needs. Implementations own the transport.
 /// Today: `SupabaseBackend` (PostgREST + Edge Functions + Storage on CM OS).
 /// Later: `GatewayBackend` for `api.functionalps.ch` — same protocol, no feature changes.
-protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
+protocol FunctionAlpsBackend: FoodLifeBackend, KitchenBackend, SupplementScanBackend, Sendable {
     /// `patients.id` for the signed-in account, or nil when the account has no patient row yet.
     func currentPatientId() async throws -> String?
     func memberProfile(patientId: String) async throws -> MemberProfile?

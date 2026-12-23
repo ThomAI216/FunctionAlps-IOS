@@ -18,16 +18,25 @@ final class FoodLifeService {
     /// The day the short night question was answered, yes or no: it is asked once a day.
     private(set) var shortNightAnswered: String?
 
+    /// The member's own recipes, newest first; nil until read.
+    private(set) var ownRecipes: [OwnRecipe]?
+    /// The member read where kitchen photos go and agreed. Asked once on this phone, and sent with each photo.
+    var photoAgreed: Bool {
+        didSet { defaults.set(photoAgreed, forKey: Self.photoAgreedKey) }
+    }
+
     let backend: any FunctionAlpsBackend
     @ObservationIgnored private let members: MemberService?
     @ObservationIgnored private let defaults: UserDefaults
     private static let shortNightKey = "fa.foodLife.shortNightAnswered"
+    private static let photoAgreedKey = "fa.kitchen.photoAgreed"
 
     init(backend: any FunctionAlpsBackend, members: MemberService? = nil, defaults: UserDefaults = .standard) {
         self.backend = backend
         self.members = members
         self.defaults = defaults
         shortNightAnswered = defaults.string(forKey: Self.shortNightKey)
+        photoAgreed = defaults.bool(forKey: Self.photoAgreedKey)
     }
 
     var life: FoodLife { read?.life ?? .standard }
@@ -36,6 +45,9 @@ final class FoodLifeService {
         read = nil; days = [:]; pantry = nil; amountsMove = false; reason = nil
         shortNightAnswered = nil
         defaults.removeObject(forKey: Self.shortNightKey)
+        // The next member on this phone is asked again before a photo goes out.
+        photoAgreed = false
+        ownRecipes = nil
     }
 
     @discardableResult
@@ -155,7 +167,7 @@ final class FoodLifeService {
     func update(_ id: String, grams: Double? = nil, portions: Double? = nil, place: PantryItem.Place? = nil, finished: Bool = false) async throws {
         try await keep(backend.updatePantryItem(id: id, grams: grams, portions: portions, place: place, finished: finished)); version += 1
     }
-    func stock(planId: String, periodStart: String) async throws { try await keep(backend.stockPantry(planId: planId, periodStart: periodStart)); version += 1 }
+    func stock(planId: String?, periodStart: String?) async throws { try await keep(backend.stockPantry(planId: planId, periodStart: periodStart)); version += 1 }
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws {
         try await keep(backend.cooked(recipeId: recipeId, portions: portions, kept: kept, place: place)); version += 1
     }
@@ -172,5 +184,47 @@ final class FoodLifeService {
     func prep() async throws -> PrepPlan { try await backend.prepPlan() }
     func scanMenu(_ jpeg: Data) async throws -> MenuScan {
         try await backend.scanMenu(imageBase64: jpeg.base64EncodedString(), locale: ConsentLogic.locale(), timeZone: TimeZone.current.identifier)
+    }
+
+    // MARK: Kitchen photos, own recipes, a recipe on this week's groceries
+
+    func readFridge(_ jpegs: [Data]) async throws -> FridgeRead {
+        guard photoAgreed else { throw KitchenPhotoError.consentRequired }
+        return try await backend.readFridge(imagesBase64: jpegs.map { $0.base64EncodedString() }, locale: ConsentLogic.locale())
+    }
+
+    func readRecipe(_ jpegs: [Data]) async throws -> RecipeRead {
+        guard photoAgreed else { throw KitchenPhotoError.consentRequired }
+        return try await backend.readRecipePhoto(imagesBase64: jpegs.map { $0.base64EncodedString() }, locale: ConsentLogic.locale())
+    }
+
+    @discardableResult
+    func loadOwnRecipes() async throws -> [OwnRecipe] {
+        let list = try await backend.ownRecipes()
+        ownRecipes = list
+        return list
+    }
+
+    func saveOwnRecipe(_ draft: OwnRecipeDraft) async throws -> String {
+        let id = try await backend.saveOwnRecipe(draft)
+        // The recipe is stored: a failed read of the list only means it is read again later.
+        ownRecipes = nil
+        _ = try? await loadOwnRecipes()
+        return id
+    }
+
+    func deleteOwnRecipe(_ id: String) async throws {
+        try await backend.deleteOwnRecipe(id: id)
+        ownRecipes?.removeAll { $0.id == id }
+        version += 1
+    }
+
+    func basket(_ recipeId: String) async throws -> RecipeBasket { try await backend.recipeBasket(id: recipeId, portions: nil) }
+
+    /// Puts the recipe on this week's list for so many portions; 0 takes it out.
+    func setBasket(_ recipeId: String, portions: Int) async throws -> RecipeBasket {
+        let basket = try await backend.recipeBasket(id: recipeId, portions: Double(portions))
+        version += 1
+        return basket
     }
 }

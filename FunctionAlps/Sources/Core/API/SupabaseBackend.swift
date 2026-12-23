@@ -2540,13 +2540,15 @@ extension SupabaseBackend {
         let stamp = checked ? ISO8601.string(Date()) : nil
         switch target {
         case .food(let foodId):
-            guard let planId = list.planId, let start = list.periodStart else { throw AppError.notFound }
+            guard let planId = list.planId, let start = list.periodStart else { return try await tickGrocery(ref: foodId, on: checked) }
             try await rest.upsert(
                 "member_grocery_state", onConflict: "patient_id,plan_id,period_start,food_item_id,custom_label",
                 body: [FoodTickBody(patientId: patientId, planId: planId, periodStart: start, foodItemId: foodId, checkedAt: stamp)]
             )
         case .custom(let id):
             try await rest.update("member_grocery_state", query: [PG.eq("id", id)], body: CustomTickBody(checkedAt: stamp))
+        case .loose(let id):
+            try await tickGrocery(ref: id, on: checked)
         }
     }
 }

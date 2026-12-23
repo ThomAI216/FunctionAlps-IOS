@@ -117,7 +117,8 @@ enum ShowcaseMealPlan {
                 item("walnuts", "Walnuts", 150, "g"),
             ]),
         ]
-        return GroceryList(planId: planId, periodStart: ShowcaseData.day(0), periodEnd: ShowcaseData.day(6), aisles: aisles, custom: [])
+        return GroceryList(planId: planId, periodStart: ShowcaseData.day(0), periodEnd: ShowcaseData.day(6), aisles: aisles, custom: [],
+                           extras: ShowcaseKitchen.extras, loose: ShowcaseKitchen.loose)
     }
 
     private static func item(_ id: String, _ name: String, _ qty: Double, _ unit: String?, ticked: Bool = false) -> GroceryItem {

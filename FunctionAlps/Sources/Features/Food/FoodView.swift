@@ -76,9 +76,13 @@ private struct FoodScreen: View {
             .mealCaptureHost(capture) { model.captureFinished() }
             .onAppear {
                 cameraOff = CameraAccess.current == .denied
+                if router.takePendingGroceries() { section = .groceries }
                 guard router.pendingCapture else { return }
                 router.pendingCapture = false
                 capture.openCamera()
+            }
+            .onChange(of: router.pendingGroceries) { _, asked in
+                if asked, router.takePendingGroceries() { section = .groceries }
             }
             // The permission can change in Settings, or at the system's first prompt inside the camera.
             .onChange(of: scenePhase) { _, _ in cameraOff = CameraAccess.current == .denied }

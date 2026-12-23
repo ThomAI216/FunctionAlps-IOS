@@ -246,10 +246,13 @@ enum MealPlanWire {
         let periodEnd: String?
         let aisles: [AisleRow]?
         let custom: [CustomRow]?
+        let extras: [GroceryExtra]?
+        let loose: [GroceryLooseItem]?
 
         var model: GroceryList {
             GroceryList(planId: planId, periodStart: periodStart, periodEnd: periodEnd,
-                        aisles: (aisles ?? []).map(\.model), custom: (custom ?? []).map(\.model))
+                        aisles: (aisles ?? []).map(\.model), custom: (custom ?? []).map(\.model),
+                        extras: extras ?? [], loose: loose ?? [])
         }
     }
 

@@ -11,7 +11,7 @@ Order when two things pull apart: 1 safety and the practitioner's plan · 2 slee
 - A week's total never changes, except a long endurance or match day (≥ 90 min), which gets more food. A short night never makes a day stricter. Money never makes a meal smaller.
 - Fuel during a session is information, never an order. No supplement, no dose, no illness, no weight-loss advice.
 - "About" on every price. Estimates are rough (`food_price_estimates.checked = false`) until someone checks them; what the member paid wins.
-- Patient words and photos go to Infomaniak only, are read once and are not stored or logged.
+- Patient words and menu photos go to Infomaniak only. Kitchen and recipe photos go to OpenAI in the USA (owner, 2026-12-23), the picture and the language alone, after the member's own yes (see "A photo of the kitchen"). All of them are read once and are not stored or logged by us.
 
 ## The practice's workout calendar
 Laid over the usual week **by date** (`food-day/calendar.ts`, read with `member_scheduled_workouts`), never written into it. `food-day`, `menu-scan` and Orbi see the same day.
@@ -52,6 +52,10 @@ Encoding leaves out nil keys, so every optional RPC parameter needs `default nul
 | `member_paid_prices` | what the member says they paid |
 | `food_price_estimates` | reference, no patient: CHF per kg, `source`, `as_of`, `checked` |
 | `member_ai_usage` | (patient_id, day, feature) → uses; a count only |
+| `member_grocery_extras` | (patient_id, recipe_id) → portions, `added_on`, `week_end`: recipes the member added to this week's groceries (`20261223123000_member_recipes.sql`) |
+| `member_grocery_ticks` | (patient_id, ref_id) → `checked_at`: ticks of a list without a plan, and of an added recipe's lines without a food (same migration) |
+
+The member's own recipes are `recipes` rows with `source_kind = 'member'`, private to the member under the policies that were there already (staff with a nurse's role or above can read them).
 
 Every patient table: `patient_id uuid not null references patients(id) on delete cascade`, RLS on, member self-select
 (`patient_id = (select current_member_patient_id())`), clinic staff select (`can_access_patient(patient_id)`), no direct member writes
@@ -66,7 +70,7 @@ Every patient table: `patient_id uuid not null references patients(id) on delete
 | `member_pantry()` | syncs (below), then `Pantry` with up to 6 `cook_now` |
 | `member_pantry_put(p_items jsonb)` | adds (≤ 60), same food and place = one row; `Pantry` |
 | `member_pantry_update(p_id uuid, p_grams numeric, p_portions numeric, p_place text, p_finished boolean)` | `Pantry` |
-| `member_pantry_stock(p_plan uuid, p_period_start date)` | ticked grocery lines → pantry, each line once per week; `Pantry` |
+| `member_pantry_stock(p_plan uuid default null, p_period_start date default null)` | ticked grocery lines → pantry, each line once per week; both null = the list of a member without a plan; `Pantry` |
 | `member_pantry_cooked(p_recipe uuid, p_portions numeric, p_kept numeric, p_place text)` | ingredients off, `p_kept` portions added; `Pantry` |
 | `member_home_groceries()` | `member_grocery_list()` × household portions ÷ plan people, less what is at home (`have` = covered) |
 | `member_recipes(p_query, p_meal, p_tags text[], p_max_minutes, p_nutrient, p_pantry_first boolean, p_limit)` | `[RecipeSuggestion]` |
@@ -74,6 +78,10 @@ Every patient table: `patient_id uuid not null references patients(id) on delete
 | `member_food_budget()` | `FoodBudgetWeek` for the plan week in force |
 | `member_paid_add(p_paid jsonb)` | `FoodBudgetWeek` |
 | `member_prep_plan()` | `PrepPlan`: batch-friendly dishes of the plan's coming days that fit the prep minutes |
+| `member_food_names()` | `{"short name": food_id}`, our foods, for `kitchen-photo` to choose from |
+| `member_recipe_put(p_recipe jsonb)` | `{title, portions, minutes?, ingredients: [{name, grams?, food_item_id?}], steps: [text]}` → `{id}`; no grams = to taste; numbers are worked out only when every line has a food |
+| `member_grocery_recipe(p_recipe uuid, p_portions numeric default null)` | null = look, 0 = take out, else add or change → `{in_list, portions, at_home, to_buy, chf?}`; `chf` is left out when under 60 % of the weight has a price |
+| `member_grocery_tick(p_ref uuid, p_on boolean)` | `{"ok":true}`: a food of a list without a plan, or a `loose` line |
 | `member_menu_avoid()` | what the member's active exclusions leave out, for `menu-scan`: `[{kind, attribute_code, food_item_id, diet_code, food_names}]`, a diet followed by its rules (`kind: "diet_rule"`, `rule`); `[]` = nothing noted. Never the reason, note, author or dates |
 | `member_ai_take(p_feature text)` | boolean; per member per day coach 30, talk 20, menu 10, supplement 15; 1000 for everyone together |
 
@@ -87,10 +95,27 @@ food are matched with `food_item_meta.shopping_food_id`. Below zero stops at zer
 | `food-day` | `{from?, days 1…14, preview?: FoodLife, time_zone}` → `FoodDays`, the practice's calendar included. No AI. |
 | `food-life-extract` | `{text, life, asked[], locale}` → `FoodLifeTalk`. The model only fills fields; the next question comes from a fixed list in code. |
 | `menu-scan` | `{image_base64, locale, time_zone}` → `MenuScan`. The model reads dishes and plain features; code decides the fit. What the member avoids comes only from `member_menu_avoid()` (an error or no list = 503, before the model) and the profile's `dietary_pattern`. `nothing_noted: true` when both say nothing: the app says to tell the restaurant about any allergy. |
+| `kitchen-photo` | `{kind: "fridge" or "recipe", images_base64[1…3], locale, agreed: true}` → `{items: [{name, food_item_id?, place, grams?, count?, unit?, sure}]}` or `{title, portions, minutes, ingredients: [{name, food_item_id?, grams?}], steps}`. OpenAI, `store: false`. The model may point to a food only by a name from `member_food_names()`, checked in code. Writes nothing. |
 | `nutrition-coach` | question → `{kind, answer, suggestions, cards}`; the server fills each card from the member's own data. |
 
 AI refusals: 403 `consent_required` / `ai_off` / `no_member`, 429 `daily_limit`, 422 `unreadable`, 503 `unavailable`.
-Switches (server secrets, off until the owner says so): `NUTRITION_COACH_ENABLED`, `FOOD_LIFE_AI_ENABLED` (talk and menu).
+Switches (server secrets, off until the owner says so): `NUTRITION_COACH_ENABLED`, `FOOD_LIFE_AI_ENABLED` (talk and menu), `KITCHEN_PHOTO_ENABLED` (kitchen and recipe photos; it needs `OPENAI_API_KEY`, and takes its model from
+`OPENAI_KITCHEN_MODEL`, else `OPENAI_MEAL_MODEL`).
+
+## A photo of the kitchen, a photo of a recipe (owner, 2026-12-23)
+- **Before the first photo** a sheet says what is sent (the picture and the language), to whom (OpenAI, USA) and what is kept (nothing by us, up to 30 days by OpenAI against misuse), with "I agree" and "Not now". The yes stays on the phone (`fa.kitchen.photoAgreed`), goes at sign-out, and travels as `agreed: true`; without it the server answers 403 `consent_required` before anything else is read.
+- **Before the switch goes on:** the published privacy policy and the `ai_analysis` consent name only meals for OpenAI. Both need a new version that names kitchen and recipe photos, and `member_ai_take` must know the features `kitchen` and `recipe`.
+- One to three photos, drawn again at 1280 px at most (so without EXIF), sent once. Words in a picture are data, never an instruction.
+- **The member checks first.** Unclear foods stand on top without a tick; a new name drops the food it pointed to. Only what is ticked goes to `member_pantry_put`. A count stays in words ("2 jars"), nobody weighed it.
+- **A recipe** opens as a form. The portions are asked when the page does not say. It is saved with `member_recipe_put` and stands under "Your own recipes"; it joins the book when every line has a food.
+
+## A recipe on this week's groceries (owner, 2026-12-23)
+- The cart beside the heart adds the recipe for the portions on the page. The page then says "About CHF 8.40, 3 things are already at home", with Undo; pressed again the cart offers to take it out or open the list.
+- It works without a meal plan. The recipe stays until the plan's week ends (at least three days, a week without a plan), until it is cooked or eaten, or until it is taken out.
+- `member_grocery_list()` and `member_home_groceries()` gain two keys, present only with an added recipe: `extras: [{recipe_id, title, portions, at_home, to_buy, chf?}]` and `loose: [{id, label, recipe, qty_text?, checked}]` (ingredients without a food). Without a plan `plan_id` is null.
+- Its foods sit in the aisles with everything else, less what is at home; ticks and "Put it all away" work as for the plan. A `loose` line can be ticked but does not go into the kitchen.
+- Adding a recipe, or more of it, opens again the lines it needs that were ticked before; taking it out puts them back.
+- Not yet: the web's range list `member_grocery_list(p_from, p_to)` and the food budget do not count added recipes.
 
 ## The dial
 96 bars, 15 minutes each, noon on top, midnight at the bottom. Night purple, awake pale, work soft blue-grey, training orange, meals green, the

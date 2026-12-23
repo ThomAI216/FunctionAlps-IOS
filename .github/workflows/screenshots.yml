@@ -200,6 +200,8 @@ jobs:
             PAGE=life/pantry shoot l14-pantry nutrition-page 11
             PAGE=life/recipes shoot l15-recipes nutrition-page 11
             PAGE=recipe/r-bowl shoot l16-recipe nutrition-page 11
+            PAGE=life/fridge shoot l19-fridge-check nutrition-page 11
+            PAGE=life/recipe-photo shoot l20-recipe-check nutrition-page 11
             PAGE=group/fatty_acids shoot l17-omegas nutrition-page 14
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
@@ -210,6 +212,7 @@ jobs:
             PAGE=life/rhythm BOTTOM=1 shoot m-life-rhythm nutrition-page 12
             PAGE=life/budget BOTTOM=1 shoot m-life-budget nutrition-page 12
             PAGE=life/pantry BOTTOM=1 shoot m-life-pantry nutrition-page 12
+            PAGE=life/fridge BOTTOM=1 shoot m-fridge-check nutrition-page 12
             PAGE=recipe/r-bowl BOTTOM=1 shoot m-recipe-r-bowl nutrition-page 12
             PAGE=micros BOTTOM=1 shoot m-micros nutrition-page 12
             PAGE=group/minerals BOTTOM=1 shoot m-group-minerals nutrition-page 12
