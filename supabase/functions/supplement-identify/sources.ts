@@ -1,12 +1,11 @@
-// The product databases and the web search. They are given a product name, a brand or a barcode, never who asks and never
+// The product databases. They are given a product name, a brand or a barcode, never who asks and never
 // another line of the label. Each has 6 seconds; whatever goes wrong, it answers nothing and the others go on.
 //   NIH DSLD v9        https://api.ods.od.nih.gov/dsld/v9   public domain, no key; what the label says, US products mostly
 //   Open Food Facts v2 https://world.openfoodfacts.org       ODbL: named as the source on the product
-//   Exa                https://api.exa.ai/search             the text of pages as Exa read them; we never open a page ourselves
-import { readLabel, type Line, splitForm, withKeys } from "./label.ts"
-import { fold, named } from "./nutrients.ts"
+import { type Line, splitForm, withKeys } from "./label.ts"
+import { fold } from "./nutrients.ts"
 import { sizesIn } from "./phrases.ts"
-import { alike, clean, compact, fullName, type Product, tidy, unitOf, words } from "./products.ts"
+import { alike, clean, compact, fullName, type Product, tidy, unitOf } from "./products.ts"
 
 export const SOURCE_MS = 6_000
 export type Send = typeof fetch
@@ -148,40 +147,4 @@ export const offByBarcode = (send: Send, barcode: string, locale: "en" | "fr"): 
   const found = await json(send, `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=${fields}`, { headers: AGENT, signal }) as Loose
   const product = found?.product ? fromOff(found.product, barcode, locale) : null
   return product ? [product] : []
-})
-
-// ── The maker's page ───────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** A page as Exa read it, through the same label reader. Kept only when it is about that product and gives its composition. */
-export function fromPage(hit: Loose, asked: { name: string; brand?: string }): Product | null {
-  let url: URL
-  try {
-    url = new URL(String(hit?.url))
-  } catch {
-    return null
-  }
-  const title = clean(hit?.title, 200)
-  if (url.protocol !== "https:" || url.username || typeof hit?.text !== "string" || !title || closeness(asked, { name: title }) < 0.5) return null
-  const lines = hit.text.slice(0, 20_000).split(/\n|\s\|\s|(?<=[.!?])\s+(?=\p{Lu})/u).map((l: string) => l.replace(/[|#*_]+/g, " ").trim()).filter((l: string) => l && l.length <= 400).slice(0, 400)
-  const label = readLabel(lines)
-  // A shop's page has more figures than its table: only nutrients, and what the product is named after.
-  const facts = label.facts.filter((f) => named(f.name).length > 0 || words(f.name).some((w) => words(asked.name).includes(w)))
-  if (!label.marked || !facts.some((f) => f.amount)) return null
-  const host = url.hostname.replace(/^www\./, "")
-  return compact({
-    ref: `web:${host}`, name: asked.name, brand: asked.brand, form: label.form, unit: label.unit, per: label.per, units_per_serving: label.units_per_serving,
-    facts, other_ingredients: label.other_ingredients, source: "web" as const, source_name: host, source_url: `https://${url.host}${url.pathname}`.slice(0, 500), sure: "check" as const,
-  })
-}
-
-export const webByName = (send: Send, asked: { name: string; brand?: string }): Promise<Product[]> => softly("web", async (signal) => {
-  const found = await json(send, "https://api.exa.ai/search", {
-    method: "POST", signal, headers: { "Content-Type": "application/json", "x-api-key": Deno.env.get("EXA_API_KEY") ?? "" },
-    body: JSON.stringify({ query: `${fullName(asked)} supplement ingredients amount per capsule`.slice(0, 240), type: "auto", numResults: 5, contents: { text: { maxCharacters: 12_000 } } }),
-  }) as Loose
-  const pages = list(found?.results).map((hit) => fromPage(hit, asked)).filter((p): p is Product => p !== null)
-  // The maker's own page before a shop's.
-  const brand = fold(asked.brand ?? "").replace(/[^a-z0-9]/g, "")
-  const own = (p: Product) => (brand.length >= 3 && (p.source_name ?? "").replace(/[^a-z0-9]/g, "").includes(brand) ? 1 : 0)
-  return pages.sort((a, b) => own(b) - own(a)).slice(0, 1)
 })
