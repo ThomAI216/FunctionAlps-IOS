@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One of the three qualities as a slim, long card in its colour (owner, 2026-12-23): its name with one fact, its own drawing filled
-/// to the score where a bar used to be, and the score. The same card wherever the three show; a tap explains the score.
+/// One of the three qualities as a long card in its colour (owner, 2026-12-23): its name with one fact, the score, and its own drawing
+/// moving along the whole card, lit up to the score. The same card wherever the three show; a tap explains the score.
 struct QualityCard: View {
     let kind: MealScoreKind
     /// Nil = nothing scored yet.
@@ -19,12 +19,12 @@ struct QualityCard: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         return Button(action: open) {
             content
                 .foregroundStyle(Color.white)
-                .padding(.horizontal, 18).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+                .padding(.horizontal, 18).padding(.vertical, 14)
+                .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
                 .background { FuelGround(kind.look) }
                 .clipShape(shape)
                 .contentShape(shape)
@@ -36,28 +36,20 @@ struct QualityCard: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    @ViewBuilder
     private var content: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
                 words
-                HStack(spacing: 16) {
-                    drawing.frame(height: 48)
-                    number
-                }
+                number
             }
-        } else {
-            HStack(spacing: 12) {
-                words
-                drawing.frame(width: 92, height: 46)
-                number.frame(minWidth: 40, alignment: .trailing)
-            }
+            // The drawing takes the whole length of the card: how far it is lit is the score.
+            drawing.frame(maxWidth: .infinity).frame(height: 58)
         }
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(kind.title).font(FATypography.display(18, relativeTo: .headline)).lineLimit(2).minimumScaleFactor(0.85)
+            Text(kind.title).font(FATypography.display(20, relativeTo: .headline)).lineLimit(2).minimumScaleFactor(0.85)
             if let line { Text(line).font(FATypography.sans(13, relativeTo: .footnote)).lineLimit(typeSize.isAccessibilitySize ? nil : 2) }
         }
         .multilineTextAlignment(.leading)
@@ -67,7 +59,7 @@ struct QualityCard: View {
     private var drawing: some View { FuelInstrument(kind: kind.drawing, value: share, fills: true) }
 
     private var number: some View {
-        Text(value.map { "\($0)" } ?? "–").font(.system(size: 32, weight: .light)).tracking(-1).monospacedDigit()
+        Text(value.map { "\($0)" } ?? "–").font(.system(size: 38, weight: .light)).tracking(-1.4).monospacedDigit()
             .contentTransition(.numericText())
             .lineLimit(1).fixedSize()
     }

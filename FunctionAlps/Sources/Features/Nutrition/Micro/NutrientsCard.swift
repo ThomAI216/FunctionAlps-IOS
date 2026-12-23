@@ -1,7 +1,7 @@
 import SwiftUI
 
-// The one big nutrients card (owner, 2026-12-23): under a meal, on the Today page and at the top of the micronutrients page. One card, like
-// a colour chart: the score and the omegas on the moving colour, then one thin row per family, wholly in its own colour. A tap opens a row
+// The one big nutrients card (owner, 2026-12-23): under a meal, on the Today page and at the top of the micronutrients page. The score
+// and the omegas on the moving colour, then one thin card per family, wholly in its own colour, a hair apart. A tap opens a row
 // where it stands and closes the one that was open; each nutrient then has one line, and its line opens its page.
 //
 // Two measures live here and the card says so: the score is set against the practice's targets, the bars against the official references.
@@ -20,14 +20,13 @@ struct NutrientsCard: View {
 
     var body: some View {
         let shelves = NutrientShelf.all(payload)
-        VStack(spacing: 0) {
+        VStack(spacing: 4) {
             head
             ForEach(shelves) { shelf in
                 NutrientBand(shelf: shelf, isOpen: opened == shelf.family, toggle: { toggle(shelf.family, in: shelves) }, open: open)
                     .id(Self.anchor(shelf.family))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         #if DEBUG
         .task { if let family = Showcase.nutrientFamily { opened = family } }
         #endif
@@ -65,6 +64,7 @@ struct NutrientsCard: View {
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { FuelGround(.micros) }
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 
     private func score(chevron: Bool) -> some View {
@@ -131,6 +131,8 @@ private struct NutrientBand: View {
     let open: (Route) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 20, style: .continuous) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: toggle) { row }
@@ -143,8 +145,10 @@ private struct NutrientBand: View {
         }
         .foregroundStyle(Color.white)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { LinearGradient(stops: NutrientBandColours.stops(shelf.family.tint), startPoint: .leading, endPoint: .trailing) }
-        .clipped()
+        .background { NutrientBandColours.wash(shelf.family.tint) }
+        // Each family is its own card, a hair apart from the next, with a fine edge (owner, 2026-12-23).
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1).allowsHitTesting(false) }
     }
 
     @ViewBuilder private var row: some View {
@@ -299,15 +303,17 @@ struct NutrientLine: View {
 
 /// The colours of the rows, each dark enough for white words along its whole run.
 enum NutrientBandColours {
+    static func wash(_ tint: FuelTint) -> LinearGradient { LinearGradient(stops: stops(tint), startPoint: .leading, endPoint: .trailing) }
+
     static func stops(_ tint: FuelTint) -> [Gradient.Stop] {
         let hexes: (UInt32, UInt32, UInt32) = switch tint {
-        case .vitamins: (0x4A1F9E, 0x6433AB, 0x7F45B2)
-        case .minerals: (0x0E4660, 0x135E6E, 0x1B6E70)
-        case .fattyAcids: (0x74300D, 0x8A4010, 0x984C16)
-        case .aminoAcids: (0x063F2E, 0x0B5236, 0x18683F)
-        case .carotenoids: (0x6E3C06, 0x824A0A, 0x935910)
-        case .compounds: (0x2B1C70, 0x3C288E, 0x573A9E)
-        case .carbs: (0x15348C, 0x18469A, 0x1D60A8)
+        case .vitamins: (0x3F1A92, 0x5F31AE, 0x8549BC)
+        case .minerals: (0x0A3C4E, 0x125A6C, 0x1D767C)
+        case .fattyAcids: (0x6A2A0C, 0x863C10, 0xA24F12)
+        case .aminoAcids: (0x06382C, 0x0C573C, 0x1C764A)
+        case .carotenoids: (0x6A3A05, 0x844E0A, 0x9C6210)
+        case .compounds: (0x201350, 0x3C2478, 0x6C3488)
+        case .carbs: (0x15348C, 0x1A4AA6, 0x1E66BC)
         case .fat: (0x6E4E00, 0x7A5800, 0x7F5E04)
         case .fibre: (0x12504A, 0x1A5E48, 0x2A6C42)
         case .kcal: (0x0E6A50, 0x4E6A34, 0x7C5215)
