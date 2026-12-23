@@ -265,6 +265,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
     /// `nutrition-coach`: one bounded answer about the member's own food log, read server-side under their session.
     /// Throws `CoachError` for the refusals it names. Default: not available.
     func askCoach(_ request: CoachRequest) async throws -> CoachReply
+    /// Whether the coach is open for the member signed in. Nothing is read or counted for it.
+    func coachIsOpen() async throws -> Bool
 
     // MARK: Account (feedback · consents · legal · data · deletion)
 
@@ -589,4 +591,5 @@ extension FunctionAlpsBackend {
 extension FunctionAlpsBackend {
     /// None, for the samples and the tests that do not speak of them.
     func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow] { [] }
+    func coachIsOpen() async throws -> Bool { false }
 }

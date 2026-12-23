@@ -3,4 +3,4 @@
 import { memberDoor } from "../food-day/http.ts"
 import { LIMITS, runExtract } from "./extract.ts"
 
-Deno.serve(memberDoor("food-life-extract", LIMITS.bodyChars, (body, db) => runExtract(body, db)))
+Deno.serve(memberDoor("food-life-extract", LIMITS.bodyChars, (body, db, userId) => runExtract(body, db, { userId })))

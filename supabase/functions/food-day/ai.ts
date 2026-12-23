@@ -1,8 +1,10 @@
 // The two AI helpers of the food pages (food-life-extract, menu-scan): the gates before the model, and the call itself.
 //
-// SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract and analyze-meal). Never OpenAI.
+// SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract and analyze-meal). Never OpenAI. The one exception
+// is the owner's own account, and only where a caller passes `userId`: see ../_shared/orbi-anthropic.ts.
 // The member's words and photo are read once: never stored, never logged, not even in an error.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
+import { askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
 import type { Result } from "./day.ts"
 import { type Db, must, patientId, type Profile, readProfile } from "./member.ts"
 
@@ -15,8 +17,8 @@ export const HEDGE_AFTER_MS = 9_000
 /** For one request, whatever the reasons. It counts once against the member's day. */
 const MAX_CALLS = 2
 
-/** The two times are for tests. */
-export type AiOptions = { fetch?: typeof fetch; now?: Date; hedgeAfterMs?: number; budgetMs?: number }
+/** The two times are for tests. `userId`: the signed-in account, as auth.getUser() verified it. */
+export type AiOptions = { userId?: string; fetch?: typeof fetch; now?: Date; hedgeAfterMs?: number; budgetMs?: number }
 export type Gate = { refusal: Result } | { refusal: null }
 
 const refuse = (status: number, error: string): { refusal: Result } => ({ refusal: { status, body: { error } } })
@@ -124,6 +126,11 @@ async function callOnce(ask: Ask, jsonMode: boolean, left: number, stop: AbortSi
  */
 export async function askModel(ask: Ask, options: AiOptions = {}): Promise<Reply> {
   const deadline = Date.now() + (options.budgetMs ?? MODEL_BUDGET_MS)
+  if (!ask.image && onAnthropic(options.userId)) {
+    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], fetch: options.fetch })
+    const value = text === null ? undefined : readJson({ content: text }, ask.list)
+    if (value !== undefined) return { kind: "json", value }
+  }
   const stop = new AbortController()
   const waiting = new Map<number, Promise<{ id: number; outcome: Outcome }>>()
   let calls = 0

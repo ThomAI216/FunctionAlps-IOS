@@ -664,6 +664,8 @@ struct MainTabView: View {
             Task { await track.foreground() }
             let walks = dependencies.walks
             Task { await walks.refresh() }
+            let backend = dependencies.backend
+            Task { await CoachFeature.refresh(backend) }
             Task { await widgets.send() }   // what was ticked on a widget without a connection
         }
         // The widget's day: written when the app has read it, and again with the last ticks as the member leaves.

@@ -12,7 +12,7 @@ const CORS = {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } })
 
-export function memberDoor(name: string, maxChars: number, run: (body: unknown, db: Db) => Promise<Result>) {
+export function memberDoor(name: string, maxChars: number, run: (body: unknown, db: Db, userId: string) => Promise<Result>) {
   return async (req: Request): Promise<Response> => {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS })
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405)
@@ -28,7 +28,7 @@ export function memberDoor(name: string, maxChars: number, run: (body: unknown, 
       } catch {
         return json({ error: "bad_request" }, 400)
       }
-      const result = await run(body, client as unknown as Db)
+      const result = await run(body, client as unknown as Db, user.id)
       return json(result.body, result.status)
     } catch (err) {
       // Our own fixed messages and network errors only: no member text passes through here.

@@ -626,6 +626,14 @@ struct SupabaseBackend: FunctionAlpsBackend {
         try await functions.invoke("checkin-extract", body: CheckinExtractBody(note: note, locale: locale, menu: menu), snakeCase: false)
     }
 
+    private struct CoachProbe: Encodable, Sendable { let probe = true }
+    private struct CoachDoor: Decodable, Sendable { let open: Bool }
+
+    func coachIsOpen() async throws -> Bool {
+        let door: CoachDoor = try await functions.invoke("nutrition-coach", body: CoachProbe(), snakeCase: false)
+        return door.open
+    }
+
     func askCoach(_ request: CoachRequest) async throws -> CoachReply {
         let reply = try await functions.invokeAccepting([403, 429], "nutrition-coach", body: request, snakeCase: false)
         if reply.status == 429 { throw CoachError.dailyLimit }
