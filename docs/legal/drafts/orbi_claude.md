@@ -1,4 +1,4 @@
-# DRAFT in the database (review_status draft_pending_legal_review), not approved, not shown to anybody: consent `orbi_claude`
+# Consent `orbi_claude` v1: approved by the owner on 2026-12-23, not yet read by a lawyer; Orbi opens to members with ORBI_OPEN
 
 Optional, separate, off by default, withdrawable at any time in the consents page. Without it there is no Orbi, and the spoken check-in stays as it is (Infomaniak). To be read by
 the lawyer before `consent_definitions` gets it (review_status `draft` until Thomas approves). The texts `ai_analysis` (sections 4 and 5),
