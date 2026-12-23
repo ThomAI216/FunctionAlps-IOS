@@ -73,8 +73,10 @@ enum MealArtMotif: String, Sendable, CaseIterable {
     ]
 
     static func of(_ food: MealArtInput.Food) -> MealArtMotif {
-        let tokens = Set(MealScoring.tokenise(food.name))
-        let group = MealScoring.classify(name: food.name, category: food.category)
+        // "Œuf" reads as "oeuf": the splitter only knows plain letters.
+        let name = food.name.replacingOccurrences(of: "œ", with: "oe").replacingOccurrences(of: "Œ", with: "Oe")
+        let tokens = Set(MealScoring.tokenise(name))
+        let group = MealScoring.classify(name: name, category: food.category)
         if group == .nutSeed, !tokens.contains("milk"), !tokens.contains("lait"), tokens.isDisjoint(with: ["seeds", "graines", "chia", "sesame"]) { return .nuts }
         if let match = words.first(where: { !tokens.isDisjoint(with: $0.1) }) { return match.0 }
         switch group {
