@@ -104,6 +104,9 @@ struct OrbiWidgetTests {
         s.tick("habit.walk", done: true, day: today)
         #expect(face(s, "13:00").rows.map(\.id) == ["track.book", "habit.walk"])
         #expect(face(s, "13:00").rows.map(\.done) == [false, true])
+        var evening = s
+        evening.tick("habit.light", done: true, day: today)
+        #expect(face(evening, "13:00").rows.map(\.id) == ["track.book", "habit.walk", "habit.light"])   // the latest one done comes first
         s.tick("habit.walk", done: false, day: today)
         #expect(s.ticks.count == 1 && face(s, "13:00").rows.first?.done == false)
     }
@@ -131,6 +134,7 @@ struct OrbiWidgetTests {
         let wide: (String) -> CGFloat = { CGFloat($0.count) }
         #expect(OrbiLines.fit("aaa bbb ccc ddd", width: 80, size: 10, maxLines: 4, measure: wide).lines == ["aaa bbb", "ccc ddd"])
         #expect(OrbiLines.fit("aaaaaaaaaa", width: 50, size: 10, maxLines: 4, measure: wide).size < 5.1 || OrbiLines.fit("aaaaaaaaaa", width: 90, size: 10, maxLines: 4, measure: wide).size <= 9)
+        #expect(OrbiLines.words("2 compléments à prendre") == ["2\u{00A0}compléments", "à", "prendre"])
         #expect(OrbiLines.words("Comment allez-vous ?") == ["Comment", "allez-vous\u{00A0}?"])
     }
 

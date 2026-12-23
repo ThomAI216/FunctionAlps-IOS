@@ -12,8 +12,6 @@ final class WidgetShots: XCTestCase {
         openApp(minute: 7 * 60)
         XCUIDevice.shared.press(.home)
         sleep(2)
-        board.swipeLeft()
-        sleep(1)
         for size in 0..<3 {
             if !add(size) { save("widget-problem-\(size)"); note("problem-\(size)") }
         }
@@ -38,7 +36,7 @@ final class WidgetShots: XCTestCase {
 
     /// The gallery: hold the Home Screen, Edit, Add Widget, search, choose the size, add.
     private func add(_ size: Int) -> Bool {
-        board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.2)
+        board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2.2)
         sleep(1)
         let edit = board.buttons.matching(NSPredicate(format: "label IN {'Edit', 'Modifier'}")).firstMatch
         if edit.waitForExistence(timeout: 4) { edit.tap() }

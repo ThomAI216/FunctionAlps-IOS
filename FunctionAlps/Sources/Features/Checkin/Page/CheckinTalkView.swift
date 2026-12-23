@@ -41,7 +41,7 @@ struct CheckinTalkView: View {
                     .buttonStyle(.plain)
                     .accessibilityHidden(true)
                     .padding(.top, 56).padding(.bottom, 6)
-                Text(ask ?? String(localized: "talk.offer.title", defaultValue: "Shall we do your check-in?"))
+                Text(ask?.replacingOccurrences(of: "-", with: "\u{2060}-\u{2060}") ?? String(localized: "talk.offer.title", defaultValue: "Shall we do your check-in?"))
                     .font(FATypography.display(35, relativeTo: .largeTitle)).foregroundStyle(theme.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(ask == nil ? String(localized: "talk.offer.line", defaultValue: "How do you feel? Just tell me, that's all.") : String(localized: "home.orbi.tell", defaultValue: "Tell me, I'll note it all."))

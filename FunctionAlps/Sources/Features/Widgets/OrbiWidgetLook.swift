@@ -87,10 +87,10 @@ enum OrbiLines {
         return Fit(lines: [text], size: size)
     }
 
-    /// French puts a space before "?": the sign never starts a line.
+    /// French puts a space before "?": the sign never starts a line. A number stays with what it counts.
     static func words(_ text: String) -> [String] {
         text.split(separator: " ").map(String.init).reduce(into: []) { out, word in
-            if let last = out.last, !word.contains(where: { $0.isLetter || $0.isNumber }) { out[out.count - 1] = last + "\u{00A0}" + word } else { out.append(word) }
+            if let last = out.last, !word.contains(where: { $0.isLetter || $0.isNumber }) || last.allSatisfy(\.isNumber) { out[out.count - 1] = last + "\u{00A0}" + word } else { out.append(word) }
         }
     }
 

@@ -135,7 +135,7 @@ struct OrbiFace: Equatable, Sendable {
         return open.prefix(rowLimit - 1).map(row) + [OrbiRow(id: "pills.\(moment.rawValue)", title: .allTaken, done: false)]
     }
 
-    /// The day: this part's supplements on one line, then what is open from now on, then what is done.
+    /// The day: this part's supplements on one line, then what is open from now on, then what was done last.
     private static func dayRows(_ state: OrbiWidgetState, day: String, minute: Int) -> [OrbiRow] {
         let part = part(minute)
         var rows: [OrbiRow] = []
@@ -147,7 +147,7 @@ struct OrbiFace: Equatable, Sendable {
         for action in state.actions(on: day) where action.done || action.part.rawValue >= part.rawValue {
             rows.append(OrbiRow(id: action.row, title: .name(action.title), done: action.done, link: action.link.flatMap(URL.init(string:))))
         }
-        return Array((rows.filter { !$0.done } + rows.filter(\.done)).prefix(rowLimit))
+        return Array((rows.filter { !$0.done } + rows.filter(\.done).reversed()).prefix(rowLimit))
     }
 
     // MARK: The next two days
