@@ -145,6 +145,7 @@ struct CheckinPageView: View {
         }
     }
 
+    @ViewBuilder
     private func cards(_ model: CheckinPageModel) -> some View {
         ForEach(CheckinSheet.cards(model.kind)) { kind in
             if model.kind == .morning, kind == .motivation {
