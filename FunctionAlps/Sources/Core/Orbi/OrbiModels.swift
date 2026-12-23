@@ -4,6 +4,8 @@ import Foundation
 
 struct OrbiNamed: Encodable, Sendable, Equatable { let id: String; let name: String }
 struct OrbiTurn: Encodable, Sendable, Equatable { let role: String; let text: String }
+/// A food the kitchen's service read on a photo.
+struct OrbiKitchenFood: Encodable, Sendable, Equatable { let name: String; let foodItemId: String? }
 /// An act already done in this conversation, under the phone's own ref.
 struct OrbiRecent: Encodable, Sendable, Equatable { let ref: String; let type: String; let about: String }
 
@@ -23,6 +25,13 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var articles: [OrbiNamed] = []
     var bank: [OrbiNamed] = []
     let recent: [OrbiRecent]
+    /// A JPEG in base64: looked at once by the server, never kept. `photoOf` "menu" = the member said so, and it is read; nil = Orbi says what it is.
+    var image: String?
+    var photoOf: String?
+    /// The foods of a kitchen photo, read by the kitchen's own service: they count as being at home for this question.
+    var kitchenSeen: [OrbiKitchenFood]?
+    /// The acts this build knows (docs/orbi.md). 2 = those of 2026-12-23.
+    let actsVersion = 2
 }
 
 /// One thing to do. A field the member did not say is nil. The decoder has converted the wire's snake_case.
@@ -31,6 +40,8 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         case meal, drink, workout, moment, checkin, supplement, action, plan, question, open, message, note
         case showWorkouts = "show_workouts", showExercises = "show_exercises", showArticles = "show_articles", suggestActions = "suggest_actions"
         case recipes, tips, photo, discomfort
+        case kitchen, pantry, groceries, spent, answer, seen, menu
+        case dayChange = "day_change", workoutShort = "workout_short"
     }
 
     let type: Kind
@@ -58,24 +69,27 @@ struct OrbiAct: Decodable, Sendable, Equatable {
     var query: String?
     var maxMinutes: Int?
     var prep: Bool?
-    /// A photo of: meal, menu, supplement.
+    /// A photo of: meal, menu, supplement, fridge, recipe.
     var of: String?
     /// Where it is, for the app's own form (`OrbiAche`).
     var area: String?
+    /// What the newer acts carry (`OrbiPayload`).
+    var payload: OrbiPayload = .none
 
     private enum CodingKeys: String, CodingKey { case type, ref, slot, at, words, id, ml, count, kind, name, minutes, effort, day, ids, scope, page, query, maxMinutes, prep, of, area }
 
     init(type: Kind, ref: String? = nil, slot: String? = nil, at: String? = nil, words: String? = nil, id: String? = nil, ml: Int? = nil, count: Int? = nil,
          kind: String? = nil, name: String? = nil, minutes: Int? = nil, effort: String? = nil, day: String? = nil,
          answers: NoteExtraction.Proposal = NoteExtraction.Proposal(), ids: [String] = [], scope: String? = nil, page: String? = nil,
-         query: String? = nil, maxMinutes: Int? = nil, prep: Bool? = nil, of: String? = nil, area: String? = nil) {
+         query: String? = nil, maxMinutes: Int? = nil, prep: Bool? = nil, of: String? = nil, area: String? = nil, payload: OrbiPayload = .none) {
         self.type = type; self.ref = ref; self.slot = slot; self.at = at; self.words = words; self.id = id; self.ml = ml; self.count = count
         self.kind = kind; self.name = name; self.minutes = minutes; self.effort = effort; self.day = day
         self.answers = answers; self.ids = ids; self.scope = scope; self.page = page
         self.query = query; self.maxMinutes = maxMinutes; self.prep = prep; self.of = of; self.area = area
+        self.payload = payload
     }
 
-    /// Only the type has to be there, and be one this build knows. A field of the wrong shape reads as not said.
+    /// Only the type has to be there, and be one this build knows. A field of the wrong shape reads as not said; a payload of the wrong shape is no act.
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         type = try c.decode(Kind.self, forKey: .type)
@@ -88,6 +102,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         answers = (try? NoteExtraction.Proposal(from: decoder)) ?? NoteExtraction.Proposal()
         query = text(.query); of = text(.of); area = text(.area); maxMinutes = number(.maxMinutes)
         prep = (try? c.decodeIfPresent(Bool.self, forKey: .prep)) ?? nil
+        payload = try OrbiPayload(type, from: decoder)
     }
 
     /// This act completed by what was said later: a value the new one brings replaces the old.
@@ -115,6 +130,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         out.prep = later.prep ?? prep
         out.of = later.of ?? of
         out.area = later.area ?? area
+        if later.payload != .none { out.payload = later.payload }
         return out
     }
 }
@@ -128,12 +144,14 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     let fixed: Fixed?
     /// They asked what only a practitioner may answer: `say` is the fixed sentence, with the way to write.
     let referral: Bool
+    /// What the app read for this answer (pantry, budget, meals…), by the server's names.
+    let looked: [String]
 
-    init(say: String? = nil, ask: String? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false) {
-        self.say = say; self.ask = ask; self.acts = acts; self.fixed = fixed; self.referral = referral
+    init(say: String? = nil, ask: String? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false, looked: [String] = []) {
+        self.say = say; self.ask = ask; self.acts = acts; self.fixed = fixed; self.referral = referral; self.looked = looked
     }
 
-    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral }
+    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked }
     /// An act this build does not know is skipped, never a failed reply.
     private struct Lossy: Decodable {
         let act: OrbiAct?
@@ -147,6 +165,7 @@ struct OrbiReply: Decodable, Sendable, Equatable {
         acts = (try c.decodeIfPresent([Lossy].self, forKey: .acts) ?? []).compactMap(\.act)
         fixed = try c.decodeIfPresent(Fixed.self, forKey: .fixed)
         referral = try c.decodeIfPresent(Bool.self, forKey: .referral) ?? false
+        looked = (try? c.decodeIfPresent([String].self, forKey: .looked)) ?? []
     }
 }
 

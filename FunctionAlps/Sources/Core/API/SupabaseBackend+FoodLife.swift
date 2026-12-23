@@ -17,6 +17,8 @@ extension SupabaseBackend {
     private struct FavouriteBody: Encodable, Sendable { let pRecipe: String; let pOn: Bool }
     private struct PaidBody: Encodable, Sendable { let pPaid: PaidDraft }
     private struct MenuBody: Encodable, Sendable { let imageBase64: String; let locale: String; let timeZone: String }
+    private struct GroceryLineBody: Encodable, Sendable { let patientId: String; let planId: String; let periodStart: String; let customLabel: String; let customQtyText: String? }
+    private struct GroceryLineRow: Decodable, Sendable { let id: String }
     private struct Refusal: Decodable, Sendable { let error: String? }
     private struct Done: Decodable, Sendable { let ok: Bool? }
 
@@ -72,6 +74,17 @@ extension SupabaseBackend {
     func homeGroceries() async throws -> GroceryList {
         let wire: MealPlanWire.Grocery = try await rest.rpc("member_home_groceries", body: EmptyBody())
         return wire.model
+    }
+
+    func addGroceryItem(patientId: String, planId: String, periodStart: String, label: String, qty: String?) async throws -> String {
+        let row: GroceryLineRow = try await rest.insert("member_grocery_state", body: GroceryLineBody(
+            patientId: patientId, planId: planId, periodStart: periodStart, customLabel: String(label.prefix(80)), customQtyText: qty.map { String($0.prefix(40)) }))
+        return row.id
+    }
+
+    func removeGroceryItem(id: String) async throws {
+        // Only a line of the member's own: a row of the plan's food keeps its ticks.
+        try await rest.delete("member_grocery_state", query: [PG.eq("id", id), URLQueryItem(name: "custom_label", value: "not.is.null")])
     }
 
     func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] {

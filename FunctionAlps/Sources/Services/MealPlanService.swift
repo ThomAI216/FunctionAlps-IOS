@@ -48,4 +48,12 @@ struct MealPlanService: Sendable {
     func setChecked(patientId: String, list: GroceryList, target: GroceryTarget, checked: Bool) async throws {
         try await backend.setGroceryChecked(patientId: patientId, list: list, target: target, checked: checked)
     }
+
+    /// Puts a line of the member's own on this week's list. The list belongs to a plan week: without a plan there is none (`notFound`).
+    func addItem(patientId: String, to list: GroceryList, label: String, qty: String?) async throws -> String {
+        guard let planId = list.planId, let start = list.periodStart else { throw AppError.notFound }
+        return try await backend.addGroceryItem(patientId: patientId, planId: planId, periodStart: start, label: label, qty: qty)
+    }
+
+    func removeItem(id: String) async throws { try await backend.removeGroceryItem(id: id) }
 }

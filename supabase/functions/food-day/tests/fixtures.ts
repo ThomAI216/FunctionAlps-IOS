@@ -28,12 +28,14 @@ export type World = {
   patient: string | null
   consents: { consent_key: string; accepted: boolean }[]
   /** `member_ai_take` */
-  take: boolean
+  take: boolean | (() => boolean)
   life: unknown
   /** `member_menu_avoid`; an Error makes it fail. */
   avoid: unknown
   /** `member_scheduled_workouts`, rows as the RPC answers them; an Error makes it fail. */
   calendar: unknown
+  /** Any other RPC by name: its answer, or a function of its arguments; an Error makes it fail. */
+  rpcs?: Record<string, unknown>
   /** Rows per table; an Error makes the read fail. */
   tables: Record<string, Record<string, unknown>[] | Error>
 }
@@ -55,7 +57,7 @@ export function fakeDb(w: World): { db: Db; log: string[] } {
       switch (name) {
         case "current_member_patient_id": return ok(w.patient)
         case "member_pending_consents": return "p_locale" in args && args.p_include_drafts === false ? ok(w.consents) : fail("bad arguments")
-        case "member_ai_take": return ok(w.take)
+        case "member_ai_take": return ok(typeof w.take === "function" ? w.take() : w.take)
         case "member_menu_avoid": return w.avoid instanceof Error ? fail(w.avoid.message) : ok(w.avoid)
         case "member_scheduled_workouts": {
           if (typeof args.p_from !== "string" || typeof args.p_to !== "string") return fail("bad arguments")
@@ -64,7 +66,11 @@ export function fakeDb(w: World): { db: Db; log: string[] } {
           return ok(Array.isArray(w.calendar) ? w.calendar.filter((r) => !r?.scheduled_on || r.scheduled_on >= from && r.scheduled_on <= to) : w.calendar)
         }
         case "member_food_life": return ok({ life: w.life, saved: true, from_answers: [] })
-        default: return fail(`no function ${name}`)
+        default: {
+          if (!w.rpcs || !(name in w.rpcs)) return fail(`no function ${name}`)
+          const answer = typeof w.rpcs[name] === "function" ? w.rpcs[name](args) : w.rpcs[name]
+          return answer instanceof Error ? fail(answer.message) : ok(answer)
+        }
       }
     },
     from(table: string) {

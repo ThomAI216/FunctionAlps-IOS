@@ -132,14 +132,14 @@ Deno.test("reply: strict parse, fixed referral, fallback on a crossed line, sugg
   assertEquals(readReply("not json", "en").kind, "answer")
   assertEquals(readReply(JSON.stringify({ kind: "referral", answer: "You should take..." }), "en").kind, "referral")
   const crossed = readReply(JSON.stringify({ answer: "Take 400 mg of magnesium.", suggestions: ["More?"] }), "en")
-  assertEquals([crossed.kind, crossed.suggestions], ["referral", []])
+  assertEquals([crossed.kind, crossed.suggestions, crossed.crossed], ["answer", [], true])
   assert(!String(crossed.answer).includes("400"))
 })
 
 Deno.test("reply: a made-up link loses its address, and cannot hide a dose", () => {
   const linked = readReply(JSON.stringify({ answer: "Try [lentils](functionalps://nutrition/recipe/x) or see https://recipes.example/1 tonight." }), "en")
   assertEquals(linked.answer, "Try lentils or see tonight.")
-  assertEquals(readReply(JSON.stringify({ answer: "Take 40[](x)0 mg of magnesium." }), "en").kind, "referral")
+  assertEquals(readReply(JSON.stringify({ answer: "Take 40[](x)0 mg of magnesium." }), "en").crossed, true)
 })
 
 function store(over: Partial<CoachStore> = {}) {
@@ -220,7 +220,12 @@ Deno.test("turn: a referral, a crossed line, an unreadable answer or a medical w
   const unreadable = await run("unread", "Which foods bring iron?", {}, true, { cards })
   const worded = await run("worded", "Do I have an iron deficiency?", {}, true, { answer: "Lentils bring iron.", cards })
   assertEquals([referral, crossed, unreadable, worded].map((r) => r.result.body.cards), [[], [], [], []])
-  assertEquals([referral.result.body.kind, crossed.result.body.kind], ["referral", "referral"])
+  assertEquals([referral.result.body.kind, crossed.result.body.kind], ["referral", "answer"])
+  // Asked once more in simpler words, then the plain sentence; the old "I can only talk about food" is gone.
+  assertEquals([referral.sent.length, crossed.sent.length], [1, 2])
+  assert(crossed.sent[1].body.includes("simple, everyday words"))
+  assertEquals(crossed.result.body.answer, "I couldn't put that into words. Try asking another way.")
+  assert(!("crossed" in crossed.result.body))
 })
 
 Deno.test("turn: every card source failing leaves the answer whole", async () => {

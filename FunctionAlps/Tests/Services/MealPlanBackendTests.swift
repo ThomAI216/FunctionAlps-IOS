@@ -136,4 +136,21 @@ struct MealPlanBackendTests {
     @Test func aPlannedMealLogDecodesAsAPlanSourceAndRelogsAsText() {
         #expect(MealLog.Source(rawValue: "plan") == .plan)
     }
+
+    @Test func aLineOfTheMembersOwnGoesOnTheWeeksListAndComesOff() async throws {
+        let transport = MockTransport()
+        transport.enqueue(status: 201, json: #"[{"id":"line-1"}]"#)
+        transport.enqueue(status: 204, json: "")
+        let backend = make(transport)
+        #expect(try await backend.addGroceryItem(patientId: "p1", planId: "plan-1", periodStart: "2026-11-16", label: "Lait", qty: "1 l") == "line-1")
+        let request = try #require(transport.requests.first)
+        #expect(request.url.path.hasSuffix("/rest/v1/member_grocery_state"))
+        let sent = try body(request)
+        #expect(sent["custom_label"] as? String == "Lait" && sent["custom_qty_text"] as? String == "1 l" && sent["period_start"] as? String == "2026-11-16")
+        #expect(sent["food_item_id"] == nil)
+        try await backend.removeGroceryItem(id: "line-1")
+        // Never a line of the plan, whatever the id.
+        #expect(transport.requests[1].method == .delete)
+        #expect(transport.requests[1].url.query?.contains("custom_label=not.is.null") == true)
+    }
 }
