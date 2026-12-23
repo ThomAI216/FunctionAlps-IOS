@@ -29,12 +29,12 @@ struct YourDayProvider: TimelineProvider {
         completion(YourDayEntry(date: now, minute: Self.minute(now), day: context.isPreview ? .example : YourDayStore.read()?.on(Self.key(now))))
     }
 
-    /// Six hours, a quarter of an hour at a time; the app asks for a fresh one after every change.
+    /// Three hours, five minutes at a time; the app asks for a fresh one after every change.
     func getTimeline(in context: Context, completion: @escaping (Timeline<YourDayEntry>) -> Void) {
         let now = Date()
         let start = Calendar.current.startOfDay(for: now)
         let stored = YourDayStore.read()
-        let entries: [YourDayEntry] = YourDayNow.minutes(from: Self.minute(now), count: 25).enumerated().compactMap { index, minute in
+        let entries: [YourDayEntry] = YourDayNow.minutes(from: Self.minute(now), count: 37).enumerated().compactMap { index, minute in
             guard let date = index == 0 ? now : Calendar.current.date(byAdding: .minute, value: minute, to: start) else { return nil }
             return YourDayEntry(date: date, minute: Self.minute(date), day: stored?.on(Self.key(date)))
         }

@@ -303,8 +303,8 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 
 ## "Your day", the main widget (2026-12-23, owner's idea and mockup; new in iOS, no Expo counterpart)
 
-- **What it says** (`YourDayNow`, tested): the hours left until bed, and one thing: what has its hour now (20 minutes before to an hour after), bed when it is under 90 minutes away, what comes within 90 minutes, an action of this part of the day, the member's programme, else the next thing. Passed is pale, done keeps a pale dot, missed goes out without a word.
-- **How it looks** (`Widgets/YourDay`): always the day's circle (`YourDayDial`), and beside or under it the drawing of that thing, the same as in the app (`FineScene`, shared with the widget target): training, breath, sleep, plan, food. A meal that is due has a camera button instead, straight to the photo. A widget cannot play an animation: every quarter of an hour shows the drawing further on.
+- **What it says** (`YourDayNow`, tested): the hours left until bed, and one thing: what has its hour now (20 minutes before to an hour after), bed when it is under 90 minutes away, what comes within 90 minutes, an action of this part of the day, the member's programme, else the next thing. Passed is pale, done keeps a bright dot, missed goes out without a word; the hours to come are green, the night always violet.
+- **How it looks** (`Widgets/YourDay`): always the day's circle (`YourDayDial`), and beside or under it the drawing of that thing, the same as in the app (`FineScene`, shared with the widget target): training, breath, sleep, plan, food. A meal that is due has a camera button instead, straight to the photo. A widget cannot play an animation: every five minutes shows the drawing further on, and the phone lets the hand glide there.
 - **The data** (`YourDayWriter` -> `YourDayStore`): only what the app already holds, written when the day is read and when the member leaves the app, in the keychain group shared with the widgets, cleared at sign-out. The lock screen never names the programme.
 
 ## The moving drawings (`DesignSystem/FineArt`, 2026-12-23)

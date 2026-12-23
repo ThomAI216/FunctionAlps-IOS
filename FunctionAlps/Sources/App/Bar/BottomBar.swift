@@ -42,12 +42,12 @@ struct BottomBar: View {
 
     var body: some View {
         GeometryReader { geo in
-            let far = min(large ? 142 : 108, geo.size.width / 2 - 38)
-            let near: CGFloat = large ? 74 : 58
+            let far = min(large ? 148 : 96, geo.size.width / 2 - 38)
+            let near: CGFloat = large ? 80 : 50
             ZStack {
                 // A tap between two signs is not for the page under the fade.
                 Color.clear.contentShape(Rectangle()).onTapGesture {}
-                    .frame(height: large ? 84 : 62)
+                    .frame(height: large ? 92 : 54)
                     .accessibilityHidden(true)
                 ForEach(items) { item in
                     button(item).offset(x: abs(item.place) == 1 ? item.place * near : (item.place < 0 ? -far : far))
@@ -55,9 +55,9 @@ struct BottomBar: View {
                 orbi
             }
             .frame(width: geo.size.width)
-            .position(x: geo.size.width / 2, y: geo.size.height - (large ? 64 : 50))
+            .position(x: geo.size.width / 2, y: geo.size.height - (large ? 66 : 44))
         }
-        .frame(height: large ? 142 : 112)
+        .frame(height: large ? 148 : 98)
         .background { fade }
         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.12), value: large)
     }
@@ -78,9 +78,9 @@ struct BottomBar: View {
 
     private var orbi: some View {
         Button(action: onOrbi) {
-            FAOrbMark(size: 74, tone: dark ? .white : .brand)
-                .scaleEffect(large ? 1 : 58 / 74)
-                .frame(width: large ? 74 : 60, height: large ? 74 : 60)
+            FAOrbMark(size: 86, tone: dark ? .white : .brand)
+                .scaleEffect(large ? 1 : 46 / 86)
+                .frame(width: large ? 86 : 48, height: large ? 86 : 48)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -95,9 +95,9 @@ struct BottomBar: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
             VStack(spacing: 5) {
-                BarSignView(sign: item.sign, ink: ink, moves: chosen)
+                BarSignView(sign: item.sign, ink: ink, moves: true)
                     .frame(width: 31, height: 31)
-                    .scaleEffect(large ? 1 : 25 / 31)
+                    .scaleEffect(large ? 1 : 21 / 31)
                     .overlay(alignment: .topTrailing) { mark(item.tab) }
                 if large {
                     Text(item.label)
@@ -109,7 +109,7 @@ struct BottomBar: View {
             }
             .foregroundStyle(ink)
             .opacity(chosen ? 1 : 0.62)
-            .frame(width: large ? 68 : 48, height: large ? 72 : 56)
+            .frame(width: large ? 66 : 46, height: large ? 72 : 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -167,9 +167,9 @@ struct YourDayNow: Equatable, Sendable {
         return passed >= at - early ? .now : .ahead
     }
 
-    /// The minutes of a day at which the picture changes: every quarter of an hour.
+    /// The minutes of a day at which the picture changes: every five minutes.
     static func minutes(from minute: Int, count: Int) -> [Int] {
-        let first = (minute / 15 + 1) * 15
-        return [minute] + (0..<max(0, count - 1)).map { first + $0 * 15 }
+        let first = (minute / 5 + 1) * 5
+        return [minute] + (0..<max(0, count - 1)).map { first + $0 * 5 }
     }
 }

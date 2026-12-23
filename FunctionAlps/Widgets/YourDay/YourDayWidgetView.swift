@@ -39,13 +39,21 @@ struct YourDayWidgetView: View {
     private func large(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         VStack(spacing: 0) {
             dial(day, now, number: 46)
-            Spacer(minLength: 10)
             HStack(spacing: 10) {
                 words(now, size: 23)
-                if !mealNow(now) { drawing(now).frame(width: 120, height: 76).padding(.vertical, -12) }
                 if let camera = Self.camera, mealNow(now) { Link(destination: camera) { cameraButton(48) } }
             }
-            ForEach(now.rows.prefix(2)) { row in line(row) }
+            .frame(minHeight: 54)
+            .padding(.top, 8)
+            // The drawing runs off the right edge, clear of the words.
+            .background(alignment: .trailing) {
+                if !mealNow(now) { drawing(now).frame(width: 150, height: 78).offset(x: 34, y: -4) }
+            }
+            if !now.rows.isEmpty {
+                Rectangle().fill(Color.white.opacity(0.3)).frame(height: 0.75).padding(.top, 8).padding(.bottom, 4)
+                ForEach(now.rows.prefix(2)) { row in line(row) }
+            }
+            Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 12)
@@ -64,7 +72,7 @@ struct YourDayWidgetView: View {
                         Link(destination: camera) { cameraButton(44) }
                     }
                 } else {
-                    drawing(now).frame(maxWidth: .infinity).frame(height: 66)
+                    drawing(now).frame(maxWidth: .infinity).frame(height: 66).offset(x: 18)
                 }
             }
             .padding(.vertical, 6)
@@ -111,11 +119,11 @@ struct YourDayWidgetView: View {
             .accessibilityLabel(leftLine(now))
     }
 
-    /// The drawing of the thing of the moment. A widget cannot play it: each quarter of an hour shows it a little further on.
+    /// The drawing of the thing of the moment. A widget cannot play it: each entry shows it a little further on.
     @ViewBuilder
     private func drawing(_ now: YourDayNow) -> some View {
         if let art = now.head.art {
-            let time: Double = 2 + Double(entry.minute) / 15 * 0.7
+            let time: Double = 2 + Double(entry.minute) / 5 * 0.45
             Canvas { context, size in
                 guard size.width > 1, size.height > 1 else { return }
                 var brush = FineBrush(context: context, tint: .white, size: size, t: time)

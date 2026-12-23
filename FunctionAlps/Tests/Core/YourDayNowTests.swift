@@ -87,6 +87,6 @@ struct YourDayNowTests {
 
     @Test("The picture changes on the quarter hours")
     func quarters() {
-        #expect(YourDayNow.minutes(from: 440, count: 3) == [440, 450, 465])
+        #expect(YourDayNow.minutes(from: 440, count: 3) == [440, 445, 450])
     }
 }

@@ -12,7 +12,7 @@ enum BarSign {
     case orb
 }
 
-/// One sign in a box of 24 by 24. Only the page one is on moves.
+/// One sign in a box of 24 by 24. They all move, like Orbi between them.
 struct BarSignView: View {
     let sign: BarSign
     let ink: Color
