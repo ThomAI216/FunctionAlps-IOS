@@ -585,7 +585,8 @@ struct MainTabView: View {
         }
     }
 
-    var body: some View {
+    // Apart from what is hung on it below: as one chain it is too long for the compiler.
+    private var tabs: some View {
         TabView(selection: $router.tab) {
             NavigationStack(path: $router.homePath) {
                 HomeView()
@@ -627,6 +628,10 @@ struct MainTabView: View {
             }
             .tag(AppRouter.Tab.profile)
         }
+    }
+
+    private var dressed: some View {
+        tabs
         .tint(FAColor.brand)
         .preferredColorScheme(router.showsDarkHome ? .dark : nil)
         .overlay(alignment: .bottom) {
@@ -638,6 +643,10 @@ struct MainTabView: View {
         .fullScreenCover(isPresented: $router.orbiShown) {
             OrbiView().environment(router).environment(dependencies)
         }
+    }
+
+    var body: some View {
+        dressed
         .background { PageScrollFinger(scroll: scroll).frame(width: 0, height: 0) }
         .onChange(of: router.place, initial: true) { _, _ in scroll.turned(to: router.isAtRoot ? router.tab : nil) }
         .task {

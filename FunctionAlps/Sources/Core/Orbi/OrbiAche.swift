@@ -85,12 +85,13 @@ struct OrbiAche: Sendable, Equatable {
     var message: String {
         let since = self.since?.title ?? "", start = self.start?.title ?? ""
         let noticed = Sign.allCases.filter(signs.contains).map(\.title).joined(separator: ", ")
-        return [
-            "Orbi · " + area.title,
-            Self.sinceQuestion + " " + since,
-            Self.startQuestion + " " + start,
-            Self.signsQuestion + " " + noticed,
-        ].joined(separator: "\n")
+        let lines: [String] = [
+            "Orbi · \(area.title)",
+            "\(Self.sinceQuestion) \(since)",
+            "\(Self.startQuestion) \(start)",
+            "\(Self.signsQuestion) \(noticed)",
+        ]
+        return lines.joined(separator: "\n")
     }
 
     static var sinceQuestion: String { String(localized: "orbi.ache.q.since", defaultValue: "Since when?") }

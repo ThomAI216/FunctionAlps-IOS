@@ -76,7 +76,7 @@ extension OrbiModel {
             memory[key]?.day = nil
             return true
         } catch {
-            await fail(key, error)
+            if conversation.card(key) == nil { offerErrors[key] = await words(error) } else { await fail(key, error) }
             return false
         }
     }

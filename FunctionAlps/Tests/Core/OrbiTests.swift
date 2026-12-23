@@ -72,9 +72,11 @@ struct OrbiConversationTests {
     func wrongRef() {
         var talk = OrbiConversation()
         _ = talk.received(OrbiReply(acts: [OrbiAct(type: .drink, id: "tea")]))
-        #expect(talk.received(OrbiReply(acts: [OrbiAct(type: .meal, ref: "c1")])).isEmpty)
+        let otherType = talk.received(OrbiReply(acts: [OrbiAct(type: .meal, ref: "c1")]))
+        #expect(otherType.isEmpty)
         talk.set("c1", state: .undone)
-        #expect(talk.received(OrbiReply(acts: [OrbiAct(type: .drink, ref: "c1", ml: 300)])).isEmpty)
+        let takenBack = talk.received(OrbiReply(acts: [OrbiAct(type: .drink, ref: "c1", ml: 300)]))
+        #expect(takenBack.isEmpty)
         #expect(talk.recent.isEmpty)
     }
 
@@ -170,7 +172,7 @@ struct OrbiAcheTests {
 
     @Test("The message starts with Orbi and the area, and carries the answers")
     func message() {
-        let lines = form(.fewDays, .wokeWithIt, [.tingling, .fever]).message.split(separator: "\n")
+        let lines = form(.fewDays, .wokeWithIt, [.tingling, .fever]).message.components(separatedBy: "\n")
         #expect(lines.count == 4)
         #expect(lines[0] == "Orbi · " + OrbiAche.Area.neck.title)
         #expect(lines[3].hasSuffix(OrbiAche.Sign.tingling.title + ", " + OrbiAche.Sign.fever.title))

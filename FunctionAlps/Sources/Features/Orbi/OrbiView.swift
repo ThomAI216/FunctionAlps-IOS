@@ -23,6 +23,16 @@ struct OrbiView: View {
     private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
 
     var body: some View {
+        stage
+            .preferredColorScheme(asking || !theme.dark ? .light : .dark)
+            .onAppear { open() }
+            .onChange(of: router.orbiOpenings) { listenIfAsked() }
+            .onChange(of: model?.choiceAsked) { old, new in choiceAsked(old, new) }
+            .onChange(of: scenePhase) { _, phase in left(for: phase) }
+            .onDisappear { gone() }
+    }
+
+    private var stage: some View {
         ZStack {
             LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             if let model, let speech {
@@ -37,29 +47,29 @@ struct OrbiView: View {
                 }
             }
         }
-        .preferredColorScheme(asking || !theme.dark ? .light : .dark)
-        .onAppear { open() }
-        .onChange(of: router.orbiOpenings) { listenIfAsked() }
-        .onChange(of: model?.choiceAsked) { old, new in
-            // The server wants the choice first: the microphone closes and the page shows.
-            guard old != nil, let model, let new, new > 0 else { return }
-            speech?.leave()
-            gate = .checking
-            Task { await settle(model, required: true) }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            // The microphone never stays open behind another app.
-            if phase == .background { speech?.leave() }
-            if phase != .active, let model { Task { await model.flush() } }
-        }
-        .onDisappear {
-            // Closed: nothing more is listened to, and what was said but not finished is not sent.
-            speech?.onFinal = { _ in }
-            speech?.leave()
-            if let model {
-                model.lastUsed = Date()
-                Task { await model.flush() }
-            }
+    }
+
+    /// The server wants the choice first: the microphone closes and the page shows.
+    private func choiceAsked(_ old: Int?, _ new: Int?) {
+        guard old != nil, let model, let new, new > 0 else { return }
+        speech?.leave()
+        gate = .checking
+        Task { await settle(model, required: true) }
+    }
+
+    /// The microphone never stays open behind another app.
+    private func left(for phase: ScenePhase) {
+        if phase == .background { speech?.leave() }
+        if phase != .active, let model { Task { await model.flush() } }
+    }
+
+    /// Closed: nothing more is listened to, and what was said but not finished is not sent. Under the camera he is only covered.
+    private func gone() {
+        if !router.orbiShown { speech?.onFinal = { _ in } }
+        speech?.leave()
+        if let model {
+            model.lastUsed = Date()
+            Task { await model.flush() }
         }
     }
 
@@ -161,9 +171,17 @@ struct OrbiView: View {
         }
     }
 
-    /// Called from the middle button: he listens at once, visibly.
+    private func ear(for model: OrbiModel) -> LiveSpeech {
+        let meals = dependencies.meals
+        let recorder = SpeechDictation(purpose: .answer, maxSeconds: SpeechDictation.storySeconds) { audio, mime in try await meals.transcribe(audio: audio, mimeType: mime) }
+        let ear = LiveSpeech(recorder: recorder, silence: .seconds(8))
+        ear.onFinal = { words in Task { await model.say(words) } }
+        return ear
+    }
+
+    /// Called from the middle button: he listens at once, visibly. Never once he is closed: an answer may arrive after that.
     private func listenIfAsked() {
-        guard gate == .open, router.orbiWantsMic, let speech, let model else { return }
+        guard gate == .open, router.orbiShown, router.orbiWantsMic, let speech, let model else { return }
         router.orbiWantsMic = false
         model.page = router.orbiFrom
         if !speech.listening, !model.waiting { speech.toggle() }
@@ -215,7 +233,7 @@ struct OrbiView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .disabled(working)
+            .disabled(working || gate != .open)
             .accessibilityLabel(speech.listening ? String(localized: "note.voice.stop", defaultValue: "Stop and write it down") : String(localized: "life.talk.talk", defaultValue: "Talk to Orbi"))
             status(model, speech)
             let words = speech.text.tail(typeSize >= .xxLarge ? 60 : 84)
@@ -275,6 +293,7 @@ struct OrbiView: View {
                     }
                 }
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+                .disabled(gate != .open)
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: model.focus) { _, focus in
@@ -300,7 +319,7 @@ struct OrbiView: View {
     }
 
     private func composer(_ model: OrbiModel, _ speech: LiveSpeech) -> some View {
-        let ready = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.waiting
+        let ready = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.waiting && gate == .open
         return HStack(alignment: .bottom, spacing: 8) {
             TextField(String(localized: "orbi.write", defaultValue: "Write to Orbi…"), text: $text, axis: .vertical)
                 .focused($focused)
