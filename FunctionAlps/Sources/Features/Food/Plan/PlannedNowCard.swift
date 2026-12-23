@@ -66,7 +66,7 @@ struct PlannedNowCard: View {
             // Without a target there is nothing to fill.
             if let part { FuelLine(fraction: part, tint: FuelTint(macroKey: share.kind.rawValue), height: 4).padding(.bottom, 4) }
             FuelNumber(value: "\(grams)", unit: "g", size: 21)
-            Text(share.kind.name).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(share.kind.nameColor)
+            Text(share.kind.name).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(share.kind.word(on: nil))
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

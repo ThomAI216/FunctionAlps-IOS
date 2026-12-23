@@ -193,12 +193,4 @@ final class FoodViewModel {
             return MicroCoverage.overall(meals: dayMeals, sex: sex)
         }
     }
-
-    /// "today · 14:05", "yesterday · 20:10", "28.08 · 12:30" — the Expo `formatWhen`.
-    func when(_ date: Date) -> String {
-        let hm = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-        if calendar.isDateInToday(date) { return String(localized: "food.when.today", defaultValue: "today · \(hm)") }
-        if calendar.isDateInYesterday(date) { return String(localized: "food.when.yesterday", defaultValue: "yesterday · \(hm)") }
-        return date.formatted(.dateTime.day(.twoDigits).month(.twoDigits)) + " · " + hm
-    }
 }

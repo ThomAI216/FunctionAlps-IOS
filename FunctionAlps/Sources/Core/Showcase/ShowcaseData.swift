@@ -168,6 +168,11 @@ enum ShowcaseData {
         MealItem(name: "almonds", estimatedGrams: 20, kcal: 116, proteinG: 4.2, carbsG: 4.3, fatG: 10, fiberG: 2.5),
     ], scores: MealScores(inflammation: 80, glycemic: 76, digestion: 78))
 
+    private static let yoghurt = Plate(type: .snack, hour: 16, minute: 10, name: "Yoghurt and walnuts", photo: nil, items: [
+        MealItem(name: "Greek yoghurt", estimatedGrams: 125, kcal: 121, proteinG: 11, carbsG: 5, fatG: 6, flags: ["fermented"]),
+        MealItem(name: "walnuts", estimatedGrams: 15, kcal: 98, proteinG: 2.3, carbsG: 2.1, fatG: 9.8, fiberG: 1, flags: ["omega3"]),
+    ], scores: MealScores(inflammation: 86, glycemic: 73, digestion: 46))
+
     /// Round sample amounts for the number pages: generic food, nobody's data. Vitamin K2 and biotin stay empty, as in the food tables.
     private static func micros(_ type: MealLog.MealType) -> [String: Double] {
         switch type {
@@ -202,7 +207,8 @@ enum ShowcaseData {
 
     /// Breakfast and a snack so far today (the morning screenshots); three meals every earlier day.
     static func meals(since: Date) -> [MealLog] {
-        var out: [MealLog] = [meal(snack, ago: 0, id: "showcase-meal-snack-0"), meal(breakfast, ago: 0, id: "showcase-meal-breakfast-0")]
+        var out: [MealLog] = [meal(snack, ago: 0, id: "showcase-meal-snack-0"), meal(breakfast, ago: 0, id: "showcase-meal-breakfast-0"),
+                              meal(yoghurt, ago: 1, id: "showcase-meal-snack-1")]
         for ago in 1...20 {
             out.append(meal(dinner, ago: ago, id: "showcase-meal-dinner-\(ago)"))
             out.append(meal(lunch, ago: ago, id: "showcase-meal-lunch-\(ago)"))

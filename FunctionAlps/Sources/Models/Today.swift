@@ -312,13 +312,6 @@ struct MealReaction: Sendable, Equatable {
         if overall >= 4 { return .watch }
         return .bad
     }
-
-    /// Humanised flags for the card line; the sentiment flags are dropped, capped to `max`.
-    func flagLabels(max: Int = 3) -> [String] {
-        flags.filter { $0 != "overall_off" && $0 != "overall_rough" }
-            .map { $0.replacingOccurrences(of: "_", with: " ") }
-            .prefix(max).map { $0 }
-    }
 }
 
 /// A favorite = a SNAPSHOT of a logged meal the member wants back with one tap (`nb_favorite_meals`).

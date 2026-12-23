@@ -80,7 +80,7 @@ enum Showcase {
         case workouts, workoutsMore = "workouts-more", libraryWorkouts = "library-workouts"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
         // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
-        case foodToday = "food-today", foodBottom = "food-bottom", foodSupplements = "food-supplements", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
+        case foodToday = "food-today", foodBottom = "food-bottom", foodRecent = "food-recent", foodRecentOpen = "food-recent-open", foodSupplements = "food-supplements", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
         case macros, macrosQuality = "macros-quality", macrosBottom = "macros-bottom", macrosNutrients = "macros-nutrients", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
         case micros, microsBottom = "micros-bottom", microVitamins = "micro-vitamins", microMinerals = "micro-minerals", microVitaminD = "micro-vitamin-d", microMagnesium = "micro-magnesium", microOmega = "micro-omega"
         case coach
@@ -115,7 +115,7 @@ enum Showcase {
 
     /// The family that opens by itself in the nutrients card (`-FAPage amino_acid`), on the pages whose scene does not name a page of its own.
     static var nutrientFamily: NutrientFamily? {
-        guard screen == .mealNutrients || screen == .macrosNutrients || screen == .micros else { return nil }
+        guard screen == .mealNutrients || screen == .macrosNutrients else { return nil }
         return nutritionPage.flatMap(NutrientFamily.init(pageKey:))
     }
 
@@ -147,7 +147,7 @@ enum Showcase {
         switch screen {
         case .homeDay: 8
         case .supplementWheel: 14
-        case .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom: 12
+        case .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
         case .homeTraining: 17
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         default: nil
@@ -169,6 +169,10 @@ enum Showcase {
         default: false
         }
     }
+
+    /// The recent meals, small and with the first one unfolded.
+    static var isRecentMeals: Bool { screen == .foodRecent || screen == .foodRecentOpen }
+    static var opensMeal: Bool { screen == .foodRecentOpen }
 
     static var isOrbiShot: Bool {
         switch screen {
@@ -242,7 +246,7 @@ enum Showcase {
         case .profile: "functionalps://profile"
         case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
-        case .food, .foodToday, .foodBottom, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
+        case .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
         case .mealDrawn, .mealQuality, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"
         case .mealFelt: "functionalps://meal/\(ShowcaseData.drawnMealId)?rate=1"
         case .macros, .macrosQuality, .macrosBottom, .macrosNutrients: "functionalps://nutrition/macros"

@@ -209,7 +209,7 @@ jobs:
         working-directory: .   # the checkout, and its FunctionAlps folder, come after
         run: echo "started=true" >> "$GITHUB_OUTPUT"
 
-      # Three kinds of Mac are asked at once. Each one leaves a small file; the oldest file's Mac makes the build, any later one stops
+      # Three kinds of Mac are asked at once. Each one leaves a small file; the oldest file's Mac makes the build (by its time: the numbers do not grow in order), any later one stops
       # here. (The name alone is no lock: a run may hold two files of one name, seen 2026-12-23.)
       - name: The first Mac takes the build
         working-directory: .
@@ -230,7 +230,7 @@ jobs:
           MINE: ${{ steps.put.outputs.artifact-id }}
         # No answer from GitHub: better two builds than none.
         run: |
-          FIRST=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=testflight-claim-$GITHUB_RUN_ATTEMPT" --jq '[.artifacts[].id] | min' || true)
+          FIRST=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=testflight-claim-$GITHUB_RUN_ATTEMPT" --jq '.artifacts | sort_by(.created_at, .id) | .[0].id // empty' || true)
           echo "first: $FIRST, mine: $MINE"
           [ -z "$FIRST" ] || [ "$FIRST" = "null" ] || [ "$FIRST" = "$MINE" ]
 

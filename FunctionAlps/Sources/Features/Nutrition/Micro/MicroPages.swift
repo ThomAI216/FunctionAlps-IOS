@@ -188,7 +188,7 @@ enum MicroBack {
     static func label(path: [Route], nutrientKey: String) -> String? {
         guard let index = path.lastIndex(of: .microNutrient(nutrientKey)), index > 0 else { return nil }
         switch path[index - 1] {
-        case .microGroup(let raw): return NutrientCatalog.GroupKey(rawValue: raw)?.title ?? NutrientFamily(pageKey: raw)?.title
+        case .microGroup(let raw): return NutrientFamily(pageKey: raw)?.title
         case .micronutrients: return MicroWords.hubTitle
         default: return nil
         }
