@@ -4,14 +4,21 @@ import SwiftUI
 struct DialHandle: Equatable, Sendable {
     let minute: Int
     let name: String
+    /// The hours of the thing it moves: they grow, and only a drag that starts on them moves it. Nil = the bar at `minute`.
+    var focus: DialFocus? = nil
+
+    var chosen: DialFocus { focus ?? DialFocus(start: minute, length: DialClock.step) }
 }
 
-/// The 24 hours as 96 fine bars, noon on top and midnight at the bottom. A drag on the ring says what is there; with a
-/// `handle` the drag moves that time. It needs a deep ground behind it. Under 200 points it is a still picture for a card.
+/// The 24 hours as 96 fine bars, midnight on top and noon at the bottom, with small icons outside the ring at their hours. Nothing is
+/// written inside: a caller lays its own drawing over the middle (`innerDiameter`). On the large look a tap chooses what is there
+/// (`onSelect`), and only a drag that starts on the chosen thing moves it (`handle`, `onMove`). It needs a deep ground behind it.
+/// Under 200 points it is a still picture for a card.
 ///
-/// Beside a list (about 190 points): `DayDial(day:size:look: .compact, point:actions:)`. It moves and shows every sign, the
-/// triangle and the action dots, with no words inside; the card around it takes the tap.
+/// Beside a list (about 190 points): `DayDial(day:size:look: .compact, point:actions:)`. It moves and shows the triangle and the
+/// action dots; the card around it takes the tap.
 struct DayDial: View {
+    /// What a small still dial says in its middle. The large and compact looks never write anything.
     enum Center { case sleep, none }
     enum Look { case large, compact, still }
 
@@ -24,8 +31,6 @@ struct DayDial: View {
     let handle: DialHandle?
     /// What a row of the page points to.
     let point: DialStop?
-    /// The hand walks through the day by itself.
-    let tours: Bool
     /// The day's actions, as dots outside the ring.
     let actions: [DialAction]
     /// When the supplements are taken, as signs outside the ring. Nil = the page does not show them.
@@ -34,8 +39,13 @@ struct DayDial: View {
     let supplement: String?
     /// The bars step back, for a page about something else.
     let quiet: Bool
+    /// The time now when the day is today: the triangle stands there and the free time behind it goes pale.
+    let now: Int?
+    /// The chosen thing, when the caller keeps it.
+    let selection: Binding<DialStop?>?
     let onMove: (@MainActor (Int) -> Void)?
     let onPick: (@MainActor (Int) -> Void)?
+    let onSelect: (@MainActor (DialStop?) -> Void)?
 
     /// Where the bars were when the day last changed; nil before the first drawing.
     @State private var origin: [DialMark]? = nil
@@ -43,20 +53,19 @@ struct DayDial: View {
     @State private var growing = true
     @State private var settled = false
     @State private var onScreen = true
-    @State private var picked: Int? = nil
+    @State private var own: DialStop? = nil
     @State private var spoken: Int? = nil
-    @State private var grabbed: Bool? = nil
-    /// Counts the hand's steps; 0 is the rest between two rounds.
-    @State private var tour = 0
+    @State private var grabbed: DialGrab? = nil
     @GestureState private var finger: Int? = nil
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    /// `onPick`: a tap on the ring. `onMove`: the handle's new time, in steps of 15 minutes.
+    /// `onSelect`: what a tap chose, nil when it chose nothing. `onPick`: instead of that, the caller takes the tapped time and keeps
+    /// the choice itself (with `handle`). `onMove`: the handle's new time, in steps of 15 minutes. `tours` does nothing any more.
     init(day: DialDay, size: CGFloat, look: Look? = nil, selected: DialKind? = nil, lit: Set<DialKind> = [], center: Center = .sleep, handle: DialHandle? = nil,
          point: DialStop? = nil, tours: Bool = false, actions: [DialAction] = [], supplements: DialSupplements? = nil, supplement: String? = nil, quiet: Bool = false,
-         onMove: (@MainActor (Int) -> Void)? = nil, onPick: (@MainActor (Int) -> Void)? = nil) {
+         now: Int? = nil, selection: Binding<DialStop?>? = nil, onMove: (@MainActor (Int) -> Void)? = nil, onPick: (@MainActor (Int) -> Void)? = nil,
+         onSelect: (@MainActor (DialStop?) -> Void)? = nil) {
         self.day = day
         self.size = size
         self.look = look ?? (size >= 200 ? .large : .still)
@@ -64,47 +73,81 @@ struct DayDial: View {
         self.center = center
         self.handle = handle
         self.point = point
-        self.tours = tours
         self.actions = actions
         self.supplements = supplements
         self.supplement = supplement
         self.quiet = quiet
+        self.now = now
+        self.selection = selection
         self.onMove = onMove
         self.onPick = onPick
+        self.onSelect = onSelect
     }
 
-    private struct Change: Equatable { let day: DialDay; let lit: Set<DialKind> }
+    /// The width of the free middle of a large dial: what a caller's drawing or Orbi can fill.
+    static func innerDiameter(size: CGFloat, actions: Bool = false, supplements: Bool = false) -> CGFloat {
+        let edge: CGFloat = largeEdge(actions: actions, supplements: supplements)
+        return max(0, size / 2 - edge) * 1.4
+    }
+
+    /// How far outside the rim the icons stand: past the actions' dots.
+    private static func iconReach(actions: Bool) -> CGFloat { actions ? 23 : 17 }
+
+    private static func largeEdge(actions: Bool, supplements: Bool) -> CGFloat {
+        let reach = iconReach(actions: actions)
+        // The supplements stand further out than the icons.
+        return supplements ? reach + 24 : reach + 8
+    }
+
+    private struct Change: Equatable {
+        let day: DialDay
+        let lit: Set<DialKind>
+        let focus: DialFocus?
+        /// To the quarter of an hour: the picture changes no more often.
+        let now: Int?
+    }
 
     private var large: Bool { look == .large }
-    /// The room around the ring: "12:00" and "Midnight", the triangle, the dots.
+    private var marked: Bool { large && !quiet }
+    /// The room around the ring: the triangle, the dots, the icons, the supplements' signs.
     private var edge: CGFloat {
         let more = supplements != nil
         switch look {
-        case .large: return actions.isEmpty ? (more ? 23 : 20) : (more ? 33 : 26)
+        case .large:
+            if marked { return Self.largeEdge(actions: !actions.isEmpty, supplements: more) }
+            return actions.isEmpty ? (more ? 23 : 20) : (more ? 33 : 26)
         case .compact: return actions.isEmpty ? (more ? 14 : 11) : (more ? 24 : 19)
         case .still: return 1
         }
     }
     /// The supplements' own track, outside the actions' dots.
     private var track: CGFloat {
+        if marked { return Self.iconReach(actions: !actions.isEmpty) + 15 }
         if large { return actions.isEmpty ? 10 : 20 }
         return actions.isEmpty ? 8 : 17
     }
     private var radius: CGFloat { size / 2 - edge }
     private var still: Bool { reduceMotion || !onScreen || scenePhase != .active || (look == .still && settled) }
-    private var change: Change { Change(day: day, lit: lit) }
+    private var chosen: DialStop? { selection?.wrappedValue ?? own }
+    private var focus: DialFocus? {
+        if let handle { return handle.chosen }
+        return large ? chosen?.focus : nil
+    }
+    private var change: Change {
+        Change(day: day, lit: lit, focus: focus, now: now.map { $0 / DialClock.step * DialClock.step })
+    }
 
     var body: some View {
         ZStack {
             shade
             ring.opacity(quiet ? 0.42 : 1)
             if let supplements, look != .still {
-                DialSupplementLayer(supplements: supplements, radius: radius, reach: track, small: !large, chosen: supplement, faint: !lit.isEmpty, still: still)
+                DialSupplementLayer(supplements: supplements, radius: radius, reach: track, small: !large, chosen: supplement, faint: !lit.isEmpty || focus != nil, still: still)
             }
-            if large { edgeLabels }
-            if look != .still { DialHand(aim: aim, radius: radius, quick: finger != nil, small: !large, lift: lift) }
+            if marked { icons }
+            if look != .still { DialHand(aim: aim, radius: radius, small: !large, lift: lift) }
             if let handle { knob(handle) }
-            if center == .sleep, look != .compact { middle }
+            if center == .sleep { middle }
         }
         .frame(width: size, height: size)
         .contentShape(DialRing(edge: edge), eoFill: true)
@@ -116,30 +159,22 @@ struct DayDial: View {
             changedAt = Date()
         }
         .onChange(of: change) { old, _ in
-            let now = Date()
+            let moment = Date()
             // Read before `settled` falls: it says whether the old day had arrived.
-            origin = marks(goal(old.day, old.lit), at: now)
+            origin = marks(goal(old), at: moment)
             growing = false
             settled = false
-            changedAt = now
+            changedAt = moment
+        }
+        // The chosen thing follows a day that changed under it.
+        .onChange(of: day) { _, next in
+            if let own { self.own = next.selection(at: Int(own.aim)) }
         }
         // Every dial has arrived by then; a small one also rests, for seven of them must not run seven clocks.
         .task(id: change) {
             settled = false
             try? await Task.sleep(for: .seconds(2.2))
             if !Task.isCancelled { settled = true }
-        }
-        .task(id: picked) {
-            guard picked != nil else { return }
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled { picked = nil }
-        }
-        .task(id: touring) {
-            while touring {
-                try? await Task.sleep(for: .seconds(2.6))
-                if Task.isCancelled { return }
-                tour += 1
-            }
         }
         .onChange(of: finger == nil) { _, lifted in if lifted { grabbed = nil } }
         .sensoryFeedback(.selection, trigger: finger.map { DialMath.bar(of: $0) })
@@ -155,15 +190,12 @@ struct DayDial: View {
             .allowsHitTesting(false)
     }
 
-    /// The signs keep their size better than the bars, so on a small dial they need more room between them.
-    private func goal(_ day: DialDay, _ lit: Set<DialKind>) -> [DialMark] {
-        DialMark.all(day, lit: lit, room: DialMark.signRoom * signScale / min(1, Double(radius) / 145))
+    private func goal(_ change: Change) -> [DialMark] {
+        DialMark.all(change.day, lit: change.lit, focus: change.focus, now: change.now)
     }
 
-    private var signScale: Double { min(1, max(0.75, Double(radius) / 145)) }
-
     private var ring: some View {
-        let goal = self.goal(day, lit)
+        let goal = self.goal(change)
         return TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: still)) { timeline in
             let bars: [DialMark] = marks(goal, at: timeline.date)
             // A small dial's wave never moves, so it does not jump when the picture comes to rest.
@@ -204,36 +236,41 @@ struct DayDial: View {
         for (i, mark) in marks.enumerated() where mark.length > 0.001 {
             let minute = (Double(i) + 0.5) * Double(DialClock.step)
             let shape = mark.shape(at: i, time: time)
-            let outer = Double(radius) * (1 - shape.from)
+            // A chosen bar grows outward.
+            let outer = Double(radius) * (1 - shape.from + 0.05 * mark.lift)
             let inner = Double(radius) * (1 - shape.from - shape.length)
             var path = Path()
             path.move(to: DialMath.point(minute, center: middle, radius: CGFloat(outer)))
             path.addLine(to: DialMath.point(minute, center: middle, radius: CGFloat(inner)))
             let width = CGFloat(max(1.1, mark.width * scale))
             context.stroke(path, with: .color(mark.color(shape.alpha)), style: StrokeStyle(lineWidth: width, lineCap: .round))
-            if look != .still, mark.dot > 0.02 { DialSigns.draw(mark, index: i, center: middle, radius: radius, scale: signScale, time: time, in: &context) }
         }
-        if look != .still { DialDots.draw(actions, alpha: lit.isEmpty ? 1 : 0.4, center: middle, radius: radius, time: time, in: &context) }
+        if look != .still { DialDots.draw(actions, alpha: lit.isEmpty && focus == nil ? 1 : 0.4, center: middle, radius: radius, time: time, in: &context) }
     }
 
-    private var edgeLabels: some View {
-        VStack {
-            Text(verbatim: "12:00").opacity(covered(720, by: 45) ? 0 : 1)
-            Spacer(minLength: 0)
-            Text(String(localized: "life.dial.midnight", defaultValue: "Midnight")).opacity(covered(0, by: 60) ? 0 : 1)
+    private var icons: some View {
+        let reach: CGFloat = radius + Self.iconReach(actions: !actions.isEmpty)
+        let middle = CGPoint(x: size / 2, y: size / 2)
+        return ZStack {
+            ForEach(DialIcons.all(day, radius: Double(reach))) { icon in
+                Image(systemName: icon.symbol)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(light(icon)))
+                    .position(DialMath.point(icon.place, center: middle, radius: reach))
+            }
         }
-        .font(.system(size: 12))
-        .foregroundStyle(Color.white.opacity(0.9))
-        .frame(height: size)
+        .frame(width: size, height: size)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    /// The triangle or a supplement stands where a word is: the word steps out.
-    private func covered(_ minute: Int, by reach: Int) -> Bool {
-        if signs.contains(where: { abs(DialMath.way(from: Double(minute), to: $0)) <= Double(reach) }) { return true }
-        guard let aim else { return false }
-        return DialClock.distance(minute, Int(aim) % 1440) <= reach
+    private func light(_ icon: DialIcon) -> Double {
+        if let focus {
+            let holds = DialClock.holds(icon.minute, start: focus.start - DialClock.step, length: focus.length + DialClock.step * 2)
+            return holds ? 1 : DialMark.dimmed
+        }
+        if !lit.isEmpty { return lit.contains(icon.kind) ? 0.92 : DialMark.dimmed }
+        return 0.92
     }
 
     private func knob(_ handle: DialHandle) -> some View {
@@ -248,33 +285,14 @@ struct DayDial: View {
             .accessibilityHidden(true)
     }
 
-    // MARK: The middle
+    // MARK: The hand
 
-    private struct Reading { let time: String; let name: String }
-
-    /// The hand walks only while nobody is touching, moving, reading or lighting anything, and somebody can see it.
-    private var touring: Bool {
-        let free = finger == nil && picked == nil && handle == nil && point == nil && lit.isEmpty
-        return tours && large && free && center == .sleep && !still && !voiceOver
-    }
-
-    private var stop: DialStop? {
-        if let point { return point }
-        guard touring else { return nil }
-        let stops = day.stops
-        let place = tour % (stops.count + 1)
-        return place == 0 ? nil : stops[place - 1]
-    }
-
-    /// Where the hand stands. While a time is moved the knob does that work.
+    /// Where the hand stands: what a row points to, else now, else the chosen thing. While a time is moved the knob does that work.
     private var aim: Double? {
         guard handle == nil else { return nil }
-        if let minute = finger ?? picked {
-            guard center == .sleep else { return nil }
-            if let moment = day.moment(at: minute) { return Double(moment.start) + Double(moment.length) / 2 }
-            return Double(minute)
-        }
-        return stop?.aim
+        if let point { return point.aim }
+        if let now { return Double(now) }
+        return chosen?.aim
     }
 
     /// Where the supplements' signs stand.
@@ -290,51 +308,30 @@ struct DayDial: View {
         let near = DialDots.minutes(actions, radius: radius).contains { abs(DialMath.way(from: aim, to: $0)) < room }
         let reach: Double = 13 / (Double(radius + track) * 2 * .pi) * Double(DialClock.day)
         let sign = signs.contains { abs(DialMath.way(from: aim, to: $0)) < reach }
-        // Without dots the signs stand on the triangle's own track.
-        if sign { return near ? track + 1 : (actions.isEmpty ? 11 : 0) }
+        // Without dots a quiet dial's signs stand on the triangle's own track; with icons they are far outside it.
+        if quiet, sign { return near ? track + 1 : (actions.isEmpty ? 11 : 0) }
         return near ? 11 : 0
     }
 
-    private var reading: Reading? {
-        if let handle, finger == nil || grabbed == true { return Reading(time: DialClock.text(handle.minute), name: handle.name) }
-        guard large else { return nil }
-        guard let minute = finger ?? picked else { return stop.map { Reading(time: DialClock.text($0.minute), name: $0.name) } }
-        // A meal or a training says when it starts, not where the finger is.
-        let start = day.moment(at: minute)?.start ?? minute / DialClock.step * DialClock.step
-        return Reading(time: DialClock.text(start), name: DialWords.name(at: minute, in: day))
-    }
+    // MARK: The middle
 
+    /// Only a small still dial says anything: the hours of sleep.
     @ViewBuilder
     private var middle: some View {
-        if let reading {
-            words(reading.time, unit: nil, under: reading.name)
-        } else if large, lit.count == 1, let kind = lit.first, kind != .sleep, kind != .digesting, day.kinds.contains(kind) {
-            // What is lit says how much of it there is.
-            let amount = DialWords.parts(kind, day)
-            words(amount.value, unit: amount.unit, under: DialWords.name(kind, day))
-        } else if let asleep = day.asleepMinutes {
+        if look == .still, let asleep = day.asleepMinutes {
             let hours = DialWords.hours(asleep)
-            words(hours.value, unit: hours.unit, under: String(localized: "life.dial.ofSleep", defaultValue: "of sleep"))
-        }
-    }
-
-    private func words(_ value: String, unit: String?, under: String) -> some View {
-        let number: CGFloat = large ? size * 0.155 : size * 0.22
-        return VStack(spacing: 0) {
+            let number: CGFloat = size * 0.22
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value).font(.system(size: number, weight: .light)).tracking(-1).monospacedDigit()
-                if let unit { Text(unit).font(.system(size: max(9, number * 0.32))) }
+                Text(hours.value).font(.system(size: number, weight: .light)).tracking(-1).monospacedDigit()
+                if let unit = hours.unit { Text(unit).font(.system(size: max(9, number * 0.32))) }
             }
-            if large {
-                Text(under).font(.system(size: 15)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-            }
+            .foregroundStyle(Color.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(width: radius * 1.06)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
-        .foregroundStyle(Color.white)
-        .lineLimit(large ? 2 : 1)
-        .minimumScaleFactor(0.6)
-        .frame(width: radius * 1.06)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     // MARK: Touch
@@ -343,20 +340,30 @@ struct DayDial: View {
         DragGesture(minimumDistance: 0)
             .updating($finger) { value, finger, _ in finger = minute(at: value.location) }
             .onChanged { value in
-                guard let handle, let onMove else { return }
+                guard let handle, let onMove, grabbed != nil || DialDrag.isDrag(value.translation) else { return }
                 let started = minute(at: value.startLocation)
-                let holds = grabbed ?? (DialClock.distance(started, handle.minute) <= 50)
-                if grabbed == nil { grabbed = holds }
-                guard holds else { return }
-                let next = DialClock.snap(minute(at: value.location))
+                let grab = grabbed ?? DialGrab(holds: DialDrag.starts(started, on: handle.chosen), time: handle.minute, finger: started)
+                if grabbed == nil { grabbed = grab }
+                guard grab.holds else { return }
+                let next = DialDrag.moved(grab.time, fingerFrom: grab.finger, fingerTo: minute(at: value.location))
                 if next != handle.minute { onMove(next) }
             }
             .onEnded { value in
-                let moved = hypot(value.translation.width, value.translation.height)
-                guard moved < 10, grabbed != true else { return }
-                let place = minute(at: value.location)
-                if let onPick { onPick(place) } else { picked = place }
+                guard grabbed == nil, !DialDrag.isDrag(value.translation) else { return }
+                tap(minute(at: value.location))
             }
+    }
+
+    /// A tap chooses what is there, or lets go of it. It never moves anything.
+    private func tap(_ place: Int) {
+        if let onPick {
+            onPick(place)
+            return
+        }
+        let hit = day.selection(at: place)
+        let next: DialStop? = hit == chosen ? nil : hit
+        if let selection { selection.wrappedValue = next } else { own = next }
+        onSelect?(next)
     }
 
     private func minute(at point: CGPoint) -> Int { DialMath.minute(at: point, center: CGPoint(x: size / 2, y: size / 2)) }

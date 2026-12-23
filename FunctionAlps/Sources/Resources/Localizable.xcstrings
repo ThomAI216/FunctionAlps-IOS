@@ -60034,38 +60034,6 @@
         }
       }
     },
-    "life.dial.midnight": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Midnight"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minuit"
-          }
-        }
-      }
-    },
-    "life.dial.ofSleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "of sleep"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "de sommeil"
-          }
-        }
-      }
-    },
     "life.dial.legendHint": {
       "localizations": {
         "en": {

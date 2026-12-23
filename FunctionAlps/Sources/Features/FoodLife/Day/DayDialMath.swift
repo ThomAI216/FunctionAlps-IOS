@@ -216,7 +216,8 @@ struct DialDay: Equatable, Sendable {
     func kind(at minute: Int) -> DialKind { bars[DialMath.bar(of: minute)].kind }
 }
 
-/// The dial's rules, apart from the view: a day → bars, and a point ↔ a time. Noon on top, midnight at the bottom, clockwise.
+/// The dial's rules, apart from the view: a day → bars, and a point ↔ a time. A clock of 24 hours: midnight on top, noon at the bottom,
+/// clockwise.
 enum DialMath {
     static let count = 96
     static let mealMinutes = 30
@@ -333,6 +334,18 @@ enum DialMath {
 
     static func covers(_ moment: DialDay.Moment, bar: Int) -> Bool { inside(bar, start: moment.start, length: moment.length) }
 
+    static func covers(_ focus: DialFocus, bar: Int) -> Bool { inside(bar, start: focus.start, length: focus.length) }
+
+    /// How much of the day has gone at `now`, in minutes counted from waking up (from midnight without a night). In the night the
+    /// whole day is still ahead when waking is nearer than going to bed, and gone otherwise.
+    static func passed(now: Int, wake: Int?, bed: Int?) -> Int {
+        guard let wake, let bed else { return DialClock.wrap(now) }
+        let whole = DialClock.span(from: wake, to: bed)
+        let along = DialClock.span(from: wake, to: now)
+        if along < whole { return along }
+        return DialClock.span(from: now, to: wake) < DialClock.span(from: bed, to: now) ? 0 : whole
+    }
+
     static func bars(wake: Int?, bed: Int?, workStart: Int?, workEnd: Int?, moments: [DialDay.Moment]) -> [DialDay.Bar] {
         let night = wake.flatMap { up in bed.map { DialClock.span(from: $0, to: up) } } ?? 0
         let shift = workEnd.flatMap { end in workStart.map { DialClock.span(from: $0, to: end) } } ?? 0
@@ -385,7 +398,7 @@ enum DialMath {
     }
 
     /// Radians for a screen whose y goes down.
-    static func angle(_ minute: Double) -> Double { minute / Double(DialClock.day) * 2 * .pi + .pi / 2 }
+    static func angle(_ minute: Double) -> Double { minute / Double(DialClock.day) * 2 * .pi - .pi / 2 }
 
     static func point(_ minute: Double, center: CGPoint, radius: CGFloat) -> CGPoint {
         let a = angle(minute)
@@ -394,7 +407,7 @@ enum DialMath {
 
     /// The time under a finger, to the minute.
     static func minute(at point: CGPoint, center: CGPoint) -> Int {
-        let a = atan2(Double(point.y - center.y), Double(point.x - center.x)) - .pi / 2
+        let a = atan2(Double(point.y - center.y), Double(point.x - center.x)) + .pi / 2
         let turn = (a / (2 * .pi) + 1).truncatingRemainder(dividingBy: 1)
         return DialClock.wrap(Int((turn * Double(DialClock.day)).rounded()))
     }
