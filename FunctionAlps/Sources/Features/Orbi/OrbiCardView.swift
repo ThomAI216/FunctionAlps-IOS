@@ -55,6 +55,7 @@ struct OrbiCardView: View {
         case .recipes(let recipes): OrbiRecipes(recipes: recipes, prep: card.act.prep == true, theme: theme)
         case .tips(let tips): OrbiTips(tips: tips, theme: theme)
         case .ache(let form): OrbiAcheView(model: model, ref: card.ref, form: form, theme: theme)
+        case .kitchen, .pantry, .groceries, .spent, .days, .short, .reply, .seen, .fridge, .menu: OrbiFallbackCard(model: model, card: card, theme: theme)
         case .nothing: bare
         }
     }
@@ -104,7 +105,8 @@ struct OrbiCardView: View {
 
     private var canUndo: Bool {
         switch card.result {
-        case .meal, .drinks, .entry, .checkin, .plan: true
+        case .meal, .drinks, .entry, .checkin, .plan, .pantry, .days: true
+        case .groceries(let added, _): !added.isEmpty
         case .ticked(let names, _): !names.isEmpty
         case .nothing: card.act.type == .note
         default: false
@@ -149,12 +151,70 @@ enum OrbiTitles {
         case .entry(let entry): OrbiEntryCard.title(entry, name: card.act.name)
         case .ticked(let names, let already): (names + already).joined(separator: ", ")
         case .ache(let form): form.area.title
+        case .kitchen(let kitchen): kitchen.recipes.map(\.card.title).joined(separator: ", ")
+        case .menu(let menu): menu.picks.first?.dish.name ?? kind(.menu)
+        case .short(let short): "\(short.title), \(short.minutes) min"
+        case .pantry, .groceries, .days, .spent: detail(card) ?? kind(card.act.type)
+        case .fridge(let foods): foods.map(\.name).joined(separator: ", ")
         default: card.act.type == .question || card.act.type == .plan ? card.act.words ?? kind(card.act.type) : kind(card.act.type)
+        }
+    }
+
+    /// The one line under a newer card's title.
+    static func detail(_ card: OrbiCard) -> String? {
+        switch card.result {
+        case .pantry(let added, let gone): pantry(added, gone)
+        case .groceries(let added, let already): (added + already).joined(separator: ", ")
+        case .spent(let spent): ["\(GroceryLogic.number(spent.chf)) CHF", spent.label].compactMap { $0 }.joined(separator: ", ")
+        case .days(let days): self.days(days)
+        case .short(let short): String(localized: "orbi.short.instead", defaultValue: "\(short.minutes) min instead of \(short.fullMinutes)")
+        default: card.act.words
+        }
+    }
+
+    private static func pantry(_ added: [String], _ gone: [String]) -> String {
+        var parts: [String] = []
+        if !added.isEmpty { parts.append(added.joined(separator: ", ")) }
+        if !gone.isEmpty {
+            let names = gone.joined(separator: ", ")
+            parts.append(String(localized: "orbi.pantry.gone", defaultValue: "Finished: \(names)"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private static func days(_ days: OrbiDays) -> String {
+        let first = PlanLogic.dayHeading(for: days.from)
+        let when = days.from == days.to ? first : first + " – " + PlanLogic.dayHeading(for: days.to)
+        return DayWords.change(days.kind) + ", " + when
+    }
+
+    static func missing(_ foods: [String]) -> String {
+        let names = foods.joined(separator: ", ")
+        return String(localized: "orbi.kitchen.missing", defaultValue: "Still to buy: \(names)")
+    }
+
+    static func subject(_ subject: OrbiSeen.Subject) -> String {
+        switch subject {
+        case .meal: String(localized: "orbi.photo.meal", defaultValue: "A meal")
+        case .menu: String(localized: "orbi.photo.menu", defaultValue: "A menu")
+        case .supplement: String(localized: "orbi.photo.supplement", defaultValue: "A supplement")
+        case .fridge: String(localized: "orbi.photo.fridge", defaultValue: "My kitchen")
+        case .recipe: String(localized: "orbi.photo.recipe", defaultValue: "A recipe")
+        case .other: String(localized: "orbi.photo.other", defaultValue: "Something else")
         }
     }
 
     static func kind(_ type: OrbiAct.Kind) -> String {
         switch type {
+        case .kitchen: String(localized: "orbi.kind.kitchen", defaultValue: "From your kitchen")
+        case .pantry: String(localized: "orbi.kind.pantry", defaultValue: "Your kitchen")
+        case .groceries: String(localized: "orbi.kind.groceries", defaultValue: "Your shopping list")
+        case .spent: String(localized: "orbi.kind.spent", defaultValue: "What you paid")
+        case .dayChange: String(localized: "orbi.kind.days", defaultValue: "A different day")
+        case .workoutShort: String(localized: "orbi.kind.short", defaultValue: "A shorter session")
+        case .answer: String(localized: "orbi.kind.answer", defaultValue: "An answer")
+        case .seen: String(localized: "orbi.kind.seen", defaultValue: "What I see")
+        case .menu: String(localized: "orbi.kind.menu", defaultValue: "The menu")
         case .meal: String(localized: "orbi.kind.meal", defaultValue: "Meal")
         case .drink: String(localized: "orbi.kind.drink", defaultValue: "Drink")
         case .workout: String(localized: "orbi.kind.workout", defaultValue: "Workout")

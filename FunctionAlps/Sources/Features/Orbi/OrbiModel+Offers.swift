@@ -52,7 +52,7 @@ extension OrbiModel {
 
     // MARK: Adding what was offered
 
-    private func adding(_ key: String, _ job: @escaping @MainActor () async -> Void) {
+    func adding(_ key: String, _ job: @escaping @MainActor () async -> Void) {
         guard !added.contains(key), !busy.contains(key) else { return }
         busy.insert(key)
         offerErrors[key] = nil

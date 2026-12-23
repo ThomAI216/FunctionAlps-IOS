@@ -25,6 +25,10 @@ protocol FoodLifeBackend: Sendable {
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws -> Pantry
     /// The plan week's list for this household, less what is at home. Same shape as `groceryList()`.
     func homeGroceries() async throws -> GroceryList
+    /// One line of the member's own on this plan week's list (`member_grocery_state`, as the web's "+ Add an item"). Answers its id.
+    func addGroceryItem(patientId: String, planId: String, periodStart: String, label: String, qty: String?) async throws -> String
+    /// Takes one of the member's own lines off again; never a line of the plan.
+    func removeGroceryItem(id: String) async throws
 
     func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion]
     func setRecipeFavourite(id: String, on: Bool) async throws
@@ -53,6 +57,8 @@ extension FoodLifeBackend {
     func stockPantry(planId: String, periodStart: String) async throws -> Pantry { throw absent() }
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws -> Pantry { throw absent() }
     func homeGroceries() async throws -> GroceryList { .empty }
+    func addGroceryItem(patientId: String, planId: String, periodStart: String, label: String, qty: String?) async throws -> String { throw absent() }
+    func removeGroceryItem(id: String) async throws { throw absent() }
     func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] { [] }
     func setRecipeFavourite(id: String, on: Bool) async throws { throw absent() }
     func foodBudget() async throws -> FoodBudgetWeek { throw absent() }

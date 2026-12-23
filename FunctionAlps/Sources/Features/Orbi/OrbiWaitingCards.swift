@@ -45,7 +45,9 @@ struct OrbiPhotoCard: View {
             .modifier(HomeGlass(theme: theme, radius: 26))
             .fullScreenCover(isPresented: $camera) {
                 CameraPicker(onImage: { image in
-                    if let jpeg = MealImage.jpeg(image) { model.took(jpeg, ref: card.ref) }
+                    guard let jpeg = MealImage.jpeg(image) else { return }
+                    // A kitchen or a recipe: Orbi says what he sees first, as with any photo.
+                    if of == "meal" { model.took(jpeg, ref: card.ref) } else { Task { await model.show(jpeg) } }
                 }, onCancel: {})
                 .ignoresSafeArea()
             }
@@ -56,6 +58,8 @@ struct OrbiPhotoCard: View {
         switch of {
         case "menu": router.push(.foodLife(.menu))
         case "supplement": router.push(.supplementScan)
+        case "fridge", "recipe":
+            if CameraPicker.isAvailable { camera = true } else { router.openOrbiPage(of == "recipe" ? "recipes" : "pantry") }
         default:
             if CameraPicker.isAvailable { camera = true } else { router.openOrbiPage("food") }
         }

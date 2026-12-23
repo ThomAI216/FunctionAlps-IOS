@@ -21,6 +21,24 @@ struct OrbiMemory {
     var note: String?
     /// The habits this card created, by the offered item's id.
     var created: [String: String] = [:]
+    // The kitchen (OrbiModel+Kitchen)
+    var stock: [OrbiStock] = []
+    /// The lines this card put on the shopping list.
+    var lines: [String] = []
+    /// The dish that was planned before this one.
+    var planned: OrbiPlanOffer?
+    /// Each date as it was before the change.
+    var dates: [(day: String, change: DayChange?)] = []
+    /// The photo this card is about, and the words that came with it: in memory only, gone once they are used.
+    var photo: Data?
+    var photoWords = ""
+}
+
+/// What a card did to the pantry, to take it back.
+enum OrbiStock: Equatable {
+    case new(id: String)
+    case more(id: String, grams: Double)
+    case finished(PantryItem)
 }
 
 /// Orbi everywhere (docs/orbi.md): the conversation, and each act carried out through the app's own services, as the member.
@@ -43,6 +61,9 @@ final class OrbiModel {
     var unfolded: Set<String> = []
     var checkins: [String: CheckinPageModel] = [:]
     var lastUsed = Date()
+    /// The card whose photo waits for the member's yes to photos of the kitchen (a consent of its own). The page shows that choice; after the yes,
+    /// `confirmPhoto(ref, as: .fridge)` goes on with the same photo.
+    var kitchenChoice: String?
     /// The page Orbi was called from, by the server's names.
     var page = "home"
     /// The choice about Claude has been read (and made, or there is none to make).
@@ -58,15 +79,32 @@ final class OrbiModel {
     @ObservationIgnored var articles: [LibraryArticle]?
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private var preparing: Task<Void, Never>?
-    @ObservationIgnored private var unsent: String?
+    @ObservationIgnored private var unsent: Outgoing?
+    /// The last 24 hours, on this phone only.
+    private(set) var log: OrbiLog
+    @ObservationIgnored private let shelf: OrbiLogStore
+    @ObservationIgnored private var logged: [String: UUID] = [:]
+    @ObservationIgnored private let began = Date()
+
+    /// What goes to the server: words, a photo, or both. Kept until it is answered, so "Try again" can send it.
+    struct Outgoing: Sendable {
+        let text: String
+        var jpeg: Data?
+        /// "menu" = the member says it is one; nil = Orbi looks.
+        var photoOf: String?
+        /// The foods of a kitchen photo, for this question.
+        var foods: [OrbiFood] = []
+    }
 
     /// A conversation left this long starts again.
     static let forget: TimeInterval = 30 * 60
     static let listMost = 120
 
-    init(dependencies: AppDependencies, router: AppRouter?) {
+    init(dependencies: AppDependencies, router: AppRouter?, shelf: OrbiLogStore = .shared) {
         self.dependencies = dependencies
         self.router = router
+        self.shelf = shelf
+        log = shelf.read(userId: dependencies.auth.currentUserId ?? "")
     }
 
     // MARK: Saying
@@ -77,20 +115,32 @@ final class OrbiModel {
         return [CoachGuard.Reason.emergency, .selfHarm, .eatingDisorder].first(where: reasons.contains)
     }
 
-    func say(_ raw: String) async {
+    func say(_ raw: String) async { await say(raw, photo: nil) }
+
+    /// A photo, with or without words. Orbi says what it is and the member agrees (`confirmPhoto`). `of` "menu": the member said it, and it is read at once.
+    func show(_ jpeg: Data, words: String = "", of: String? = nil) async { await say(words, photo: jpeg, of: of) }
+
+    /// The words that waited while their photo was read, with the foods on it. They stand on the page already.
+    func ask(_ words: String, foods: [OrbiFood]) async {
+        guard !waiting else { return }
+        await send(Outgoing(text: words, foods: foods))
+    }
+
+    private func say(_ raw: String, photo: Data?, of: String? = nil) async {
         let text = String(raw.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000))
-        guard text.count >= 2, !waiting else { return }
+        guard text.count >= 2 || photo != nil, !waiting else { return }
         lastUsed = Date()
         problem = nil
         if let reason = Self.stops(text) {
+            // Neither the words nor the photo leave the phone, and nothing of it is kept.
             conversation.said(text, stopped: true)
             conversation.fixed(CoachCopy.reply(for: reason))
             focus = conversation.items.last?.id
             return
         }
-        conversation.said(text)
+        conversation.said(text.isEmpty ? OrbiTitles.kind(.photo) : text)
         focus = conversation.items.last?.id
-        await send(text)
+        await send(Outgoing(text: text, jpeg: photo, photoOf: of))
     }
 
     /// After a failure: the words are still on the page.
@@ -100,15 +150,20 @@ final class OrbiModel {
         await send(unsent)
     }
 
-    private func send(_ text: String) async {
+    private func send(_ out: Outgoing) async {
         waiting = true
         defer { waiting = false }
-        unsent = text
+        unsent = out
         await prepare()
         do {
-            let reply = try await dependencies.backend.orbi(request(text))
+            let reply = try await dependencies.backend.orbi(request(out))
             unsent = nil
             let work = conversation.received(reply)
+            for item in work where item.change.type == .seen {
+                memory[item.ref, default: OrbiMemory()].photo = out.jpeg
+                memory[item.ref, default: OrbiMemory()].photoWords = out.text
+            }
+            keep(out, reply, work)
             focus = work.first?.ref ?? conversation.items.last?.id
             if !work.isEmpty { run(work) }
         } catch OrbiError.choiceRequired {
@@ -122,6 +177,45 @@ final class OrbiModel {
         } catch {
             problem = await words(error)
         }
+    }
+
+    /// An act the member asked for by a tap on a card ("I'll have the trout"): the same road as one they said, in the same line of the day.
+    func act(_ act: OrbiAct, from ref: String) {
+        let work = conversation.received(OrbiReply(acts: [act]))
+        for item in work { logged[item.ref] = logged[ref] }
+        focus = work.first?.ref
+        if !work.isEmpty { run(work) }
+    }
+
+    // MARK: The last 24 hours
+
+    /// The reply is there: its line in the day. A fixed answer leaves nothing.
+    private func keep(_ out: Outgoing, _ reply: OrbiReply, _ work: [OrbiWork]) {
+        guard reply.fixed == nil, dependencies.auth.currentUserId == log.userId else { return }
+        let entry = OrbiLog.Entry(id: UUID(), at: Date(), said: out.text.isEmpty ? nil : String(out.text.prefix(OrbiLog.textMost)))
+        // A card completed by these words stays on the line it was made on.
+        for item in work where logged[item.ref] == nil { logged[item.ref] = entry.id }
+        log.add(entry, now: Date())
+        relog(entry.id, reply: OrbiLogWords.reply(reply), photo: OrbiLogWords.photo(reply, sent: out.jpeg != nil))
+    }
+
+    private func relog(_ id: UUID, reply: String? = nil, photo: String? = nil) {
+        let cards = conversation.allCards.filter { logged[$0.ref] == id }
+        let done: [OrbiLog.Done] = cards.compactMap { card in
+            var line = OrbiLogWords.done(card)
+            if card.act.type == .message, added.contains(card.ref + "|sent") { line?.title = OrbiLogWords.sent }
+            return line
+        }
+        log.set(done, reply: reply, photo: photo, for: id)
+        // Signed out meanwhile: nothing is written again.
+        if dependencies.auth.currentUserId == log.userId { shelf.write(log) }
+    }
+
+    /// "Clear all" on the history page.
+    func clearLog() {
+        log.clear()
+        logged = [:]
+        shelf.clear()
     }
 
     // MARK: The lists Orbi may offer from
@@ -180,17 +274,20 @@ final class OrbiModel {
 
     private func named(_ id: String, _ name: String) -> OrbiNamed { OrbiNamed(id: id, name: String(name.prefix(70))) }
 
-    private func request(_ text: String) -> OrbiRequest {
+    private func request(_ out: Outgoing) -> OrbiRequest {
         let locale = ConsentLogic.locale()
         let kind: CheckinSheet.Kind = MomentSlot.current(hour: HomeClock.hour()) == .morning ? .morning : .daily
         let actions = dependencies.habits.actions(band: nil).map { named($0.id, $0.title) }
         var request = OrbiRequest(
-            text: text, locale: locale, timeZone: TimeZone.current.identifier, page: page, menu: CheckinSheet.menu(kind),
-            history: conversation.history,
+            text: out.text, locale: locale, timeZone: TimeZone.current.identifier, page: page, menu: CheckinSheet.menu(kind),
+            history: history,
             drinks: dependencies.drinks.catalogue.prefix(Self.listMost).map { named($0.key, $0.name(french: french)) },
             actions: Array(actions.prefix(Self.listMost)),
             supplements: dependencies.supplements.supplements.filter(\.isActive).prefix(Self.listMost).map { named($0.id, $0.name) },
             recent: conversation.recent)
+        request.image = out.jpeg?.base64EncodedString()
+        request.photoOf = out.photoOf
+        if !out.foods.isEmpty { request.kitchenSeen = out.foods.map { OrbiKitchenFood(name: $0.name, foodItemId: $0.foodItemId) } }
         request.workouts = workouts.prefix(Self.listMost).map { item in
             let detail: [String?] = [WorkoutShelf.title(item.title), item.estMinutes.map { "\($0) min" }, item.level]
             return named(item.id, detail.compactMap { $0 }.joined(separator: ", "))
@@ -205,6 +302,12 @@ final class OrbiModel {
         return request
     }
 
+    /// This conversation; when it has just begun, the end of the day's earlier ones before it.
+    private var history: [OrbiTurn] {
+        let now = conversation.history
+        return log.turns(before: began, now: Date(), limit: OrbiConversation.historyTurns - now.count) + now
+    }
+
     // MARK: Doing
 
     /// One thing after the other: two changes of the same day or check-in must not cross.
@@ -216,7 +319,7 @@ final class OrbiModel {
         }
     }
 
-    private func run(_ work: [OrbiWork]) {
+    func run(_ work: [OrbiWork]) {
         for item in work {
             memory[item.ref, default: OrbiMemory()].work = item
             chain { await self.perform(item, alone: work.count == 1) }
@@ -239,6 +342,10 @@ final class OrbiModel {
         case .discomfort: ache(work.ref)
         case .open: openPage(work.ref, at: alone)
         case .showWorkouts, .showExercises, .showArticles, .suggestActions, .recipes, .tips: await offer(work)
+        case .kitchen, .workoutShort, .answer, .seen, .menu: await present(work)
+        case .pantry: await pantry(work)
+        case .groceries: await groceries(work)
+        case .spent, .dayChange: askFirst(work.ref)
         }
     }
 
@@ -261,6 +368,9 @@ final class OrbiModel {
         case .entry: done = await removeEntry(ref)
         case .checkin: done = await removeCheckin(ref)
         case .plan(let plan): done = await revert(ref, plan)
+        case .pantry: done = await removeStock(ref)
+        case .groceries: done = await removeLines(ref)
+        case .days: done = await removeDays(ref)
         default:
             switch card.act.type {
             case .supplement: done = await untick(ref)
@@ -271,6 +381,7 @@ final class OrbiModel {
         }
         guard done else { return }
         conversation.set(ref, state: .undone)
+        logCard(ref)
         changed()
     }
 
@@ -278,11 +389,20 @@ final class OrbiModel {
 
     func finish(_ ref: String, _ result: OrbiResult? = nil) {
         conversation.set(ref, state: .done, result: result)
+        logCard(ref)
         changed()
     }
 
     /// Nothing to write: the card stands and waits for the member.
-    func ready(_ ref: String, _ result: OrbiResult? = nil) { conversation.set(ref, state: .done, result: result) }
+    func ready(_ ref: String, _ result: OrbiResult? = nil) {
+        conversation.set(ref, state: .done, result: result)
+        logCard(ref)
+    }
+
+    /// The card's line in the last 24 hours, as it stands now.
+    func logCard(_ ref: String) {
+        if let id = logged[ref] { relog(id) }
+    }
 
     func fail(_ ref: String, _ message: String) { conversation.set(ref, state: .failed(message)) }
 
