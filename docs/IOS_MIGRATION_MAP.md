@@ -188,6 +188,7 @@ Contract: `docs/FOOD_LIFE.md` (day, kitchen, plan) and `docs/SUPPLEMENTS_SCAN.md
 - **Nutrition pages:** macros, micronutrients and targets rebuilt on `FuelScene`; each nutrient shows where to find it, and food and supplements apart.
 - **Orbi answers with cards** (`Core/Coach/CoachCards.swift`, `Features/Coach/Cards/`): recipe, day, meal, nutrient, groceries. An unknown kind of card is left out, never an error, so new ones can be added on the server first.
 - **Supplements:** photographed, read on the phone (Apple Vision; the photo never leaves it), looked up, checked by the member, then ticked and reminded with the prescribed ones. The app never says how much to take. Every added product reaches the practitioner's review list.
+- **The supplements' own page (2026-12-23):** the food page's blue card opens `SupplementsPage` (`functionalps://supplements/mine`), where the pill opens and what the member takes floats out (`PillOpening`: pure maths, `PillOpeningView`: the drawing; whole the first time in a session). Search gives a list with pictures and who checked it; what the bank does not know is searched on the web (`SupplementHunt`: every 3 s, four minutes at most) or added at once and completed later. "Good to know" shows only sentences the practice approved. Contract: `docs/SUPPLEMENTS_ENGINE.md`.
 
 ## Decisions for the owner
 - **Bundle id**: keep `com.functionalps.patient` (ship as an update to the existing record) or start `ch.functionalps.app` (parallel app). Default in `Config/Base.xcconfig` is the former.

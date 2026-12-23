@@ -43,7 +43,11 @@ struct SupplementScanProduct: View {
         composition(edit)
         if let others = SupplementPageBlocks.trimmed(edit.product.otherIngredients) { SupplementOther(text: others) }
         if let prescribed = model.prescribed { question(prescribed) } else { confirm }
-        candidates
+        if model.hasResults {
+            PlanPill(title: String(localized: "supp.results.back", defaultValue: "Back to the list"), filled: false) { model.backToResults() }
+        } else {
+            candidates
+        }
         notThisOne
     }
 
@@ -57,6 +61,9 @@ struct SupplementScanProduct: View {
             }
             if model.needsBack {
                 PlanPill(title: String(localized: "supp.scan.back", defaultValue: "Photograph the composition")) { photos.camera() }
+                if model.canSearchWeb {
+                    PlanPill(title: String(localized: "supp.scan.findInside", defaultValue: "Look for it on the web"), filled: false) { model.completeFromWeb() }
+                }
             }
             HStack(spacing: 22) {
                 link(String(localized: "supp.line.add", defaultValue: "Add an ingredient")) { open = OpenLine(id: -1, line: nil) }
@@ -111,33 +118,15 @@ struct SupplementScanProduct: View {
     @ViewBuilder
     private var candidates: some View {
         if !model.others.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 FuelHeading(String(localized: "supp.scan.others", defaultValue: "Or one of these"))
                 ForEach(model.others, id: \.index) { other in
-                    Button { model.choose(other.index) } label: { candidate(other.product) }
+                    Button { model.choose(other.index) } label: { SupplementResultRow(product: other.product) }
                         .buttonStyle(.plain)
                     if other.index != model.others.last?.index { PlanHairline() }
                 }
             }
         }
-    }
-
-    private func candidate(_ product: SupplementProduct) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(product.name).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-                if let subtitle = SupplementWords.subtitle(product) {
-                    Text(subtitle).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
-                }
-            }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
-        }
-        .padding(.vertical, 8)
-        .frame(minHeight: 56)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 
     private var notThisOne: some View {
@@ -165,6 +154,7 @@ struct SupplementHero: View {
             if let subtitle = SupplementWords.subtitle(product) {
                 Text(subtitle).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
             }
+            SupplementCheckedLine(product: product, onDeep: true).padding(.top, 2)
             CapsuleInstrument(ingredients: product.facts.count).frame(height: 118).padding(.top, 14)
             if !product.facts.isEmpty {
                 FuelNumber(value: "\(product.facts.count)", unit: SupplementWords.things(product.facts.count), size: 52).padding(.top, 8)

@@ -68,6 +68,7 @@ struct SupplementEdit: Sendable, Equatable {
             product.source = .typed
             product.sourceName = nil
             product.sourceUrl = nil
+            product.reviewed = nil
         }
         return product
     }
@@ -80,6 +81,8 @@ struct SupplementIntake: Sendable, Equatable {
     var rule: SupplementDaysRule = .daily
     private(set) var weekdays: Set<Int> = []
     var remind = true
+    /// "What do you take it for?" Skipped = nil.
+    var purpose: SupplementPurpose?
 
     init() {}
 
@@ -90,6 +93,7 @@ struct SupplementIntake: Sendable, Equatable {
         rule = s.rule
         weekdays = Set((s.daysOfWeek ?? []).filter { (1...7).contains($0) })
         remind = s.remind ?? false
+        purpose = s.purpose
     }
 
     /// "Any time" stands alone; a real moment replaces it.
@@ -114,10 +118,12 @@ struct SupplementIntake: Sendable, Equatable {
     var isComplete: Bool { !moments.isEmpty && !amountIsOdd && (rule != .weekdays || !weekdays.isEmpty) }
 
     /// Nil until the moments (and the days, when only some) are chosen.
-    func draft(_ product: SupplementProduct) -> OwnSupplementDraft? {
+    /// `lookupId`: the web search that completes this one later.
+    func draft(_ product: SupplementProduct, lookupId: String? = nil) -> OwnSupplementDraft? {
         guard isComplete else { return nil }
         return OwnSupplementDraft(product: product, units: units, moments: moments.sorted { $0.rank < $1.rank }, daysRule: rule,
-                                  daysOfWeek: rule == .weekdays ? weekdays.sorted() : nil, remind: remind && canRemind, planId: nil)
+                                  daysOfWeek: rule == .weekdays ? weekdays.sorted() : nil, remind: remind && canRemind, planId: nil,
+                                  entityId: product.entityId, lookupId: lookupId, purpose: purpose)
     }
 
     /// "1.5" and "1,5"
@@ -134,6 +140,6 @@ extension OwnSupplementDraft {
     static func linked(_ product: SupplementProduct, planId: String, prescription: Supplement?) -> OwnSupplementDraft {
         let rule = prescription?.rule ?? .daily
         return OwnSupplementDraft(product: product, units: nil, moments: prescription?.slots ?? [.day], daysRule: rule,
-                                  daysOfWeek: rule == .weekdays ? prescription?.daysOfWeek : nil, remind: false, planId: planId)
+                                  daysOfWeek: rule == .weekdays ? prescription?.daysOfWeek : nil, remind: false, planId: planId, entityId: product.entityId)
     }
 }

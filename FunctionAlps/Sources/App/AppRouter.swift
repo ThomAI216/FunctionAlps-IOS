@@ -38,6 +38,8 @@ enum Route: Hashable {
     case action(String)
     /// One supplement's page (Home's "Supplements today", the Plan's list), by its plan id.
     case supplement(String)
+    /// All the member's supplements (the food page's card).
+    case supplements
     /// Photograph a supplement to add it (the food page).
     case supplementScan
     /// The bank of foundation actions a member may add themselves, and one card of it.
@@ -252,7 +254,7 @@ final class AppRouter {
     }
 
     /// `functionalps://…` from a notification or a link: switch tab, then push.
-    ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements[/add] · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
+    ///   checkin/<morning|midday|evening> · meal/<id>[?rate=1] · food · trends[/signal/<key>|/device/<key>|/patterns|/about/<signal|score>] · scores · action/<habitId> · supplements[/add|/mine] · supplement/<planId> · library[/<slug>] · library/show/<slug> · library/sent · library/track/<uuid> ·
     ///   bank[/<cardId>] · focus/today · focus/kickoff · focus/card/<cardId> · messages · careplan · documents[/report/<id>] · results[/<id>] · devices · settings · home · foundation (the track's day, on Home) ·
     ///   training/<session uuid>[?entry=<calendar entry uuid>] (a prescribed training session, optionally from the workout calendar) · habit/<key> (a track habit's page) · foundation/summary (the approved day-7 summary) · foundation/day (the track's day, as its own page)
     func open(_ url: URL) {
@@ -318,8 +320,12 @@ final class AppRouter {
             tab = .home; homePath = []
             if let key = parts.dropFirst().first, !key.isEmpty { homePath.append(.habit(key)) }
         case "supplements":
-            // supplements — a supplement reminder's tap: Home, where today's list is. supplements/add — the scan.
-            if parts.dropFirst().first == "add" { tab = .food; foodPath = [.supplementScan] } else { tab = .home; homePath = [] }
+            // supplements — a supplement reminder's tap: Home, where today's list is. supplements/add — the scan. supplements/mine — their page.
+            switch parts.dropFirst().first {
+            case "add": tab = .food; foodPath = [.supplementScan]
+            case "mine": tab = .food; foodPath = [.supplements]
+            default: tab = .home; homePath = []
+            }
         case "supplement":
             // supplement/<planId> — one supplement's page.
             tab = .home; homePath = []
@@ -617,6 +623,7 @@ struct MainTabView: View {
         case .carePlanAction(let id): HabitDetailView(habitId: id, kind: .action)
         case .action(let habitId): ActionCardView(source: .habit(habitId))
         case .supplement(let id): SupplementPage(supplementId: id)
+        case .supplements: SupplementsPage()
         case .supplementScan: SupplementScanView()
         case .actionBank: ActionBankView()
         case .bankCard(let cardId): ActionCardView(source: .bankCard(cardId))

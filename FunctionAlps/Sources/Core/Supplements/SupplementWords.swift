@@ -139,6 +139,9 @@ enum SupplementWords {
             case .unreadable: return unreadable
             }
         }
+        if error is SupplementSearchError {
+            return String(localized: "supp.hunt.off", defaultValue: "I can't search the web right now. Photograph its composition, or add it by its name.")
+        }
         return (error as? AppError)?.userMessage ?? AppError.unknown(detail: "supplement").userMessage
     }
 
