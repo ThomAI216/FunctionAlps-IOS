@@ -7,6 +7,26 @@ import SwiftUI
 enum FuelTint: Sendable, Equatable {
     case kcal, protein, carbs, fat, fibre, micros
     case vitamins, minerals, fattyAcids
+    /// The groups the nutrient pages gained on 2026-12-23: amino acids green, carotenoids amber, the rest indigo.
+    case aminoAcids, carotenoids, compounds
+
+    /// The colour name the database sends with each nutrient group (`nb_nutrient_groups.tint`). An unknown name reads
+    /// as micros, so a group added later still draws.
+    init(groupTint: String) {
+        switch groupTint {
+        case "vitamins": self = .vitamins
+        case "minerals": self = .minerals
+        case "aminoAcids": self = .aminoAcids
+        case "fattyAcids", "omega": self = .fattyAcids
+        case "carotenoids": self = .carotenoids
+        case "compounds": self = .compounds
+        case "carbs": self = .carbs
+        case "fat": self = .fat
+        case "fibre": self = .fibre
+        case "kcal": self = .kcal
+        default: self = .micros
+        }
+    }
 
     /// The macro pages' keys: `kcal` · `protein` · `carbs` · `fat`.
     init(macroKey: String) {
@@ -39,6 +59,9 @@ enum FuelTint: Sendable, Equatable {
         case .vitamins: (0x5B2FC4, 0xA06BF0, 0xE0A6F5, 0.6)
         case .minerals: (0x1B6E8C, 0x3FB6B8, 0xA6E3CF, 0.6)
         case .fattyAcids: (0xA8481A, 0xE8893A, 0xF9C596, 0.6)
+        case .aminoAcids: (0x0E5A3C, 0x2E9E63, 0x9EE3B8, 0.6)
+        case .carotenoids: (0x8A4A06, 0xE2941C, 0xFFD88A, 0.6)
+        case .compounds: (0x332C8C, 0x6A4FC4, 0xC1A6F0, 0.6)
         }
     }
 
