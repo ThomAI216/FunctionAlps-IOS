@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The place of the films on a page: a wide card for the first one not seen yet, a small entry for each of the others.
+/// The place of the films on a page: a slim card for the first one not seen yet, a smaller line for each of the others. The film about how
+/// a page works goes away once seen; all of them stay in the Profile, under "How this app works" (`ExplainShelf`).
 struct ExplainSpot: View {
     let films: [ExplainFilm]
     @State private var open: ExplainFilm?
@@ -13,14 +14,15 @@ struct ExplainSpot: View {
 
     var body: some View {
         let parts = seen.split(films)
-        if !films.isEmpty {
+        // A film seen to its end while it is still open keeps its place until it is closed.
+        if parts.card != nil || !parts.entries.isEmpty || open != nil {
             VStack(alignment: .leading, spacing: 8) {
                 if let card = parts.card {
                     ExplainCard(film: card, onOpen: { open = card }, onDismiss: { withAnimation(.easeInOut(duration: 0.3)) { seen.finish(card) } })
                         .transition(.opacity)
                 }
                 ForEach(parts.entries) { film in
-                    ExplainEntry(film: film) { open = film }
+                    ExplainLine(film: film) { open = film }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,50 +42,47 @@ struct ExplainSpot: View {
     }
 }
 
-/// The film's first picture, alive, over its title and its length.
+/// A slim card in the film's colour: its first picture, small and alive, beside its title and its length.
 struct ExplainCard: View {
     let film: ExplainFilm
     let onOpen: () -> Void
     let onDismiss: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 0) {
-                ExplainPoster(film: film).frame(height: 176)
-                HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(film.title).font(FATypography.display(25, relativeTo: .title2))
-                        Text(film.length).font(FATypography.sans(15, relativeTo: .subheadline))
+            HStack(spacing: 4) {
+                if !typeSize.isAccessibilitySize { ExplainPoster(film: film).frame(width: 104, height: 84) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(film.title).font(FATypography.display(19, relativeTo: .title3))
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill").font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
+                        Text(film.length).font(FATypography.sans(14, relativeTo: .subheadline))
                     }
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "play.fill").font(.system(size: 17, weight: .semibold))
-                        .frame(width: 48, height: 48)
-                        .background(Color.white.opacity(0.18), in: Circle())
-                        .accessibilityHidden(true)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 20)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 10)
+                .padding(.leading, typeSize.isAccessibilitySize ? 20 : 0)
+                // The cross stands here.
+                .padding(.trailing, 46)
             }
-            .fuelGroundCard(film.look, padding: 0, radius: 36)
+            .frame(minHeight: 84)
+            .fuelGroundCard(film.look, padding: 0, radius: 26)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(film.watch)
         .accessibilityValue(film.length)
         .accessibilityAddTraits(.isButton)
-        .overlay(alignment: .topTrailing) {
+        .overlay(alignment: .trailing) {
             Button(action: onDismiss) {
-                Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(Color(hex: 0x14202A, opacity: 0.4), in: Circle())
-                    .frame(width: 48, height: 48)
+                Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 46, height: 60)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(6)
             .accessibilityLabel(ExplainWords.dismiss)
         }
     }
@@ -103,29 +102,49 @@ private struct ExplainPoster: View {
             ExplainStage(film: film, beat: 0, time: time, wide: true)
         }
         .clipped()
-        // The picture melts into the words under it instead of being cut.
-        .mask { LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+        // The picture melts into the words beside it instead of being cut.
+        .mask { LinearGradient(stops: [.init(color: .black, location: 0.82), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing) }
         .modifier(OnScreenModifier(visible: $onScreen))
     }
 }
 
-/// The small way back to a film.
-private struct ExplainEntry: View {
+/// A film already seen: one thin line of its colour, to see it again.
+struct ExplainLine: View {
     let film: ExplainFilm
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: "play.circle").font(.system(size: 18)).accessibilityHidden(true)
-                Text(film.watch).font(FATypography.sans(15, .medium, relativeTo: .subheadline))
+            HStack(spacing: 10) {
+                Image(systemName: "play.fill").font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
+                Text(film.title).font(FATypography.sans(15, .medium, relativeTo: .subheadline))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(HomeTheme.day.ink2)
-            .frame(minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 18).padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .fuelGroundCard(film.look, padding: 0, radius: 22)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(film.watch)
+        .accessibilityValue(film.length)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// All the films, one line each, in the Profile's "How this app works".
+struct ExplainShelf: View {
+    @State private var open: ExplainFilm?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FuelHeading(ExplainWords.shelf).padding(.bottom, 4)
+            ForEach(ExplainFilm.allCases) { film in
+                ExplainLine(film: film) { open = film }
+            }
+        }
+        .sheet(item: $open) { film in ExplainPlayer(film: film) { ExplainSeen.shared.finish(film) } }
     }
 }

@@ -98,7 +98,7 @@ struct ScorePage: View {
 
     private var days: some View {
         VStack(alignment: .leading, spacing: 4) {
-            FuelCurve(values: ScoreHistory.series(history, kind), minSpan: 16)
+            FuelCurve(values: ScoreHistory.series(history, kind), minSpan: 16, joinFrom: 3)
                 .frame(height: 112)
                 .padding(.horizontal, -10)
             Text(String(localized: "scoreX.days14", defaultValue: "The last 14 days"))

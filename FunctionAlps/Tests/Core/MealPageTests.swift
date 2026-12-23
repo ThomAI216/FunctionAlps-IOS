@@ -63,38 +63,6 @@ struct MealPageTests {
         #expect(throws: (any Error).self) { try digestion((#""hours": {"from""#, #""hours": {"start""#)) }
     }
 
-    // MARK: Nutrients
-
-    private func row(_ key: String, _ state: MealNutrients.ValueState, _ percent: Int? = nil) -> MealNutrients.Row {
-        MealNutrients.Row(key: key, name: key, unit: "mg", state: state, partial: false, percentOfReference: percent)
-    }
-
-    @Test("A family shows first what the meal is rich in, one tile per page, and names what is not known")
-    func cards() {
-        let rows = [row("a", .value(1), 10), row("b", .value(0), 0), row("c", .value(3), 60), row("c2", .value(3), 50), row("d", .noData), row("e", .traces), row("f", .value(2)), row("fine", .value(9), 90)]
-        let pages = ["a": "a", "b": "b", "c": "c", "c2": "c", "d": "d", "e": "e", "f": "f"]
-        let card = MealNutrientCard(MealNutrients.Section(group: .vitamins, rows: rows), page: { pages[$0] })
-        #expect(card.lead.map(\.key) == ["c", "a", "f"])
-        #expect(card.more.map(\.key) == ["b", "c2", "e", "fine"])
-        #expect(card.missing == ["d"])
-    }
-
-    @Test("A family without any value is not a card")
-    func quiet() {
-        let split = MealNutrientCard.cards([.init(group: .minerals, rows: [row("a", .noData)]), .init(group: .vitamins, rows: [row("b", .value(1))])], page: { $0 })
-        #expect(split.cards.map(\.group) == [.vitamins] && split.others.map(\.group) == [.minerals])
-    }
-
-    @Test("The food behind a nutrient: the largest part, across units, and silent when the foods explain too little")
-    func source() {
-        let items = [MealItem(name: "Salmon", micros: ["epa_mg": 700, "iron_mg": 1]), MealItem(name: "Beans", micros: ["iron_mg": 2, "folate_mcg": 40]), MealItem(name: "Oil")]
-        #expect(MealNutrientSource.food("iron_mg", total: 3, items: items) == "Beans")
-        #expect(MealNutrientSource.food("epa_g", total: 0.7, items: items) == "Salmon")
-        #expect(MealNutrientSource.food("folate_dfe_mcg", total: 41, items: items) == "Beans")
-        #expect(MealNutrientSource.food("iron_mg", total: 12, items: items) == nil)
-        #expect(MealNutrientSource.food("zinc_mg", total: 1, items: items) == nil)
-    }
-
     // MARK: Answers and scores
 
     @Test("All in all fills the headline only until digestion has its own answer")

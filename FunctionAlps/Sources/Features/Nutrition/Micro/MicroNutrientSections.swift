@@ -7,6 +7,8 @@ struct MicroWeek: View {
     let tint: FuelTint
     let unit: String
     let target: Double?
+    /// The line is the official reference, not the practice's target.
+    var isReference = false
     let series: [(day: Date, value: Double?)]
     @ScaledMetric(relativeTo: .caption) private var columnHeight: CGFloat = 132
     @State private var shown: Double = 0
@@ -35,7 +37,9 @@ struct MicroWeek: View {
             ? String(localized: "micros.week.average", defaultValue: "\(amount) a day on average.")
             : String(localized: "micros.week.average.some", defaultValue: "\(amount) a day on average, on the days with data.")
         guard target != nil else { return average }
-        return average + " " + String(localized: "micros.week.target", defaultValue: "The dashed line is your target.")
+        return average + " " + (isReference
+            ? String(localized: "nutrient.week.reference", defaultValue: "The dashed line is the official reference.")
+            : String(localized: "micros.week.target", defaultValue: "The dashed line is your target."))
     }
 
     private func word(_ direction: MicroTrend.Direction) -> String {
@@ -117,7 +121,7 @@ private struct MicroDashedLine: Shape {
 
 /// The member's own meals that carried it: today's, or this week's while today has none.
 struct MicroBroughtBy: View {
-    let nutrient: NutrientCatalog.Nutrient
+    let unit: String
     let today: [MicroContribution]
     let week: [MicroContribution]
 
@@ -145,7 +149,7 @@ struct MicroBroughtBy: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 6)
-                Text(MicroAmount.text(item.amount, unit: nutrient.shortUnit)).font(FATypography.sans(16, relativeTo: .body)).monospacedDigit()
+                Text(NutrientAmount.text(item.amount, unit: unit)).font(FATypography.sans(16, relativeTo: .body)).monospacedDigit()
                     .foregroundStyle(HomeTheme.day.ink).lineLimit(1).fixedSize()
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
                     .accessibilityHidden(true)

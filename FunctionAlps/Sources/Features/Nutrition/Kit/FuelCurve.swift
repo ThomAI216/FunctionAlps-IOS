@@ -9,16 +9,18 @@ struct FuelCurve: View {
     var ink: Color = .white
     /// The smallest difference the full height stands for, so two almost equal days don't look like a cliff.
     var minSpan: Double = 1
+    /// With fewer logged days than this the days stay points: two of them are not a trend.
+    var joinFrom: Int = 2
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var onScreen = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
-            let time: Double = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
+        FuelFrames(moving: !reduceMotion && onScreen && scenePhase == .active) { date in
+            let time: Double = reduceMotion ? 0 : date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             Canvas { context, size in
-                let shape = FuelCurveShape(values: values, width: Double(size.width), height: Double(size.height), minSpan: minSpan)
+                let shape = FuelCurveShape(values: values, width: Double(size.width), height: Double(size.height), minSpan: minSpan, joinFrom: joinFrom)
                 draw(shape, time: time, in: &context)
             }
         }
@@ -94,7 +96,7 @@ struct FuelCurveShape {
     /// Room for the halo at the sides, the top and the bottom.
     private static let side = 14.0
 
-    init(values: [Double?], width: Double, height: Double, minSpan: Double = 1) {
+    init(values: [Double?], width: Double, height: Double, minSpan: Double = 1, joinFrom: Int = 2) {
         self.values = values
         self.width = width
         self.height = height
@@ -108,7 +110,7 @@ struct FuelCurveShape {
             if value != nil { open.append(i) } else if !open.isEmpty { found.append(open); open = [] }
         }
         if !open.isEmpty { found.append(open) }
-        runs = found
+        runs = logged.count < joinFrom ? found.flatMap { $0.map { [$0] } } : found
     }
 
     func x(_ index: Int) -> Double {

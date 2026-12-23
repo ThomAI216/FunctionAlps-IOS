@@ -49,7 +49,7 @@ struct MealShareRow: View {
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 18)) : AnyLayout(HStackLayout(alignment: .top, spacing: 11))
-        layout { ForEach(shares) { MealShareColumn(share: $0) } }
+        layout { ForEach(shares) { MealShareColumn(share: $0) } }.fuelClock()
     }
 }
 

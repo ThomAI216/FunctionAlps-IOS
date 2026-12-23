@@ -62,7 +62,7 @@ struct DrinksCard: View {
     }
 }
 
-/// The day's amount in a big thin number, and about how much caffeine.
+/// The day's amount in a big thin number. Caffeine is spoken of only when it was late (owner, 2026-12-23: the hour matters, not the milligrams).
 struct DrinkTotals: View {
     let day: DrinkDay?
     var size: CGFloat = 56
@@ -73,8 +73,8 @@ struct DrinkTotals: View {
             let total = DrinkWords.amount(day.totalMl)
             VStack(alignment: .leading, spacing: 2) {
                 FuelNumber(value: total.value, unit: total.unit, size: size)
-                if day.caffeineMg >= 1 {
-                    Text(DrinkWords.caffeine(day.caffeineMg)).font(FATypography.sans(16, relativeTo: .body))
+                if let late = DrinkWords.late(day) {
+                    Text(late).font(FATypography.sans(15, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else {
@@ -112,7 +112,7 @@ struct DrinkQuickRow: View {
     }
 }
 
-/// "Espresso added · Undo", for a few seconds; or what went wrong.
+/// "Espresso added · Undo" or "3 × Espresso added · Undo", for a few seconds; or what went wrong.
 struct DrinkAddedLine: View {
     let service: DrinksService
     var onDeep = false
@@ -120,8 +120,9 @@ struct DrinkAddedLine: View {
     var body: some View {
         if let message = service.message {
             PlanWarning(text: message, onDeep: onDeep)
-        } else if let drink = service.justAdded {
-            let name = drink.name(french: Kitchen.french)
+        } else if let drink = service.justAdded.last {
+            let ids = service.justAdded.map(\.id)
+            let name = (ids.count > 1 ? "\(ids.count) × " : "") + drink.name(french: Kitchen.french)
             HStack(spacing: 14) {
                 Text(String(localized: "drinks.added", defaultValue: "\(name) added")).font(FATypography.sans(15, relativeTo: .subheadline))
                 Button { Task { await service.undo() } } label: {
@@ -133,9 +134,9 @@ struct DrinkAddedLine: View {
                 .buttonStyle(.plain)
             }
             .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink)
-            .task(id: drink.id) {
+            .task(id: ids) {
                 try? await Task.sleep(for: .seconds(8))
-                if !Task.isCancelled { service.forgetAdded(drink.id) }
+                if !Task.isCancelled { service.forgetAdded(ids) }
             }
         }
     }

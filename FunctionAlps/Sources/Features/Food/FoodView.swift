@@ -192,6 +192,7 @@ private struct FoodScreen: View {
                         }
                     }
                 }
+                .steadyWidth()
             }
             .ignoresSafeArea(edges: .top)
             .scrollDismissesKeyboard(.interactively)
@@ -203,6 +204,7 @@ private struct FoodScreen: View {
             }
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: "food-bottom", on: .foodBottom, anchor: .bottom) }
+            .task { await Showcase.scroll(proxy, to: "food-today", on: .foodToday, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "food-supplements", on: .foodSupplements, anchor: .center) }
             #endif
         }
@@ -220,21 +222,43 @@ private struct FoodScreen: View {
 
     @ViewBuilder
     private func logging(_ content: FoodViewModel.Content) -> some View {
+        plannedNow(content.member.profile)
+        // "I ate this" that did not go through is said here too, not only on the plan.
+        if let message = plan.errorMessage { PlanNotice(message: message) { plan.errorMessage = nil } }
         YourDayCard(today: plan.range?.from, actions: HomeRows.dots(dependencies), supplements: true)
         ExplainSpot(.foodDay)
         VStack(alignment: .leading, spacing: 14) { logMeal }
-        VStack(alignment: .leading, spacing: 14) { today(content) }
+        VStack(alignment: .leading, spacing: 14) { today(content) }.id("food-today")
         DrinksCard()
         FoodSupplementsSection().id("food-supplements")
         FoodLifeSection(life: dependencies.foodLife)
         VStack(alignment: .leading, spacing: 14) { recent(content) }
     }
 
+    /// The meal the plan has for this hour, right under the scan.
+    private var nowMeal: PlannedMeal? { FoodScanTop.planned(plan.todayDay, hour: HomeClock.hour()) }
+
+    @ViewBuilder
+    private func plannedNow(_ profile: MemberProfile?) -> some View {
+        if let day = plan.todayDay, let meal = nowMeal {
+            PlannedNowCard(
+                meal: meal,
+                nutrition: plan.nutrition[meal.recipe.id],
+                profile: profile,
+                busy: plan.isBusy(meal.slotId),
+                onOpen: { plan.openMeal = OpenMeal(slotId: meal.slotId, date: day.date) },
+                onEat: { plan.ateThis(meal, on: day.date) }
+            )
+            .task(id: meal.recipe.id) { await plan.loadNutrition(recipe: meal.recipe.id) }
+        }
+    }
+
     @ViewBuilder
     private var logMeal: some View {
         FoodLogChoices(onUpload: { capture.openLibrary() }, onDescribe: { showDescribe = true })
         if cameraOff { FoodCameraOffPane() }
-        if let next = plan.nextMeal {
+        // Between two meals of the plan, the next one waits here.
+        if nowMeal == nil, let next = plan.nextMeal {
             FromYourPlanStrip(
                 meal: next.meal,
                 canSwap: plan.canSwap(on: plan.todayDay),
@@ -269,9 +293,8 @@ private struct FoodScreen: View {
             }
             .buttonStyle(.plain)
         }
-        FoodTodayCard(meals: meals, profile: profile, onOpen: openMacros)
-        FoodMacroTiles(meals: meals, profile: profile) { router.push(.macro($0)) }
-        FoodQualityPane(scores: model.todayScores(content), onOpen: openMacros)
+        FoodTodayCard(meals: meals, profile: profile, onOpen: openMacros) { router.push($0.route) }
+        QualityCards(scores: MacroPageMath.quality(meals), fact: QualityFacts(meals: meals).line)
         FoodMicrosPane(trend: model.microTrend(content), today: MicroCoverage.overallDetail(meals: meals, sex: profile?.sex))
         CoachLink(topic: nil)
     }

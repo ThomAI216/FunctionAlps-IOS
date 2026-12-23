@@ -18,7 +18,7 @@ extension ExplainFilm {
         }
     }
 
-    /// The small entry that stays on the page once the card has gone.
+    /// What VoiceOver says of the card and of the line that stays once it has gone.
     var watch: String {
         switch self {
         case .foodDay: String(localized: "explain.foodDay.watch", defaultValue: "Watch: how this page works")
@@ -113,6 +113,7 @@ extension ExplainFilm {
 /// The words of the player's own controls.
 enum ExplainWords {
     static func step(_ beat: Int, of count: Int) -> String { String(localized: "explain.step", defaultValue: "Step \(beat + 1) of \(count)") }
+    static var shelf: String { String(localized: "explain.shelf", defaultValue: "Short films") }
     static var dismiss: String { String(localized: "explain.dismiss", defaultValue: "Hide this film") }
     static var back: String { String(localized: "explain.back", defaultValue: "Previous") }
     static var next: String { String(localized: "explain.next", defaultValue: "Next") }

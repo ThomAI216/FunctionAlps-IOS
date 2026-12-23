@@ -172,10 +172,10 @@ enum ShowcaseData {
     private static func micros(_ type: MealLog.MealType) -> [String: Double] {
         switch type {
         case .breakfast:
-            ["magnesium_mg": 118, "iron_mg": 3.4, "zinc_mg": 2.6, "calcium_mg": 190, "selenium_mcg": 14, "iodine_mcg": 28, "potassium_mg": 520, "phosphorus_mg": 390,
+            ["leucine_g": 2.1, "caffeine_mg": 95, "beta_carotene_mcg": 1200, "magnesium_mg": 118, "iron_mg": 3.4, "zinc_mg": 2.6, "calcium_mg": 190, "selenium_mcg": 14, "iodine_mcg": 28, "potassium_mg": 520, "phosphorus_mg": 390,
              "vitamin_c_mg": 8, "vitamin_d_mcg": 0.2, "b12_mcg": 0.8, "folate_mcg": 58, "vitamin_a_mcg": 40, "vitamin_e_mg": 1.6, "omega3_g": 1.4, "ala_g": 1.4, "choline_mg": 42]
         case .lunch:
-            ["magnesium_mg": 132, "iron_mg": 4.1, "zinc_mg": 3.2, "calcium_mg": 120, "selenium_mcg": 31, "iodine_mcg": 12, "potassium_mg": 980, "phosphorus_mg": 440,
+            ["leucine_g": 2.8, "caffeine_mg": 70, "beta_carotene_mcg": 1900, "magnesium_mg": 132, "iron_mg": 4.1, "zinc_mg": 3.2, "calcium_mg": 120, "selenium_mcg": 31, "iodine_mcg": 12, "potassium_mg": 980, "phosphorus_mg": 440,
              "vitamin_c_mg": 64, "vitamin_d_mcg": 0.3, "b12_mcg": 0.5, "folate_mcg": 140, "vitamin_a_mcg": 420, "vitamin_e_mg": 4.1, "omega3_g": 0.2, "ala_g": 0.2, "choline_mg": 118]
         case .dinner:
             ["magnesium_mg": 86, "iron_mg": 2.2, "zinc_mg": 1.5, "calcium_mg": 84, "selenium_mcg": 38, "iodine_mcg": 34, "potassium_mg": 1240, "phosphorus_mg": 410,

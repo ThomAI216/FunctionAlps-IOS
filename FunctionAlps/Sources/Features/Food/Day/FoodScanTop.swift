@@ -24,12 +24,16 @@ enum FoodScanTop {
         }
     }
 
+    /// The meal the plan has for this hour, still to eat.
+    static func planned(_ day: PlanDay?, hour: Int) -> PlannedMeal? {
+        let type = meal(at: hour)
+        return day?.meals.first { $0.mealType == type && !$0.isLogged && !$0.excluded }
+    }
+
     /// Real food only: the planned recipe's picture, else the member's own last photo, else the drawing. `canShow` = the app can read it.
     static func picture(style: Style = style, plan day: PlanDay?, meals: [MealLog], hour: Int, canShow: (String) -> Bool) -> Picture {
         guard style == .photo else { return .drawing }
-        let type = meal(at: hour)
-        let planned = day?.meals.first { $0.mealType == type && !$0.isLogged && !$0.excluded }
-        if let planned, let path = planned.recipe.imagePath, canShow(path) { return .planned(path: path, title: planned.recipe.title) }
+        if let planned = Self.planned(day, hour: hour), let path = planned.recipe.imagePath, canShow(path) { return .planned(path: path, title: planned.recipe.title) }
         let photographed = meals.filter { $0.photoPath != nil }
         if let path = photographed.max(by: { $0.loggedAt < $1.loggedAt })?.photoPath { return .own(path: path) }
         return .drawing

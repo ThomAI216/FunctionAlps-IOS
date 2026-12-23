@@ -38,7 +38,7 @@ struct DrinksServiceTests {
     func addAndUndo() async throws {
         let transport = MockTransport()
         script(transport, ["member_drinks": day("2026-12-23", ["a"]), "drink_catalogue": list, "member_drink_favourites": "[]",
-                           "member_drink_add": day("2026-12-23", ["a", "b"]), "member_drink_remove": day("2026-12-23", ["a"])])
+                           "member_drinks_add": day("2026-12-23", ["a", "b"]), "member_drink_remove": day("2026-12-23", ["a"])])
         let service = make(transport)
         await service.load()
         #expect(service.phase == .loaded && service.today?.drinks.map(\.id) == ["a"])
@@ -46,9 +46,24 @@ struct DrinksServiceTests {
         let usual = try #require(service.quick.first)
         #expect(usual == DrinkFavourite(key: "espresso", ml: 40))
         await service.add(usual)
-        #expect(service.today?.drinks.count == 2 && service.justAdded?.id == "b" && service.adding == nil)
+        #expect(service.today?.drinks.count == 2 && service.justAdded.map(\.id) == ["b"] && service.adding == nil)
         await service.undo()
-        #expect(service.today?.drinks.map(\.id) == ["a"] && service.justAdded == nil)
+        #expect(service.today?.drinks.map(\.id) == ["a"] && service.justAdded.isEmpty)
+    }
+
+    @Test("Two at once: both are the ones just added, and undo takes both back")
+    func several() async throws {
+        let transport = MockTransport()
+        script(transport, ["member_drinks": day("2026-12-23", ["a"]), "drink_catalogue": list, "member_drink_favourites": "[]"], times: 3)
+        let service = make(transport)
+        await service.load()
+        script(transport, ["member_drinks_add": day("2026-12-23", ["b", "a", "c"]), "member_drink_favourites": "[]"], times: 2)
+        #expect(await service.add([DrinkDraft(key: "espresso", ml: 40), DrinkDraft(key: "espresso", ml: 40)], day: "2026-12-23"))
+        #expect(service.justAdded.map(\.id) == ["b", "c"])
+        script(transport, ["member_drink_remove": day("2026-12-23", ["b", "a"]), "member_drink_favourites": "[]"], times: 2)
+        script(transport, ["member_drink_remove": day("2026-12-23", ["a"]), "member_drink_favourites": "[]"], times: 2)
+        await service.undo()
+        #expect(service.today?.drinks.map(\.id) == ["a"] && service.justAdded.isEmpty)
     }
 
     @Test("Moved to yesterday, it leaves today")
@@ -58,7 +73,7 @@ struct DrinksServiceTests {
         let service = make(transport)
         await service.load()
         let drink = try #require(service.today?.drinks.first)
-        script(transport, ["member_drink_update": day("2026-12-22", ["a"]), "member_drinks": day("2026-12-23", []), "member_drink_favourites": "[]"])
+        script(transport, ["member_drink_change": day("2026-12-22", ["a"]), "member_drinks": day("2026-12-23", []), "member_drink_favourites": "[]"])
         #expect(await service.update(drink, ml: 40, at: drink.takenAt, day: "2026-12-23", to: "2026-12-22"))
         #expect(service.today?.drinks.isEmpty == true && service.days["2026-12-22"]?.drinks.count == 1)
     }

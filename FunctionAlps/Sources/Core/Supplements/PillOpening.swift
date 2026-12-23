@@ -49,7 +49,10 @@ struct PillOpening: Sendable, Equatable {
     }
 
     /// When the last of `count` molecules has reached its place and the halves rest: what Reduce Motion shows.
-    static func settled(_ count: Int) -> Double { max(recedes + recedeFor, out + Double(count) * step + fly) }
+    static func settled(_ count: Int) -> Double { max(recedes + recedeFor, out + leaves(count) + fly) }
+
+    /// How long after the opening one leaves: the first ones one by one, the crowd behind them in a stream.
+    static func leaves(_ index: Int) -> Double { Double(min(index, 9)) * step + Double(max(0, index - 9)) * step * 0.4 }
 
     // MARK: The pill
 
@@ -95,7 +98,7 @@ struct PillOpening: Sendable, Equatable {
 
     /// The way of the molecule number `index` to `place`. Nil before it leaves. `chance` (0 to 1) is its place across the opening.
     func flight(_ index: Int, to place: CGPoint, opacity: Double, chance: Double, _ clock: Double) -> Flight? {
-        let t = Self.clamp((clock - Self.out - Double(index) * Self.step) / Self.fly)
+        let t = Self.clamp((clock - Self.out - Self.leaves(index)) / Self.fly)
         guard t > 0 else { return nil }
         let e = Self.glide(t), u = 1 - e
         let nx = -sin(Self.tilt), ny = cos(Self.tilt)   // across the axis: the two ways out

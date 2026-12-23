@@ -364,6 +364,9 @@ enum MealScoring {
         }
     }
 
+    /// Distinct plant foods, herbs and spices left out: the count the first score speaks of.
+    static func plantCount(in items: [MealItem]) -> Int { distinctPlants(featurise(items)).count }
+
     /// The three composition scores for one meal.
     static func composition(of items: [MealItem]) -> Composition {
         let feats = featurise(items)

@@ -28,10 +28,10 @@ struct FuelInstrument: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
-            let time: Double = reduceMotion ? 1 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
+        FuelFrames(moving: !reduceMotion && onScreen && scenePhase == .active) { date in
+            let time: Double = reduceMotion ? 1 : date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             Canvas { context, size in
-                FuelInstrumentPainter(size: size, value: shown(at: timeline.date), time: time, tint: tint, small: small).draw(kind, in: &context)
+                FuelInstrumentPainter(size: size, value: shown(at: date), time: time, tint: tint, small: small).draw(kind, in: &context)
             }
         }
         .modifier(OnScreenModifier(visible: $onScreen))
