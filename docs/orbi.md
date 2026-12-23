@@ -53,7 +53,8 @@ There is no act for a dose, a treatment, a diagnosis, the practitioner's plan or
 CLINICAL `AI_WELLNESS_REGULATORY_ARCHITECTURE` §13-15: no symptom triage, no urgency classification in v1. So no model asks, reads or weighs
 the answers. The phone runs one fixed form (since when, how it started, "do you also notice"), says first that the answers go to the
 FunctionAlps team, and sends them as an ordinary member message (`patient_messages`), which emails the practice within seconds. Everybody sees the same
-notice about when to see a professional. **The form concludes nothing**: no exercise, no advice and no other sentence depends on an
+notice about when to see a professional. **Under the notice, the same for everybody:** up to three published mobility exercises of the area (`OrbiMobility`, which takes the area
+alone), openable, with "Add to my routine"; nothing published = no block. **The form concludes nothing**: no exercise, no advice and no other sentence depends on an
 answer (a rule written by hand counts as much as a model for the medical device question). A person of the team answers and sends the exercises.
 **Before any member gets this: a regulatory assessment** (symptom questions are on the list that needs one) and the clinical team's approval of the words.
 
@@ -75,3 +76,7 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
   link opens Orbi over it.
 - Screenshots: `orbi-empty`, `orbi-cards`, `orbi-plan`, `orbi-ache`, `orbi-offers`. Tests: `Tests/Core/OrbiTests.swift`.
+- **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): `member_orbi_consent` gives the words and the choice; no row =
+  nothing changes. Undecided → the page shows before the microphone; yes and no are recorded (`record_consent_batch`, channel `orbi`).
+  The consents page has the same row to accept or withdraw. A choice that cannot be saved is said, and Orbi goes on without Claude.
+  Screenshot `orbi-choice` (sample words).

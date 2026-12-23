@@ -18,6 +18,13 @@ extension SupabaseBackend {
         return try JSON.decode(OrbiReply.self, from: reply.body)
     }
 
+    private struct OrbiConsentBody: Encodable, Sendable { let pLocale: String }
+
+    func orbiConsent(locale: String) async throws -> OrbiConsent? {
+        let rows: [OrbiConsent] = try await rest.rpc("member_orbi_consent", body: OrbiConsentBody(pLocale: locale))
+        return rows.first
+    }
+
     private static let exerciseColumns = "id,name,name_fr,pattern,equipment,primary_muscles,secondary_muscles,how_md,how_md_fr,safety_md,safety_md_fr,video_url,youtube_url,thumb_url"
 
     /// Row level security gives a member the published ones of their own clinic.

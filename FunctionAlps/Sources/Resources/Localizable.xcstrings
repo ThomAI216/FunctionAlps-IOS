@@ -84561,6 +84561,102 @@
           }
         }
       }
+    },
+    "orbi.ache.mobility": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle mobility for every day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobilité douce pour tous les jours"
+          }
+        }
+      }
+    },
+    "orbi.ache.mobility.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To keep this area moving day to day, if it doesn't hurt. If it hurts, see a professional."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour garder cette zone mobile au quotidien, si cela ne fait pas mal. Si vous avez mal, voyez un professionnel."
+          }
+        }
+      }
+    },
+    "orbi.ache.tell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell your team about it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévenir votre équipe"
+          }
+        }
+      }
+    },
+    "orbi.consent.agree": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I agree"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'accepte"
+          }
+        }
+      }
+    },
+    "orbi.consent.refuse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No, keep Orbi in Switzerland"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non, garder Orbi en Suisse"
+          }
+        }
+      }
+    },
+    "orbi.consent.notSaved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your choice couldn't be saved. Orbi goes on without Claude."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre choix n'a pas pu être enregistré. Orbi continue sans Claude."
+          }
+        }
+      }
     }
   }
 }

@@ -270,6 +270,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
 
     /// Whatever the member says → the acts to do (`orbi`, docs/orbi.md).
     func orbi(_ request: OrbiRequest) async throws -> OrbiReply
+    /// `member_orbi_consent`: the wording of "Orbi with Claude" and the member's choice. Nil = not open yet. Default: nil.
+    func orbiConsent(locale: String) async throws -> OrbiConsent?
     /// The published exercises of the member's clinic (`exercises`, RLS), for Orbi's cards. Default: none.
     func exerciseLibrary() async throws -> [TrainingExercise]
 
@@ -599,4 +601,5 @@ extension FunctionAlpsBackend {
     func coachIsOpen() async throws -> Bool { false }
     func orbi(_ request: OrbiRequest) async throws -> OrbiReply { throw AppError.unknown(detail: "orbi not supported") }
     func exerciseLibrary() async throws -> [TrainingExercise] { [] }
+    func orbiConsent(locale: String) async throws -> OrbiConsent? { nil }
 }

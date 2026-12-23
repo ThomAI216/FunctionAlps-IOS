@@ -314,6 +314,8 @@ jobs:
           shootfr 00o4-orbi-ache-fr orbi-ache 14
           shoot 00o5-orbi-offers orbi-offers 14
           shootfr 00o5-orbi-offers-fr orbi-offers 14
+          shoot 00o6-orbi-choice orbi-choice 14
+          shootfr 00o6-orbi-choice-fr orbi-choice 14
           shoot 00g3-morning-rest morning-bottom 13
           shoot 00g4-after focus-page-p1 13
           shoot 00g5-mood-open checkin-mood 13

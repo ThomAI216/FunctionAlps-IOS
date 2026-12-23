@@ -45,6 +45,10 @@ final class OrbiModel {
     var lastUsed = Date()
     /// The page Orbi was called from, by the server's names.
     var page = "home"
+    /// The choice about Claude has been read (and made, or there is none to make).
+    @ObservationIgnored var choiceSettled = false
+    /// A choice that could not be saved says so.
+    var notice: String?
 
     let dependencies: AppDependencies
     @ObservationIgnored weak var router: AppRouter?

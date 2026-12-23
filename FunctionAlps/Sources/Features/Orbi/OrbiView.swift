@@ -12,15 +12,26 @@ struct OrbiView: View {
     @State private var speech: LiveSpeech?
     @State private var text = ""
     @FocusState private var focused: Bool
+    /// Before the microphone: the choice about Claude is read, and asked once.
+    @State private var gate: Gate = .checking
+    @State private var saving = false
+
+    private enum Gate: Equatable { case checking, asking(OrbiConsent), open }
 
     private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
 
     var body: some View {
         ZStack {
             LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            if let model, let speech { content(model, speech) }
+            if let model, let speech {
+                if case .asking(let row) = gate {
+                    OrbiConsentView(row: row, busy: saving, onClose: { router.orbiShown = false }) { granted in choose(row, granted: granted, model) }
+                } else {
+                    content(model, speech)
+                }
+            }
         }
-        .preferredColorScheme(theme.dark ? .dark : .light)
+        .preferredColorScheme(asking || !theme.dark ? .light : .dark)
         .onAppear { open() }
         .onChange(of: router.orbiOpenings) { listenIfAsked() }
         .onChange(of: scenePhase) { _, phase in
@@ -57,13 +68,55 @@ struct OrbiView: View {
         #if DEBUG
         if Showcase.isOrbiShot {
             router.orbiWantsMic = false
+            if Showcase.screen == .orbiChoice {
+                Task { if let row = try? await dependencies.account.orbiConsent() { gate = .asking(row) } }
+                return
+            }
+            gate = .open
             if Showcase.screen == .orbiEmpty { ear.showcase("", listening: true) }
             Task { await model.showcase() }
             return
         }
         #endif
         Task { await model.prepare() }
+        Task { await settle(model) }
+    }
+
+    private var asking: Bool { if case .asking = gate { true } else { false } }
+
+    /// No row, or a choice already made: straight on. A read that fails goes on too: without a yes the server keeps to Switzerland.
+    private func settle(_ model: OrbiModel) async {
+        if !model.choiceSettled {
+            do {
+                let row = try await dependencies.account.orbiConsent()
+                if let row, OrbiChoice(row) == .ask {
+                    gate = .asking(row)
+                    return
+                }
+                model.choiceSettled = true
+            } catch {
+                Log.data.error("orbi.consent: \(String(describing: error), privacy: .public)")
+            }
+        }
+        gate = .open
         listenIfAsked()
+    }
+
+    private func choose(_ row: OrbiConsent, granted: Bool, _ model: OrbiModel) {
+        guard !saving else { return }
+        saving = true
+        Task {
+            do {
+                try await dependencies.account.decideOrbi(row, granted: granted)
+                model.choiceSettled = true
+            } catch {
+                Log.data.error("orbi.consent.save: \(String(describing: error), privacy: .public)")
+                model.notice = OrbiConsentView.notSaved
+            }
+            saving = false
+            gate = .open
+            listenIfAsked()
+        }
     }
 
     private func ear(for model: OrbiModel) -> LiveSpeech {
@@ -76,7 +129,7 @@ struct OrbiView: View {
 
     /// Called from the middle button: he listens at once, visibly.
     private func listenIfAsked() {
-        guard router.orbiWantsMic, let speech, let model else { return }
+        guard gate == .open, router.orbiWantsMic, let speech, let model else { return }
         router.orbiWantsMic = false
         model.page = router.orbiFrom
         if !speech.listening, !model.waiting { speech.toggle() }
@@ -174,6 +227,7 @@ struct OrbiView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
+                    if let notice = model.notice { line(notice, strong: true) }
                     if model.conversation.isEmpty { examples }
                     ForEach(model.conversation.items) { item in
                         OrbiItemView(model: model, item: item, theme: theme)
