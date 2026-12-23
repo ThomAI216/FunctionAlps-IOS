@@ -19,7 +19,7 @@ struct LifeHubView: View {
         let now = DayNow.pick(day: day, minute: HomeClock.minuteOfDay(), rows: rows)
         FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: now.look) {
             if model.phase == .ready {
-                HubHero(day: day, now: now, rows: rows, minute: HomeClock.minuteOfDay(), picked: $picked, onTalk: { router.push(.foodLife(.talk)) }, onMove: { move() }) { row in
+                HubHero(day: day, now: now, rows: rows, minute: HomeClock.minuteOfDay(), supplements: signs, picked: $picked, onTalk: { router.push(.foodLife(.talk)) }, onMove: { move() }) { row in
                     HomeRows.toggle(row, dependencies)
                 }
             }
@@ -40,6 +40,10 @@ struct LifeHubView: View {
             }
         }
         .task(id: dependencies.foodLife.version) { await model.load(dependencies) }
+        .task(id: dependencies.supplements.version) {
+            await dependencies.supplements.loadDay()
+            await dependencies.drinks.load()
+        }
         // What was tapped may not be there any more after a save.
         .onChange(of: model.saves) { picked = nil }
     }
@@ -55,6 +59,14 @@ struct LifeHubView: View {
         let walks = dependencies.walks.walks
         if let today { return DialDay(today).adding(walks) }
         return DialDay(life.day(weekday: weekday)).adding(walks)
+    }
+
+    /// Today's supplements and logged coffees, as signs on the circle.
+    private var signs: DialSupplements? {
+        let taken = dependencies.supplements.dialLayer(at: Date())
+        let coffees = DrinkLogic.caffeineMarks(dependencies.drinks.caffeineTimes)
+        if coffees.isEmpty { return taken }
+        return DialSupplements(taken ?? .empty, coffees: coffees)
     }
 
     /// The day's actions, with their own times where they have one.

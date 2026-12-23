@@ -32,7 +32,8 @@ struct DayNowTests {
     @Test func aThingGoingOnOrSoonWins() {
         #expect(now(12, 40).moment == .meal)
         #expect(now(13, 20).moment == .walk)
-        #expect(now(13, 20).art == .stride)
+        #expect(now(13, 20).art == .mind)
+        #expect(now(12, 40).art == .cloud)
         let soon = now(17, 20)
         #expect(soon.moment == .sport)
         #expect(soon.art == .move)

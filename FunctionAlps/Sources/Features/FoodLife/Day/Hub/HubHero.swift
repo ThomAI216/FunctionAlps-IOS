@@ -8,6 +8,8 @@ struct HubHero: View {
     let rows: [HomeActionRow]
     /// The time now, where the circle's pointer stands.
     let minute: Int
+    /// The supplements and coffees outside the ring; nil when there are none.
+    let supplements: DialSupplements?
     /// What was last tapped on the ring.
     @Binding var picked: DialStop?
     let onTalk: () -> Void
@@ -44,14 +46,14 @@ struct HubHero: View {
     }
 
     private var circle: some View {
-        DayDial(day: day, size: size, look: .large, now: minute, selection: $picked)
+        DayDial(day: day, size: size, look: .large, supplements: supplements, now: minute, selection: $picked)
             .overlay { orb }
             .frame(maxWidth: .infinity)
     }
 
     /// Small enough to leave the ring its taps.
     private var orb: some View {
-        let width = DayDial.innerDiameter(size: size) * 0.78
+        let width = DayDial.innerDiameter(size: size, supplements: supplements != nil) * 0.78
         return Button(action: onTalk) {
             FAOrbMark(size: width, tone: .white).contentShape(Circle())
         }

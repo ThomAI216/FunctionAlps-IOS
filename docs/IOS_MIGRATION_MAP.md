@@ -257,7 +257,7 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 
 ## Home starts with the member's day (2026-12-23, the owner's approved mockup of 2026-12-22; new in iOS, no Expo counterpart)
 
-- **The top** (`HomeDayTop`, `HomeOrbiAsk`, `DayNow`): see "Home starts with the day" above. The unread-messages and supplement counts that the pills showed are no longer on Home.
+- **The top** (`HomeDayTop`, `HomeOrbiAsk`, `DayNow`): see "Home starts with the day" above. Unread messages now show as a small number on the profile orb; the supplement count the pills showed is no longer on Home.
 - **The actions** (`HomeDayCard`, `HomeDayRow`; on Home without the circle): at most four lines, chosen by `HomeDay` (pure, tested): order by the clock, one done (so it can be taken back), then the next open ones, the count under them. A skipped part of the day is not carried along; it stays in the whole list behind the bottom line (`Route.todayActions`). The same card with its circle still stands on `TodayActionsView` and after the check-in.
 - **Times:** a habit that stands for a workout takes the hour of the workout calendar; breathing and writing take the time told in the member's day, when it falls in the action's own part; the others say morning, in the day or evening, and their dot is never spoken as a time.
 - **Behaviour kept:** the whole row ticks, a long press (or the VoiceOver action) opens the how-to, the check-in and the kickoff routine open their page, days in a row beside the time, retry, "Choose an action" for who has none. Day 1 of the track has no action lines. A day nobody described yet: the quiet circle, the actions, one line of invitation.
@@ -274,7 +274,7 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
   Then "Today is different?" and "When two things pull apart".
 - **What the model has**: walk and workout are `LifeTraining`, exercise snack, breathing, quiet moment and journal are `LifeMoment`, a meal is a `LifeMeal`. A chosen workout gives only its sort (from its focus tags) and length: the week does not keep which one it was. Deep work has no kind, and there is no routine to put a thing in, so neither is offered.
 - **Templates** (`DayTemplate`, pure, tested; `functionalps://nutrition/life/templates`): six ready days that only set waking, bed, meals, work, sessions and small moments. "Use" lays one over the chosen weekdays and saves; where the member eats stays. Nothing is written before that tap.
-- The supplement signs no longer stand on this page's circle.
+- Outside this circle: today's supplements (capsule, bean, drop) and logged coffees as beans (not counted as supplements).
 
 ## The bottom bar without a pill (2026-12-23, owner's review of the mockup; new in iOS, no Expo counterpart)
 

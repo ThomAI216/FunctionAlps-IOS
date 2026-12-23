@@ -69,8 +69,8 @@ struct DayNow: Equatable, Sendable {
                 Due(moment: moment, art: art, start: thing.start, length: max(DialClock.step, thing.length), rank: rank, name: name)
             }
             switch thing.kind {
-            case .meal: return due(.meal, .citrus, 3)
-            case .training: return thing.sport == .walk ? due(.walk, .stride, 4) : due(.sport, .move, 5)
+            case .meal: return due(.meal, .cloud, 3)
+            case .training: return thing.sport == .walk ? due(.walk, .mind, 4) : due(.sport, .move, 5)
             case .calm: return due(.quiet, .breath, 2)
             case .writing: return due(.quiet, .mind, 2)
             case .sleep, .awake, .work, .digesting: return nil
@@ -84,9 +84,9 @@ struct DayNow: Equatable, Sendable {
             }
             switch row.look {
             case .light: add(.daylight, .sun, 1)
-            case .movement: add(.walk, .stride, 4)
+            case .movement: add(.walk, .mind, 4)
             case .strength: add(.sport, .move, 5)
-            case .food: add(.meal, .citrus, 3)
+            case .food: add(.meal, .cloud, 3)
             case .breath: add(.quiet, .breath, 2)
             case .mind, .writing: add(.quiet, .mind, 2)
             case .checkin, .water, .night, .reading, .other: break

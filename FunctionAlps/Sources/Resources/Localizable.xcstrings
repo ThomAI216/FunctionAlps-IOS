@@ -82769,6 +82769,22 @@
           }
         }
       }
+    },
+    "profile.unread": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unread messages: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages non lus : %lld"
+          }
+        }
+      }
     }
   }
 }

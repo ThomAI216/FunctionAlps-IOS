@@ -328,6 +328,7 @@ struct MessagesView: View {
         messages = (try? await dependencies.messaging.thread()) ?? []
         loading = false
         await dependencies.messaging.markRead()
+        router.unreadMessages = 0
     }
 
     private func send() async {
