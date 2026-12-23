@@ -10,6 +10,10 @@ final class NutritionScreenModel {
     private(set) var checkin: DailyCheckin?
     /// The nutrient dictionary + reference intakes for the full list; nil until read (`.empty` when unreadable).
     private(set) var catalogue: NutrientCatalogue?
+    /// Today's 141 nutrients as `member_nutrients` sends them, and the words that go with them; nil until read, and nil
+    /// when the function is not reachable — the pages then show what the meal rows carry, never a made-up number.
+    private(set) var dayNutrients: NutrientPayload?
+    private(set) var nutrientText: NutrientTextCatalogue?
     private(set) var loaded = false
     private(set) var errorMessage: String?
     private let calendar = Calendar.current
@@ -28,6 +32,10 @@ final class NutritionScreenModel {
             meals = try await recent
             checkin = await day
             catalogue = await mealService.nutrientCatalogue()
+            async let payload = mealService.nutrients(day: today)
+            async let words = mealService.nutrientText()
+            dayNutrients = await payload
+            nutrientText = await words
             errorMessage = nil
         } catch let error as AppError {
             errorMessage = error.userMessage

@@ -20,6 +20,11 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
     func nutrientDictionary() async throws -> [NutrientDefinition]
     /// `nutrient_reference_intakes_daily`, adult rows: the reference a meal's % is read against.
     func nutrientReferenceIntakes() async throws -> [NutrientReference]
+    /// `member_nutrients(p_meal, p_day, p_locale)`: all 141 nutrients of one meal or one day, grouped, each with its
+    /// reference where a published one exists. Nil when the meal is not the member's own (docs/NUTRIENTS.md).
+    func nutrients(mealId: String?, day: String?, locale: String?) async throws -> NutrientPayload?
+    /// `member_nutrient_catalogue(p_locale)`: the names, the one plain sentence and the clinician text. Static per locale.
+    func nutrientText(locale: String?) async throws -> NutrientTextCatalogue?
     /// Inserts the minimal `queued` row and returns its id. The meal is real from this moment;
     /// nothing analysis-derived is written by the client (the server owns every later status).
     func createPendingMeal(_ input: PendingMealInput) async throws -> String
@@ -572,5 +577,7 @@ extension FunctionAlpsBackend {
     // Full nutrient catalogue: a backend that does not model it reads as "no dictionary" (legacy names, no %).
     func nutrientDictionary() async throws -> [NutrientDefinition] { [] }
     func nutrientReferenceIntakes() async throws -> [NutrientReference] { [] }
+    func nutrients(mealId: String?, day: String?, locale: String?) async throws -> NutrientPayload? { nil }
+    func nutrientText(locale: String?) async throws -> NutrientTextCatalogue? { nil }
     func setGroceryChecked(patientId: String, list: GroceryList, target: GroceryTarget, checked: Bool) async throws { throw AppError.unknown(detail: "meal plan not supported") }
 }
