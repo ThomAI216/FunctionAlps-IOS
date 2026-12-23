@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "What influences it": one tall card per influence in its own colour, side by side. A card about one of the six signals shows that
-/// signal's drawing and Home's colour at the member's level; steps and meals show their days as a line. The tallest sets the height, so no
+/// signal's drawing and Home's colour at the member's level; steps and meals show their days as a line, the others a fine drawing. The tallest sets the height, so no
 /// sentence is ever cut. At the largest text sizes the cards stand under each other instead.
 struct SignalInfluenceRail: View {
     let cards: [SignalInfluenceCard]
@@ -47,11 +47,31 @@ private struct SignalInfluenceView: View {
                     AboutInstrument(kind: kind, score: card.level, hours: card.hours)
                 } else if let own = card.own {
                     SignalCurve(line: own.line, height: 76, small: true).padding(.horizontal, -6)
+                } else {
+                    // Neither a signal nor days of the member's own: every card still has something that moves (owner, 2026-12-23).
+                    FineArt(Self.art(card.influence.icon)).frame(height: 104).frame(maxWidth: .infinity).accessibilityHidden(true)
                 }
                 foot
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The drawing of an influence, by the content's `icon` name.
+    static func art(_ icon: String) -> FineArtKind {
+        switch icon {
+        case "social": .linked
+        case "light": .sun
+        case "caffeine": .charge
+        case "water": .gut
+        case "breath": .breath
+        case "move": .move
+        case "food": .cloud
+        case "mind": .mind
+        case "time": .deep
+        case "alcohol", "screen", "sleep": .sleep
+        default: .contour
+        }
     }
 
     private func sentence(_ text: String) -> some View {

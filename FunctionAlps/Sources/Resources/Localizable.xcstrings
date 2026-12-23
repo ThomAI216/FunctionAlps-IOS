@@ -47138,22 +47138,6 @@
         }
       }
     },
-    "trends.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your data, as you logged it."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos données, telles que vous les avez notées."
-          }
-        }
-      }
-    },
     "trends.title": {
       "localizations": {
         "en": {
