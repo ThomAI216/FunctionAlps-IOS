@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The rest of the Trends page (approved mockup, 2026-12-22): the plan and the ways on, floating on the page's cream ground. The meals are in
+// The rest of the Trends page: the plan and the ways on, each in a glass pane on the page's ground (owner, 2026-12-23). The meals are in
 // TrendsFoodBlock.
 
 // MARK: Your plan
@@ -9,20 +9,29 @@ import SwiftUI
 struct TrendsPlanBlock: View {
     let page: TrendsEngine.Page
     var supplementRows: [TrendsEngine.SupplementRow] = []
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
-        let adherence = page.adherence
         VStack(alignment: .leading, spacing: 14) {
             FuelHeading(String(localized: "trends.plan.heading", defaultValue: "Your plan"))
+            kept(page.adherence)
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .groundPane()
+        }
+    }
+
+    private func kept(_ adherence: TrendsEngine.Adherence) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             if adherence.due == 0 {
                 quiet(String(localized: "trends.plan.empty", defaultValue: "No plan actions were due in this period."))
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(verbatim: "\(adherence.done)").font(.system(size: 42, weight: .light)).tracking(-1.5).monospacedDigit()
                     Text(String(localized: "trends.plan.of", defaultValue: "of \(adherence.due) daily actions done"))
-                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(ground.muted)
                 }
-                .foregroundStyle(HomeTheme.day.ink)
+                .foregroundStyle(ground.ink)
                 .accessibilityElement(children: .combine)
                 bars(adherence)
             }
@@ -33,7 +42,7 @@ struct TrendsPlanBlock: View {
             } else if !page.supplementNames.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(page.supplementNames.joined(separator: ", "))
-                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(ground.ink)
                     quiet(String(localized: "trends.plan.supplements.hint", defaultValue: "Tick them in your plan to see them here."))
                 }
             }
@@ -41,7 +50,7 @@ struct TrendsPlanBlock: View {
     }
 
     private func quiet(_ text: String) -> some View {
-        Text(text).font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+        Text(text).font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ground.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -52,11 +61,10 @@ struct TrendsPlanBlock: View {
             ForEach(Array(adherence.days.enumerated()), id: \.element.id) { i, day in
                 VStack(spacing: 6) {
                     ZStack(alignment: .bottom) {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(HomeTheme.day.tint.opacity(0.1))
+                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ground.tint.opacity(ground.onDark ? 0.16 : 0.1))
                         if day.done > 0, day.due > 0 {
                             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(LinearGradient(stops: [.init(color: Color(hex: 0x96C478), location: 0), .init(color: Color(hex: 0x37714A), location: 0.55), .init(color: Color(hex: 0x1F5138), location: 1)],
-                                                     startPoint: .top, endPoint: .bottom))
+                                .fill(filled)
                                 .frame(height: max(8, 70 * CGFloat(day.done) / CGFloat(day.due)))
                         }
                     }
@@ -65,7 +73,7 @@ struct TrendsPlanBlock: View {
                     // Four weeks carry a date every seventh day, wider than its bar.
                     Text(n < 28 ? TrendsFormat.weekdayInitial(day.day) : ((n - 1 - i) % 7 == 0 ? TrendsFormat.dayNumber(day.day) : " "))
                         .font(FATypography.sans(12, i == n - 1 ? .semibold : .regular, relativeTo: .caption))
-                        .foregroundStyle(i == n - 1 ? HomeTheme.day.ink : HomeTheme.day.muted)
+                        .foregroundStyle(i == n - 1 ? ground.ink : ground.muted)
                         .fixedSize()
                         .frame(width: 8)
                 }
@@ -77,13 +85,20 @@ struct TrendsPlanBlock: View {
         .accessibilityLabel(String(localized: "trends.plan.a11y", defaultValue: "Daily actions done: \(adherence.done) of \(adherence.due)"))
     }
 
+    /// A kept day: the greens of the plan, white on a ground.
+    private var filled: LinearGradient {
+        if ground.onDark { return LinearGradient(colors: [Color.white, Color.white.opacity(0.72)], startPoint: .top, endPoint: .bottom) }
+        return LinearGradient(stops: [.init(color: Color(hex: 0x96C478), location: 0), .init(color: Color(hex: 0x37714A), location: 0.55), .init(color: Color(hex: 0x1F5138), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+    }
+
     private func supplement(_ row: TrendsEngine.SupplementRow) -> some View {
         let size: CGFloat = row.days.count > 7 ? 9 : 14
         // Four weeks of dots take a line of their own: beside the name they were wider than the screen.
         let long = row.days.count > 14
         let layout = long ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
         return layout {
-            Text(row.name).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+            Text(row.name).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(ground.ink)
                 .lineLimit(2).minimumScaleFactor(0.8)
                 .frame(width: long ? nil : 98, alignment: .leading)
             HStack(spacing: 0) {
@@ -91,7 +106,7 @@ struct TrendsPlanBlock: View {
             }
             .accessibilityHidden(true)
             Text(row.due > 0 ? String(localized: "trends.supp.count", defaultValue: "\(row.taken) of \(row.due) days") : "")
-                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(ground.muted)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .frame(width: long ? nil : 86, alignment: .trailing)
         }
@@ -102,24 +117,25 @@ struct TrendsPlanBlock: View {
     /// Full = taken, half = partly, a ring = not taken, a speck = not due that day.
     @ViewBuilder
     private func dot(_ mark: SupplementLogic.DayMark, size: CGFloat) -> some View {
-        let green = Color(hex: 0x37714A)
+        let green = ground.onDark ? Color.white : Color(hex: 0x37714A)
         switch mark {
         case .taken: Circle().fill(green).frame(width: size, height: size)
         case .partial:
             Circle().strokeBorder(green, lineWidth: 1.5)
                 .overlay { Circle().trim(from: 0.25, to: 0.75).fill(green) }
                 .frame(width: size, height: size)
-        case .missed, .pending: Circle().strokeBorder(HomeTheme.day.tint.opacity(0.35), lineWidth: 1.5).frame(width: size, height: size)
-        case .notDue: Circle().fill(HomeTheme.day.tint.opacity(0.2)).frame(width: 3, height: 3)
+        case .missed, .pending: Circle().strokeBorder(ground.tint.opacity(ground.onDark ? 0.6 : 0.35), lineWidth: 1.5).frame(width: size, height: size)
+        case .notDue: Circle().fill(ground.tint.opacity(ground.onDark ? 0.45 : 0.2)).frame(width: 3, height: 3)
         }
     }
 }
 
 // MARK: The ways on
 
-/// The devices and the patterns the practitioner shared: lines, not cards.
+/// The devices and the patterns the practitioner shared: lines in one pane.
 struct TrendsWays: View {
     let page: TrendsEngine.Page
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         VStack(spacing: 0) {
@@ -132,19 +148,21 @@ struct TrendsWays: View {
             }
         }
         .buttonStyle(.plain)
+        .padding(.horizontal, 18).padding(.vertical, 6)
+        .groundPane()
     }
 
     private func line<Mark: View>(_ title: String, _ detail: String?, @ViewBuilder mark: () -> Mark) -> some View {
         HStack(spacing: 14) {
             mark()
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(FATypography.sans(17, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
-                if let detail { Text(detail).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted) }
+                Text(title).font(FATypography.sans(17, relativeTo: .headline)).foregroundStyle(ground.ink)
+                if let detail { Text(detail).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(ground.muted) }
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(ground.muted).accessibilityHidden(true)
         }
         .padding(.vertical, 8)
         .frame(minHeight: 60)
@@ -157,9 +175,9 @@ struct TrendsWays: View {
     private func mark(_ device: TrendsEngine.Device) -> some View {
         Group {
             if device.key == "oura" {
-                Circle().strokeBorder(HomeTheme.day.ink, lineWidth: 5).shadow(color: Color(hex: 0x16301F, opacity: 0.35), radius: 4, y: 4)
+                Circle().strokeBorder(ground.ink, lineWidth: 5).shadow(color: Color(hex: 0x16301F, opacity: 0.35), radius: 4, y: 4)
             } else {
-                Image(systemName: WearableVendor.sourceSymbol(device.sourceId)).font(.system(size: 20)).foregroundStyle(WearableVendor.sourceTint(device.sourceId))
+                Image(systemName: WearableVendor.sourceSymbol(device.sourceId)).font(.system(size: 20)).foregroundStyle(ground.onDark ? Color.white : WearableVendor.sourceTint(device.sourceId))
             }
         }
         .frame(width: 30, height: 30)

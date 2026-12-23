@@ -1,8 +1,23 @@
 import SwiftUI
 
-/// The top of Trends: Home's ring, large, with the number alone in it, each signal named around it; under it the days to look at, the
-/// curve, and a long thin card to the explanation. A tap on a name puts that signal in the ring, in the curve and in the page's title;
-/// a tap in the middle brings the score back.
+/// Where things stand at the top of Trends, in points: the tide rises from under the ring and only just reaches its foot, so that the
+/// score stays free (owner, 2026-12-23).
+enum TrendsTop {
+    /// The ring's own room, its middle at half of it.
+    static let room: CGFloat = 310
+    static let ring: CGFloat = 224
+    /// The lowest point of the ring: the outer edge of the arcs lies 4 of `FeelingRing`'s 112 points inside its frame.
+    static var foot: CGFloat { room / 2 + ring / 2 - ring / 112 * 4 }
+    /// Between the ring and the curve's pane.
+    static let strip: CGFloat = 136
+    /// From the ring's foot down to the highest crest.
+    static let gap: CGFloat = 16
+    static var tide: CGFloat { room + strip - foot - gap }
+}
+
+/// The top of Trends: Home's ring, large, with the number alone in it, each signal named around it, the tide under it; then the days to
+/// look at and the curve in one glass pane, and a long thin card to the explanation. A tap on a name puts that signal in the ring, in the
+/// curve and in the page's title; a tap in the middle brings the score back.
 struct TrendsRing: View {
     let page: TrendsEngine.Page
     let window: TrendWindow
@@ -16,24 +31,38 @@ struct TrendsRing: View {
     var body: some View {
         let line = page.line(signal)
         VStack(alignment: .leading, spacing: 0) {
-            GeometryReader { geo in ring(width: geo.size.width) }
-                .frame(height: 310)
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            TrendWindowPicker(selection: window, onSelect: onWindow)
-                .padding(.leading, 20)
-            Text(line.averageLine)
-                .font(FATypography.sans(14, relativeTo: .callout))
-                .foregroundStyle(HomeTheme.day.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 20)
-            TrendLineChart(line: line, kind: picked, height: 132, top: 30)
+            above
+            curve(line)
             let key: SignalAboutKey = signal.flatMap { SignalAboutKey(rawValue: $0.rawValue) } ?? .score
             if let learn = onLearn(key) {
                 TrendsLearnCard(title: key.linkTitle, kind: picked, action: learn)
-                    .padding(.horizontal, 12).padding(.top, 18)
+                    .padding(.horizontal, 12).padding(.top, 12)
             }
         }
-        .padding(.horizontal, -20)
+        // As wide as the page: the pane and the card bring their own margin.
+        .padding(.horizontal, -12)
+    }
+
+    private var above: some View {
+        VStack(spacing: 0) {
+            GeometryReader { geo in ring(width: geo.size.width) }
+                .frame(height: TrendsTop.room)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            Color.clear.frame(height: TrendsTop.strip)
+        }
+        .background(alignment: .bottom) {
+            LivingTide(height: TrendsTop.tide).frame(height: TrendsTop.tide).allowsHitTesting(false)
+        }
+    }
+
+    private func curve(_ line: TrendLine) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            TrendWindowPicker(selection: window, onSelect: onWindow).padding(.leading, 28)
+            TrendLineChart(line: line, kind: picked, height: 190, top: 34)
+        }
+        .padding(.top, 12).padding(.bottom, 10)
+        .groundPane(depth: PaneDepth.clear)
+        .padding(.horizontal, 12)
     }
 
     // MARK: The ring
@@ -42,16 +71,19 @@ struct TrendsRing: View {
     private func ring(width: CGFloat) -> some View {
         let scale = min(1, width / 390)
         return ZStack {
-            FeelingRing(values: values, theme: .day, size: 224, picked: picked, tracks: false)
-                .blur(radius: 10).opacity(0.42).offset(y: 6)
-            FeelingRing(values: values, theme: .day, size: 224, picked: picked)
+            FeelingRing(values: values, theme: .night, size: TrendsTop.ring, picked: picked, tracks: false, ground: Self.navy)
+                .blur(radius: 12).opacity(0.34)
+            FeelingRing(values: values, theme: .night, size: TrendsTop.ring, picked: picked, ground: Self.navy)
             middle
             ForEach(FeelingValues.order) { name($0) }
         }
-        .frame(width: 390, height: 310)
+        .frame(width: 390, height: TrendsTop.room)
         .scaleEffect(scale)
-        .frame(width: width, height: 310)
+        .frame(width: width, height: TrendsTop.room)
     }
+
+    /// The ground at the ring's foot, the lightest place an arc stands on.
+    private static let navy = SignalRGB(hex: 0x26457A)
 
     /// The number alone: its name is the page's title, the words stand around the ring (owner, 2026-12-23).
     private var middle: some View {
@@ -73,9 +105,9 @@ struct TrendsRing: View {
             VStack(spacing: 0) {
                 Text(value).font(.system(size: 76, weight: .light)).tracking(-3).monospacedDigit().frame(height: 76)
                     .contentTransition(.numericText())
-                if let day { Text(day).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted) }
+                if let day { Text(day).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(LivingPage.trends.muted) }
             }
-            .foregroundStyle(HomeTheme.day.ink)
+            .foregroundStyle(LivingPage.trends.ink)
             .lineLimit(1).minimumScaleFactor(0.7)
             .frame(width: 150, height: 150)
             .contentShape(Circle())
@@ -97,9 +129,10 @@ struct TrendsRing: View {
             VStack(alignment: place.right ? .leading : .trailing, spacing: 0) {
                 Text(SignalText.title(kind)).font(FATypography.sans(14, .semibold, relativeTo: .callout))
                     .underline(on)
-                    .foregroundStyle(HomeTheme.day.ink)
-                Text(word).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                    .foregroundStyle(LivingPage.trends.ink)
+                Text(word).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(LivingPage.trends.muted)
             }
+            .groundShade()
             .lineLimit(1).minimumScaleFactor(0.75)
             .frame(width: 84, height: 48, alignment: place.right ? .leading : .trailing)
             .contentShape(Rectangle())
