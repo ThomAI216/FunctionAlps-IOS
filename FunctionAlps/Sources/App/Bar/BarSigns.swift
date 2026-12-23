@@ -4,10 +4,10 @@ import SwiftUI
 enum BarSign {
     /// The member's day as a ring of bars, lit up to now.
     case day
-    /// A curve over its days.
-    case curve
-    /// A bowl made of bars, two warm waves over it.
-    case bowl
+    /// Three lines that climb and weave through each other, a few dots on them.
+    case lines
+    /// The website's first orb: its dots scattered, drifting.
+    case scattered
     /// The orb with its dots connected, as on the website.
     case orb
 }
@@ -32,8 +32,8 @@ struct BarSignView: View {
                 context.scaleBy(x: scale, y: scale)
                 switch sign {
                 case .day: Self.day(&context, ink, time, now)
-                case .curve: Self.curve(&context, ink, time)
-                case .bowl: Self.bowl(&context, ink, time)
+                case .lines: Self.lines(&context, ink, time)
+                case .scattered: Self.scattered(&context, ink, time)
                 case .orb: Self.orb(&context, ink, time)
                 }
             }
@@ -71,48 +71,57 @@ struct BarSignView: View {
         dot(&context, ink, 12 + cos(angle) * 3.4, 12 + sin(angle) * 3.4, 1.5, 1)
     }
 
-    private static func height(_ x: Double, _ time: Double) -> Double {
-        let hill: Double = 4.6 * sin(x * 0.44 - 0.6) * (0.55 + x / 46)
-        let breath: Double = 0.5 * sin(time * 1.4 + x * 0.5)
-        return 15 - hill - x * 0.16 + breath
+    private static func climb(_ lane: Int, _ u: Double, _ time: Double) -> Double {
+        let j = Double(lane)
+        let base: Double = 19 - u * 12.5 - (j - 1) * 2.2 * (1 - u * 0.7)
+        let phase: Double = u * (6.2 + j * 1.3) + j * 2.1 + time * (0.5 + j * 0.13)
+        let open: Double = 0.45 + 0.55 * sin(u * .pi)
+        return base + (4.4 - 0.7 * j) * sin(phase) * open
     }
 
-    private static func curve(_ context: inout GraphicsContext, _ ink: Color, _ time: Double) {
-        for index in 0..<8 {
-            let x: Double = 1.6 + Double(index) * 2.75
-            let top: Double = min(height(x, time) + 3.6, 20.6)
-            var bar = Path()
-            bar.move(to: CGPoint(x: x, y: 22.6))
-            bar.addLine(to: CGPoint(x: x, y: top))
-            line(&context, ink, bar, 0.42)
-        }
-        var path = Path()
-        path.move(to: CGPoint(x: 1.2, y: height(1.2, time)))
-        for step in stride(from: 1.6, through: 20.0, by: 0.4) { path.addLine(to: CGPoint(x: step, y: height(step, time))) }
-        line(&context, ink, path, 1)
-        dot(&context, ink, 21, height(21, time), 2, 1)
-    }
-
-    private static func bowl(_ context: inout GraphicsContext, _ ink: Color, _ time: Double) {
-        for index in 0..<9 {
-            let step = Double(index - 4)
-            let u: Double = step / 4.45
-            let depth: Double = max(0.6, 9.6 * (1 - u * u).squareRoot())
-            let x: Double = 12 + step * 2.6
-            var bar = Path()
-            bar.move(to: CGPoint(x: x, y: 12.4))
-            bar.addLine(to: CGPoint(x: x, y: 12.4 + depth))
-            line(&context, ink, bar, 1)
-        }
-        let waves: [(y: Double, half: Double, opacity: Double)] = [(8.4, 8.6, 1), (4.4, 5.6, 0.5)]
-        for wave in waves {
+    private static func lines(_ context: inout GraphicsContext, _ ink: Color, _ time: Double) {
+        let strength: [Double] = [0.5, 1, 0.62]
+        for lane in 0..<3 {
             var path = Path()
-            for step in stride(from: -wave.half, through: wave.half, by: 0.4) {
-                let y: Double = wave.y + 1.25 * sin(step * 0.85 + time * 1.5 + wave.y)
-                let point = CGPoint(x: 12 + step, y: y)
-                if path.isEmpty { path.move(to: point) } else { path.addLine(to: point) }
+            for step in 0...40 {
+                let u: Double = Double(step) / 40
+                let point = CGPoint(x: 1.5 + u * 21, y: climb(lane, u, time))
+                if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
-            line(&context, ink, path, wave.opacity)
+            line(&context, ink, path, strength[lane], width: lane == 1 ? 1.5 : 1.1)
+        }
+        let marks: [(lane: Int, u: Double, radius: Double)] = [(0, 0.3, 1.15), (1, 0.56, 1.3), (2, 0.78, 1.15), (1, 1, 1.9)]
+        for mark in marks { dot(&context, ink, 1.5 + mark.u * 21, climb(mark.lane, mark.u, time), mark.radius, 1) }
+    }
+
+    private struct Speck: Sendable { let x: Double; let y: Double; let depth: Double; let turn: Double; let lift: Double; let pace: Double; let radius: Double }
+
+    private static let specks: [Speck] = {
+        var seed = 11
+        func next() -> Double {
+            seed = seed * 16807 % 2_147_483_647
+            return Double(seed) / 2_147_483_647
+        }
+        return (0..<46).map { index in
+            let i = Double(index)
+            let y: Double = 1 - 2 * (i + 0.5) / 46
+            let ring: Double = (1 - y * y).squareRoot()
+            let angle: Double = i * 2.39996
+            let reach: Double = 0.5 + next() * 0.55
+            let turn: Double = next() * 6.28
+            let lift: Double = next() * 6.28
+            let pace: Double = 0.6 + next() * 0.8
+            let large = next() < 0.2
+            let depth: Double = (ring * sin(angle) * reach + 1) / 2
+            return Speck(x: ring * cos(angle) * reach, y: y * reach, depth: depth, turn: turn, lift: lift, pace: pace, radius: (large ? 1.45 : 0.62) + 0.45 * depth)
+        }
+    }()
+
+    private static func scattered(_ context: inout GraphicsContext, _ ink: Color, _ time: Double) {
+        for speck in specks {
+            let x: Double = speck.x + 0.13 * sin(time * speck.pace + speck.turn)
+            let y: Double = speck.y + 0.13 * sin(time * speck.pace * 0.8 + speck.lift)
+            dot(&context, ink, 12 + x * 10.8, 12 + y * 10.8, speck.radius, 0.35 + 0.65 * speck.depth)
         }
     }
 

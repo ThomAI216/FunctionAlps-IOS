@@ -1,8 +1,8 @@
 import SwiftUI
 import SafariServices
 
-/// "Documents": everything the care team released to the member, newest first, filtered by kind. Each card has a
-/// left block in the kind's colour with its icon; the kind's NAME and a "New" label carry the meaning too, never
+/// "Documents": everything the care team released to the member, newest first, filtered by kind. Each row has a
+/// small sheet of paper in the kind's colour; the kind's NAME and a "New" label carry the meaning, never
 /// the colour alone (rule 10). A file opens as a signed URL, a link on the members site, the plan on its own page,
 /// all in the in-app browser; the first open is recorded.
 struct DocumentsView: View {
@@ -11,16 +11,14 @@ struct DocumentsView: View {
     @State private var model: DocumentsViewModel?
 
     var body: some View {
-        VStack(spacing: 0) {
-            CenteredHeader(title: String(localized: "documents.title", defaultValue: "Documents"), hairline: true)
-            if let model {
-                content(model)
-            } else {
-                FALoadingState()
-            }
+        PaperScene(backLabel: String(localized: "tab.profile", defaultValue: "Profile"), look: .protein) {
+            art
+        } words: {
+            PaperTitle(String(localized: "documents.title", defaultValue: "Documents"))
+        } sheet: {
+            if let model { content(model) } else { FALoadingState() }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await model?.load(force: true) }
         .task {
             if model == nil { model = DocumentsViewModel(service: dependencies.documents) }
             await model?.load()
@@ -30,6 +28,19 @@ struct DocumentsView: View {
             guard id != nil else { return }
             Task { await openPendingReport() }
         }
+        .modifier(DocumentPresentations(model: model))
+    }
+
+    private var art: some View {
+        VStack {
+            Spacer(minLength: 0)
+            HStack {
+                Spacer(minLength: 0)
+                FineArt(.sheets).frame(width: 170, height: 190)
+            }
+        }
+        .padding(.trailing, 10)
+        .padding(.bottom, 36)
     }
 
     /// A push tap (`functionalps://documents/report/<id>`) leaves the id on the router; the list opens that report once
@@ -43,226 +54,211 @@ struct DocumentsView: View {
 
     @ViewBuilder
     private func content(_ model: DocumentsViewModel) -> some View {
-        @Bindable var model = model
-        Group {
-            switch model.state {
-            case .loading:
-                FALoadingState(message: String(localized: "documents.loading", defaultValue: "Loading your documents…"))
-            case .failed(let error):
-                ScrollView {
-                    FACard {
-                        FAErrorState(title: String(localized: "documents.error.title", defaultValue: "Couldn't load your documents"), message: error.userMessage) {
-                            Task { await model.load(force: true) }
-                        }
-                    }
-                    .padding(16)
-                }
-            case .empty:
-                ScrollView(showsIndicators: false) {
-                    FAEmptyState(
-                        title: String(localized: "documents.empty.title", defaultValue: "No documents yet"),
-                        message: String(localized: "documents.empty.message", defaultValue: "Reports, lab reports, resources and invoices from your care team will appear here."),
-                        systemImage: "doc.text"
-                    )
-                    .padding(16).padding(.bottom, FASpacing.navBarClearance)
-                }
-                .refreshable { await model.load(force: true) }
-            case .loaded:
-                list(model)
+        switch model.state {
+        case .loading:
+            FALoadingState(message: String(localized: "documents.loading", defaultValue: "Loading your documents…"))
+        case .failed(let error):
+            FAErrorState(title: String(localized: "documents.error.title", defaultValue: "Couldn't load your documents"), message: error.userMessage) {
+                Task { await model.load(force: true) }
             }
-        }
-        .sheet(item: $model.page) { page in
-            DocumentSafariView(url: page.url).ignoresSafeArea()
-        }
-        .onChange(of: model.showPlan) { _, show in
-            if show { model.showPlan = false; router.push(.carePlan) }
-        }
-        .onChange(of: model.reportToShow) { _, id in
-            if let id { model.reportToShow = nil; router.push(.reportDoc(id)) }
-        }
-        .alert(
-            String(localized: "documents.open.error.title", defaultValue: "Couldn't open this document"),
-            isPresented: Binding(get: { model.openError != nil }, set: { if !$0 { model.dismissError() } })
-        ) {
-            Button(String(localized: "action.ok", defaultValue: "OK"), role: .cancel) {}
-        } message: {
-            Text(model.openError?.userMessage ?? "")
+        case .empty:
+            FAEmptyState(
+                title: String(localized: "documents.empty.title", defaultValue: "No documents yet"),
+                message: String(localized: "documents.empty.message", defaultValue: "Reports, lab reports, resources and invoices from your care team will appear here."),
+                systemImage: "doc.text"
+            )
+        case .loaded:
+            list(model)
         }
     }
 
     private func list(_ model: DocumentsViewModel) -> some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
             DocumentFilterBar(selection: Binding(get: { model.filter }, set: { model.filter = $0 }), count: model.count(for:))
-            ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 10) {
-                    let docs = model.visible
-                    let entries = model.consultEntries
-                    if !entries.isEmpty {
-                        Text(String(localized: "documents.consult.header", defaultValue: "Your consultation reports"))
-                            .font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(ProfilePalette.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(entries) { entry in
-                            ConsultReportCard(entry: entry, isOpening: model.openingId == entry.id) { Task { await model.open(entry) } }
-                        }
-                    }
-                    if docs.isEmpty && entries.isEmpty {
-                        FAEmptyState(
-                            title: String(localized: "documents.filter.empty.title", defaultValue: "Nothing here"),
-                            message: String(localized: "documents.filter.empty.message", defaultValue: "No documents of this kind yet."),
-                            systemImage: "tray"
-                        )
-                        .padding(.top, 24)
-                    }
-                    ForEach(docs) { doc in
-                        DocumentCard(doc: doc, isOpening: model.openingId == doc.id) { Task { await model.open(doc) } }
-                    }
+            rows(model)
+        }
+    }
+
+    private func rows(_ model: DocumentsViewModel) -> some View {
+        let docs = model.visible
+        let entries = model.consultEntries
+        return LazyVStack(alignment: .leading, spacing: 0) {
+            if !entries.isEmpty {
+                Text(String(localized: "documents.consult.header", defaultValue: "Your consultation reports"))
+                    .font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(entries) { entry in
+                    ConsultReportRow(entry: entry, isOpening: model.openingId == entry.id) { Task { await model.open(entry) } }
+                    PlanRule()
                 }
-                .padding(16)
-                .padding(.bottom, FASpacing.navBarClearance)
             }
-            .refreshable { await model.load(force: true) }
+            if docs.isEmpty && entries.isEmpty {
+                FAEmptyState(
+                    title: String(localized: "documents.filter.empty.title", defaultValue: "Nothing here"),
+                    message: String(localized: "documents.filter.empty.message", defaultValue: "No documents of this kind yet."),
+                    systemImage: "tray"
+                )
+                .padding(.top, 24)
+            }
+            ForEach(docs) { doc in
+                DocumentRow(doc: doc, isOpening: model.openingId == doc.id) { Task { await model.open(doc) } }
+                PlanRule()
+            }
         }
     }
 }
 
-/// One consultation report: the "report" colour block, the title, the consultation's date, practitioner, mode and
-/// length, "New" on the right. Same card shape as a document; tapping opens the report's release.
-private struct ConsultReportCard: View {
+/// What a tap can bring up: the file in the in-app browser, the plan or report page, or why it could not open.
+private struct DocumentPresentations: ViewModifier {
+    let model: DocumentsViewModel?
+    @Environment(AppRouter.self) private var router
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: Binding(get: { model?.page }, set: { model?.page = $0 })) { page in
+                DocumentSafariView(url: page.url).ignoresSafeArea()
+            }
+            .onChange(of: model?.showPlan ?? false) { _, show in
+                if show { model?.showPlan = false; router.push(.carePlan) }
+            }
+            .onChange(of: model?.reportToShow) { _, id in
+                if let id { model?.reportToShow = nil; router.push(.reportDoc(id)) }
+            }
+            .alert(
+                String(localized: "documents.open.error.title", defaultValue: "Couldn't open this document"),
+                isPresented: Binding(get: { model?.openError != nil }, set: { if !$0 { model?.dismissError() } })
+            ) {
+                Button(String(localized: "action.ok", defaultValue: "OK"), role: .cancel) {}
+            } message: {
+                Text(model?.openError?.userMessage ?? "")
+            }
+    }
+}
+
+/// One consultation report: the title, then the kind, the consultation's date, practitioner, mode and length,
+/// "New" on the right. Tapping opens the report's release.
+private struct ConsultReportRow: View {
     let entry: ConsultationReportEntry
     let isOpening: Bool
     let action: () -> Void
 
     var body: some View {
-        let tint = Color(hex: DocumentKind.report.tintHex)
         let title = ConsultationReportsLogic.title(entry.report)
         let subtitle = ConsultationReportsLogic.subtitle(entry.report)
-        Button(action: action) {
-            HStack(spacing: 0) {
-                ZStack {
-                    tint
-                    if isOpening {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: DocumentKind.report.symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                    }
-                }
-                .frame(width: 60).frame(maxHeight: .infinity)
-                .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(FATypography.sans(15, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        .multilineTextAlignment(.leading).lineLimit(3)
-                    if !subtitle.isEmpty {
-                        Text(subtitle).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-                    }
-                    Text(DocumentKind.report.label).font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(tint)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if entry.isNew {
-                    Text(String(localized: "documents.new", defaultValue: "New"))
-                        .font(FATypography.sans(11, .bold, relativeTo: .caption2)).foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Color(hex: 0xC48B35), in: Capsule())
-                        .padding(.trailing, 12).frame(maxHeight: .infinity)
-                }
-            }
-            .frame(minHeight: 76)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: Color(hex: 0x1A1A16, opacity: 0.08), radius: 3, y: 1)
-        }
-        .buttonStyle(.plain)
-        .disabled(isOpening)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([title, subtitle, entry.isNew ? String(localized: "documents.new", defaultValue: "New") : ""].filter { !$0.isEmpty }.joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
+        let detail = [DocumentKind.report.label, subtitle].filter { !$0.isEmpty }.joined(separator: " · ")
+        DocumentLine(title: title, detail: detail, kind: .report, isNew: entry.isNew, isOpening: isOpening, action: action)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([title, subtitle, entry.isNew ? String(localized: "documents.new", defaultValue: "New") : ""].filter { !$0.isEmpty }.joined(separator: ", "))
+            .accessibilityAddTraits(.isButton)
     }
 }
 
-/// The segmented filter: a horizontally scrolling strip, the selected chip filled.
+/// The filter: a horizontally scrolling strip of words, the chosen one on a soft pill.
 private struct DocumentFilterBar: View {
     @Binding var selection: DocumentFilter
     let count: (DocumentFilter) -> Int
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(DocumentFilter.allCases) { filter in
-                    let selected = selection == filter
-                    Button { selection = filter } label: {
-                        Text(filter == .all ? filter.title : "\(filter.title) \(count(filter))")
-                            .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
-                            .foregroundStyle(selected ? Color.white : FAColor.ink)
-                            .padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(selected ? FAColor.forest : Color.white.opacity(0.7), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-                }
+            HStack(spacing: 6) {
+                ForEach(DocumentFilter.allCases) { filter in chip(filter) }
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            .padding(.vertical, 6)
         }
+    }
+
+    private func chip(_ filter: DocumentFilter) -> some View {
+        let selected = selection == filter
+        return Button { selection = filter } label: {
+            Text(filter == .all ? filter.title : "\(filter.title) \(count(filter))")
+                .font(FATypography.sans(15, selected ? .semibold : .regular, relativeTo: .subheadline))
+                .foregroundStyle(selected ? HomeTheme.day.ink : HomeTheme.day.muted)
+                .padding(.horizontal, 12).frame(minHeight: 44)
+                .background(selected ? HomeTheme.day.green.opacity(0.1) : Color.clear, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
-/// One document: the kind-coloured block on the left, the words in the middle, "New" on the right.
-private struct DocumentCard: View {
+/// One document.
+private struct DocumentRow: View {
     let doc: MemberDocument
     let isOpening: Bool
     let action: () -> Void
 
     var body: some View {
-        let tint = Color(hex: doc.kind.tintHex)
-        Button(action: action) {
-            HStack(spacing: 0) {
-                ZStack {
-                    tint
-                    if isOpening {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: doc.kind.symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                    }
-                }
-                .frame(width: 60).frame(maxHeight: .infinity)
-                .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(doc.title)
-                        .font(FATypography.sans(15, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        .multilineTextAlignment(.leading).lineLimit(3)
-                    let subtitle = DocumentsLogic.subtitle(doc)
-                    if !subtitle.isEmpty {
-                        Text(subtitle).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-                    }
-                    Text(doc.kind.label).font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(tint)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if doc.isNew {
-                    Text(String(localized: "documents.new", defaultValue: "New"))
-                        .font(FATypography.sans(11, .bold, relativeTo: .caption2)).foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Color(hex: 0xC48B35), in: Capsule())
-                        .padding(.trailing, 12).frame(maxHeight: .infinity)
-                }
-            }
-            .frame(minHeight: 76)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: Color(hex: 0x1A1A16, opacity: 0.08), radius: 3, y: 1)
-        }
-        .buttonStyle(.plain)
-        .disabled(isOpening)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibility)
-        .accessibilityAddTraits(.isButton)
+        let detail = [doc.kind.label, DocumentsLogic.subtitle(doc)].filter { !$0.isEmpty }.joined(separator: " · ")
+        DocumentLine(title: doc.title, detail: detail, kind: doc.kind, isNew: doc.isNew, isOpening: isOpening, action: action)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibility)
+            .accessibilityAddTraits(.isButton)
     }
 
     private var accessibility: String {
         var parts = [doc.kind.label, doc.title, DocumentsLogic.subtitle(doc)]
         if doc.isNew { parts.append(String(localized: "documents.new", defaultValue: "New")) }
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+/// A hairline row: a small sheet of paper in the kind's colour, the words, then "New" or the chevron.
+private struct DocumentLine: View {
+    let title: String
+    let detail: String
+    let kind: DocumentKind
+    let isNew: Bool
+    let isOpening: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                paper
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(FATypography.sans(13, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if isNew {
+                    Text(String(localized: "documents.new", defaultValue: "New"))
+                        .font(FATypography.sans(13, .semibold, relativeTo: .caption)).foregroundStyle(Color.white)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color(hex: 0xB04330), in: Capsule())
+                } else {
+                    PlanChevron()
+                }
+            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isOpening)
+    }
+
+    private var paper: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return ZStack {
+            shape.fill(Color(hex: kind.tintHex))
+            if isOpening {
+                ProgressView().tint(Color.white)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(0..<4, id: \.self) { _ in
+                        Rectangle().fill(Color.white.opacity(0.7)).frame(width: 28, height: 1)
+                    }
+                }
+            }
+        }
+        .frame(width: 50, height: 64)
+        .accessibilityHidden(true)
     }
 }
 

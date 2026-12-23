@@ -158,6 +158,7 @@ struct CarePlanView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(line).font(FATypography.display(30, relativeTo: .title))
                 .fixedSize(horizontal: false, vertical: true)
+            FineArt(.ridge).frame(height: 140).padding(.horizontal, -20).padding(.bottom, -32)
         }
         .padding(.vertical, 12)
         .planDeep(.green)

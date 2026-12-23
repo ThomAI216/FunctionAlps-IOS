@@ -12,63 +12,29 @@ struct ConsentsView: View {
     @State private var expanded: Set<String> = []
     @State private var confirming: ConsentItem?
     @State private var showDelete = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                BackLink(title: String(localized: "consents.heading", defaultValue: "Your consents"))
-                Text(String(localized: "consents.heading", defaultValue: "Your consents")).font(FATypography.display(27, relativeTo: .largeTitle)).foregroundStyle(FAColor.ink).padding(.top, 6).padding(.bottom, 8)
-                Text(String(localized: "consents.intro", defaultValue: "What you agreed to, and what you can change. Turning something off takes effect immediately and never affects what was lawful while it was on."))
-                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(6).padding(.bottom, 18)
+        QuietPage {
+            QuietTop(title: String(localized: "consents.heading", defaultValue: "Your consents"),
+                     intro: String(localized: "consents.intro", defaultValue: "What you agreed to, and what you can change. Turning something off takes effect immediately and never affects what was lawful while it was on."))
+                .padding(.bottom, 14)
 
-                if let bundle, bundle.preview { banner(String(localized: "consents.preview", defaultValue: "Preview build: this wording is still in legal review, so changes here are not recorded.")) }
-                if saveError { banner(String(localized: "consents.saveError", defaultValue: "We couldn’t save that change. Nothing was altered — check your connection and try again.")) }
+            if let bundle, bundle.preview { banner(String(localized: "consents.preview", defaultValue: "Preview build: this wording is still in legal review, so changes here are not recorded.")) }
+            if saveError { banner(String(localized: "consents.saveError", defaultValue: "We couldn’t save that change. Nothing was altered — check your connection and try again.")) }
 
-                if bundle == nil, !loadError {
-                    ProgressView().tint(FAColor.forestSoft).frame(maxWidth: .infinity).padding(.vertical, 40)
-                }
-                if loadError {
-                    VStack(spacing: 18) {
-                        Text(String(localized: "consents.loadError", defaultValue: "We couldn’t load your consents. Check your connection and try again."))
-                            .font(FATypography.sans(13.5, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).multilineTextAlignment(.center).lineSpacing(5)
-                        Button { Task { await load() } } label: {
-                            Text(String(localized: "action.retry", defaultValue: "Try again")).font(FATypography.sans(14, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal)
-                                .padding(.horizontal, 28).padding(.vertical, 13).background(FAColor.forestSoft, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .frame(maxWidth: .infinity).padding(.vertical, 24)
-                }
-
-                if let bundle {
-                    let groups = bundle.groups
-                    if groups.core.isEmpty, groups.optional.isEmpty {
-                        SurfaceCard(padding: 16) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(String(localized: "consents.empty.title", defaultValue: "Nothing to manage yet")).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                                Text(String(localized: "consents.empty.body", defaultValue: "These documents are still with our lawyers, so nothing has been recorded against your account. This page will list your consents once they are live."))
-                                    .font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineSpacing(5)
-                            }
-                        }
-                        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(ProfilePalette.hairline, lineWidth: 1) }
-                    }
-                    if !groups.core.isEmpty { label(String(localized: "consents.core", defaultValue: "Required to use the app")) }
-                    ForEach(groups.core) { row in consentCard(row) }
-                    if !groups.optional.isEmpty { label(String(localized: "consents.optional", defaultValue: "Optional — change these freely")) }
-                    ForEach(groups.optional) { row in consentCard(row) }
-                    if !bundle.notices.isEmpty { label(String(localized: "consents.notices", defaultValue: "For information — nothing to agree to")) }
-                    ForEach(bundle.notices) { n in noticeCard(n) }
-                }
-
-                Text(String(localized: "consents.footnote", defaultValue: "Every change is recorded with the date and the exact wording in force, so both of us can establish later what was agreed. Questions: thomas@functionalps.ch"))
-                    .font(FATypography.sans(11, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).multilineTextAlignment(.center).lineSpacing(5)
-                    .frame(maxWidth: .infinity).padding(.top, 20)
+            if bundle == nil, !loadError {
+                ProgressView().tint(HomeTheme.day.green).frame(maxWidth: .infinity).padding(.vertical, 40)
             }
-            .padding(20)
-            .padding(.bottom, FASpacing.navBarClearance)
+            if loadError { loadFailed }
+
+            if let bundle { list(bundle) }
+
+            Text(String(localized: "consents.footnote", defaultValue: "Every change is recorded with the date and the exact wording in force, so both of us can establish later what was agreed. Questions: thomas@functionalps.ch"))
+                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted).multilineTextAlignment(.center).lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity).padding(.top, 28)
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task { await load() }
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
         .confirmationDialog(
@@ -85,129 +51,160 @@ struct ConsentsView: View {
         }
     }
 
+    private var loadFailed: some View {
+        VStack(spacing: 18) {
+            Text(String(localized: "consents.loadError", defaultValue: "We couldn’t load your consents. Check your connection and try again."))
+                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).multilineTextAlignment(.center).lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+            FuelButton(title: String(localized: "action.retry", defaultValue: "Try again")) { Task { await load() } }
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 24)
+    }
+
+    private func list(_ bundle: AccountService.ConsentsBundle) -> some View {
+        let groups = bundle.groups
+        return VStack(alignment: .leading, spacing: 0) {
+            if groups.core.isEmpty, groups.optional.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(String(localized: "consents.empty.title", defaultValue: "Nothing to manage yet")).font(FATypography.display(25, relativeTo: .title2))
+                    Text(String(localized: "consents.empty.body", defaultValue: "These documents are still with our lawyers, so nothing has been recorded against your account. This page will list your consents once they are live."))
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).lineSpacing(4)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 18)
+            }
+            if !groups.core.isEmpty { label(String(localized: "consents.core", defaultValue: "Required to use the app")) }
+            ForEach(groups.core) { row in consentRow(row) }
+            if !groups.optional.isEmpty { label(String(localized: "consents.optional", defaultValue: "Optional — change these freely")) }
+            ForEach(groups.optional) { row in consentRow(row) }
+            if !bundle.notices.isEmpty { label(String(localized: "consents.notices", defaultValue: "For information — nothing to agree to")) }
+            ForEach(bundle.notices) { n in noticeRow(n) }
+        }
+    }
+
     private func label(_ text: String) -> some View {
-        Text(text.uppercased()).font(FATypography.sans(10.5, .bold, relativeTo: .caption2)).tracking(1.4).foregroundStyle(ProfilePalette.muted)
-            .padding(.horizontal, 2).padding(.top, 16).padding(.bottom, 10)
+        FuelHeading(text).padding(.top, 28).padding(.bottom, 4)
     }
 
     private func banner(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "exclamationmark.triangle").font(.system(size: 14)).foregroundStyle(ProfilePalette.red).padding(.top, 1)
-            Text(text).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(FAColor.ink).lineSpacing(4)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle").font(.system(size: 15)).foregroundStyle(QuietColor.red).padding(.top, 2)
+                .accessibilityHidden(true)
+            Text(text).font(FATypography.sans(15, relativeTo: .subheadline)).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ProfilePalette.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(ProfilePalette.red.opacity(0.2), lineWidth: 1) }
-        .padding(.bottom, 12)
+        .overlay(alignment: .bottom) { PlanRule() }
     }
 
     private func toggleOpen(_ key: String) {
-        withAnimation(.easeInOut(duration: 0.2)) { if expanded.contains(key) { expanded.remove(key) } else { expanded.insert(key) } }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { if expanded.contains(key) { expanded.remove(key) } else { expanded.insert(key) } }
     }
 
-    private func consentCard(_ row: ConsentItem) -> some View {
+    private func status(_ row: ConsentItem) -> String {
+        (row.accepted ? String(localized: "consents.accepted", defaultValue: "Accepted") : String(localized: "consents.notAccepted", defaultValue: "Not accepted")) + " · " + row.version
+    }
+
+    private func consentRow(_ row: ConsentItem) -> some View {
         let kind = ConsentLogic.manageKind(row)
         let open = expanded.contains(row.consentKey)
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(row.accepted ? FAColor.forestSoft : .clear)
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(row.accepted ? FAColor.forestSoft : ProfilePalette.hairline, lineWidth: 2)
-                    if row.accepted { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white) }
-                }
-                .frame(width: 22, height: 22).padding(.top, 1)
+            HStack(spacing: 14) {
                 Button { toggleOpen(row.consentKey) } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.title).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        Text((row.accepted ? String(localized: "consents.accepted", defaultValue: "Accepted") : String(localized: "consents.notAccepted", defaultValue: "Not accepted")) + " · " + row.version)
-                            .font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineSpacing(4)
-                    }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    titleBlock(row.title, sub: status(row), open: open)
                 }
                 .buttonStyle(.plain)
-                Button { toggleOpen(row.consentKey) } label: {
-                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 15, weight: .semibold)).foregroundStyle(ProfilePalette.muted).padding(.top, 2)
-                }
-                .buttonStyle(.plain)
+                control(row, kind: kind)
             }
-            .padding(14)
-
-            VStack(alignment: .leading, spacing: 10) {
-                if kind == .lockedCore {
-                    Text(String(localized: "consents.locked", defaultValue: "The Terms are an agreement, not a consent, so there is nothing here to withdraw. If you no longer accept them, stop using the app and delete your account."))
-                        .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineSpacing(5)
-                    Button { showDelete = true } label: {
-                        Text(String(localized: "privacy.delete", defaultValue: "Delete my account")).font(FATypography.sans(13, .bold, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.red)
-                    }
-                    .buttonStyle(.plain)
-                } else if busyKey == row.consentKey {
-                    ProgressView().tint(FAColor.forestSoft)
-                } else {
-                    Button {
-                        if row.accepted {
-                            if ConsentLogic.withdrawalBlocksApp(row) { confirming = row } else { Task { await withdraw(row) } }
-                        } else {
-                            Task { await grant(row) }
-                        }
-                    } label: {
-                        Text(row.accepted ? String(localized: "consents.withdraw", defaultValue: "Withdraw") : String(localized: "consents.grant", defaultValue: "Turn on"))
-                            .font(FATypography.sans(13, .bold, relativeTo: .subheadline))
-                            .foregroundStyle(row.accepted ? ProfilePalette.red : FAColor.charcoal)
-                            .padding(.horizontal, 18).padding(.vertical, 9)
-                            .background(row.accepted ? Color.clear : FAColor.forestSoft, in: Capsule())
-                            .overlay { Capsule().strokeBorder(row.accepted ? ProfilePalette.red.opacity(0.35) : FAColor.forestSoft, lineWidth: 1) }
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 14).padding(.bottom, 14)
-
-            if open {
-                LegalMarkdownView(markdown: row.bodyMd, hideTitle: true)
-                    .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 14)
-                    .overlay(alignment: .top) { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) }
-            }
+            if kind == .lockedCore { lockedNote }
+            if open { document(row.bodyMd) }
+            PlanRule()
         }
-        .background(ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(row.accepted ? FAColor.forestSoft : ProfilePalette.hairline, lineWidth: 1) }
-        .padding(.bottom, 8)
     }
 
-    private func noticeCard(_ n: LegalDocument) -> some View {
+    /// The title and its line; a tap opens the wording under it.
+    private func titleBlock(_ title: String, sub: String?, open: Bool) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(FATypography.sans(16, relativeTo: .body))
+                if let sub {
+                    Text(sub).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            PlanChevron(symbol: open ? "chevron.down" : "chevron.right")
+        }
+        .padding(.vertical, 12)
+        .frame(minHeight: 64)
+        .contentShape(Rectangle())
+    }
+
+    /// What can be done with it: a lock for the agreement, a switch for the optional ones, a word for a required consent.
+    @ViewBuilder
+    private func control(_ row: ConsentItem, kind: ConsentLogic.ManageKind) -> some View {
+        if kind == .lockedCore {
+            Image(systemName: "lock").font(.system(size: 17)).frame(width: 44, height: 44)
+                .accessibilityHidden(true)
+        } else if busyKey == row.consentKey {
+            ProgressView().tint(HomeTheme.day.green).frame(minWidth: 44, minHeight: 44)
+        } else if kind == .optional {
+            // Not optimistic: the switch reads what CM OS holds, so it moves only once the write is confirmed.
+            Toggle(row.title, isOn: Binding(get: { row.accepted }, set: { _ in change(row) }))
+                .labelsHidden()
+                .tint(HomeTheme.day.button)
+        } else {
+            Button { change(row) } label: {
+                Text(row.accepted ? String(localized: "consents.withdraw", defaultValue: "Withdraw") : String(localized: "consents.grant", defaultValue: "Turn on"))
+                    .font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(row.accepted ? QuietColor.red : HomeTheme.day.green)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func change(_ row: ConsentItem) {
+        if row.accepted {
+            if ConsentLogic.withdrawalBlocksApp(row) { confirming = row } else { Task { await withdraw(row) } }
+        } else {
+            Task { await grant(row) }
+        }
+    }
+
+    private var lockedNote: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(String(localized: "consents.locked", defaultValue: "The Terms are an agreement, not a consent, so there is nothing here to withdraw. If you no longer accept them, stop using the app and delete your account."))
+                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { showDelete = true } label: {
+                Text(String(localized: "privacy.delete", defaultValue: "Delete my account")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(QuietColor.red)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func document(_ markdown: String) -> some View {
+        LegalMarkdownView(markdown: markdown, hideTitle: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8).padding(.bottom, 14)
+    }
+
+    private func noticeRow(_ n: LegalDocument) -> some View {
         let open = expanded.contains(n.consentKey)
         return VStack(alignment: .leading, spacing: 0) {
             Button { toggleOpen(n.consentKey) } label: {
-                HStack(alignment: .top, spacing: 12) {
-                    ZStack {
-                        Circle().fill(ProfilePalette.accentSoft)
-                        Image(systemName: "info").font(.system(size: 11, weight: .bold)).foregroundStyle(FAColor.forestSoft)
-                    }
-                    .frame(width: 22, height: 22).padding(.top, 1)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(n.title).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        if let summary = n.summary {
-                            Text(summary).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineSpacing(4)
-                        }
-                    }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 15, weight: .semibold)).foregroundStyle(ProfilePalette.muted).padding(.top, 2)
-                }
-                .padding(14)
-                .contentShape(Rectangle())
+                titleBlock(n.title, sub: n.summary, open: open)
             }
             .buttonStyle(.plain)
-            if open {
-                LegalMarkdownView(markdown: n.bodyMd, hideTitle: true)
-                    .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 14)
-                    .overlay(alignment: .top) { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) }
-            }
+            if open { document(n.bodyMd) }
+            PlanRule()
         }
-        .background(ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(ProfilePalette.hairline, lineWidth: 1) }
-        .padding(.bottom, 8)
     }
 
     // MARK: Data

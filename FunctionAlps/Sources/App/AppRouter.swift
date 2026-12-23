@@ -614,6 +614,11 @@ struct MainTabView: View {
             let track = dependencies.track
             Task { await track.foreground() }
         }
+        // The widget's day: written when the app has read it, and again with the last ticks as the member leaves.
+        .onChange(of: dependencies.foodLife.version) { _, _ in YourDayWriter.write(dependencies) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { YourDayWriter.write(dependencies) }
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             dependencies.notifications.clearBadge()

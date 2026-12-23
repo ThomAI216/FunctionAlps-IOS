@@ -130,6 +130,7 @@ final class AppDependencies {
             await trends.reset()
             await foodLife.reset()
             await supplements.reset()
+            await YourDayWriter.clear()
         }
     }
 

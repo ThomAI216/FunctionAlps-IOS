@@ -34,8 +34,8 @@ struct BottomBar: View {
     private var items: [Item] {
         [
             Item(tab: .home, label: String(localized: "tab.home", defaultValue: "Home"), sign: .day, place: -2),
-            Item(tab: .trends, label: String(localized: "tab.trends", defaultValue: "Trends"), sign: .curve, place: -1),
-            Item(tab: .food, label: String(localized: "tab.food", defaultValue: "Food"), sign: .bowl, place: 1),
+            Item(tab: .trends, label: String(localized: "tab.trends", defaultValue: "Trends"), sign: .lines, place: -1),
+            Item(tab: .food, label: String(localized: "tab.food", defaultValue: "Food"), sign: .scattered, place: 1),
             Item(tab: .library, label: String(localized: "tab.library", defaultValue: "Library"), sign: .orb, place: 2),
         ]
     }

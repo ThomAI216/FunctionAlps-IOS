@@ -42,7 +42,10 @@ struct ClientPlanView: View {
         let today = ISO8601.dayString(Date())
         let programme = ClientCarePlanLogic.leadProgramme(raw)
         FuelScene(title: sceneTitle(programme), look: .minerals) {
-            if let programme { heroContent(programme, today: today) }
+            VStack(alignment: .leading, spacing: 0) {
+                if let programme { heroContent(programme, today: today) }
+                FineArt(.ridge).frame(height: 190).padding(.horizontal, -20).padding(.bottom, -20)
+            }
         } sheet: {
             planSections(programme)
             aboutSections
@@ -409,6 +412,18 @@ struct ClientPlanView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             PlanChevron(onDeep: true)
         }
+        .frame(minHeight: 92, alignment: .top)
+        .background(alignment: .bottomTrailing) { journeyRidge }
         .planDeep(.green)
+    }
+
+    /// The journey's lines in the card's lower corner, fading out towards the words.
+    private var journeyRidge: some View {
+        FineArt(.ridge)
+            .frame(width: 230, height: 104)
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.55)], startPoint: .leading, endPoint: .trailing))
+            .padding(.trailing, -20)
+            .padding(.bottom, -20)
+            .allowsHitTesting(false)
     }
 }

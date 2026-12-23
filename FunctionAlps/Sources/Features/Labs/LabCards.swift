@@ -1,24 +1,30 @@
 import SwiftUI
 
-// The lab results screens' shared pieces (labs workspace v2, WP-7b — the Expo `components/labs/*`
-// card for card): the status badge, the prose block, the marker row, the "ask" button, the states.
+// The lab results screens' shared pieces (labs workspace v2, WP-7b — after the Expo `components/labs/*`):
+// the status badge, the prose block, the marker card and row, the "ask" button, the states.
 // Every clinical word on these screens comes from the release, in the release's own language
 // (`LabResultCopy`); the only app-language strings are the chrome around a result that does not
 // exist yet or could not load.
+
+/// The colour field of a marker's status. The word always says it too.
+enum LabLook {
+    static func of(_ status: LabMarkerStatus?) -> FuelGround.Look {
+        switch status {
+        case .outOfRange: .protein
+        case .watch: .fat
+        case .inRange: .green
+        case nil: .night
+        }
+    }
+}
 
 /// Status is ALWAYS an icon plus a label — never colour alone (rule 10 / WCAG 1.4.1).
 struct LabStatusBadge: View {
     let status: LabMarkerStatus
     let copy: LabResultCopy
     var large = false
-
-    private var tint: Color {
-        switch status {
-        case .inRange: FAColor.success
-        case .watch: FAColor.warning
-        case .outOfRange: FAColor.danger
-        }
-    }
+    /// White on a colour field.
+    var onDeep = false
 
     private var symbol: String {
         switch status {
@@ -31,55 +37,52 @@ struct LabStatusBadge: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: symbol).font(.system(size: large ? 15 : 12, weight: .semibold))
-            Text(copy.statusLabel(status)).font(FATypography.sans(large ? 14 : 12, .semibold, relativeTo: large ? .subheadline : .caption))
+            Text(copy.statusLabel(status)).font(FATypography.sans(large ? 17 : 13, .medium, relativeTo: large ? .body : .caption))
         }
-        .foregroundStyle(tint)
-        .padding(.horizontal, large ? 12 : 9)
-        .padding(.vertical, large ? 6 : 4)
-        .background(tint.opacity(0.14), in: Capsule())
+        .foregroundStyle(onDeep ? Color.white : HomeTheme.day.muted)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A kicker and a paragraph, verbatim from the release. Renders nothing when the release left it blank.
-struct LabBlockCard: View {
+/// A heading and a paragraph, verbatim from the release. Renders nothing when the release left it blank.
+struct LabBlock: View {
     let title: String
     let text: String?
-    var tinted = false
 
     var body: some View {
         if let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
-            FACard {
-                VStack(alignment: .leading, spacing: 8) {
-                    LabKicker(title, tinted: tinted)
-                    Text(text).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink).lineSpacing(6)
-                }
-            }
-            .overlay {
-                if tinted {
-                    RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous)
-                        .strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.35), lineWidth: 1)
-                }
+            VStack(alignment: .leading, spacing: 6) {
+                FuelHeading(title)
+                Text(text).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                    .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-/// The uppercase section label (the profile's `SectionLabel` size, tinted forest on the plan cards).
-struct LabKicker: View {
-    let title: String
-    var tinted = false
-
-    init(_ title: String, tinted: Bool = false) {
-        self.title = title
-        self.tinted = tinted
-    }
+/// A flagged line: a card on its status colour with the value as the lab printed it.
+struct LabMarkerCard: View {
+    let marker: LabMarker
+    let copy: LabResultCopy
+    let action: () -> Void
 
     var body: some View {
-        Text(title.uppercased())
-            .font(FATypography.sans(11, .bold, relativeTo: .caption2))
-            .tracking(1.2)
-            .foregroundStyle(tinted ? FAColor.forestSoft : ProfilePalette.muted)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(marker.label).font(FATypography.sans(17, .medium, relativeTo: .body))
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    PlanChevron(onDeep: true)
+                }
+                FuelNumber(value: marker.value, unit: marker.unit, size: 46)
+                LabStatusBadge(status: marker.status, copy: copy, onDeep: true)
+            }
+            .planDeep(LabLook.of(marker.status))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -87,28 +90,26 @@ struct LabKicker: View {
 struct LabMarkerRow: View {
     let marker: LabMarker
     let copy: LabResultCopy
-    var first = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(marker.label).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(marker.label).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     Text(marker.unit.map { "\(marker.value) \($0)" } ?? marker.value)
-                        .font(FATypography.sans(13, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
+                        .font(FATypography.sans(13, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 LabStatusBadge(status: marker.status, copy: copy)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(ProfilePalette.muted)
+                PlanChevron()
             }
             .padding(.vertical, 12)
             .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .top) { if !first { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
@@ -121,15 +122,13 @@ struct LabAskButton: View {
 
     var body: some View {
         Button { router.push(.messages) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "bubble.left.and.text.bubble.right").font(.system(size: 15, weight: .semibold))
-                Text(copy.ask).font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
-            }
-            .foregroundStyle(FAColor.forestSoft)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 48)
-            .background(Color(hex: 0x4A8A5C, opacity: 0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.3), lineWidth: 1) }
+            Text(copy.ask).font(FATypography.sans(17, .semibold, relativeTo: .headline))
+                .foregroundStyle(HomeTheme.day.green)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(HomeTheme.day.green.opacity(0.1), in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -141,12 +140,13 @@ struct LabFootnote: View {
 
     var body: some View {
         Text(text)
-            .font(FATypography.sans(11, relativeTo: .caption2))
-            .foregroundStyle(ProfilePalette.muted)
+            .font(FATypography.sans(13, relativeTo: .caption))
+            .foregroundStyle(HomeTheme.day.muted)
             .multilineTextAlignment(.center)
             .lineSpacing(3)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
-            .padding(.top, 12)
+            .padding(.top, 14)
     }
 }
 
@@ -166,23 +166,19 @@ enum LabStates {
 
     /// Nothing approved yet — the honest state, never a sample.
     static var empty: some View {
-        FACard {
-            FAEmptyState(
-                title: String(localized: "labs.empty.title", defaultValue: "No released results yet"),
-                message: String(localized: "labs.empty.message", defaultValue: "Your results appear here once your nutritionist has reviewed and approved them."),
-                systemImage: "testtube.2"
-            )
-        }
+        FAEmptyState(
+            title: String(localized: "labs.empty.title", defaultValue: "No released results yet"),
+            message: String(localized: "labs.empty.message", defaultValue: "Your results appear here once your nutritionist has reviewed and approved them."),
+            systemImage: "testtube.2"
+        )
     }
 
     /// A release id that is not (or no longer) in the member's results — a stale link, or a revocation.
     static var missing: some View {
-        FACard {
-            FAEmptyState(
-                title: String(localized: "labs.missing.title", defaultValue: "This result isn't available"),
-                message: String(localized: "labs.missing.message", defaultValue: "It may have been withdrawn by your nutritionist. Pull down to refresh, or go back to your results."),
-                systemImage: "testtube.2"
-            )
-        }
+        FAEmptyState(
+            title: String(localized: "labs.missing.title", defaultValue: "This result isn't available"),
+            message: String(localized: "labs.missing.message", defaultValue: "It may have been withdrawn by your nutritionist. Pull down to refresh, or go back to your results."),
+            systemImage: "testtube.2"
+        )
     }
 }

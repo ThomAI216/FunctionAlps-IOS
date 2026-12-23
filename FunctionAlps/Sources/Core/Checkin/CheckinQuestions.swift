@@ -124,6 +124,9 @@ extension CheckinSheet {
     private static func question(_ m: PillModule, _ prefix: String) -> CheckinQuestion {
         CheckinQuestion(path: prefix + "." + m.key, title: m.title ?? "", single: m.single, options: m.options)
     }
+    private static func question(_ metric: DayFeelingSchema.Metric, _ ask: DayFeelingSchema.Ask) -> CheckinQuestion {
+        CheckinQuestion(path: "feeling." + DayFeelingSchema.groupKey(metric, ask), title: DayFeelingSchema.title(ask), single: false, options: DayFeelingSchema.options(metric, ask))
+    }
     private static func question(_ m: GutPillModule, _ prefix: String) -> CheckinQuestion {
         CheckinQuestion(path: prefix + "." + m.key, title: m.title, single: false, options: m.options)
     }

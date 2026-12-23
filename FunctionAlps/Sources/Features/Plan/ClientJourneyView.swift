@@ -6,9 +6,12 @@ struct ClientJourneyView: View {
     var body: some View {
         ClientPlanScaffold(title: String(localized: "clientplan.journey", defaultValue: "My journey")) { raw in
             FuelScene(title: String(localized: "clientplan.journey", defaultValue: "My journey"), look: .green) {
-                Text(String(localized: "clientplan.journey.detail", defaultValue: "All your programmes and wins"))
-                    .font(FATypography.sans(15, relativeTo: .callout))
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(String(localized: "clientplan.journey.detail", defaultValue: "All your programmes and wins"))
+                        .font(FATypography.sans(15, relativeTo: .callout))
+                        .fixedSize(horizontal: false, vertical: true)
+                    FineArt(.ridge).frame(height: 220).padding(.horizontal, -20).padding(.bottom, -20)
+                }
             } sheet: {
                 programmesSection(raw)
                 winsSection(raw)

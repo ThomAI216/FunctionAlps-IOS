@@ -15,82 +15,79 @@ struct LabMarkerView: View {
         let labs = dependencies.labs
         let result = labs.result(releaseId)
         let marker = result?.markers.first { $0.id == markerId }
-        VStack(spacing: 0) {
-            CenteredHeader(title: marker?.label ?? String(localized: "labs.title", defaultValue: "Lab results"), hairline: true)
+        PaperScene(backLabel: String(localized: "labs.title", defaultValue: "Lab results"), look: LabLook.of(marker?.status), minHeight: 280) {
+            EmptyView()
+        } words: {
+            if let result, let marker {
+                headline(result, marker)
+            } else {
+                PaperTitle(String(localized: "labs.title", defaultValue: "Lab results"))
+            }
+        } sheet: {
             switch labs.state {
             case .loading:
                 LabStates.loading
             case .failed(let error):
                 LabStates.failed(error) { Task { await labs.load(force: true) } }
             case .empty, .loaded:
-                ScrollView(showsIndicators: false) {
-                    Group {
-                        if let result, let marker {
-                            content(result, marker, history: LabResultsLogic.earlierValues(in: labs.results, releaseId: releaseId, label: marker.label))
-                        } else {
-                            LabStates.missing
-                        }
-                    }
-                    .padding(16)
-                    .padding(.bottom, FASpacing.navBarClearance)
+                if let result, let marker {
+                    content(result, marker, history: LabResultsLogic.earlierValues(in: labs.results, releaseId: releaseId, label: marker.label))
+                } else {
+                    LabStates.missing
                 }
-                .refreshable { await labs.load(force: true) }
             }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await labs.load(force: true) }
         .task { await labs.load() }
     }
 
+    private func headline(_ result: LabResult, _ marker: LabMarker) -> some View {
+        let t = LabResultCopy.forLanguage(result.language)
+        return VStack(alignment: .leading, spacing: 8) {
+            PaperTitle(marker.label)
+            Text(LabSampleDate.format(result.sampledAt, language: result.language))
+                .font(FATypography.sans(15, relativeTo: .callout))
+            FuelNumber(value: marker.value, unit: marker.unit, size: 84)
+            LabStatusBadge(status: marker.status, copy: t, large: true, onDeep: true)
+        }
+    }
+
+    @ViewBuilder
     private func content(_ result: LabResult, _ marker: LabMarker, history: [LabEarlierValue]) -> some View {
         let t = LabResultCopy.forLanguage(result.language)
-        return VStack(alignment: .leading, spacing: 10) {
-            FACard {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(LabSampleDate.format(result.sampledAt, language: result.language))
-                        .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted)
-                    Text(marker.label)
-                        .font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(FAColor.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(marker.value).font(FATypography.display(34, relativeTo: .largeTitle)).foregroundStyle(FAColor.forest)
-                        if let unit = marker.unit {
-                            Text(unit).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(ProfilePalette.muted)
-                        }
-                    }
-                    .padding(.top, 6)
-                    .accessibilityElement(children: .combine)
-                    LabStatusBadge(status: marker.status, copy: t, large: true).padding(.top, 8)
-                }
-            }
-
-            LabBlockCard(title: t.why, text: marker.whyItMatters)
-            LabBlockCard(title: t.explanation, text: marker.explanation)
-            LabBlockCard(title: t.plan, text: marker.inYourPlan, tinted: true)
-
-            if !history.isEmpty {
-                FACard {
-                    VStack(alignment: .leading, spacing: 0) {
-                        LabKicker(t.earlier).padding(.bottom, 4)
-                        ForEach(Array(history.enumerated()), id: \.offset) { index, earlier in
-                            HStack(spacing: 10) {
-                                Text(LabSampleDate.format(earlier.sampledAt, language: result.language))
-                                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Text(earlier.unit.map { "\(earlier.value) \($0)" } ?? earlier.value)
-                                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                                LabStatusBadge(status: earlier.status, copy: t)
-                            }
-                            .frame(minHeight: 44)
-                            .overlay(alignment: .top) { if index > 0 { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) } }
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                }
-            }
-
-            LabAskButton(copy: t).padding(.top, 6)
+        LabBlock(title: t.why, text: marker.whyItMatters)
+        LabBlock(title: t.explanation, text: marker.explanation)
+        LabBlock(title: t.plan, text: marker.inYourPlan)
+        if !history.isEmpty { earlierSection(history, language: result.language, copy: t) }
+        VStack(spacing: 0) {
+            LabAskButton(copy: t)
             LabFootnote(text: "\(t.validated). \(t.disclaimer)")
         }
+    }
+
+    private func earlierSection(_ history: [LabEarlierValue], language: LabResultLanguage, copy t: LabResultCopy) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(t.earlier)
+            ForEach(Array(history.enumerated()), id: \.offset) { index, earlier in
+                if index > 0 { PlanRule() }
+                earlierRow(earlier, language: language, copy: t)
+            }
+        }
+    }
+
+    private func earlierRow(_ earlier: LabEarlierValue, language: LabResultLanguage, copy t: LabResultCopy) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(LabSampleDate.format(earlier.sampledAt, language: language))
+                    .font(FATypography.sans(16, relativeTo: .body))
+                LabStatusBadge(status: earlier.status, copy: t)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(earlier.unit.map { "\(earlier.value) \($0)" } ?? earlier.value)
+                .font(FATypography.sans(16, .semibold, relativeTo: .body))
+        }
+        .padding(.vertical, 8)
+        .frame(minHeight: 52)
+        .accessibilityElement(children: .combine)
     }
 }
