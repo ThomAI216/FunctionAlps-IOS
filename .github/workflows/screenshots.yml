@@ -187,6 +187,9 @@ jobs:
             shoot f01-food food 12
             shoot f01b-food-today food-today 13
             shoot f02-food-bottom food-bottom 13
+            shoot f02b-food-recent food-recent 14
+            shoot f02c-food-recent-open food-recent-open 15
+            shootfr f02c-food-recent-open-fr food-recent-open 15
             shoot f03-describe food-describe 12
             shoot f04-plan food-plan 12
             shoot f05-groceries food-groceries 12

@@ -93,6 +93,8 @@ extension ShowcaseData {
             if ago % 4 == 1 { out["showcase-meal-dinner-\(ago)"] = MealReaction(overall: 5, flags: ["heavy"], fullness: 6) }
             else if ago % 2 == 0 { out["showcase-meal-dinner-\(ago)"] = MealReaction(overall: 8, flags: []) }
         }
+        // One that went badly, among the newest.
+        out["showcase-meal-lunch-1"] = MealReaction(overall: 3, flags: ["bloating"], bloating: 8)
         return out
     }
 
