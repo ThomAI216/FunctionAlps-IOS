@@ -269,7 +269,13 @@ final class CheckinPageModel {
         }
     }
 
-    func set(_ card: SignalKind, _ step: Int) { edit { $0.setStep(card, step) } }
+    /// The paths the member moved by hand on a card: what Orbi never overwrites (`CheckinPageModel+Orbi`).
+    private(set) var byHand: Set<String> = []
+
+    func set(_ card: SignalKind, _ step: Int) {
+        byHand.insert(CheckinSheet.path(card, kind))
+        edit { $0.setStep(card, step) }
+    }
 
     #if DEBUG
     /// The screenshots' answers, put in while the page is still loading; nothing is saved.

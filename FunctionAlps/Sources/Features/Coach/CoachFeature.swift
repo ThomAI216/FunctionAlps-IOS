@@ -21,9 +21,30 @@ enum CoachFeature {
         #endif
     }
 
+    private static let offerKey = "fa.orbi.offered"
+
+    /// Orbi is theirs once they accept, and they have not answered yet: the way in shows the page.
+    static var offersOrbi: Bool {
+        get { UserDefaults.standard.bool(forKey: offerKey) }
+        set { UserDefaults.standard.set(newValue, forKey: offerKey) }
+    }
+
+    /// Their answer, at once: a yes opens Orbi, anything else leaves the check-in talk.
+    static func orbiAnswered(_ yes: Bool) {
+        isOpenForMember = yes
+        offersOrbi = false
+    }
+
     /// No answer leaves things as they are.
     static func refresh(_ backend: any FunctionAlpsBackend) async {
-        guard !launched, let open = try? await backend.coachIsOpen() else { return }
-        isOpenForMember = open
+        guard !launched, let door = try? await backend.coachDoor() else { return }
+        isOpenForMember = door.open
+        guard !door.open, door.choice == true else { offersOrbi = false; return }
+        do {
+            let row = try await backend.orbiConsent(locale: ConsentLogic.locale())
+            offersOrbi = door.offers(row)
+        } catch {
+            Log.data.error("orbi.offer: \(String(describing: error), privacy: .public)")
+        }
     }
 }

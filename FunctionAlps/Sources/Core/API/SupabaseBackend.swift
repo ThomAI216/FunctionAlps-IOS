@@ -627,11 +627,8 @@ struct SupabaseBackend: FunctionAlpsBackend {
     }
 
     private struct CoachProbe: Encodable, Sendable { let probe = true }
-    private struct CoachDoor: Decodable, Sendable { let open: Bool }
-
-    func coachIsOpen() async throws -> Bool {
-        let door: CoachDoor = try await functions.invoke("nutrition-coach", body: CoachProbe(), snakeCase: false)
-        return door.open
+    func coachDoor() async throws -> CoachDoor {
+        try await functions.invoke("nutrition-coach", body: CoachProbe(), snakeCase: false)
     }
 
     func askCoach(_ request: CoachRequest) async throws -> CoachReply {

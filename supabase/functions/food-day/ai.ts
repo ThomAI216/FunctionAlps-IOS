@@ -1,10 +1,10 @@
 // The two AI helpers of the food pages (food-life-extract, menu-scan): the gates before the model, and the call itself.
 //
 // SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract and analyze-meal). Never OpenAI. The one exception
-// is the owner's own account, and only where a caller passes `userId`: see ../_shared/orbi-anthropic.ts.
+// is the owner's own account, and any member who said yes to Claude, only where a caller passes `claude`: see ../_shared/orbi-anthropic.ts.
 // The member's words and photo are read once: never stored, never logged, not even in an error.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
-import { ANTHROPIC_BUDGET_MS, ANTHROPIC_PHOTO_BUDGET_MS, askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
+import { ANTHROPIC_BUDGET_MS, ANTHROPIC_PHOTO_BUDGET_MS, askAnthropic } from "../_shared/orbi-anthropic.ts"
 import type { Result } from "./day.ts"
 import { type Db, must, patientId, type Profile, readProfile } from "./member.ts"
 
@@ -17,8 +17,8 @@ export const HEDGE_AFTER_MS = 9_000
 /** For one request, whatever the reasons. It counts once against the member's day. */
 const MAX_CALLS = 2
 
-/** The two times are for tests. `userId`: the signed-in account, as auth.getUser() verified it. */
-export type AiOptions = { userId?: string; fetch?: typeof fetch; now?: Date; hedgeAfterMs?: number; budgetMs?: number }
+/** The two times are for tests. `claude`: what claudeFor() answered for the signed-in member. */
+export type AiOptions = { claude?: boolean; fetch?: typeof fetch; now?: Date; hedgeAfterMs?: number; budgetMs?: number }
 export type Gate = { refusal: Result } | { refusal: null }
 
 const refuse = (status: number, error: string): { refusal: Result } => ({ refusal: { status, body: { error } } })
@@ -51,7 +51,7 @@ export async function memberMayUseAi(db: Db, locale: string): Promise<Result | n
  * `open`: another feature's own switch.
  */
 export async function passGates(
-  db: Db, feature: "talk" | "menu" | "supplement_web", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
+  db: Db, feature: "talk" | "menu" | "supplement_web" | "orbi", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
   open: () => boolean = foodOpen,
 ): Promise<Gate> {
   const who = await member(db, locale)
@@ -140,7 +140,7 @@ async function callOnce(ask: Ask, jsonMode: boolean, left: number, stop: AbortSi
  */
 export async function askModel(ask: Ask, options: AiOptions = {}): Promise<Reply> {
   const deadline = Date.now() + (options.budgetMs ?? MODEL_BUDGET_MS)
-  if (onAnthropic(options.userId)) {
+  if (options.claude) {
     const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], images: ask.image ? [ask.image] : [], fetch: options.fetch,
       // A caller with less time keeps a part of it for the usual model.
       ...(options.budgetMs ? { budgetMs: Math.min(ask.image ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS, options.budgetMs * 0.65) } : {}) })

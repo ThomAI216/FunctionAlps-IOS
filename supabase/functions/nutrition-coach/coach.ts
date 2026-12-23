@@ -9,7 +9,7 @@
 // owner's own account, see ../_shared/orbi-anthropic.ts.
 // Neither the question nor the answer is ever logged or stored.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
-import { ANTHROPIC_BUDGET_MS, askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
+import { ANTHROPIC_BUDGET_MS, askAnthropic } from "../_shared/orbi-anthropic.ts"
 import { type Card, type CardSource, dayFacts, fillCards, RECIPE_TAGS, readOnce, validRequests } from "./cards.ts"
 import { contextText, LIMITS, type MealRow, NUTRIENT_FIELDS, type Targets } from "./food.ts"
 import { fixedAnswer, type Lang, postcheckHit, precheck } from "./guard.ts"
@@ -188,11 +188,11 @@ async function askInfomaniak(system: string, turns: { role: string; content: str
   return !content && typeof msg.reasoning === "string" ? msg.reasoning.match(/\{[\s\S]*\}/)?.[0] ?? "" : content
 }
 
-/** `userId`: the signed-in account, as auth.getUser() verified it. */
-export type Options = { enabled: boolean; now?: Date; userId?: string }
+/** `claude`: what claudeFor() answered for the signed-in member. */
+export type Options = { enabled: boolean; now?: Date; claude?: boolean }
 
 export async function runCoach(raw: unknown, store: CoachStore, options: Options): Promise<CoachResult> {
-  const anthropic = onAnthropic(options.userId)
+  const anthropic = options.claude === true
   if (!options.enabled && !anthropic) return { status: 503, body: { error: "unavailable" } }
   const input = validInput(raw)
   if (!input) return { status: 400, body: { error: "bad_request" } }

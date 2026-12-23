@@ -144,24 +144,53 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # No Mac took the tests: a third request, by the same rule as for TestFlight, explained below.
+  # Three kinds of Mac at once, whichever is free first tells us; a second round when none was. Explained below, at TestFlight.
   build-and-test-2:
-    name: Build + unit tests (try 2)
-    # Asked at the same time as the first, on the other kind of Mac: whichever is free first tells us (2026-12-23, hours of queue).
+    name: Build + unit tests (request 2)
     needs: changes
     if: needs.changes.outputs.code == 'true' && github.ref != 'refs/heads/release/testflight'
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 75
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *test-steps
 
   build-and-test-3:
-    name: Build + unit tests (try 3)
-    needs: [build-and-test, build-and-test-2]
-    if: "!cancelled() && needs.build-and-test.result != 'skipped' && needs.build-and-test.outputs.started != 'true' && needs.build-and-test-2.outputs.started != 'true'"
+    name: Build + unit tests (request 3)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && github.ref != 'refs/heads/release/testflight'
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *test-steps
+
+  build-and-test-4:
+    name: Build + unit tests (request 4)
+    needs: [build-and-test, build-and-test-2, build-and-test-3]
+    if: "!cancelled() && needs.build-and-test.result != 'skipped' && needs.build-and-test.outputs.started != 'true' && needs.build-and-test-2.outputs.started != 'true' && needs.build-and-test-3.outputs.started != 'true'"
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *test-steps
+
+  build-and-test-5:
+    name: Build + unit tests (request 5)
+    needs: [build-and-test, build-and-test-2, build-and-test-3]
+    if: "!cancelled() && needs.build-and-test.result != 'skipped' && needs.build-and-test.outputs.started != 'true' && needs.build-and-test-2.outputs.started != 'true' && needs.build-and-test-3.outputs.started != 'true'"
+    runs-on: macos-26
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *test-steps
+
+  build-and-test-6:
+    name: Build + unit tests (request 6)
+    needs: [build-and-test, build-and-test-2, build-and-test-3]
+    if: "!cancelled() && needs.build-and-test.result != 'skipped' && needs.build-and-test.outputs.started != 'true' && needs.build-and-test-2.outputs.started != 'true' && needs.build-and-test-3.outputs.started != 'true'"
+    runs-on: macos-26-intel
+    timeout-minutes: 75
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *test-steps

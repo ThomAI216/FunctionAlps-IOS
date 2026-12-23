@@ -149,7 +149,7 @@ final class AppDependencies {
             await walks.reset()
             await drinks.reset()
             await YourDayWriter.clear()
-            CoachFeature.isOpenForMember = false
+            CoachFeature.orbiAnswered(false)
             await widgets.clear()
             await AppDelegate.sessionEnded()
         }

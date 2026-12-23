@@ -3,7 +3,7 @@
 // a valid JWT too. Every read below runs as that member (row level security), never with a service key.
 // NOT LIVE: see docs/nutrition-coach.md. Without the NUTRITION_COACH_ENABLED secret and the limit (member_ai_take) it refuses.
 import { createUserScopedClient } from "../_shared/supabase.ts"
-import { onAnthropic } from "../_shared/orbi-anthropic.ts"
+import { claudeFor, orbiOpen } from "../_shared/orbi-anthropic.ts"
 import { runCoach } from "./coach.ts"
 import { LIMITS } from "./food.ts"
 import { memberStore } from "./store.ts"
@@ -33,8 +33,10 @@ Deno.serve(async (req: Request) => {
     }
     const enabled = Deno.env.get("NUTRITION_COACH_ENABLED") === "true"
     // The app asks whether to show the way in. Nothing is read or counted.
-    if (body && typeof body === "object" && (body as { probe?: unknown }).probe === true) return json({ open: enabled || onAnthropic(user.id) })
-    const result = await runCoach(body, memberStore(db), { enabled, userId: user.id })
+    // `choice`: Orbi is there for them once they say yes to Claude.
+    const claude = await claudeFor(db, user.id)
+    if (body && typeof body === "object" && (body as { probe?: unknown }).probe === true) return json({ open: enabled || claude, choice: !claude && orbiOpen() })
+    const result = await runCoach(body, memberStore(db), { enabled, claude })
     return json(result.body, result.status)
   } catch (err) {
     // Database and network errors only: no message text passes through here.

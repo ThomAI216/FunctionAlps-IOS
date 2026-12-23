@@ -5,6 +5,7 @@ import SwiftUI
 /// and a failed change changes nothing.
 struct ConsentsView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @State private var bundle: AccountService.ConsentsBundle?
     @State private var loadError = false
     @State private var saveError = false
@@ -12,6 +13,11 @@ struct ConsentsView: View {
     @State private var expanded: Set<String> = []
     @State private var confirming: ConsentItem?
     @State private var showDelete = false
+    /// "Orbi with Claude": its row shows only while the server answers one.
+    @State private var orbi: OrbiConsent?
+    @State private var showOrbi = false
+    @State private var orbiBusy = false
+    @State private var orbiProblem: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -37,6 +43,7 @@ struct ConsentsView: View {
         }
         .task { await load() }
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
+        .sheet(isPresented: $showOrbi) { orbiSheet }
         .confirmationDialog(
             String(localized: "consents.confirm.title", defaultValue: "Withdraw this consent?"),
             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
@@ -75,10 +82,53 @@ struct ConsentsView: View {
             }
             if !groups.core.isEmpty { label(String(localized: "consents.core", defaultValue: "Required to use the app")) }
             ForEach(groups.core) { row in consentRow(row) }
-            if !groups.optional.isEmpty { label(String(localized: "consents.optional", defaultValue: "Optional — change these freely")) }
-            ForEach(groups.optional) { row in consentRow(row) }
+            let others = orbi == nil ? groups.optional : groups.optional.filter { $0.consentKey != OrbiConsent.key }
+            if !others.isEmpty || orbi != nil { label(String(localized: "consents.optional", defaultValue: "Optional — change these freely")) }
+            ForEach(others) { row in consentRow(row) }
+            if let orbi { orbiRow(orbi) }
             if !bundle.notices.isEmpty { label(String(localized: "consents.notices", defaultValue: "For information — nothing to agree to")) }
             ForEach(bundle.notices) { n in noticeRow(n) }
+        }
+    }
+
+    @ViewBuilder
+    private var orbiSheet: some View {
+        if let orbi {
+            OrbiConsentView(row: orbi, busy: orbiBusy, problem: orbiProblem, onClose: { showOrbi = false }) { granted in
+                Task { await chooseOrbi(orbi, granted: granted) }
+            }
+            .preferredColorScheme(.light)
+        }
+    }
+
+    private func orbiRow(_ row: OrbiConsent) -> some View {
+        let state = row.accepted ? String(localized: "consents.accepted", defaultValue: "Accepted") : String(localized: "consents.notAccepted", defaultValue: "Not accepted")
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                orbiProblem = nil
+                showOrbi = true
+            } label: {
+                titleBlock(row.title, sub: state + " · " + row.version, open: false)
+            }
+            .buttonStyle(.plain)
+            PlanRule()
+        }
+    }
+
+    private func chooseOrbi(_ row: OrbiConsent, granted: Bool) async {
+        orbiBusy = true
+        orbiProblem = nil
+        defer { orbiBusy = false }
+        do {
+            // Saying no after a yes is a withdrawal.
+            if !granted, row.accepted { try await dependencies.account.withdrawOrbi() } else { try await dependencies.account.decideOrbi(row, granted: granted) }
+            // At once: with a yes the middle button opens Orbi, without it the check-in talk.
+            CoachFeature.orbiAnswered(granted)
+            router.orbiModel = nil
+            orbi = (try? await dependencies.account.orbiConsent()) ?? orbi
+            showOrbi = false
+        } catch {
+            orbiProblem = String(localized: "consents.saveError", defaultValue: "We couldn’t save that change. Nothing was altered — check your connection and try again.")
         }
     }
 
@@ -212,6 +262,7 @@ struct ConsentsView: View {
     private func load() async {
         loadError = false
         do { bundle = try await dependencies.account.consents() } catch { bundle = nil; loadError = true }
+        orbi = try? await dependencies.account.orbiConsent()
     }
 
     /// Every write re-reads afterwards rather than patching local state.

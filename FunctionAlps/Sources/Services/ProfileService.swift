@@ -231,6 +231,27 @@ struct AccountService: Sendable {
         )
     }
 
+    /// "Orbi with Claude": nil while it is not open.
+    func orbiConsent() async throws -> OrbiConsent? {
+        try await backend.orbiConsent(locale: ConsentLogic.locale())
+    }
+
+    /// Yes or no to the version shown, both recorded.
+    func decideOrbi(_ row: OrbiConsent, granted: Bool) async throws {
+        let notices = (try? await backend.legalDocuments(keys: ["privacy_policy"], locale: row.locale)) ?? []
+        try await backend.recordConsents(
+            [ConsentDecision(key: OrbiConsent.key, version: row.version, granted: granted, defaultState: false)],
+            presentedKeys: [OrbiConsent.key],
+            privacyNoticeVersion: ConsentLogic.privacyNoticeVersion(notices),
+            locale: row.locale,
+            channel: "orbi"
+        )
+    }
+
+    func withdrawOrbi() async throws {
+        try await backend.revokeConsent(key: OrbiConsent.key)
+    }
+
     /// The first-launch gate: every decision in one transaction, channel `app_onboarding`.
     func recordGate(_ decisions: [ConsentDecision], in bundle: ConsentsBundle) async throws {
         try await backend.recordConsents(decisions, presentedKeys: ConsentLogic.presentedKeys(bundle.consents, notices: bundle.notices), privacyNoticeVersion: ConsentLogic.privacyNoticeVersion(bundle.notices), locale: ConsentLogic.locale(), channel: "app_onboarding")

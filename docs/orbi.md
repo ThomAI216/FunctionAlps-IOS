@@ -4,9 +4,12 @@ Owner, 2026-12-23: "il faut qu'il soit complètement ambiant tout le temps … c
 faire toutes les actions et tout remplir dans l'application." One Orbi, opened from the middle of the bar or anywhere else. The member
 talks or types; each thing they said is done at once and becomes a large card in the conversation, with Undo.
 
-**Open only for the owner's account** (secret `ORBI_ANTHROPIC_USER_IDS`). For everybody else the middle button keeps the check-in talk.
-Before opening it to members: a daily limit (`member_ai_take` has no `orbi` feature yet), the consent text, and the clinical team's look at
-the sentences Orbi writes himself.
+**Who has it.** Today the owner's account (secret `ORBI_ANTHROPIC_USER_IDS`); for everybody else the middle button keeps the check-in talk.
+**Opening it to every member** (the owner's go of 2026-12-23) is two steps, in this order, on his approval of the text: 1. `review_status =
+'approved'` with `approved_by`/`approved_at` on both rows of `consent_definitions` `orbi_claude` v1; 2. the secret `ORBI_OPEN=true`. Then each
+member is asked once: yes = Orbi, on Claude (`claudeFor`, read on every request, so a withdrawal counts at once); no or nothing = the check-in
+talk as before. Infomaniak answers only when Claude cannot. 60 messages a day
+per member (`member_ai_take('orbi')`), 1000 AI calls a day for everybody together. To close it again: remove `ORBI_OPEN`.
 
 ## `supabase/functions/orbi`
 Request (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}],
@@ -53,6 +56,31 @@ There is no act for a dose, a treatment, a diagnosis, the practitioner's plan or
 CLINICAL `AI_WELLNESS_REGULATORY_ARCHITECTURE` §13-15: no symptom triage, no urgency classification in v1. So no model asks, reads or weighs
 the answers. The phone runs one fixed form (since when, how it started, "do you also notice"), says first that the answers go to the
 FunctionAlps team, and sends them as an ordinary member message (`patient_messages`), which emails the practice within seconds. Everybody sees the same
-notice about when to see a professional. General mobility from the published exercises is offered only when nothing on the form was ticked and
-there was no shock, as an exclusion rule, "for every day", never as a treatment.
+notice about when to see a professional. **Under the notice, the same for everybody:** up to three published mobility exercises of the area (`OrbiMobility`, which takes the area
+alone), openable, with "Add to my routine"; nothing published = no block. **The form concludes nothing**: no exercise, no advice and no other sentence depends on an
+answer (a rule written by hand counts as much as a model for the medical device question). A person of the team answers and sends the exercises.
 **Before any member gets this: a regulatory assessment** (symptom questions are on the list that needs one) and the clinical team's approval of the words.
+
+## The app (`FunctionAlps/Sources`)
+**Way in, one place** (`App/AppRouter+Orbi.swift`): the middle button, Orbi on Home and on the day page, and `functionalps://orbi` /
+`orbi/talk` (same key rule: only the key opens the microphone) open `OrbiView` over the app when `CoachFeature.isOpenForMember` (or the
+screenshots); closing returns to the page beneath. Otherwise, and inside the check-in page, everything is as before. The conversation
+lives with the router: opening a page keeps it, the middle button brings it back (30 minutes).
+
+- `Core/Orbi/`: `OrbiModels` (request, reply; unknown acts skipped), `OrbiConversation` (the thread, refs, `recent`, history, folding),
+  `OrbiDayEntry` (act → today's day), `OrbiTip` (the approved words), `OrbiAche` (the form, its message, the mobility rule).
+- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers) does each act through the existing services; the views draw the cards.
+- **Undo**: meal (deleted), drink (removed), workout/moment (today as before), check-in (the earlier answers), note, supplement,
+  action, an accepted plan, an added workout or routine. An answer moved by hand on a card is never overwritten.
+- **Plan and message wait**: nothing of a plan is saved before "Yes, change it"; a message only opens in the composer.
+- **Barriers on the phone**: emergency, self-harm, eating disorder → fixed answer, never sent. An ordinary ache is sent (the server
+  answers `discomfort`). The ache form's answers are in no history, no `recent`, no model; only "Send to my team" sends them.
+- Earlier cards fold to one line when the member speaks again.
+- Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
+  link opens Orbi over it.
+- Screenshots: `orbi-empty`, `orbi-cards`, `orbi-plan`, `orbi-ache`, `orbi-offers`. Tests: `Tests/Core/OrbiTests.swift`.
+- **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): Orbi runs on Claude; without a yes there is no Orbi. The probe
+  answers `{open, choice}`; the middle button opens Orbi when `open`, or when `choice` and the member has not answered. The page comes
+  before the microphone: "I agree, let's start" or "Not now" (recorded as no; Orbi closes, the check-in talk stays). A yes that cannot be
+  saved says so and does not open Orbi. The consents page accepts or withdraws later. 403 `choice_required` shows the page.
+  Screenshot `orbi-choice` (sample words).

@@ -7,9 +7,9 @@
 // treatment, a dose or a lab reading gets the fixed referral instead of a sentence of the model's, whatever else was said.
 // CLOSED IN: the model has no tool, no database and no address to call. It sees this member's own lists and nothing else, so there is
 // nobody else's data to give away, and an instruction hidden in the words can at most pick a wrong item of a list (FAILS SAFE).
-import { onAnthropic } from "../_shared/orbi-anthropic.ts"
+import { orbiOpen } from "../_shared/orbi-anthropic.ts"
 import { filterAnswers, type Menu, menuText, validMenu } from "../checkin-extract/extract.ts"
-import { type AiOptions, askModel, lang, memberMayUseAi } from "../food-day/ai.ts"
+import { type AiOptions, askModel, lang, memberMayUseAi, passGates } from "../food-day/ai.ts"
 import type { Result } from "../food-day/day.ts"
 import { bounded, EFFORTS, localNow, oneOf, safeTimeZone, SLOTS } from "../food-day/life.ts"
 import type { Db } from "../food-day/member.ts"
@@ -214,16 +214,21 @@ export function readSay(raw: unknown, max: number): string | null {
   return end > 20 ? cut.slice(0, end + 1) : null
 }
 
-export async function runOrbi(raw: unknown, db: Db, options: AiOptions = {}): Promise<Result> {
-  if (!onAnthropic(options.userId)) return { status: 503, body: { error: "unavailable" } }
+export async function runOrbi(raw: unknown, db: Db, options: AiOptions & { counted?: boolean } = {}): Promise<Result> {
+  if (!options.claude) return orbiOpen() ? { status: 403, body: { error: "choice_required" } } : { status: 503, body: { error: "unavailable" } }
   const input = validInput(raw)
   if (!input) return { status: 400, body: { error: "bad_request" } }
-  const refusal = await memberMayUseAi(db, input.locale)
-  if (refusal) return refusal
+  // The words that need a person are answered even when the day's count is reached.
   const reason = precheck(input.text)
+  const stop = await memberMayUseAi(db, input.locale)
+  if (stop) return stop
   if (reason === "emergency" || reason === "self_harm" || reason === "eating_disorder") {
     const fixed = fixedAnswer(reason, input.locale)
     return { status: 200, body: { say: null, ask: null, acts: [], fixed: { kind: fixed.kind, answer: fixed.answer } } }
+  }
+  if (options.counted !== false) {
+    const gate = await passGates(db, "orbi", input.locale, () => null, () => true)
+    if (gate.refusal) return gate.refusal
   }
   const now = localNow(options.now ?? new Date(), safeTimeZone(input.timeZone))
   const reply = await askModel({ name: "orbi", system: systemPrompt(input.locale), user: userMessage(input, now), maxTokens: 1600 }, options)

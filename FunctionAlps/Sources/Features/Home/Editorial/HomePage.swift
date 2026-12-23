@@ -42,7 +42,7 @@ struct HomePage: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     HomeDayTop(now: dayNow, dial: dial, minute: minuteOfDay, date: now, trackDay: trackDay,
-                               values: values, safeTop: safeTop) { router.openCheckin(listening: true) }
+                               values: values, safeTop: safeTop) { router.askOrbi { router.openCheckin(listening: true) } }
                     sheet(cards, told: told, workout: workout, rows: rows)
                 }
                 .steadyWidth()
