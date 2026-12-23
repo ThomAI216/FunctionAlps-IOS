@@ -49,6 +49,8 @@ enum Showcase {
         case habits, habitOpen = "habit-open", habitPage = "habit-page", habitFirst = "habit-first"
         /// The new MORNING check-in (owner-validated 2026-11-12): the top (sleep + "Feeling for the day"), the bottom (reveal row,
         /// the note, the yesterday prompt) and the two old end screens.
+        /// The check-in on Home's ground at three hours (owner, 2026-12-23): dawn, the open cards at noon, the day's one at night.
+        case checkinDawn = "checkin-dawn", checkinNoon = "checkin-noon", checkinNight = "checkin-night"
         case morningTop = "morning-top", morningBottom = "morning-bottom", morningYesterday = "morning-yesterday"
         /// The morning told to Orbi (2026-12-23): he offers it, the cards arrive while the member talks, and the end.
         case talkOffer = "talk-offer", talkLive = "talk-live", talkOver = "talk-over"
@@ -145,11 +147,13 @@ enum Showcase {
     /// The hour Home and the Food tab are drawn for; nil = the phone's.
     static var homeHour: Int? {
         switch screen {
+        case .checkinDawn: 6
         case .homeDay: 8
         case .supplementWheel: 14
-        case .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
+        case .checkinNoon, .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
         case .homeTraining: 17
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
+        case .checkinNight: 22
         default: nil
         }
     }
@@ -165,7 +169,7 @@ enum Showcase {
     /// The two "check-in in progress" shots (Energy & focus, then the whole Mood card): the same filled-in evening.
     static var isCheckinInProgress: Bool {
         switch screen {
-        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: true
+        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart, .checkinNight: true
         default: false
         }
     }
@@ -186,7 +190,7 @@ enum Showcase {
     /// The three morning check-in shots (a first morning, answers in progress).
     static var isMorningShot: Bool {
         switch screen {
-        case .morningTop, .morningBottom, .morningYesterday: true
+        case .morningTop, .morningBottom, .morningYesterday, .checkinDawn, .checkinNoon: true
         default: false
         }
     }
@@ -238,13 +242,13 @@ enum Showcase {
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.
         case .focusPageP1, .focusPageP5, .focusP1, .focusP5, .focusG1, .focusSheet: "functionalps://focus/today"
         case .focusEvening: "functionalps://checkin/evening"
-        case .morningTop, .morningBottom, .morningYesterday, .talkOffer, .talkLive, .talkOver: "functionalps://checkin/morning"
+        case .morningTop, .morningBottom, .morningYesterday, .checkinDawn, .checkinNoon, .talkOffer, .talkLive, .talkOver: "functionalps://checkin/morning"
         case .habitPage, .habitFirst: "functionalps://habit/\(ShowcaseHabits.pageKey)"
         case .trackCard: "functionalps://foundation/card/\(ShowcaseTrack.cardId)/\(ShowcaseTrack.face)"
         case .trackRead: "functionalps://foundation/read/\(ShowcaseTrack.slug)"
         case .trackSummary: "functionalps://foundation/summary"
         case .profile: "functionalps://profile"
-        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
+        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart, .checkinNight: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
         case .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
         case .mealDrawn, .mealQuality, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"

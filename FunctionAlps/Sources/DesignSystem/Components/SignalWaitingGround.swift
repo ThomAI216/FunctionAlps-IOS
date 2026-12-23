@@ -4,6 +4,10 @@ import SwiftUI
 struct SignalWaitingGround: View {
     let kind: SignalKind
     var dark = false
+    /// A page's own glass instead of the grey, where the ground behind may show through.
+    var pane: Color? = nil
+    /// How much of the signal's colour spreads, 1 = all of it.
+    var strength: Double = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -11,15 +15,17 @@ struct SignalWaitingGround: View {
 
     var body: some View {
         let hint = SignalPalette.hint(kind)
-        let colors: [Color] = dark ? [Color(hex: 0x2B3035), Color(hex: 0x191C20)] : [Color(hex: 0xE9ECE8), Color(hex: 0xCBD3CD)]
+        let alpha: Double = hint.alpha * strength
+        let grey: [Color] = dark ? [Color(hex: 0x2B3035), Color(hex: 0x191C20)] : [Color(hex: 0xE9ECE8), Color(hex: 0xCBD3CD)]
+        let colors: [Color] = pane.map { [$0, $0] } ?? grey
         LinearGradient(colors: colors, startPoint: UnitPoint(x: 0.37, y: 0), endPoint: UnitPoint(x: 0.63, y: 1))
             .overlay {
                 GeometryReader { geo in
                     let tint = Color(hint.color)
-                    EllipticalGradient(colors: [tint.opacity(hint.alpha), tint.opacity(hint.alpha * 0.45), tint.opacity(0)], center: .center)
+                    EllipticalGradient(colors: [tint.opacity(alpha), tint.opacity(alpha * 0.45), tint.opacity(0)], center: .center)
                         .frame(width: geo.size.width * 1.9, height: geo.size.height * 1.8)
                         .position(x: geo.size.width * 0.9, y: geo.size.height)
-                    EllipticalGradient(colors: [tint.opacity(hint.alpha * 0.4), tint.opacity(0)], center: .center)
+                    EllipticalGradient(colors: [tint.opacity(alpha * 0.4), tint.opacity(0)], center: .center)
                         .frame(width: geo.size.width * 1.1, height: geo.size.height)
                         .position(x: 0, y: 0)
                 }

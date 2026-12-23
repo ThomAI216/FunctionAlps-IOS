@@ -3,7 +3,7 @@ import SwiftUI
 /// Last night: its hours, Home's wave, the two handles, how it compares with the member's own nights, and how rested they feel.
 struct CheckinSleepCard: View {
     let model: CheckinPageModel
-    let dark: Bool
+    let paint: CheckinPaint
     @Binding var open: Bool
 
     private var night: (bed: String, wake: String) { model.shownNight }
@@ -15,10 +15,10 @@ struct CheckinSleepCard: View {
         if let step { return SignalPalette.nightScore(Double(step), hours: told ? hours : nil) }
         return told ? SignalPalette.nightScore(7, hours: hours) : nil
     }
-    private var ink: CheckinCardInk { CheckinCardInk(kind: .sleep, waiting: score == nil, dark: dark) }
+    private var ink: CheckinCardInk { CheckinCardInk(kind: .sleep, waiting: score == nil, dark: paint.dark, paint: paint) }
 
     var body: some View {
-        CheckinCardShell(kind: .sleep, score: score, heard: model.heard.contains(.sleep), dark: dark) {
+        CheckinCardShell(kind: .sleep, score: score, heard: model.heard.contains(.sleep), dark: paint.dark, paint: paint) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     CheckinCardName(kind: .sleep, heard: model.heard.contains(.sleep))
@@ -37,7 +37,7 @@ struct CheckinSleepCard: View {
                 }
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.top, 6)
-                SignalInstrument(kind: .sleep, score: score ?? 7, hours: hours, wide: true, waiting: score == nil, dark: dark).frame(height: 84)
+                SignalInstrument(kind: .sleep, score: score ?? 7, hours: hours, wide: true, waiting: score == nil, dark: paint.dark).frame(height: 84)
                 NightSlider(bed: night.bed, wake: night.wake, told: told, ink: ink) { bed, wake in model.edit { $0.setNight(bed: bed, wake: wake) } }
                 comparison
                 refreshed.padding(.top, 14)

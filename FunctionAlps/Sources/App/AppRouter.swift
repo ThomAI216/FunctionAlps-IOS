@@ -234,9 +234,30 @@ final class AppRouter {
     /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
     var homeIsDark = false
 
+    /// The ground of the open check-in, dark or light: taken when it opens and kept until it closes, whatever Home shows by then.
+    var checkinIsDark: Bool?
+
+    /// Nil when no check-in is in front.
+    private var checkinLook: Bool? {
+        guard let top = currentPath.last else { return nil }
+        switch top {
+        case .feel, .checkin, .checkinYesterday: return checkinIsDark
+        default: return nil
+        }
+    }
+
+    /// What the status bar and the system's own pieces follow: the check-in says light by day too, for a phone in dark mode.
+    var pageScheme: ColorScheme? {
+        if let dark = checkinLook { return dark ? .dark : .light }
+        return showsDarkHome ? .dark : nil
+    }
+
     /// Unread messages from the practice, as Home last read them; the profile orb shows them.
     var unreadMessages = 0
-    var showsDarkHome: Bool { homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true) }
+    var showsDarkHome: Bool {
+        if let dark = checkinLook { return dark }
+        return homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true)
+    }
 
     /// The pages of the check-in: they wear Home's look, and their own bar at the bottom.
     static func isCheckinPage(_ route: Route) -> Bool {
@@ -634,7 +655,7 @@ struct MainTabView: View {
     private var dressed: some View {
         tabs
         .tint(FAColor.brand)
-        .preferredColorScheme(router.showsDarkHome ? .dark : nil)
+        .preferredColorScheme(router.pageScheme)
         .overlay(alignment: .bottom) {
             bar
         }

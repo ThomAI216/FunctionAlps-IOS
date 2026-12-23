@@ -9,6 +9,8 @@ struct EveningFollowupCard: View {
     let slot: MomentSlot
     /// A missed day being caught up is over: no follow-up there.
     let catchingUp: Bool
+    /// The check-in's ground, which this card lets through.
+    let paint: CheckinPaint
     @State private var model: EveningFollowupModel?
 
     private var asked: Bool {
@@ -33,35 +35,41 @@ struct EveningFollowupCard: View {
 
     private func card(_ model: EveningFollowupModel) -> some View {
         let options = EveningFollowupLogic.options(plan: dependencies.habits.plan, focus: dependencies.focus.focus, saved: model.followup.pills)
-        return FACard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(String(localized: "followup.title", defaultValue: "This morning was hard. How was the rest of your day?"))
-                    .font(FATypography.headline).foregroundStyle(FAColor.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    ForEach(EveningFollowup.Choice.allCases.reversed(), id: \.self) { choice in
-                        choiceButton(choice, model: model)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(String(localized: "followup.pills.title", defaultValue: "What made the difference?"))
-                        .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                    FlowLayout(spacing: 7) {
-                        ForEach(options) { option in
-                            PillButton(label: option.label, hue: FAColor.forestSoft, on: model.followup.pills.contains(option.key)) {
-                                model.toggle(option.key)
-                            }
-                        }
-                    }
-                    .padding(.top, 8)
-                }
-                if model.saveFailed {
-                    Text(String(localized: "followup.saveFailed", defaultValue: "Couldn't save this · tap again to retry."))
-                        .font(FATypography.caption).foregroundStyle(FAColor.danger)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(String(localized: "followup.title", defaultValue: "This morning was hard. How was the rest of your day?"))
+                .font(FATypography.headline).foregroundStyle(paint.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                ForEach(EveningFollowup.Choice.allCases.reversed(), id: \.self) { choice in
+                    choiceButton(choice, model: model)
                 }
             }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(String(localized: "followup.pills.title", defaultValue: "What made the difference?"))
+                    .font(FATypography.caption).foregroundStyle(paint.soft)
+                FlowLayout(spacing: 7) {
+                    ForEach(options) { option in
+                        PillButton(label: option.label, hue: paint.ink, on: model.followup.pills.contains(option.key)) {
+                            model.toggle(option.key)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            }
+            if model.saveFailed { failure }
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(CheckinPane(paint: paint, radius: FACornerRadius.glass))
         .id("showcase.followup")
+    }
+
+    private var failure: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: "exclamationmark.circle.fill").accessibilityHidden(true)
+            Text(String(localized: "followup.saveFailed", defaultValue: "Couldn't save this · tap again to retry."))
+        }
+        .font(FATypography.caption).foregroundStyle(paint.ink)
     }
 
     private func label(_ choice: EveningFollowup.Choice) -> String {
@@ -74,13 +82,14 @@ struct EveningFollowupCard: View {
 
     private func choiceButton(_ choice: EveningFollowup.Choice, model: EveningFollowupModel) -> some View {
         let on = model.followup.choice == choice
+        let ink = CheckinCardInk(kind: .motivation, waiting: true, dark: paint.dark, paint: paint)
         return Button { model.choose(choice) } label: {
             Text(label(choice))
                 .font(FATypography.sans(13, .semibold, relativeTo: .subheadline))
-                .foregroundStyle(on ? Color.white : FAColor.ink)
+                .foregroundStyle(on ? ink.pillOnText : ink.main)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(on ? FAColor.forest : Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(on ? ink.pillOn : ink.pill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

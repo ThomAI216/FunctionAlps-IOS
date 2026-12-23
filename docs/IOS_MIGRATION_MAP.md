@@ -287,6 +287,7 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 
 ## The morning check-in, told to Orbi (2026-12-23, step 1 of `ORBI_AMBIENT_BRIEF.md`)
 
+- **On Home's ground** (owner, 2026-12-23): the whole check-in stands on `LivingPage.home(hour:)`, taken when it opens and kept until it closes (`CheckinPaint`, `CheckinTone`, tested). Light or dark words come from `page.dark`; waiting cards, the note and the dock are the page's glass, in the evening with the ground's own dark under it, so every text stays at 4.5 to 1. The status bar follows through `AppRouter.pageScheme`. Orbi's own page still uses the same cards without it (`paint` nil). Scenes: `checkin-dawn`, `checkin-noon`, `checkin-night`.
 - **The scene** (`CheckinTalkView`, over `CheckinPageView`): a morning with nothing answered yet opens on Orbi, who offers the check-in (Talk · Fill it in by hand · Not now). From Home's
   question he listens at once. While the member talks he stays at the top, the last words run under him, and the card of each signal spoken of rises below, grey until its answer is
   read. At the end: move a card, "Undo", "That's right" (= Done), "See every card". The same talk opens from Orbi on the page itself, at any hour.
