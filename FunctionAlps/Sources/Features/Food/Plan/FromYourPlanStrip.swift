@@ -9,13 +9,15 @@ struct FromYourPlanStrip: View {
     let onEat: () -> Void
     let onSwap: () -> Void
     let onSomethingElse: () -> Void
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             PlannedMealCard(meal: meal, moment: nil, canSwap: canSwap, canEat: true, busy: busy, caption: Self.caption(meal), onOpen: onOpen, onEat: onEat, onUndo: {}, onSwap: onSwap)
             Button(action: onSomethingElse) {
                 Text(String(localized: "plan.strip.somethingElse", defaultValue: "I ate something else"))
-                    .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                    .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(ground.way)
+                    .groundShade()
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }

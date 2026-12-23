@@ -23,6 +23,7 @@ struct PlanView: View {
             )
             .padding(.vertical, 40)
             KitchenLink(title: String(localized: "recipes.title", defaultValue: "Recipes"), line: String(localized: "food.recipes.line", defaultValue: "Something good, with what you have"), route: .foodLife(.recipes))
+                .modifier(FoodRowsPane())
         case .loaded(let range):
             content(range)
         }
@@ -58,7 +59,7 @@ private struct PlanDayView: View {
                 rest
                 sum
             }
-            ask
+            ask.modifier(FoodRowsPane(vertical: 12))
         }
         .task(id: day.meals.map(\.recipe.id)) { await plan.loadNutrition(of: day) }
     }
@@ -144,6 +145,7 @@ private struct PlanWeekStrip: View {
     let selected: String?
     let trains: (String) -> Bool
     let onSelect: (String) -> Void
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         Group {
@@ -160,6 +162,8 @@ private struct PlanWeekStrip: View {
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .padding(6)
+        .groundPane()
     }
 
     private func cell(_ day: PlanDay) -> some View {
@@ -167,8 +171,11 @@ private struct PlanWeekStrip: View {
         let isToday = day.date == today
         let label = PlanLogic.stripLabel(for: day.date)
         // A day with nothing planned stays readable, only quieter.
-        let ink: Color = day.meals.isEmpty ? HomeTheme.day.muted.opacity(0.7) : HomeTheme.day.ink
-        let bar: Color = on ? Color.white : HomeTheme.day.green
+        let ink: Color = day.meals.isEmpty ? ground.muted.opacity(ground.onDark ? 0.9 : 0.7) : ground.ink
+        // The chosen day: green on cream, white on a ground.
+        let filled: Color = ground.onDark ? Color.white : HomeTheme.day.button
+        let onFilled: Color = ground.onDark ? HomeTheme.day.ink : Color.white
+        let bar: Color = on ? onFilled : ground.way
         return Button { onSelect(day.date) } label: {
             VStack(spacing: 4) {
                 Text(label.weekday).font(FATypography.sans(13, isToday ? .bold : .regular, relativeTo: .footnote))
@@ -176,9 +183,9 @@ private struct PlanWeekStrip: View {
                 Capsule().fill(trains(day.date) ? bar : Color.clear).frame(width: 14, height: 4)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(on ? Color.white : ink)
+            .foregroundStyle(on ? onFilled : ink)
             .frame(maxWidth: .infinity, minHeight: 70)
-            .background(on ? HomeTheme.day.button : Color.clear, in: Capsule())
+            .background(on ? filled : Color.clear, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

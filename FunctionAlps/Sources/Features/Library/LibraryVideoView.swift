@@ -66,7 +66,7 @@ struct LibraryVideoView: View {
         .background(landscape ? Color.black : Color.clear)
         .ignoresSafeArea(edges: landscape ? .all : [])
         .background {
-            if !landscape { FuelGround(.minerals).ignoresSafeArea() }
+            if !landscape { CoverGround(theme: LibraryCovers.cover(slug: "", title: video.title).theme).ignoresSafeArea() }
         }
         .statusBarHidden(landscape)
         .persistentSystemOverlays(landscape ? .hidden : .automatic)

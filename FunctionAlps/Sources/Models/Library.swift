@@ -29,6 +29,8 @@ struct TrackLesson: Sendable, Equatable, Identifiable {
     let publishedAt: String?
     /// The article's own top infographic (`appearance.cover_url`); nil → pillar gradient.
     let coverURL: URL?
+    /// Reading time (`minutes:N` on the read's row), when the practice wrote one.
+    var minutes: Int? = nil
     var id: String { contentSlug }
 }
 
@@ -115,6 +117,8 @@ struct ReaderResult: Sendable, Equatable {
     var card: ReaderCard? = nil
     /// The list row of a library article (its summary, day, reading time, topic) — nil off the list.
     var article: LibraryArticle? = nil
+    /// A lesson's cover, the same as on its track's page; nil for a read on its own (`LibraryCovers`).
+    var cover: LibraryCover? = nil
 }
 
 /// A resource card's own fields, from `member_library_get` (`structured.card` plus the row's

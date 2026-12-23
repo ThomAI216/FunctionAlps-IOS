@@ -114,7 +114,7 @@ struct ShowVideoSurface: UIViewRepresentable {
 struct ShowPlayerView: View {
     let player: ShowPlayer
     let topic: String
-    /// NOT drawn (owner, 2026-10-12: the fluted-glass topic photos were "too much"; same as `PillarCover`).
+    /// NOT drawn (owner, 2026-10-12: the fluted-glass topic photos were "too much"; the Library draws its covers, `LibraryCovers`).
     let cover: URL?
 
     private static let progressGold = Color(hex: 0xE6C27A)

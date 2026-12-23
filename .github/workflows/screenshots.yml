@@ -121,6 +121,7 @@ jobs:
             shoot 40-trends trends 14
             shoot 41-trends-middle trends-middle 14
             shoot 42-trends-bottom trends-bottom 14
+            shoot 42b-trends-end trends-end 14
             shoot 43-trends-energy-open trends-energy-open 14
             shoot 43b-trends-stress-open trends-stress-open 14
             shoot 43c-trends-stress trends-stress 12
@@ -162,6 +163,11 @@ jobs:
             shootfr h02-home-training-fr home-training 13
             shoot h03-home-evening home-evening 13
             shoot h04-home-bottom today-bottom 14
+            # The ground of the hour: dawn, noon, early evening, night, and one page further down.
+            for H in dawn noon dusk night; do
+              shoot "h20-home-$H" "home-$H" 13
+              PAGE=2 shoot "h21-home-$H-lower" "home-$H" 14
+            done
             shoot h05-home-evening-bottom home-evening-bottom 14
             shootfr h01-home-morning-fr today 13
             shootfr h03-home-evening-fr home-evening 13
@@ -325,6 +331,9 @@ jobs:
           shoot 00f3-home-waiting-evening home-waiting-evening 14
           shoot 00g-feel feel 12
           shoot 00g2-morning morning-top 12
+          shoot 00g9-dawn checkin-dawn 13
+          shoot 00g9-noon checkin-noon 13
+          shoot 00g9-night checkin-night 13
           # The morning told to Orbi: he offers it, the cards arrive while the member talks, the end.
           shoot 00g6-talk-offer talk-offer 12
           shoot 00g7-talk-live talk-live 12
@@ -334,6 +343,7 @@ jobs:
           shootfr 00g8-talk-over-fr talk-over 12
           shoot 00o1-orbi-empty orbi-empty 14
           shootfr 00o1-orbi-empty-fr orbi-empty 14
+          shoot 00o0-orbi-globe orbi-globe 14
           shoot 00o2-orbi-cards orbi-cards 14
           shootfr 00o2-orbi-cards-fr orbi-cards 14
           shoot 00o3-orbi-plan orbi-plan 14
@@ -366,6 +376,9 @@ jobs:
           # sliders, the stool card, the Bristol chart, the red-flag card with the voice note.
           shoot 01-today today 12
           shoot 30-checkin-sleep checkin-sleep 10
+          shoot 29-dawn checkin-dawn 13
+          shoot 29-noon checkin-noon 13
+          shoot 29-night checkin-night 13
           shoot 31-checkin-wearable checkin-wearable 10
           shoot 02-checkin checkin
           shoot 32-checkin-stool checkin-stool 11
@@ -443,6 +456,7 @@ jobs:
           shoot 32-library-search library-search 12
           shoot 33-library-read library-read 12
           shoot 34-library-watch library-watch 12
+          shoot 34b-library-track library-track 12
           shoot 35-habits habits 12
           shoot 36-habit-open habit-open 12
           shoot 37-habit-page habit-page 12

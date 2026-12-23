@@ -375,13 +375,11 @@ struct CarePlanView: View {
     private func reading(_ articles: [(slug: String, title: String?)]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             label(String(localized: "careplan.reading", defaultValue: "To read for your plan"))
-            ForEach(articles, id: \.slug) { article in
+            let covers = LibraryCovers.covers(named: articles.map { (slug: $0.slug, title: $0.title ?? "") })
+            ForEach(Array(zip(articles, covers)), id: \.0.slug) { article, cover in
                 NavigationLink(value: Route.read(article.slug)) {
                     HStack(spacing: 10) {
-                        Image(systemName: "book").font(.system(size: 14, weight: .semibold)).foregroundStyle(FAColor.forest)
-                            .frame(width: 32, height: 32)
-                            .background(FAColor.forestSoft.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .accessibilityHidden(true)
+                        CoverTile(cover: cover, side: 48)
                         Text(article.title ?? String(localized: "action.read.fallback", defaultValue: "The article for this action"))
                             .font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
                             .multilineTextAlignment(.leading)

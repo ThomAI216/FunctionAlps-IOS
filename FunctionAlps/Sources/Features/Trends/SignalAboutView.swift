@@ -174,7 +174,7 @@ struct SignalAboutView: View {
     private var reading: some View {
         section(String(localized: "signal.about.related", defaultValue: "Related reading")) {
             VStack(spacing: 12) {
-                ForEach(Array(zip(related, RelatedCover.covers(for: related))), id: \.0.id) { article, cover in
+                ForEach(Array(zip(related, LibraryCovers.covers(for: related))), id: \.0.id) { article, cover in
                     NavigationLink(value: Route.read(article.slug)) {
                         SignalRelatedCard(article: article, cover: cover)
                     }

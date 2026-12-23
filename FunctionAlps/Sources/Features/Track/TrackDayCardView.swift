@@ -355,6 +355,7 @@ private struct TrackLibraryList: View {
                 if let slug = item.slug {
                     Button { router.push(.read(slug)) } label: {
                         HStack(spacing: 12) {
+                            CoverTile(cover: LibraryCovers.cover(slug: slug, title: item.title), side: 52)
                             VStack(alignment: .leading, spacing: 2) {
                                 if !item.kind.isEmpty {
                                     Text(item.kind).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)

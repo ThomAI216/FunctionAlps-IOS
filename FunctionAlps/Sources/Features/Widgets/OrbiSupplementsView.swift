@@ -10,7 +10,7 @@ struct OrbiSupplementsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var service: SupplementService { dependencies.supplements }
-    private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
+    private var theme: HomeTheme { .now }
     private var rows: [SupplementLogic.Row] { service.rows().filter { moment == nil || $0.moment == moment } }
     private var allTaken: Bool { !rows.isEmpty && rows.allSatisfy(\.taken) }
 

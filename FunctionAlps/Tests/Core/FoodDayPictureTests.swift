@@ -175,38 +175,15 @@ struct FoodDayPictureTests {
 
 @Suite("The top of Food")
 struct FoodScanTopTests {
-    private func log(_ id: String, ago hours: Double, photo: String?) -> MealLog {
-        MealLog(id: id, loggedAt: Date(timeIntervalSince1970: 1_800_000_000 - hours * 3600), photoPath: photo)
+    @Test("The card wears the colour of the meal this hour is for")
+    func grounds() {
+        #expect([7, 10, 11, 14, 15, 17, 18, 23].map { FoodScanTop.ground(at: $0) } == [.breakfast, .breakfast, .lunch, .lunch, .snack, .snack, .dinner, .dinner])
     }
 
-    private func planned(_ type: MealLog.MealType, image: String?, logged: String? = nil, excluded: Bool = false) -> PlannedMeal {
-        let recipe = PlannedRecipe(id: "r", title: "Chickpea bowl", slug: nil, imagePath: image, prepMinutes: nil, cookMinutes: nil, servings: nil, variantKind: nil, own: false, kcalPerServing: nil)
-        return PlannedMeal(slotId: type.rawValue, momentUid: nil, moment: nil, mealType: type, note: nil, portions: 1, servings: 1, swapped: false, swapKind: nil,
-                           recipe: recipe, prescribedId: nil, prescribedTitle: nil, excluded: excluded, alternativeIds: [], loggedMealId: logged)
-    }
-
-    private func pick(_ meals: [PlannedMeal], logs: [MealLog] = [], hour: Int = 12, style: FoodScanTop.Style = .photo) -> FoodScanTop.Picture {
-        FoodScanTop.picture(style: style, plan: PlanDay(date: "2026-12-22", planId: "p", meals: meals), meals: logs, hour: hour) { $0.hasPrefix("https://") }
-    }
-
-    @Test("The planned recipe of this meal first, then the member's own last photo, then the drawing")
-    func order() {
-        let logs = [log("old", ago: 30, photo: "a/old.jpg"), log("new", ago: 2, photo: "a/new.jpg"), log("words", ago: 1, photo: nil)]
-        #expect(pick([planned(.lunch, image: "https://x.ch/a.jpg")], logs: logs) == .planned(path: "https://x.ch/a.jpg", title: "Chickpea bowl"))
-        #expect(pick([planned(.dinner, image: "https://x.ch/a.jpg")], logs: logs) == .own(path: "a/new.jpg"))
-        #expect(pick([planned(.lunch, image: "stored/path.jpg")], logs: logs) == .own(path: "a/new.jpg"))
-        #expect(pick([]) == .drawing)
-    }
-
-    @Test("A meal already eaten or no longer fitting is not shown again")
-    func skips() {
-        #expect(pick([planned(.lunch, image: "https://x.ch/a.jpg", logged: "m")]) == .drawing)
-        #expect(pick([planned(.lunch, image: "https://x.ch/a.jpg", excluded: true)]) == .drawing)
-    }
-
-    @Test("The other version always draws")
-    func drawing() {
-        #expect(pick([planned(.lunch, image: "https://x.ch/a.jpg")], style: .drawing) == .drawing)
+    @Test("Nothing, one and many are said differently")
+    func count() {
+        #expect(Set([0, 1, 2, 3].map { FoodScanTop.count($0) }).count == 4)
+        #expect(FoodScanTop.count(12).contains("12"))
     }
 }
 

@@ -113,6 +113,11 @@ final class LibraryViewModel {
 
     var readTotals: (read: Int, total: Int) { FoundationLibraryLogic.readTotals(dayGroups) }
 
+    /// The read the page opens on (`LibraryReading.lead`).
+    var lead: LibraryReading.Lead? {
+        LibraryReading.lead(groups: dayGroups, habitReads: habitReads, articles: articles, readSlugs: readSlugs)
+    }
+
     /// The title the track gives a day ("Your mind, day to day") for the soft-lock sheet's eyebrow.
     func dayTitle(_ day: Int) -> String? {
         track.days.first { $0.day == day }.flatMap { TrackLogic.text($0.titleEn, $0.titleFr, locale: track.locale) }

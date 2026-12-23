@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The moment after "Morning check-in done": the wall, the FunctionAlps mark, a serif title and one line, chosen by
+/// The moment after "Morning check-in done": Home's ground, the FunctionAlps mark, a serif title and one line, chosen by
 /// `MorningRules` from the three "Feeling for the day" sliders — like the "Bon appétit" moment after a meal, with up to two
 /// small things to add to the day ("+ A 10-minute walk outside"). Continue goes Home. With no action to offer the screen
 /// goes on by itself after a couple of seconds; with actions it waits for the member.
@@ -11,6 +11,7 @@ struct MorningEndView: View {
     /// Screenshots only: stay on screen.
     var holds = false
 
+    @State private var paint = CheckinPaint.now()
     @State private var shown = false
     @State private var finished = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,24 +23,14 @@ struct MorningEndView: View {
 
     var body: some View {
         ZStack {
-            Color.clear.faWall()
+            Color.clear
             VStack(spacing: 16) {
                 Spacer(minLength: 0)
-                FAOrbMark(size: 58)
+                FAOrbMark(size: 58, tone: paint.orb)
                     .scaleEffect(shown ? 1 : 0.6)
                     .rotationEffect(.degrees(shown || reduceMotion ? 0 : -25))
                     .accessibilityHidden(true)
-                Text(rule.title)
-                    .font(FATypography.display(34, relativeTo: .largeTitle))
-                    .foregroundStyle(FAColor.ink)
-                    .multilineTextAlignment(.center)
-                    .offset(y: shown || reduceMotion ? 0 : 14)
-                    .accessibilityAddTraits(.isHeader)
-                Text(rule.line)
-                    .font(FATypography.sans(16, relativeTo: .body))
-                    .foregroundStyle(FAColor.inkSecondary)
-                    .multilineTextAlignment(.center)
-                    .offset(y: shown || reduceMotion ? 0 : 10)
+                words
                 if !actions.isEmpty {
                     VStack(spacing: 10) {
                         ForEach(actions, id: \.self) { action in
@@ -55,6 +46,7 @@ struct MorningEndView: View {
             .padding(.bottom, 24)
             .opacity(shown ? 1 : 0)
         }
+        .livingGround(paint.page)
         .sensoryFeedback(.success, trigger: shown)
         .task {
             withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) { shown = true }
@@ -65,6 +57,22 @@ struct MorningEndView: View {
         }
     }
 
+    private var words: some View {
+        VStack(spacing: 16) {
+            Text(rule.title)
+                .font(FATypography.display(34, relativeTo: .largeTitle))
+                .foregroundStyle(paint.ink)
+                .offset(y: shown || reduceMotion ? 0 : 14)
+                .accessibilityAddTraits(.isHeader)
+            Text(rule.line)
+                .font(FATypography.sans(16, relativeTo: .body))
+                .foregroundStyle(paint.soft)
+                .offset(y: shown || reduceMotion ? 0 : 10)
+        }
+        .multilineTextAlignment(.center)
+        .modifier(CheckinHush(paint: paint))
+    }
+
     private func actionButton(_ action: MorningAction) -> some View {
         Button { onAction(action) } label: {
             HStack(spacing: 10) {
@@ -72,11 +80,11 @@ struct MorningEndView: View {
                 Text(action.label).font(FATypography.sans(15, .semibold, relativeTo: .callout)).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(FAColor.forest)
+            .foregroundStyle(paint.ink)
             .padding(.horizontal, 16).padding(.vertical, 13)
             .frame(maxWidth: .infinity)
-            .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FAColor.forestSoft.opacity(0.45), lineWidth: 1))
+            .modifier(CheckinPane(paint: paint, radius: 16))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "morning.end.add", defaultValue: "Add: \(action.label)"))
@@ -86,7 +94,8 @@ struct MorningEndView: View {
         Button { finish() } label: {
             Text(String(localized: "morning.end.continue", defaultValue: "Continue"))
                 .font(FATypography.sans(14, .semibold, relativeTo: .callout))
-                .foregroundStyle(FAColor.inkSecondary)
+                .foregroundStyle(paint.ink)
+                .modifier(CheckinHush(paint: paint))
                 .frame(minWidth: 120, minHeight: 44)
                 .contentShape(Rectangle())
         }

@@ -17,7 +17,7 @@ struct ResourceCardReader: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 16)
             }
-            if let asset = card.assets.first, let raw = asset.url, let url = URL(string: raw) {
+            if let asset = Self.figureAsset(card), let raw = asset.url, let url = URL(string: raw) {
                 figure(url: url, alt: asset.altText ?? "")
             }
             ForEach(Array(LibraryMarkdown.parse(bodyMd).enumerated()), id: \.offset) { _, block in
@@ -29,6 +29,14 @@ struct ResourceCardReader: View {
     }
 
     // MARK: Pieces
+
+    /// The card's own figure, when it is something to read: a visual, or a picture the practice described. A picture that only
+    /// dressed the card is not drawn: the page has its cover.
+    nonisolated static func figureAsset(_ card: ReaderCard) -> ReaderCard.Asset? {
+        guard let asset = card.assets.first else { return nil }
+        let described = !(asset.altText ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        return card.format == "visual" || described ? asset : nil
+    }
 
     private func figure(url: URL, alt: String) -> some View {
         AsyncImage(url: url) { phase in

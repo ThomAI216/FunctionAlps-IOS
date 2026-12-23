@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The reader: the topic's colour field with the title, then the article quiet on the cream sheet; the floating navbar
+/// The reader: the read's cover with the title, melting into the cream where the article starts; the floating navbar
 /// is replaced by the mark-done bar. Body is `body_md` from `member_library_get`.
 struct ReaderView: View {
     @Environment(AppDependencies.self) private var dependencies
@@ -18,11 +18,10 @@ struct ReaderView: View {
     @State private var readSlugs: Set<String> = []
 
     var body: some View {
-        LibraryScene(look: LibraryTopicArt.look(for: topic), backLabel: backLabel, heroHeight: 390, bottom: isLesson || marksRead ? 130 : 48) {
-            if item != nil { LibraryHeroArt(kind: LibraryTopicArt.art(for: topic).kind, alignment: .top) }
-        } head: {
+        CoverPage(cover: cover, style: .melt, backLabel: backLabel, place: CoverPlace(x: 0.5, y: 0.29, reach: 132), height: 560,
+                  bottom: isLesson || marksRead ? 130 : 48) {
             if let item { heading(item) }
-        } sheet: {
+        } content: {
             if !loaded {
                 FALoadingState().padding(.top, 60)
             } else if let item {
@@ -44,8 +43,17 @@ struct ReaderView: View {
         router.tab == .library ? String(localized: "library.title", defaultValue: "Library") : nil
     }
 
-    private var topic: String? {
-        foundationArticle?.topicKey ?? item?.pillar
+    /// A lesson keeps its track's colours; a read on its own has the cover of the lists.
+    private var cover: LibraryCover? {
+        guard let item else { return nil }
+        if let lesson = item.cover { return lesson }
+        if let article = item.article { return LibraryCovers.cover(for: article) }
+        return LibraryCovers.cover(slug: slug, title: item.title, topic: item.pillar)
+    }
+
+    /// The practice's reading time, else counted from the text (`LibraryReading`).
+    private var minutes: Int? {
+        LibraryReading.minutes(tagged: item?.article?.minutes, body: item?.locked == true ? nil : item?.bodyMd)
     }
 
     /// The hero's words: where this read sits, its title, and the track's progress for a lesson.
@@ -54,7 +62,7 @@ struct ReaderView: View {
         if isDemo {
             LibraryPill(text: String(localized: "library.samplePreview", defaultValue: "Sample preview"))
         }
-        LibraryHeroTitle(eyebrow: heroEyebrow(item), title: item.title)
+        CoverPageTitle(eyebrow: heroEyebrow(item), title: item.title)
         if let track = item.track {
             LibraryHeroProgress(fraction: Double(track.index + (done ? 1 : 0)) / Double(max(1, track.total)))
                 .padding(.top, 10)
@@ -63,11 +71,16 @@ struct ReaderView: View {
     }
 
     private func heroEyebrow(_ item: ReaderResult) -> String {
-        if let track = item.track { return String(localized: "library.read.position", defaultValue: "\(track.title) · lesson \(track.index + 1) of \(track.total)") }
         if foundationArticle != nil { return eyebrow(item) }
+        let time = minutes.map { String(localized: "library.readTime", defaultValue: "\($0) min read") }
+        return [subject(item), time].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func subject(_ item: ReaderResult) -> String {
+        if let track = item.track { return String(localized: "library.read.position", defaultValue: "\(track.title) · lesson \(track.index + 1) of \(track.total)") }
         if let card = item.card, !item.locked, item.bodyMd != nil, let kicker = ResourceCardReader.kicker(card) { return kicker }
         if item.supplement { return String(localized: "library.section.supplements", defaultValue: "Supplements") }
-        return item.pillar.prefix(1).uppercased() + String(item.pillar.dropFirst())
+        return LibraryLogic.topicName(item.pillar) ?? (item.pillar.prefix(1).uppercased() + String(item.pillar.dropFirst()))
     }
 
     private var isLesson: Bool { item?.track != nil }
@@ -132,8 +145,8 @@ struct ReaderView: View {
             ResourceCardReader(bodyMd: item.bodyMd ?? "", card: card)
         } else {
             if foundationArticle != nil, let summary = item.article?.summary, !summary.isEmpty, opensOn == nil {
-                Text(summary).font(FATypography.display(22, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
-                    .lineSpacing(4).fixedSize(horizontal: false, vertical: true).padding(.bottom, 16)
+                Text(summary).font(FATypography.display(24, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
+                    .lineSpacing(4).fixedSize(horizontal: false, vertical: true).padding(.bottom, 20)
             }
             if let opensOn {
                 // Never openable before its day (a link, a search result): the page only says when it opens.
@@ -153,9 +166,9 @@ struct ReaderView: View {
             if !next.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     LibrarySectionHead(title: String(localized: "library.readNext.title", defaultValue: "Read next"))
-                    ForEach(next) { read in
+                    ForEach(Array(zip(next, LibraryCovers.covers(for: next))), id: \.0.id) { read, cover in
                         let line = [read.topic, read.minutes.map { String(localized: "library.minutes", defaultValue: "\($0) min") }].compactMap { $0 }.joined(separator: " · ")
-                        LibraryArtRow(topic: read.topicKey, title: read.title, subtitle: line) { router.push(.read(read.slug)) }
+                        LibraryArtRow(cover: cover, title: read.title, subtitle: line) { router.push(.read(read.slug)) }
                     }
                 }
                 .padding(.top, 34)
@@ -166,7 +179,7 @@ struct ReaderView: View {
             VStack(alignment: .leading, spacing: 0) {
                 LibrarySectionHead(title: String(localized: "library.pair.title", defaultValue: "Connected to this"))
                 // Onto the stack the reader is on (Home, Profile or the Library), not always the Library's.
-                LibraryArtRow(topic: item.pillar, title: pair.title,
+                LibraryArtRow(cover: LibraryCovers.cover(slug: pair.slug, title: pair.title, topic: item.pillar), title: pair.title,
                               subtitle: String(localized: "library.pair.kicker", defaultValue: "Go deeper")) { router.push(.read(pair.slug)) }
             }
             .padding(.top, 34)

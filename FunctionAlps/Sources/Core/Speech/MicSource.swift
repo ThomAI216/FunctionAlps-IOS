@@ -61,12 +61,14 @@ final class MicSource: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
         for watcher in watchers { NotificationCenter.default.removeObserver(watcher) }
         watchers = []
         if session.isRunning { session.stopRunning() }
+        VoiceMeter.shared.rest()
         for input in session.inputs { session.removeInput(input) }
         for output in session.outputs { session.removeOutput(output) }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if let channel = connection.audioChannels.first { VoiceMeter.shared.hear(decibels: Double(channel.averagePowerLevel)) }
         onSound(sampleBuffer)
     }
 }

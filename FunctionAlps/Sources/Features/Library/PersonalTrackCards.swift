@@ -7,34 +7,10 @@ struct PersonalTrackCard: View {
     let onPress: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        Button(action: onPress) {
-            VStack(alignment: .leading, spacing: 8) {
-                LibraryPill(text: unopened > 0 ? String(localized: "library.sent.newCount", defaultValue: "\(unopened) new") : PathwayCopy.eyebrow)
-                Text(track.title)
-                    .font(FATypography.display(26, relativeTo: .title2)).lineLimit(3)
-                    .padding(.top, 28)
-                if let preview = PersonalTrackLogic.introPreview(track.intro) {
-                    Text(preview).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(0.92).lineLimit(3)
-                }
-                Text(PersonalTrackLogic.countLabel(track.items.count))
-                    .font(FATypography.sans(15, relativeTo: .footnote)).opacity(0.92)
-            }
-            .multilineTextAlignment(.leading)
-            .foregroundStyle(Color.white)
-            .padding(20)
-            .frame(maxWidth: .infinity, minHeight: 180, alignment: .bottomLeading)
-            .background {
-                ZStack(alignment: .topTrailing) {
-                    FuelGround(.protein)
-                    FineArt(.mind).frame(width: 160, height: 150)
-                }
-            }
-            .clipShape(shape)
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(track.title)
+        LibraryWideCover(cover: LibraryCovers.track(track), title: track.title, line: PersonalTrackLogic.countLabel(track.items.count),
+                         note: PersonalTrackLogic.introPreview(track.intro),
+                         pill: unopened > 0 ? String(localized: "library.sent.newCount", defaultValue: "\(unopened) new") : PathwayCopy.eyebrow,
+                         onPress: onPress)
     }
 }
 

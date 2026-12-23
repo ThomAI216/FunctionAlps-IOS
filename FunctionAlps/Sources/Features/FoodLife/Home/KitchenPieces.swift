@@ -225,12 +225,16 @@ struct DishThumb: View {
 /// The round tick of a list.
 struct KitchenTick: View {
     let on: Bool
+    @Environment(\.groundInk) private var ground
+
+    private var fill: Color { ground.onDark ? Color.white : HomeTheme.day.button }
+    private var check: Color { ground.onDark ? HomeTheme.day.ink : Color.white }
 
     var body: some View {
         ZStack {
-            Circle().fill(on ? HomeTheme.day.button : Color.clear)
-            Circle().strokeBorder(on ? HomeTheme.day.button : HomeTheme.day.green.opacity(0.45), lineWidth: 1.5)
-            if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.white) }
+            Circle().fill(on ? fill : Color.clear)
+            Circle().strokeBorder(on ? fill : ground.way.opacity(ground.onDark ? 0.7 : 0.45), lineWidth: 1.5)
+            if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(check) }
         }
         .frame(width: 28, height: 28)
         .accessibilityHidden(true)
@@ -242,17 +246,18 @@ struct KitchenLink: View {
     let title: String
     let line: String
     let route: Route
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         NavigationLink(value: route) {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-                    Text(line).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    Text(title).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(ground.ink)
+                    Text(line).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ground.muted)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.green)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(ground.way)
                     .accessibilityHidden(true)
             }
             .padding(.vertical, 12)
@@ -268,14 +273,15 @@ struct KitchenAsk: View {
     let question: String
     let line: String
     let route: Route
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         NavigationLink(value: route) {
             HStack(spacing: 14) {
-                FAOrbMark(size: 96)
+                FAOrbMark(size: 96, tone: ground.orb)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(question).font(FATypography.display(23, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
-                    Text(line).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    Text(question).font(FATypography.display(23, relativeTo: .title3)).foregroundStyle(ground.ink)
+                    Text(line).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ground.muted)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,13 +295,16 @@ struct KitchenAsk: View {
 /// A quiet line of text on the sheet.
 struct KitchenNote: View {
     let text: String
+    @Environment(\.groundInk) private var ground
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink2)
+        Text(text).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(ground.ink2)
             .lineSpacing(3)
+            .groundShade()
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, ground.inset)
     }
 }
 

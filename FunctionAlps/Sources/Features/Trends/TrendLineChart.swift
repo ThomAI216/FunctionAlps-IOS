@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The curve of the approved mockup (2026-12-22): one soft line that takes each day's own colour, its average as dots behind it,
 /// today's figure over the last day. Seven days carry all their figures. A day not logged leaves the line faint.
+/// On a page's own ground the line is white over a soft light, and only the figures' dots keep the day's colour.
 struct TrendLineChart: View {
     let line: TrendLine
     /// Whose colours; nil = the functional score's green.
@@ -9,6 +10,8 @@ struct TrendLineChart: View {
     var height: CGFloat = 168
     /// Room above the highest day, for its figure.
     var top: CGFloat = 34
+
+    @Environment(\.groundInk) private var ground
 
     private static let inset: CGFloat = 26
     private static let foot: CGFloat = 34
@@ -19,7 +22,7 @@ struct TrendLineChart: View {
             ZStack(alignment: .topLeading) {
                 drawing(points)
                 ForEach(marked, id: \.self) { i in
-                    if let point = points[i], let value = line.values[i] { mark(value, at: point, last: i == line.last, tint: tint(i)) }
+                    if let point = points[i], let value = line.values[i] { mark(value, at: point, last: i == line.last, tint: dot(i)) }
                 }
                 ForEach(ticks, id: \.self) { i in
                     tick(i).position(x: x(i, width: geo.size.width), y: height - 10)
@@ -53,7 +56,10 @@ struct TrendLineChart: View {
         return n < 28 ? Array(line.days.indices) : line.days.indices.filter { (n - 1 - $0) % 7 == 0 }
     }
 
-    private func tint(_ i: Int) -> Color { Self.tint(kind, score: line.scores[i]) }
+    private func tint(_ i: Int) -> Color { ground.onDark ? Color.white : Self.tint(kind, score: line.scores[i]) }
+
+    /// The dot of a day with its figure; the functional score has one colour, white on a ground.
+    private func dot(_ i: Int) -> Color { ground.onDark && kind == nil ? Color.white : Self.tint(kind, score: line.scores[i]) }
 
     static func tint(_ kind: SignalKind?, score: Double?) -> Color {
         guard let kind, let score else { return HomeTheme.day.green }
@@ -70,14 +76,19 @@ struct TrendLineChart: View {
         }
         let average: CGFloat? = line.average.map(y)
         let inset = Self.inset
+        let level = ground.tint.opacity(ground.onDark ? 0.5 : 0.28)
+        let floor: CGFloat = height - Self.foot + 8
+        let onDark = ground.onDark
+        // With one figure alone, every other day keeps a small dot.
+        let days: [CGPoint] = onDark && marked.count < 2 ? points.compactMap { $0 } : []
         return Canvas { context, size in
             let left = CGPoint(x: inset, y: 0), right = CGPoint(x: size.width - inset, y: 0)
             let shading = GraphicsContext.Shading.linearGradient(Gradient(stops: stops), startPoint: left, endPoint: right)
             if let average, !stops.isEmpty {
-                var level = Path()
-                level.move(to: CGPoint(x: left.x, y: average))
-                level.addLine(to: CGPoint(x: right.x, y: average))
-                context.stroke(level, with: .color(HomeTheme.day.tint.opacity(0.28)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [1, 6]))
+                var dots = Path()
+                dots.move(to: CGPoint(x: left.x, y: average))
+                dots.addLine(to: CGPoint(x: right.x, y: average))
+                context.stroke(dots, with: .color(level), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [1, 6]))
             }
             var bridge = Path()
             for (before, after) in zip(runs, runs.dropFirst()) {
@@ -87,6 +98,7 @@ struct TrendLineChart: View {
             }
             var curve = Path()
             for run in runs { curve.addPath(TrendCurveShape.path(run)) }
+            if onDark { Self.light(under: runs, floor: floor, in: &context) }
             context.drawLayer { layer in
                 layer.opacity = 0.16
                 layer.addFilter(.blur(radius: 6))
@@ -97,18 +109,34 @@ struct TrendLineChart: View {
                 layer.opacity = 0.3
                 layer.stroke(bridge, with: shading, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 6]))
             }
-            context.stroke(curve, with: shading, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            context.stroke(curve, with: shading, style: StrokeStyle(lineWidth: onDark ? 2.4 : 3, lineCap: .round, lineJoin: .round))
+            for day in days { context.fill(Path(ellipseIn: CGRect(x: day.x - 2.2, y: day.y - 2.2, width: 4.4, height: 4.4)), with: .color(.white)) }
+        }
+    }
+
+    /// The soft light between the line and the days.
+    private static func light(under runs: [[CGPoint]], floor: CGFloat, in context: inout GraphicsContext) {
+        let top: CGFloat = runs.joined().map(\.y).min() ?? 0
+        let shading = GraphicsContext.Shading.linearGradient(Gradient(colors: [Color.white.opacity(0.26), Color.white.opacity(0)]),
+                                                             startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: floor))
+        for run in runs {
+            guard let first = run.first, let last = run.last, run.count > 1 else { continue }
+            var area = TrendCurveShape.path(run)
+            area.addLine(to: CGPoint(x: last.x, y: floor))
+            area.addLine(to: CGPoint(x: first.x, y: floor))
+            area.closeSubpath()
+            context.fill(area, with: shading)
         }
     }
 
     private func mark(_ value: Double, at point: CGPoint, last: Bool, tint: Color) -> some View {
         let size: CGFloat = last ? 14 : 9
         return ZStack {
-            Circle().fill(HomeTheme.day.sheetTop).frame(width: size + (last ? 5 : 3), height: size + (last ? 5 : 3)).position(point)
+            Circle().fill(ground.onDark ? Color.white : HomeTheme.day.sheetTop).frame(width: size + (last ? 5 : 3), height: size + (last ? 5 : 3)).position(point)
             Circle().fill(tint).frame(width: size, height: size).position(point)
             Text(line.dayText(value))
                 .font(FATypography.sans(13, last ? .semibold : .regular, relativeTo: .footnote))
-                .foregroundStyle(HomeTheme.day.ink)
+                .foregroundStyle(ground.ink)
                 .fixedSize()
                 .position(x: point.x, y: point.y - 18)
         }
@@ -118,7 +146,7 @@ struct TrendLineChart: View {
         let last = i == line.days.count - 1
         return Text(line.days.count < 28 ? TrendsFormat.weekdayInitial(line.days[i]) : TrendsFormat.monthDay(line.days[i]))
             .font(FATypography.sans(12, last ? .semibold : .regular, relativeTo: .caption))
-            .foregroundStyle(last ? HomeTheme.day.ink : HomeTheme.day.muted)
+            .foregroundStyle(last ? ground.ink : ground.muted)
             .fixedSize()
     }
 }

@@ -37,28 +37,31 @@ enum FAOrbMath {
         }
     }
 
+    /// The orb at this moment, back to front.
     static func wave(t: Double, detail: Detail = .medium) -> [Dot] {
+        ribbon(t: t, detail: detail).sorted { $0.z < $1.z }
+    }
+
+    /// Seconds on the clock → the moment of the wave. One clock for every orb on screen, so two orbs never drift apart.
+    static func moment(_ seconds: Double) -> Double {
+        t0 + seconds.truncatingRemainder(dividingBy: 10_000) * speed
+    }
+
+    /// The same dots in a fixed order, strand by strand, so each one can be followed from a moment to the next (`OrbiGlobe`).
+    static func ribbon(t: Double, detail: Detail = .medium) -> [Dot] {
         let (laneCount, segs, rMul) = lanes(detail)
         var dots: [Dot] = []
         dots.reserveCapacity(laneCount * segs)
         let mid = Double(laneCount - 1) / 2
         for j in 0..<laneCount {
-            let f = Double(j) / Double(laneCount - 1)
-            let a0 = f * 10
-            let e0 = (f - 0.5) * span + shift
-            let u = abs(Double(j) - mid) / mid
+            let u: Double = abs(Double(j) - mid) / mid
             for y in 0..<segs {
-                let b = Double(y) / Double(segs) * 6.2832
-                let cb = cos(b), sb = sin(b)
-                let et = e0 + (0.16 * sin(b * 3 - t * 1.7 + a0 * 0.22) + 0.07 * sin(b * 5 + t * 1.1)) * wob
-                var px = cb, py = cl * sb - sl * et, pz = sl * sb + cl * et
-                let len = (px * px + py * py + pz * pz).squareRoot()
-                px /= len; py /= len; pz /= len
-                let g = py * cc - pz * sc
-                let z = py * sc + pz * cc
-                let d = (z + 1) / 2
+                let p = point(lane: j, of: laneCount, segment: y, of: segs, t: t)
+                let g: Double = p.y * cc - p.z * sc
+                let z: Double = p.y * sc + p.z * cc
+                let d: Double = (z + 1) / 2
                 dots.append(Dot(
-                    x: px * radius,
+                    x: p.x * radius,
                     y: -g * radius,
                     z: z,
                     r: max(0.3, (0.935 + 1.445 * d) * (1 - 0.25 * u) * ys) * rMul,
@@ -67,7 +70,24 @@ enum FAOrbMath {
                 ))
             }
         }
-        return dots.sorted { $0.z < $1.z }
+        return dots
+    }
+
+    /// One dot of the ribbon on the unit sphere, before the camera's tilt. `flowing` 0 = the ribbon lying flat.
+    static func point(lane j: Int, of laneCount: Int, segment y: Int, of segs: Int, t: Double, flowing: Double = 1) -> SIMD3<Double> {
+        let f: Double = Double(j) / Double(laneCount - 1)
+        let a0: Double = f * 10
+        let e0: Double = (f - 0.5) * span + shift
+        let b: Double = Double(y) / Double(segs) * 6.2832
+        let cb: Double = cos(b), sb: Double = sin(b)
+        let long: Double = 0.16 * sin(b * 3 - t * 1.7 + a0 * 0.22)
+        let short: Double = 0.07 * sin(b * 5 + t * 1.1)
+        let et: Double = e0 + (long + short) * wob * flowing
+        let px: Double = cb
+        let py: Double = cl * sb - sl * et
+        let pz: Double = sl * sb + cl * et
+        let len: Double = (px * px + py * py + pz * pz).squareRoot()
+        return SIMD3<Double>(px / len, py / len, pz / len)
     }
 }
 
@@ -80,6 +100,33 @@ struct FAOrbMark: View {
         /// One colour; dots keep their depth opacity (replaces the old one-colour mountain glyph).
         case color(Color)
         static var white: Tone { .color(.white) }
+
+        /// The colour of a dot faded `w` toward white, at opacity `a`.
+        func shade(w: Double, a: Double) -> Color {
+            switch self {
+            case .brand:
+                let ww: Double = min(1, max(0, w * 0.8))
+                let tint = FAOrbMath.tint
+                return Color(
+                    red: (tint.r + (255 - tint.r) * ww) / 255,
+                    green: (tint.g + (255 - tint.g) * ww) / 255,
+                    blue: (tint.b + (255 - tint.b) * ww) / 255,
+                    opacity: a
+                )
+            case .color(let c):
+                return c.opacity(a * (1 - 0.75 * min(1, max(0, w))))
+            }
+        }
+
+        /// Draws the dots as they come, so give them back to front. `scale`: points per box unit.
+        func paint(_ dots: [FAOrbMath.Dot], in ctx: inout GraphicsContext, centre: CGPoint, scale: Double) {
+            let cx = Double(centre.x), cy = Double(centre.y)
+            for p in dots {
+                let r: Double = p.r * scale
+                let rect = CGRect(x: cx + p.x * scale - r, y: cy + p.y * scale - r, width: r * 2, height: r * 2)
+                ctx.fill(Path(ellipseIn: rect), with: .color(shade(w: p.w, a: p.a)))
+            }
+        }
     }
 
     var size: CGFloat
@@ -89,15 +136,10 @@ struct FAOrbMark: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// One clock for every orb on screen, so two orbs never drift apart.
-    private static let epoch = Date(timeIntervalSinceReferenceDate: 0)
-
     var body: some View {
         let moving = animated && !reduceMotion
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { context in
-            let t = moving
-                ? FAOrbMath.t0 + context.date.timeIntervalSince(Self.epoch).truncatingRemainder(dividingBy: 10_000) * FAOrbMath.speed
-                : FAOrbMath.t0
+            let t = moving ? FAOrbMath.moment(context.date.timeIntervalSinceReferenceDate) : FAOrbMath.t0
             Canvas { ctx, canvasSize in
                 draw(in: &ctx, size: canvasSize, t: t)
             }
@@ -107,28 +149,9 @@ struct FAOrbMark: View {
     }
 
     private func draw(in ctx: inout GraphicsContext, size canvas: CGSize, t: Double) {
-        let side = min(canvas.width, canvas.height)
-        let k = side / FAOrbMath.box
-        let cx = canvas.width / 2, cy = canvas.height / 2
-        for p in FAOrbMath.wave(t: t, detail: detail) {
-            let r = p.r * k
-            let rect = CGRect(x: cx + p.x * k - r, y: cy + p.y * k - r, width: r * 2, height: r * 2)
-            let shade: Color
-            switch tone {
-            case .brand:
-                let ww = min(1, max(0, p.w * 0.8))
-                let tint = FAOrbMath.tint
-                shade = Color(
-                    red: (tint.r + (255 - tint.r) * ww) / 255,
-                    green: (tint.g + (255 - tint.g) * ww) / 255,
-                    blue: (tint.b + (255 - tint.b) * ww) / 255,
-                    opacity: p.a
-                )
-            case .color(let c):
-                shade = c.opacity(p.a * (1 - 0.75 * min(1, max(0, p.w))))
-            }
-            ctx.fill(Path(ellipseIn: rect), with: .color(shade))
-        }
+        let side = Double(min(canvas.width, canvas.height))
+        let centre = CGPoint(x: canvas.width / 2, y: canvas.height / 2)
+        tone.paint(FAOrbMath.wave(t: t, detail: detail), in: &ctx, centre: centre, scale: side / FAOrbMath.box)
     }
 }
 

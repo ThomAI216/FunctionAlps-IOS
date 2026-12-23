@@ -45,10 +45,14 @@ enum Showcase {
         /// The new Library (2026-11-10): the soft-lock sheet, search results, a read with Practice it, a video in the app's player.
         /// (`library` itself is its home.)
         case libraryLocked = "library-locked", librarySearch = "library-search", libraryRead = "library-read", libraryWatch = "library-watch"
+        /// Inside a track: its lessons as a path (approved mockup "Library", 2026-12-23).
+        case libraryTrack = "library-track"
         /// The habit screens (2026-11-10): the moment card, a row opened a little, a habit's page with a streak, a page on its first day.
         case habits, habitOpen = "habit-open", habitPage = "habit-page", habitFirst = "habit-first"
         /// The new MORNING check-in (owner-validated 2026-11-12): the top (sleep + "Feeling for the day"), the bottom (reveal row,
         /// the note, the yesterday prompt) and the two old end screens.
+        /// The check-in on Home's ground at three hours (owner, 2026-12-23): dawn, the open cards at noon, the day's one at night.
+        case checkinDawn = "checkin-dawn", checkinNoon = "checkin-noon", checkinNight = "checkin-night"
         case morningTop = "morning-top", morningBottom = "morning-bottom", morningYesterday = "morning-yesterday"
         /// The morning told to Orbi (2026-12-23): he offers it, the cards arrive while the member talks, and the end.
         case talkOffer = "talk-offer", talkLive = "talk-live", talkOver = "talk-over"
@@ -70,6 +74,8 @@ enum Showcase {
         case homeRecipe = "home-recipe", homeRecipeEvening = "home-recipe-evening", homeScan = "home-scan"
         /// Home at its day card in the morning, the whole card in view.
         case homeDay = "home-day"
+        /// Home on the ground of the hour (`LivingPage`): dawn, noon, early evening, night. `-FAPage 1` and on for the page further down.
+        case homeDawn = "home-dawn", homeNoon = "home-noon", homeDusk = "home-dusk", homeNight = "home-night"
         /// Home's end before any answer: the squares wait in grey, by day and in the evening.
         case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
@@ -86,11 +92,14 @@ enum Showcase {
         case coach
         /// Orbi everywhere (docs/orbi.md): empty and listening, a meal and a workout, a change of the day, the ache form, what he offers.
         case orbiEmpty = "orbi-empty", orbiCards = "orbi-cards", orbiPlan = "orbi-plan", orbiAche = "orbi-ache", orbiOffers = "orbi-offers", orbiChoice = "orbi-choice"
+        /// Orbi's globe in its four modes, by day and in the evening.
+        case orbiGlobe = "orbi-globe"
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
         /// A film of the food pages, standing still on its middle beat, over its page: `-FAPage protein` (an `ExplainFilm`).
         case foodFilm = "food-film"
-        /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
+        /// The end of Trends, where its ground is at its lightest under the devices; "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
+        case trendsEnd = "trends-end"
         case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
         /// A meal logged with words, drawn; its "How did it go?" with its cards open; its digestion; its nutrients (2026-12-23).
         case mealDrawn = "meal-drawn", mealQuality = "meal-quality", mealFelt = "meal-felt", mealDigestion = "meal-digestion", mealNutrients = "meal-nutrients"
@@ -145,19 +154,34 @@ enum Showcase {
     /// The hour Home and the Food tab are drawn for; nil = the phone's.
     static var homeHour: Int? {
         switch screen {
+        case .checkinDawn: 6
         case .homeDay: 8
         case .supplementWheel: 14
-        case .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
+        case .checkinNoon, .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
         case .homeTraining: 17
+        case .homeDawn, .homeNoon, .homeDusk, .homeNight: homeClock.map { clock in Int(clock) }
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
+        case .checkinNight: 22
         default: nil
+        }
+    }
+
+    /// The same with its minutes, for what follows the light: 24 hours in decimals.
+    static var homeClock: Double? {
+        switch screen {
+        case .homeDawn: 6.5
+        case .homeNoon: 12.5
+        case .homeDusk: 18.6
+        case .homeNight: 21.6
+        default: homeHour.map { hour in Double(hour) }
         }
     }
 
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
         switch screen {
-        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom: true
+        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom,
+             .homeDawn, .homeNoon, .homeDusk, .homeNight: true
         default: false
         }
     }
@@ -165,7 +189,7 @@ enum Showcase {
     /// The two "check-in in progress" shots (Energy & focus, then the whole Mood card): the same filled-in evening.
     static var isCheckinInProgress: Bool {
         switch screen {
-        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: true
+        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart, .checkinNight: true
         default: false
         }
     }
@@ -186,7 +210,7 @@ enum Showcase {
     /// The three morning check-in shots (a first morning, answers in progress).
     static var isMorningShot: Bool {
         switch screen {
-        case .morningTop, .morningBottom, .morningYesterday: true
+        case .morningTop, .morningBottom, .morningYesterday, .checkinDawn, .checkinNoon: true
         default: false
         }
     }
@@ -203,7 +227,7 @@ enum Showcase {
     /// The Trends screenshots: the sample member also has an Oura ring, 35 days of check-ins and two validated patterns.
     static var isTrends: Bool {
         switch screen {
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns, .trendsEnd,
              .trendsMeals, .scorePage, .scoreScience,
              .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion,
              .signalAboutEnergyMiddle, .signalAboutStress, .signalAboutStressMiddle, .signalAboutScore,
@@ -230,7 +254,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeNoon, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice: "functionalps://orbi"
         case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
@@ -238,13 +262,13 @@ enum Showcase {
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.
         case .focusPageP1, .focusPageP5, .focusP1, .focusP5, .focusG1, .focusSheet: "functionalps://focus/today"
         case .focusEvening: "functionalps://checkin/evening"
-        case .morningTop, .morningBottom, .morningYesterday, .talkOffer, .talkLive, .talkOver: "functionalps://checkin/morning"
+        case .morningTop, .morningBottom, .morningYesterday, .checkinDawn, .checkinNoon, .talkOffer, .talkLive, .talkOver: "functionalps://checkin/morning"
         case .habitPage, .habitFirst: "functionalps://habit/\(ShowcaseHabits.pageKey)"
         case .trackCard: "functionalps://foundation/card/\(ShowcaseTrack.cardId)/\(ShowcaseTrack.face)"
         case .trackRead: "functionalps://foundation/read/\(ShowcaseTrack.slug)"
         case .trackSummary: "functionalps://foundation/summary"
         case .profile: "functionalps://profile"
-        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
+        case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart, .checkinNight: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
         case .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
         case .mealDrawn, .mealQuality, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"
@@ -270,7 +294,7 @@ enum Showcase {
             case .today: "functionalps://nutrition/macros"
             default: "functionalps://nutrition/macro/protein"
             }
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .scorePage, .scoreScience: "functionalps://trends"
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .trendsEnd, .scorePage, .scoreScience: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .movementLab, .movementReview: "functionalps://movement"
@@ -297,6 +321,7 @@ enum Showcase {
         case .workouts, .workoutsMore: "functionalps://library/workouts"
         case .libraryRead: "functionalps://library/\(ShowcaseLibrary.readSlug)"
         case .libraryWatch: "functionalps://library/watch"
+        case .libraryTrack: "functionalps://library/\(ShowcaseLibrary.trackSlug)"
         case .messages: "functionalps://messages"
         case .sentTrack: "functionalps://library/sent"
         case .personalTrack: "functionalps://library/track/\(ShowcaseData.personalTrackId)"

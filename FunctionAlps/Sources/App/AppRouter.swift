@@ -231,12 +231,37 @@ final class AppRouter {
     /// Bumped when a check-in has saved after its page closed: Home, already on screen, reads again.
     var homeChanges = 0
 
-    /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
-    var homeIsDark = false
+    /// The ground Home stands on now, as Home says it: nil while it is still being read. The bar and the status bar follow it.
+    var homeGround: LivingPage?
+    /// Home wears its evening look.
+    var homeIsDark: Bool { homeGround?.dark == true }
+
+    /// The ground of the open check-in, dark or light: taken when it opens and kept until it closes, whatever Home shows by then.
+    var checkinIsDark: Bool?
+
+    /// Nil when no check-in is in front.
+    private var checkinLook: Bool? {
+        guard let top = currentPath.last else { return nil }
+        switch top {
+        case .feel, .checkin, .checkinYesterday: return checkinIsDark
+        default: return nil
+        }
+    }
+
+    /// What the status bar and the system's own pieces follow: the check-in says light by day too, for a phone in dark mode.
+    var pageScheme: ColorScheme? {
+        if let dark = checkinLook { return dark ? .dark : .light }
+        return ground.dark ? .dark : nil
+    }
 
     /// Unread messages from the practice, as Home last read them; the profile orb shows them.
     var unreadMessages = 0
-    var showsDarkHome: Bool { homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true) }
+    /// What the page on screen stands on, from the place alone: the bar and the status bar never lag behind a tab or a pushed page.
+    var ground: PageGround { PageGround.of(tab: tab, atRoot: isAtRoot, darkHome: showsDarkHome, home: homeGround) }
+    var showsDarkHome: Bool {
+        if let dark = checkinLook { return dark }
+        return homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true)
+    }
 
     /// The pages of the check-in: they wear Home's look, and their own bar at the bottom.
     static func isCheckinPage(_ route: Route) -> Bool {
@@ -420,7 +445,9 @@ final class AppRouter {
             } else if let slug = rest.first, !slug.isEmpty {
                 #if DEBUG
                 // The showcase's video shot: the player, pushed as a tap on a Watch tile would.
-                if Showcase.isOn, slug == "watch" { libraryPath.append(.libraryVideo(ShowcaseLibrary.video)) } else { libraryPath.append(.read(slug)) }
+                if Showcase.isOn, slug == "watch" { libraryPath.append(.libraryVideo(ShowcaseLibrary.video)) }
+                else if Showcase.isOn, slug == ShowcaseLibrary.trackSlug { libraryPath.append(.track(slug)) }
+                else { libraryPath.append(.read(slug)) }
                 #else
                 libraryPath.append(.read(slug))
                 #endif
@@ -560,15 +587,12 @@ struct MainTabView: View {
     @State private var scroll = PageScroll()
     @State private var initials = ""
 
-    /// Home opens on its picture and Food on a dish or a deep colour; the others on cream.
-    private var profileOnDeep: Bool { router.tab == .home || (router.tab == .food && !lockedTabs.contains(.food)) }
-
     @ViewBuilder
     private var bar: some View {
         if !router.hidesTabBar {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                BottomBar(selection: $router.tab, atEnd: scroll.atEnd, badges: [.library: router.libraryBadge], locked: lockedTabs, dark: router.showsDarkHome) {
+                BottomBar(selection: $router.tab, atEnd: scroll.atEnd, badges: [.library: router.libraryBadge], locked: lockedTabs, ground: router.ground) {
                     router.askOrbi { router.openCheckin(listening: true) }
                 }
             }
@@ -576,11 +600,11 @@ struct MainTabView: View {
         }
     }
 
-    /// Top right on the four main pages; it leaves as soon as the page moves up.
+    /// Top right on the four main pages, which all open on a picture or a deep colour; it leaves as soon as the page moves up.
     @ViewBuilder
     private var profileOrb: some View {
         if router.isAtRoot, router.tab != .profile, !scroll.scrolled.contains(router.tab) {
-            ProfileOrb(initials: initials, onDeep: profileOnDeep, unread: router.unreadMessages) { router.tab = .profile }
+            ProfileOrb(initials: initials, onDeep: true, unread: router.unreadMessages) { router.tab = .profile }
                 .padding(.trailing, 14).padding(.top, 2)
                 .transition(.opacity)
         }
@@ -634,7 +658,7 @@ struct MainTabView: View {
     private var dressed: some View {
         tabs
         .tint(FAColor.brand)
-        .preferredColorScheme(router.showsDarkHome ? .dark : nil)
+        .preferredColorScheme(router.pageScheme)
         .overlay(alignment: .bottom) {
             bar
         }

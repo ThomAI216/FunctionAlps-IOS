@@ -11,7 +11,7 @@ struct PersonalTrackHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            LibraryHeroTitle(eyebrow: PersonalTrackLogic.heroEyebrow(sentAt: sentAt), title: title)
+            CoverPageTitle(eyebrow: PersonalTrackLogic.heroEyebrow(sentAt: sentAt), title: title, size: 38)
             if total > 0 {
                 Text(PersonalTrackLogic.progressLabel(done: done, total: total))
                     .font(FATypography.sans(15, .medium, relativeTo: .subheadline)).padding(.top, 4)
@@ -100,7 +100,13 @@ struct CurrentItemCard: View {
 
     private var isAction: Bool { if case .action = item.kind { true } else { false } }
 
+    private var cover: LibraryCover { LibraryCovers.cover(slug: item.slug ?? "", title: title) }
+
     var body: some View {
+        CoverCard(cover: cover, place: CoverPlace(x: 0.6, y: 0.26, reach: 66), fade: .lesson, radius: 36, minHeight: 300) { words }
+    }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text((isAction
                   ? String(localized: "library.badge.action", defaultValue: "Action")
@@ -109,7 +115,6 @@ struct CurrentItemCard: View {
             Text(title)
                 .font(FATypography.display(26, relativeTo: .title2))
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 42)
             FuelButton(title: isAction ? String(localized: "bank.add", defaultValue: "Add to my plan")
                                        : String(localized: "personalTrack.read", defaultValue: "Read it"), onDeep: true, action: primary)
                 .padding(.top, 8)
@@ -123,10 +128,7 @@ struct CurrentItemCard: View {
                 .buttonStyle(.plain)
             }
         }
-        .fuelGroundCard(.minerals, radius: 36)
-        .overlay(alignment: .topTrailing) {
-            FineArt(isAction ? .breath : .sheets).frame(width: 120, height: 110).allowsHitTesting(false)
-        }
+        .padding(.top, 116)
     }
 }
 

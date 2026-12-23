@@ -8,20 +8,20 @@ struct LibraryWorkoutsSection: View {
     var body: some View {
         let training = dependencies.training
         VStack(alignment: .leading, spacing: 0) {
-            LibrarySectionHead(title: String(localized: "training.library.title", defaultValue: "Workouts"),
-                               note: String(localized: "training.library.note", defaultValue: "Follow-along videos and sessions from your practice"))
+            LibrarySectionHead(title: String(localized: "library.move.title", defaultValue: "Move"),
+                               note: String(localized: "library.move.note", defaultValue: "Sessions to follow, in the app."), page: .library)
             switch training.library {
             case .idle, .loading:
-                FALoadingState().frame(minHeight: 120)
+                LibraryGroundLoading().frame(minHeight: 120)
             case .failed(let message):
-                FACard {
+                LibraryStatePane {
                     FAErrorState(title: String(localized: "training.library.error", defaultValue: "Couldn't load the workouts"), message: message) {
                         Task { await training.loadLibrary(force: true) }
                     }
                 }
             case .loaded(let items):
                 if let lead = WorkoutShelf.lead(items, entries: dependencies.schedule.entries, now: Date()) {
-                    WorkoutLeadCard(lead: lead)
+                    WorkoutLeadCard(lead: lead, onCover: true).padding(.horizontal, -4)
                     if items.count > 1 { allButton(items.count) }
                 } else {
                     WorkoutsEmptyCard()
@@ -37,14 +37,17 @@ struct LibraryWorkoutsSection: View {
 
     private func allButton(_ count: Int) -> some View {
         Button { router.libraryPath.append(.workouts) } label: {
-            HStack(spacing: 6) {
-                Text(String(localized: "training.library.seeAll", defaultValue: "See all \(count) workouts"))
-                    .font(FATypography.sans(15, .semibold, relativeTo: .body))
-                    .multilineTextAlignment(.leading)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(String(localized: "training.library.seeAll", defaultValue: "See all \(count) workouts"))
+                        .font(FATypography.sans(16.5, relativeTo: .body)).foregroundStyle(LivingPage.library.ink)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    PlanChevron(onDeep: true)
+                }
+                .frame(minHeight: 60)
+                PlanRule(onDeep: true)
             }
-            .foregroundStyle(HomeTheme.day.green)
-            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
