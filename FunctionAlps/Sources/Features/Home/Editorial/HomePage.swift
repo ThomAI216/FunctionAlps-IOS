@@ -100,7 +100,7 @@ struct HomePage: View {
     /// Which card is large under Orbi: what the member most likely opened the app for.
     private func lead(_ workout: ScheduledWorkout?) -> HomeBlock {
         let food = self.food
-        let logged = content.today.meals.map { HomeClock.minuteOfDay(at: $0.loggedAt) }
+        let logged = content.today.meals.map { YourDay.minute(of: $0.loggedAt) }
         return HomeLayout.lead(meal: food.leadMinute(at: mealClock(food), logged: logged, minuteOfDay: minuteOfDay),
                                workoutStart: HomeLayout.minutes(of: workout?.startTime), workoutMinutes: workout?.estMinutes, minuteOfDay: minuteOfDay)
     }

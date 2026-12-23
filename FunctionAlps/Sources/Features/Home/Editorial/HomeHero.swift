@@ -60,9 +60,15 @@ struct HomeHero: View {
         ]
     }
 
+    /// "Mercredi 23 décembre": it opens the page, so it takes a capital in French too.
+    private var day: String {
+        let text = date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     private var words: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            Text(verbatim: day)
                 .font(FATypography.sans(15, relativeTo: .subheadline))
             // Two lines of their own: a long greeting gets smaller, it never breaks in two.
             VStack(alignment: .leading, spacing: 0) {
