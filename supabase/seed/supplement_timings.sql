@@ -11,12 +11,12 @@
 
 insert into public.supplement_timings
  (key, name_en, name_fr, aliases,
-  kind, starts_min, peaks_min, ends_min, half_life_low_min, half_life_high_min, best_moments, with_food, hours_before_bed,
+  kind, starts_min, peaks_min, ends_min, ends_is_floor, half_life_low_min, half_life_high_min, best_moments, with_food, hours_before_bed,
   why_en, why_fr, sources, status)
 values
 ('caffeine', 'Caffeine', 'Caféine',
   array['caffeine', 'caféine', 'koffein', 'caffeina', 'guarana', 'caffeine anhydrous', 'caféine anhydre', 'green coffee extract']::text[],
-  'felt', null, 100, 360, 180, 258, array['morning', 'before_training']::text[], null, 9,
+  'felt', null, 100, 360, false, true, 180, 258, array['morning', 'before_training']::text[], null, 9,
   'Caffeine is strongest in the blood an hour and a half to two hours after a capsule, and faster from a gum. It can still disturb sleep six hours later, so the earlier part of the day suits it best.',
   'La caféine atteint son maximum dans le sang une heure et demie à deux heures après une capsule, plus vite avec un chewing-gum. Elle peut encore gêner le sommeil six heures plus tard : la première partie de la journée lui convient le mieux.',
   '[
@@ -28,7 +28,7 @@ values
    {"title": "Enhanced stimulant and metabolic effects of combined ephedrine and caffeine", "year": 2004, "pmid": "15060505", "doi": "10.1016/j.clpt.2003.11.375", "url": "https://doi.org/10.1016/j.clpt.2003.11.375", "supports": "Slower elimination with oral contraceptives (9.7 h, against 5.0 h in men)"}]'::jsonb, 'ai_draft'),
 ('l_theanine', 'L-theanine', 'L-théanine',
   array['l-theanine', 'l-théanine', 'theanine', 'théanine', 'l-theanin', 'theanin', 'l-teanina', 'teanina', 'suntheanine', 'alphawave']::text[],
-  'felt', 10, 50, null, 65, 65, '{}'::text[], null, null,
+  'felt', 10, 50, null, false, 65, 65, '{}'::text[], null, null,
   'L-theanine is highest in the blood a little under an hour after it is taken, then fades quickly. No study we found compares one moment of the day with another.',
   'La L-théanine atteint son maximum dans le sang un peu moins d’une heure après la prise, puis diminue vite. Aucune étude trouvée ne compare un moment de la journée à un autre.',
   '[
@@ -38,7 +38,7 @@ values
    {"title": "Safety and Efficacy of AlphaWave® L-Theanine Supplementation for 28 Days in Healthy Adults with Moderate Stress: A Randomized, Double-Blind, Placebo-Controlled Trial", "year": 2024, "pmid": "38758503", "doi": "10.1007/s40120-024-00624-7", "url": "https://doi.org/10.1007/s40120-024-00624-7", "supports": "Over 28 days, stress fell about as much with placebo"}]'::jsonb, 'ai_draft'),
 ('melatonin', 'Melatonin', 'Mélatonine',
   array['melatonin', 'mélatonine', 'melatonina']::text[],
-  'felt', null, 50, null, 28, 126, array['bedtime']::text[], null, null,
+  'felt', null, 50, null, false, 28, 126, array['bedtime']::text[], null, null,
   'Melatonin peaks about fifty minutes after it is taken and leaves the blood quickly. Taken close to bedtime, it contributes to reducing the time taken to fall asleep.',
   'La mélatonine atteint son maximum environ cinquante minutes après la prise et quitte vite le sang. Prise peu avant le coucher, elle contribue à réduire le temps d’endormissement.',
   '[
@@ -47,7 +47,7 @@ values
    {"title": "Optimizing the Time and Dose of Melatonin as a Sleep-Promoting Drug: A Systematic Review of Randomized Controlled Trials and Dose-Response Meta-Analysis", "year": 2024, "pmid": "38888087", "doi": "10.1111/jpi.12985", "url": "https://doi.org/10.1111/jpi.12985", "supports": "Pooled trials: about 3 h before the wished bedtime may work better than 30 min"}]'::jsonb, 'ai_draft'),
 ('creatine', 'Creatine', 'Créatine',
   array['creatine', 'créatine', 'creatine monohydrate', 'créatine monohydrate', 'kreatin', 'kreatin monohydrat', 'creatina', 'creatina monoidrato', 'creapure', 'creatine citrate', 'creatine hydrochloride', 'creatine hcl', 'creatine ethyl ester', 'creatine nitrate', 'creatine pyruvate', 'magnesium creatine chelate']::text[],
-  'builds', null, null, null, null, null, array['after_training']::text[], null, null,
+  'builds', null, null, null, false, null, null, array['after_training']::text[], null, null,
   'Creatine works by filling the muscles over days and weeks, so taking it regularly matters more than the hour. Reviews lean slightly towards after training rather than before, without a firm conclusion.',
   'La créatine agit en remplissant les muscles au fil des jours et des semaines : la régularité compte plus que l’heure. Les études penchent légèrement pour après l’entraînement plutôt qu’avant, sans conclusion ferme.',
   '[
@@ -56,7 +56,7 @@ values
    {"title": "Commission Regulation (EU) No 432/2012, annex: permitted health claims", "year": 2012, "pmid": null, "doi": null, "url": "https://www.legislation.gov.uk/eur/2012/432/annex", "supports": "Permitted claim: successive bursts of short, high intensity exercise"}]'::jsonb, 'ai_draft'),
 ('beta_alanine', 'Beta-alanine', 'Bêta-alanine',
   array['beta-alanine', 'bêta-alanine', 'beta-alanin', 'beta-alanina', 'carnosyn']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], null, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], null, null,
   'Beta-alanine builds up in the muscles over several weeks, so the hour changes little. The tingling some people feel comes within minutes and is weaker with slow-release tablets.',
   'La bêta-alanine s’accumule dans les muscles sur plusieurs semaines : l’heure change peu de chose. Les picotements que certains ressentent viennent en quelques minutes et sont plus faibles avec les comprimés à libération lente.',
   '[
@@ -65,7 +65,7 @@ values
    {"title": "Optimizing human in vivo dosing and delivery of β-alanine supplements for muscle carnosine synthesis", "year": 2012, "pmid": "22358258", "doi": "10.1007/s00726-012-1245-7", "url": "https://doi.org/10.1007/s00726-012-1245-7", "supports": "Muscle carnosine falls slowly, about 2% a week"}]'::jsonb, 'ai_draft'),
 ('citrulline', 'Citrulline', 'Citrulline',
   array['citrulline', 'l-citrulline', 'l-citrullin', 'citrullin', 'citrullina', 'citrulline malate', 'malate de citrulline', 'citrullin malat']::text[],
-  'felt', null, 105, null, null, null, array['before_training']::text[], null, null,
+  'felt', null, 105, null, false, null, null, array['before_training']::text[], null, null,
   'Citrulline raises arginine in the blood, which is highest one to two hours after the intake. Studies on strength training gave it within the hour before the session, with a small effect.',
   'La citrulline augmente l’arginine dans le sang, au plus haut une à deux heures après la prise. Les études en musculation l’ont donnée dans l’heure précédant la séance, avec un effet modeste.',
   '[
@@ -74,7 +74,7 @@ values
    {"title": "Acute Effect of Citrulline Malate on Repetition Performance During Strength Training: A Systematic Review and Meta-Analysis", "year": 2021, "pmid": "34010809", "doi": "10.1123/ijsnem.2020-0295", "url": "https://doi.org/10.1123/ijsnem.2020-0295", "supports": "Trials gave it 40 to 60 min before; small gain in repetitions"}]'::jsonb, 'ai_draft'),
 ('beetroot_nitrate', 'Beetroot nitrate', 'Nitrate de betterave',
   array['beetroot nitrate', 'nitrate de betterave', 'beet', 'beetroot', 'betterave', 'rote bete', 'randen', 'barbabietola', 'beetroot juice', 'jus de betterave', 'randensaft', 'nitrate', 'nitrat', 'potassium nitrate', 'sodium nitrate']::text[],
-  'felt', null, 150, null, 33, 232, array['before_training']::text[], null, null,
+  'felt', null, 150, null, false, 33, 232, array['before_training']::text[], null, null,
   'The active form is highest in the blood two to three hours after beetroot, which is when studies test exercise. Antibacterial mouthwash weakens this rise.',
   'La forme active atteint son maximum dans le sang deux à trois heures après la betterave, moment où les études testent l’effort. Un bain de bouche antibactérien réduit cette hausse.',
   '[
@@ -83,7 +83,7 @@ values
    {"title": "The Effects of Chronic Nitrate Supplementation and the Use of Strong and Weak Antibacterial Agents on Plasma Nitrite Concentration and Exercise Blood Pressure", "year": 2015, "pmid": "26332900", "doi": "10.1055/s-0035-1554700", "url": "https://doi.org/10.1055/s-0035-1554700", "supports": "Antibacterial mouthwash lowers the rise in nitrite"}]'::jsonb, 'ai_draft'),
 ('taurine', 'Taurine', 'Taurine',
   array['taurine', 'taurin', 'taurina', 'l-taurine']::text[],
-  'felt', null, 90, null, 42, 78, array['before_training']::text[], null, null,
+  'felt', null, 90, null, false, 42, 78, array['before_training']::text[], null, null,
   'Taurine is highest in the blood about an hour and a half after an intake on an empty stomach, and falls quickly. The best moment before exercise has not been settled.',
   'La taurine atteint son maximum dans le sang environ une heure et demie après une prise à jeun, puis baisse vite. Le meilleur moment avant l’effort n’est pas établi.',
   '[
@@ -91,7 +91,7 @@ values
    {"title": "The Effects of an Oral Taurine Dose and Supplementation Period on Endurance Exercise Performance in Humans: A Meta-Analysis", "year": 2018, "pmid": "29546641", "doi": "10.1007/s40279-018-0896-2", "url": "https://doi.org/10.1007/s40279-018-0896-2", "supports": "Pooled trials: a single intake improved endurance"}]'::jsonb, 'ai_draft'),
 ('tyrosine', 'L-tyrosine', 'L-tyrosine',
   array['l-tyrosine', 'tyrosine', 'tyrosin', 'l-tyrosin', 'tirosina', 'l-tirosina', 'n-acetyl-l-tyrosine', 'n-acétyl-l-tyrosine']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Tyrosine has mostly been studied just before short, demanding or stressful tasks. No study we found shows a better time of day.',
   'La tyrosine a surtout été étudiée avant des tâches courtes, exigeantes ou stressantes. Aucune étude trouvée ne montre un meilleur moment de la journée.',
   '[
@@ -100,7 +100,7 @@ values
    {"title": "Plasma tyrosine in normal humans: effects of oral tyrosine and protein-containing meals", "year": 1980, "pmid": "7190187", "doi": "10.1007/BF01247323", "url": "https://doi.org/10.1007/BF01247323", "supports": "Plasma tyrosine rises after an oral intake"}]'::jsonb, 'ai_draft'),
 ('protein_powder', 'Protein powder', 'Protéines en poudre',
   array['protein powder', 'protéines en poudre', 'whey', 'whey protein', 'lactosérum', 'protéine de lactosérum', 'molkenprotein', 'molkeneiweiss', 'proteinpulver', 'eiweisspulver', 'proteine del siero del latte', 'proteine in polvere', 'milk protein', 'casein', 'caséine', 'kasein', 'caseina', 'soy protein', 'protéine de soja', 'sojaprotein', 'rice protein powder', 'pea protein', 'protéine de pois', 'erbsenprotein', 'egg white protein powder']::text[],
-  'builds', null, null, null, null, null, array['after_training']::text[], null, null,
+  'builds', null, null, null, false, null, null, array['after_training']::text[], null, null,
   'Protein contributes to the maintenance and growth of muscle mass. After training is a practical moment, and spreading protein over the day matters as well.',
   'Les protéines contribuent au maintien et au développement de la masse musculaire. Après l’entraînement est un moment pratique, et les répartir sur la journée compte aussi.',
   '[
@@ -109,14 +109,14 @@ values
    {"title": "Pre-Sleep Casein Supplementation, Metabolism, and Appetite: A Systematic Review", "year": 2021, "pmid": "34070862", "doi": "10.3390/nu13061872", "url": "https://doi.org/10.3390/nu13061872", "supports": "Review of casein before sleep"}]'::jsonb, 'ai_draft'),
 ('collagen', 'Collagen', 'Collagène',
   array['collagen', 'collagène', 'kollagen', 'collagene', 'collagen peptides', 'peptides de collagène', 'kollagenpeptide', 'hydrolysed collagen', 'collagène hydrolysé', 'kollagenhydrolysat', 'gelatin', 'gélatine', 'gelatine', 'gelatina']::text[],
-  'builds', null, null, null, null, null, array['before_training']::text[], null, null,
+  'builds', null, null, null, false, null, null, array['before_training']::text[], null, null,
   'One small study gave gelatin with vitamin C an hour before exercise. Apart from that, no moment is known to be better, and it is mostly habit.',
   'Une petite étude a donné de la gélatine avec de la vitamine C une heure avant l’effort. À part cela, aucun moment n’est connu comme meilleur : c’est surtout une habitude.',
   '[
    {"title": "Vitamin C-enriched gelatin supplementation before intermittent activity augments collagen synthesis", "year": 2017, "pmid": "27852613", "doi": "10.3945/ajcn.116.138594", "url": "https://doi.org/10.3945/ajcn.116.138594", "supports": "Amino acids peak at 1 h; gelatin with vitamin C 1 h before exercise; 8 men"}]'::jsonb, 'ai_draft'),
 ('electrolytes', 'Electrolytes', 'Électrolytes',
   array['electrolytes', 'électrolytes', 'electrolyte', 'elektrolyte', 'elettroliti', 'electrolyte powder', 'poudre d’électrolytes', 'oral rehydration solution', 'solution de réhydratation orale', 'elektrolytpulver']::text[],
-  'steady', null, null, null, null, null, array['after_training']::text[], null, null,
+  'steady', null, null, null, false, null, null, array['after_training']::text[], null, null,
   'Drinks with carbohydrates and electrolytes help the body absorb water during exercise. Afterwards, they replace what was lost in sweat.',
   'Les boissons contenant des glucides et des électrolytes améliorent l’absorption d’eau pendant l’effort. Ensuite, elles remplacent ce qui a été perdu par la transpiration.',
   '[
@@ -124,7 +124,7 @@ values
    {"title": "Commission Regulation (EU) No 432/2012, annex: permitted health claims", "year": 2012, "pmid": null, "doi": null, "url": "https://www.legislation.gov.uk/eur/2012/432/annex", "supports": "Permitted claim: absorption of water during physical exercise"}]'::jsonb, 'ai_draft'),
 ('magnesium', 'Magnesium', 'Magnésium',
   array['magnesium', 'magnésium', 'magnesio', 'magnesium oxide', 'oxyde de magnésium', 'magnesiumoxid', 'magnesium gluconate', 'magnesium malate', 'magnesium threonate', 'magnesium taurate', 'magnesium chloride', 'magnesiumcarbonat']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], true, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], true, null,
   'Magnesium is absorbed a little better with a meal. Evening is a common habit, but the evidence that it helps sleep is weak.',
   'Le magnésium est un peu mieux absorbé au cours d’un repas. Le soir est une habitude répandue, mais les preuves d’un effet sur le sommeil sont faibles.',
   '[
@@ -134,7 +134,7 @@ values
    {"title": "The Role of Magnesium in Sleep Health: a Systematic Review of Available Literature", "year": 2023, "pmid": "35184264", "doi": "10.1007/s12011-022-03162-1", "url": "https://doi.org/10.1007/s12011-022-03162-1", "supports": "Sleep: trials give uncertain results"}]'::jsonb, 'ai_draft'),
 ('magnesium_bisglycinate', 'Magnesium bisglycinate', 'Bisglycinate de magnésium',
   array['magnesium bisglycinate', 'bisglycinate de magnésium', 'magnesium glycinate', 'magnésium bisglycinate', 'magnesiumbisglycinat', 'magnesium bisglycinat', 'magnesio bisglicinato', 'magnesium diglycinate']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], null, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], null, null,
   'No study we found compares moments for this form, so habit and comfort decide. Evening is common, but the evidence that magnesium helps sleep is weak.',
   'Aucune étude trouvée ne compare les moments pour cette forme : l’habitude et le confort décident. Le soir est courant, mais les preuves d’un effet du magnésium sur le sommeil sont faibles.',
   '[
@@ -143,7 +143,7 @@ values
    {"title": "The Role of Magnesium in Sleep Health: a Systematic Review of Available Literature", "year": 2023, "pmid": "35184264", "doi": "10.1007/s12011-022-03162-1", "url": "https://doi.org/10.1007/s12011-022-03162-1", "supports": "Sleep: trials give uncertain results"}]'::jsonb, 'ai_draft'),
 ('magnesium_citrate', 'Magnesium citrate', 'Citrate de magnésium',
   array['magnesium citrate', 'citrate de magnésium', 'magnésium citrate', 'magnesiumcitrat', 'magnesium citrat', 'magnesio citrato', 'citramate']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], null, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], null, null,
   'Citrate is one of the better absorbed forms of magnesium. No study we found compares moments for it, so habit and comfort decide.',
   'Le citrate est l’une des formes de magnésium les mieux absorbées. Aucune étude trouvée ne compare les moments : l’habitude et le confort décident.',
   '[
@@ -151,7 +151,7 @@ values
    {"title": "Magnesium, Linus Pauling Institute Micronutrient Information Center", "year": null, "pmid": null, "doi": null, "url": "https://lpi.oregonstate.edu/mic/minerals/magnesium", "supports": "Loose stools are the first sign of too much"}]'::jsonb, 'ai_draft'),
 ('zinc', 'Zinc', 'Zinc',
   array['zinc', 'zink', 'zinco', 'zinc acetate', 'zinc bisglycinate', 'bisglycinate de zinc', 'zinkbisglycinat', 'zinc carnosine', 'zinc citrate', 'citrate de zinc', 'zinkcitrat', 'zinc gluconate', 'gluconate de zinc', 'zinkgluconat', 'zinc l-monomethionine', 'zinc monomethionine', 'zinc orotate', 'zinc oxide', 'zinc picolinate', 'zinc sulfate']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Zinc is absorbed much better away from a meal. Iron supplements compete with it, so the two are better apart.',
   'Le zinc est nettement mieux absorbé à distance d’un repas. Les compléments de fer entrent en concurrence avec lui : mieux vaut les séparer.',
   '[
@@ -159,7 +159,7 @@ values
    {"title": "Zinc, Linus Pauling Institute Micronutrient Information Center", "year": null, "pmid": null, "doi": null, "url": "https://lpi.oregonstate.edu/mic/minerals/zinc", "supports": "Iron supplements compete with zinc; nausea reported in lozenge trials"}]'::jsonb, 'ai_draft'),
 ('iron', 'Iron', 'Fer',
   array['iron', 'fer', 'eisen', 'ferro', 'iron bisglycinate', 'bisglycinate de fer', 'eisenbisglycinat', 'ferrous bisglycinate', 'ferrous bisglycinate hydrochloride', 'ferrous calcium citrate', 'ferrous sulfate', 'sulfate ferreux', 'eisensulfat', 'ferrous fumarate', 'fumarate ferreux', 'ferrous gluconate', 'ferric trisglycinate', 'polymaltose iron', 'eisen(iii)-hydroxid-polymaltose', 'heme iron']::text[],
-  'builds', null, null, null, null, null, array['morning']::text[], false, null,
+  'builds', null, null, null, false, null, null, array['morning']::text[], false, null,
   'Iron is absorbed best in the morning, away from meals and coffee. Milk, calcium, antacids and thyroid tablets are also better kept apart from it.',
   'Le fer est le mieux absorbé le matin, à distance des repas et du café. Le lait, le calcium, les antiacides et les comprimés pour la thyroïde se prennent aussi à un autre moment.',
   '[
@@ -170,7 +170,7 @@ values
    {"title": "Levothyroxine Interactions with Food and Dietary Supplements-A Systematic Review", "year": 2021, "pmid": "33801406", "doi": "10.3390/ph14030206", "url": "https://doi.org/10.3390/ph14030206", "supports": "Iron lowers the absorption of levothyroxine"}]'::jsonb, 'ai_draft'),
 ('calcium', 'Calcium', 'Calcium',
   array['calcium', 'kalzium', 'calcio', 'calcium carbonate', 'carbonate de calcium', 'calciumcarbonat', 'calcium citrate', 'citrate de calcium', 'calciumcitrat', 'calcimagon', 'calcimagon-d3']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], true, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], true, null,
   'Most forms of calcium are absorbed better with a meal; the citrate form can be taken at any time. Iron and thyroid tablets are better at another moment.',
   'La plupart des formes de calcium sont mieux absorbées au cours d’un repas ; le citrate peut se prendre à tout moment. Le fer et les comprimés pour la thyroïde se prennent plutôt à un autre moment.',
   '[
@@ -180,14 +180,14 @@ values
    {"title": "Levothyroxine Interactions with Food and Dietary Supplements-A Systematic Review", "year": 2021, "pmid": "33801406", "doi": "10.3390/ph14030206", "url": "https://doi.org/10.3390/ph14030206", "supports": "Calcium lowers the absorption of levothyroxine"}]'::jsonb, 'ai_draft'),
 ('iodine', 'Iodine', 'Iode',
   array['iodine', 'iode', 'jod', 'iodio', 'potassium iodide', 'iodure de potassium', 'kaliumiodid', 'kelp', 'varech']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'The body keeps a store of iodine, so the hour matters little. No study we found shows a better moment; it is mostly habit.',
   'Le corps garde une réserve d’iode : l’heure compte peu. Aucune étude trouvée ne montre un meilleur moment ; c’est surtout une habitude.',
   '[
    {"title": "Iodine, Linus Pauling Institute Micronutrient Information Center", "year": null, "pmid": null, "doi": null, "url": "https://lpi.oregonstate.edu/mic/minerals/iodine", "supports": "Most of the body''s iodine is held in the thyroid; nothing on time of day"}]'::jsonb, 'ai_draft'),
 ('selenium', 'Selenium', 'Sélénium',
   array['selenium', 'sélénium', 'selen', 'selenio', 'l-selenomethionine', 'sélénométhionine', 'selenomethionin', 'selenium-enriched yeast', 'levure enrichie en sélénium', 'selenhefe', 'sodium selenate', 'sodium selenite', 'sélénite de sodium', 'natriumselenit', 'se-methyl l-selenocysteine']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Selenium is absorbed about as well with food as without. The moment is mostly habit and comfort.',
   'Le sélénium est absorbé à peu près aussi bien avec ou sans repas. Le moment est surtout une question d’habitude et de confort.',
   '[
@@ -195,7 +195,7 @@ values
    {"title": "Selenium, Linus Pauling Institute Micronutrient Information Center", "year": null, "pmid": null, "doi": null, "url": "https://lpi.oregonstate.edu/mic/minerals/selenium", "supports": "Forms and their absorption; nothing on time of day"}]'::jsonb, 'ai_draft'),
 ('vitamin_d', 'Vitamin D', 'Vitamine D',
   array['vitamin d', 'vitamine d', 'vitamin d3', 'vitamine d3', 'vitamina d', 'vitamina d3', 'cholecalciferol', 'cholécalciférol', 'colecalciferol', 'vit d liquid', 'lichen-sourced vitamin d3', 'vitamin d2', 'ergocalciferol']::text[],
-  'builds', null, null, null, 20016, 22464, '{}'::text[], true, null,
+  'builds', null, null, null, false, 20016, 22464, '{}'::text[], true, null,
   'Vitamin D stays in the blood for weeks, so the hour of the day matters little. With the largest meal, blood levels rose more in a small study.',
   'La vitamine D reste des semaines dans le sang : l’heure de la journée compte peu. Prise avec le repas le plus copieux, elle a donné des taux plus élevés dans une petite étude.',
   '[
@@ -204,7 +204,7 @@ values
    {"title": "Predictors of 25(OH)D half-life and plasma 25(OH)D concentration in The Gambia and the UK", "year": 2015, "pmid": "25278297", "doi": "10.1007/s00198-014-2905-0", "url": "https://doi.org/10.1007/s00198-014-2905-0", "supports": "14.7 to 15.6 days (D3) in two countries"}]'::jsonb, 'ai_draft'),
 ('vitamin_k2', 'Vitamin K2', 'Vitamine K2',
   array['vitamin k2', 'vitamine k2', 'vitamina k2', 'vitamin k2 mk-7', 'menaquinone-7', 'ménaquinone-7', 'menachinon-7', 'mk-7', 'menaq7', 'menaquinone-4', 'mk-4', 'all-trans menaquinone-7', 'synthetic menaquinone-7', 'vitamin k2 (menaquinone-4)', 'vitamin k2 (menaquinone-7)']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], null, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], null, null,
   'The MK-7 form stays in the blood for days and adds up from one day to the next. Taking it regularly matters more than the hour.',
   'La forme MK-7 reste des jours dans le sang et s’accumule d’un jour à l’autre. La régularité compte plus que l’heure.',
   '[
@@ -212,7 +212,7 @@ values
    {"title": "Comparison of menaquinone-4 and menaquinone-7 bioavailability in healthy women", "year": 2012, "pmid": "23140417", "doi": "10.1186/1475-2891-11-93", "url": "https://doi.org/10.1186/1475-2891-11-93", "supports": "MK-7 still detected at 48 h, given with breakfast; MK-4 not detected"}]'::jsonb, 'ai_draft'),
 ('vitamin_c', 'Vitamin C', 'Vitamine C',
   array['vitamin c', 'vitamine c', 'vitamina c', 'ascorbic acid', 'acide ascorbique', 'ascorbinsäure', 'acido ascorbico', 'calcium ascorbate', 'sodium ascorbate', 'mineral ascorbates', 'ester-c', 'acerola', 'acérola', 'acerola extract', 'ascorbyl palmitate', 'ascorbic acid with bioflavonoids']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Vitamin C increases iron absorption, so it goes well with an iron supplement or a plant-based meal. Otherwise the moment is mostly habit.',
   'La vitamine C accroît l’absorption du fer : elle va bien avec un complément de fer ou un repas végétal. Sinon, le moment est surtout une habitude.',
   '[
@@ -222,28 +222,28 @@ values
    {"title": "Vitamin C: MedlinePlus Medical Encyclopedia", "year": null, "pmid": null, "doi": null, "url": "https://medlineplus.gov/ency/article/002404.htm", "supports": "The body cannot store it"}]'::jsonb, 'ai_draft'),
 ('vitamin_b12', 'Vitamin B12', 'Vitamine B12',
   array['vitamin b12', 'vitamine b12', 'vitamina b12', 'cobalamin', 'cobalamine', 'methylcobalamin', 'méthylcobalamine', 'cyanocobalamin', 'cyanocobalamine', 'hydroxocobalamin', 'adenosylcobalamin']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], null, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], null, null,
   'The body keeps large stores of vitamin B12 and uses them slowly. No study we found shows a better hour; it is mostly habit.',
   'Le corps garde de grandes réserves de vitamine B12 et les utilise lentement. Aucune étude trouvée ne montre une meilleure heure ; c’est surtout une habitude.',
   '[
    {"title": "Vitamin B12, Linus Pauling Institute Micronutrient Information Center", "year": null, "pmid": null, "doi": null, "url": "https://lpi.oregonstate.edu/mic/vitamins/vitamin-B12", "supports": "Large stores, slow daily turnover; nothing on time of day"}]'::jsonb, 'ai_draft'),
 ('folate', 'Folate', 'Folate',
   array['folate', 'folic acid', 'acide folique', 'folsäure', 'acido folico', 'folat', 'vitamin b9', 'vitamine b9', 'vitamina b9', 'folinic acid', 'acide folinique', 'l-5-methyltetrahydrofolate', '5-mthf', 'l-methylfolate', 'méthylfolate']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], null, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], null, null,
   'Folic acid is absorbed slightly better on an empty stomach, but the difference is small. Taking it every day matters more than the hour.',
   'L’acide folique est un peu mieux absorbé à jeun, mais la différence est faible. Le prendre chaque jour compte plus que l’heure.',
   '[
    {"title": "Folate, Linus Pauling Institute Micronutrient Information Center", "year": null, "pmid": null, "doi": null, "url": "https://lpi.oregonstate.edu/mic/vitamins/folate", "supports": "Slightly more available on an empty stomach than with a meal (2 against 1.7); daily intake"}]'::jsonb, 'ai_draft'),
 ('b_complex', 'B complex', 'Complexe de vitamines B',
   array['b complex', 'complexe de vitamines b', 'b-complex', 'b-complex vitamins', 'vitamin b complex', 'complexe b', 'vitamin-b-komplex', 'b-komplex', 'complesso b', 'vitamine b complex', 'thiamine', 'riboflavin', 'niacin', 'pantothenic acid', 'acide pantothénique', 'calcium pantothenate', 'pantothénate de calcium', 'calciumpantothenat', 'calcium d-pantothenate', 'vitamin b6', 'vitamine b6', 'biotin', 'biotine', 'niacinamide']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Several B vitamins contribute to reducing tiredness and fatigue. Morning is a common habit, but no study we found shows that the hour matters.',
   'Plusieurs vitamines B contribuent à réduire la fatigue. Le matin est une habitude courante, mais aucune étude trouvée ne montre que l’heure compte.',
   '[
    {"title": "Commission Regulation (EU) No 432/2012, annex: permitted health claims", "year": 2012, "pmid": null, "doi": null, "url": "https://www.legislation.gov.uk/eur/2012/432/annex", "supports": "Permitted claims: niacin, pantothenic acid, riboflavin, vitamin B6, folate and tiredness"}]'::jsonb, 'ai_draft'),
 ('vitamin_a', 'Vitamin A', 'Vitamine A',
   array['vitamin a', 'vitamine a', 'vitamina a', 'retinol', 'rétinol', 'retinyl palmitate', 'palmitate de rétinyle', 'retinyl acetate', 'beta carotene', 'beta-carotene', 'bêta-carotène', 'betacarotin']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], true, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], true, null,
   'Vitamin A dissolves in fat and is stored in the liver, so the hour matters little. Beta-carotene needs only a little fat in the meal.',
   'La vitamine A est soluble dans les graisses et stockée dans le foie : l’heure compte peu. Le bêta-carotène ne demande qu’un peu de graisse dans le repas.',
   '[
@@ -251,7 +251,7 @@ values
    {"title": "Amount of fat in the diet affects bioavailability of lutein esters but not of alpha-carotene, beta-carotene, and vitamin E in humans", "year": 2000, "pmid": "10799382", "doi": "10.1093/ajcn/71.5.1187", "url": "https://doi.org/10.1093/ajcn/71.5.1187", "supports": "Beta-carotene needs only a limited quantity of fat"}]'::jsonb, 'ai_draft'),
 ('vitamin_e', 'Vitamin E', 'Vitamine E',
   array['vitamin e', 'vitamine e', 'vitamina e', 'alpha-tocopherol', 'alpha-tocophérol', 'tocopherol', 'tocophérol', 'rrr-alpha-tocopherol', 'mixed tocopherols', 'alpha-tocopheryl acetate', 'alpha-tocopheryl succinate', 'tocotrienol', 'tocotriénol']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], true, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], true, null,
   'Vitamin E dissolves in fat and is absorbed with a meal, even a light one. The hour itself does not seem to matter.',
   'La vitamine E est soluble dans les graisses et s’absorbe au cours d’un repas, même léger. L’heure elle-même ne semble pas compter.',
   '[
@@ -259,7 +259,7 @@ values
    {"title": "Vitamin E, Linus Pauling Institute Micronutrient Information Center", "year": null, "pmid": null, "doi": null, "url": "https://lpi.oregonstate.edu/mic/vitamins/vitamin-E", "supports": "Slow absorption with fat digestion; bleeding risk with anticoagulants"}]'::jsonb, 'ai_draft'),
 ('omega_3', 'Omega-3', 'Oméga-3',
   array['omega-3', 'oméga-3', 'omega 3', 'oméga 3', 'omega-3-fettsäuren', 'omega-3 fettsäuren', 'fish oil', 'huile de poisson', 'fischöl', 'olio di pesce', 'epa', 'dha', 'epa/dha', 'omega-3 epa/dha', 'krill oil', 'huile de krill', 'krillöl', 'algal oil', 'huile d’algues', 'algenöl', 'cod liver oil', 'huile de foie de morue', 'lebertran', 'omega-3-acid ethyl esters', 'fish oil concentrate']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], true, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], true, null,
   'Omega-3 is absorbed better with a meal that contains some fat. It builds up over days and weeks, so any main meal will do.',
   'Les oméga-3 sont mieux absorbés avec un repas contenant un peu de graisse. Ils s’accumulent sur des jours et des semaines : n’importe quel repas principal convient.',
   '[
@@ -268,7 +268,7 @@ values
    {"title": "Evaluation of OM3-PL/FFA Pharmacokinetics After Single and Multiple Oral Doses in Healthy Volunteers", "year": 2019, "pmid": "31679821", "doi": "10.1016/j.clinthera.2019.10.003", "url": "https://doi.org/10.1016/j.clinthera.2019.10.003", "supports": "One free fatty acid form: steady level after 7 to 10 days, and little effect of the fat in the meal"}]'::jsonb, 'ai_draft'),
 ('coq10', 'Coenzyme Q10', 'Coenzyme Q10',
   array['coenzyme q10', 'q10', 'coq10', 'co-q10', 'coenzym q10', 'coenzima q10', 'ubiquinone', 'ubichinon', 'ubiquinol']::text[],
-  'builds', null, null, null, 1980, 1980, '{}'::text[], true, null,
+  'builds', null, null, null, false, 1980, 1980, '{}'::text[], true, null,
   'Coenzyme Q10 is absorbed best with a meal that contains some fat, and it stays in the blood for more than a day. Which meal is a matter of habit.',
   'La coenzyme Q10 est mieux absorbée avec un repas contenant un peu de graisse, et reste plus d’un jour dans le sang. Le choix du repas est une question d’habitude.',
   '[
@@ -276,7 +276,7 @@ values
    {"title": "Coenzyme Q10: absorption, tissue uptake, metabolism and pharmacokinetics", "year": 2006, "pmid": "16551570", "doi": "10.1080/10715760600617843", "url": "https://doi.org/10.1080/10715760600617843", "supports": "Peak about 6 h, half-life about 33 h"}]'::jsonb, 'ai_draft'),
 ('curcumin', 'Curcumin', 'Curcumine',
   array['curcumin', 'curcumine', 'curcuma', 'turmeric', 'kurkuma', 'curcumina', 'kurkumin', 'curcumin with piperine', 'curcumin-γ-cyclodextrin complex', 'nano-curcumin', 'golden latte', 'curcuma longa']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], true, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], true, null,
   'Curcumin is poorly absorbed, and it can irritate an empty stomach, so a meal is more comfortable. No study we found shows a better hour.',
   'La curcumine est mal absorbée et peut irriter un estomac vide : un repas est plus confortable. Aucune étude trouvée ne montre une meilleure heure.',
   '[
@@ -284,7 +284,7 @@ values
    {"title": "Curcumin: Biological, Pharmaceutical, Nutraceutical, and Analytical Aspects", "year": 2019, "pmid": "31412624", "doi": "10.3390/molecules24162930", "url": "https://doi.org/10.3390/molecules24162930", "supports": "Review: poor availability after oral intake"}]'::jsonb, 'ai_draft'),
 ('ashwagandha', 'Ashwagandha', 'Ashwagandha',
   array['ashwagandha', 'withania somnifera', 'withania', 'ksm-66', 'ksm-66 ashwagandha', 'sensoril', 'schlafbeere', 'ginseng indien', 'indian ginseng', 'ginseng indiano']::text[],
-  'builds', null, null, null, 102, 263, array['evening']::text[], null, null,
+  'builds', null, null, null, false, 102, 263, array['evening']::text[], null, null,
   'In studies, the effect of ashwagandha on sleep was clearer after several weeks. It makes some people drowsy, which is why evening is often more comfortable.',
   'Dans les études, l’effet de l’ashwagandha sur le sommeil était plus net après plusieurs semaines. Elle rend certaines personnes somnolentes : le soir est donc souvent plus confortable.',
   '[
@@ -293,7 +293,7 @@ values
    {"title": "Ashwagandha: Usefulness and Safety, NCCIH", "year": null, "pmid": null, "doi": null, "url": "https://www.nccih.nih.gov/health/ashwagandha", "supports": "May cause drowsiness; cautions for liver, thyroid, pregnancy"}]'::jsonb, 'ai_draft'),
 ('rhodiola', 'Rhodiola', 'Rhodiola',
   array['rhodiola', 'rhodiola rosea', 'rhodiola rosea (shr-5 extract)', 'rosenwurz', 'orpin rose', 'rodiola', 'arctic root']::text[],
-  'steady', null, null, null, null, null, array['morning']::text[], null, null,
+  'steady', null, null, null, false, null, null, array['morning']::text[], null, null,
   'Rhodiola can cause trouble sleeping in some people, which is why morning is preferred. No study we found compares moments.',
   'La rhodiola peut gêner le sommeil de certaines personnes : c’est pourquoi le matin est préféré. Aucune étude trouvée ne compare les moments.',
   '[
@@ -301,7 +301,7 @@ values
    {"title": "EMA, herbal medicines: Rhodiolae roseae rhizoma et radix", "year": null, "pmid": null, "doi": null, "url": "https://www.ema.europa.eu/en/medicines/herbal/rhodiolae-roseae-rhizoma-et-radix", "supports": "Traditional use only; no time of day given"}]'::jsonb, 'ai_draft'),
 ('ginseng', 'Ginseng', 'Ginseng',
   array['ginseng', 'panax ginseng', 'ginsenosides', 'ginsenosides (panax ginseng)', 'korean ginseng', 'ginseng rouge', 'roter ginseng', 'red ginseng', 'ginsengwurzel']::text[],
-  'builds', null, null, null, null, null, array['morning']::text[], null, null,
+  'builds', null, null, null, false, null, null, array['morning']::text[], null, null,
   'Ginseng can cause trouble sleeping in some people, which is why morning is preferred. Some of its compounds add up in the blood over days.',
   'Le ginseng peut gêner le sommeil de certaines personnes : c’est pourquoi le matin est préféré. Certains de ses composés s’accumulent dans le sang au fil des jours.',
   '[
@@ -309,7 +309,7 @@ values
    {"title": "Tolerability and pharmacokinetics of ginsenosides Rb1, Rb2, Rc, Rd, and compound K after single or multiple administration of red ginseng extract in human beings", "year": 2020, "pmid": "32148404", "doi": "10.1016/j.jgr.2018.10.006", "url": "https://doi.org/10.1016/j.jgr.2018.10.006", "supports": "Three ginsenosides accumulate over 15 days"}]'::jsonb, 'ai_draft'),
 ('valerian', 'Valerian', 'Valériane',
   array['valerian', 'valériane', 'valerian root', 'valeriana', 'baldrian', 'baldrianwurzel', 'racine de valériane', 'valeriana officinalis', 'valerenic acid']::text[],
-  'felt', null, 90, 300, 30, 102, array['bedtime']::text[], null, null,
+  'felt', null, 90, 300, false, 30, 102, array['bedtime']::text[], null, null,
   'A marker of valerian is highest in the blood one to two hours after the intake. The evidence for sleep is inconsistent, and any effect is clearer after two weeks.',
   'Un marqueur de la valériane atteint son maximum dans le sang une à deux heures après la prise. Les preuves pour le sommeil sont inconstantes, et l’effet éventuel est plus net après deux semaines.',
   '[
@@ -318,7 +318,7 @@ values
    {"title": "Valerian: Usefulness and Safety, NCCIH", "year": null, "pmid": null, "doi": null, "url": "https://www.nccih.nih.gov/health/valerian", "supports": "Evidence for sleep inconsistent; not with alcohol or sedatives"}]'::jsonb, 'ai_draft'),
 ('glycine', 'Glycine', 'Glycine',
   array['glycine', 'glycin', 'glicina', 'l-glycine']::text[],
-  'steady', null, null, null, null, null, array['bedtime']::text[], null, null,
+  'steady', null, null, null, false, null, null, array['bedtime']::text[], null, null,
   'Small studies gave glycine just before bedtime and looked at sleep and the next day. The evidence is still thin.',
   'De petites études ont donné la glycine juste avant le coucher et observé le sommeil et le lendemain. Les preuves restent minces.',
   '[
@@ -326,7 +326,7 @@ values
    {"title": "The effects of glycine on subjective daytime performance in partially sleep-restricted healthy volunteers", "year": 2012, "pmid": "22529837", "doi": "10.3389/fneur.2012.00061", "url": "https://doi.org/10.3389/fneur.2012.00061", "supports": "Taken before bedtime; daytime performance after short nights, small trial"}]'::jsonb, 'ai_draft'),
 ('gaba', 'GABA', 'GABA',
   array['gaba', 'gamma-aminobutyric acid', 'acide gamma-aminobutyrique', 'gamma-aminobuttersäure', 'pharmagaba']::text[],
-  'steady', null, null, null, 300, 300, '{}'::text[], null, null,
+  'steady', null, null, null, false, 300, 300, '{}'::text[], null, null,
   'GABA passes quickly into the blood, but whether it reaches the brain is unknown. No study we found shows a better moment.',
   'Le GABA passe vite dans le sang, mais on ignore s’il atteint le cerveau. Aucune étude trouvée ne montre un meilleur moment.',
   '[
@@ -334,7 +334,7 @@ values
    {"title": "Neurotransmitters as food supplements: the effects of GABA on brain and behavior", "year": 2015, "pmid": "26500584", "doi": "10.3389/fpsyg.2015.01520", "url": "https://doi.org/10.3389/fpsyg.2015.01520", "supports": "Effect and passage into the brain unclear"}]'::jsonb, 'ai_draft'),
 ('probiotics', 'Probiotics', 'Probiotiques',
   array['probiotics', 'probiotiques', 'probiotic', 'probiotique', 'probiotika', 'probiotikum', 'probiotici', 'lactobacillus', 'lactobacillus rhamnosus gg', 'lactobacillus plantarum 299v', 'bifidobacterium', 'bifidobacterium species', 'saccharomyces boulardii', 'saccharomyces boulardii cncm i-745', 'multi-strain probiotic', 'vsl#3', 'vivomixx', 'probiotic powder', 'ferments lactiques']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], true, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], true, null,
   'In laboratory models, more bacteria survive when they are taken with a meal or just before one. Strains differ, and yeast such as S. boulardii does not depend on the meal.',
   'Dans des modèles de laboratoire, davantage de bactéries survivent avec un repas ou juste avant. Les souches diffèrent, et une levure comme S. boulardii ne dépend pas du repas.',
   '[
@@ -343,7 +343,7 @@ values
    {"title": "Probiotics: Usefulness and Safety, NCCIH", "year": null, "pmid": null, "doi": null, "url": "https://www.nccih.nih.gov/health/probiotics-usefulness-and-safety", "supports": "Strains differ; caution in weakened immunity"}]'::jsonb, 'ai_draft'),
 ('psyllium', 'Psyllium', 'Psyllium',
   array['psyllium', 'psyllium husk', 'ispaghula', 'flohsamen', 'flohsamenschalen', 'psillio', 'plantago ovata', 'metamucil', 'glucomannan', 'konjac', 'acacia gum', 'partially hydrolysed guar gum', 'phgg', 'soluble/viscous fiber']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Psyllium holds water in the gut, so a full glass of liquid with it matters more than the hour. Fibre can also lower the absorption of thyroid tablets.',
   'Le psyllium retient l’eau dans l’intestin : un grand verre de liquide avec la prise compte plus que l’heure. Les fibres peuvent aussi réduire l’absorption des comprimés pour la thyroïde.',
   '[
@@ -353,14 +353,14 @@ values
    {"title": "Commission Regulation (EU) No 432/2012, annex: permitted health claims", "year": 2012, "pmid": null, "doi": null, "url": "https://www.legislation.gov.uk/eur/2012/432/annex", "supports": "Glucomannan: warning on choking, plenty of water"}]'::jsonb, 'ai_draft'),
 ('inulin', 'Inulin fibre', 'Fibres d’inuline',
   array['inulin fibre', 'fibres d’inuline', 'inulin', 'inuline', 'inulina', 'fos', 'fructo-oligosaccharides', 'inulin / fructo-oligosaccharides (fos)', 'prebiotic inulin', 'chicory inulin', 'inuline de chicorée', 'zichorieninulin', 'prebiotic', 'prébiotique', 'präbiotika']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Chicory inulin contributes to normal bowel function when it is taken every day. No study we found shows a better hour; it is mostly habit and comfort.',
   'L’inuline de chicorée contribue à un transit normal lorsqu’elle est prise chaque jour. Aucune étude trouvée ne montre une meilleure heure ; c’est surtout l’habitude et le confort.',
   '[
    {"title": "Commission Regulation (EU) No 432/2012, annex: permitted health claims", "year": 2012, "pmid": null, "doi": null, "url": "https://www.legislation.gov.uk/eur/2012/432/annex", "supports": "Listed on the page opened: native chicory inulin, normal bowel function, daily intake"}]'::jsonb, 'ai_draft'),
 ('digestive_enzymes', 'Digestive enzymes', 'Enzymes digestives',
   array['digestive enzymes', 'enzymes digestives', 'digestive enzyme', 'verdauungsenzyme', 'enzimi digestivi', 'digestive enzymes (broad-spectrum)', 'lactase', 'laktase', 'lattasi', 'pancrelipase', 'pancréatine', 'pankreatin', 'creon', 'betaine hydrochloride with pepsin', 'lipase', 'amylase']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], true, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], true, null,
   'Digestive enzymes work on the food in the stomach and gut, so they go with each meal or snack they are meant for.',
   'Les enzymes digestives agissent sur les aliments dans l’estomac et l’intestin : elles se prennent avec chaque repas ou collation concerné.',
   '[
@@ -369,7 +369,7 @@ values
    {"title": "Pancreatic enzymes for chronic pancreatitis", "year": 2009, "pmid": "19821359", "doi": "10.1002/14651858.CD006302.pub2", "url": "https://doi.org/10.1002/14651858.CD006302.pub2", "supports": "Timing within the meal: no clear difference"}]'::jsonb, 'ai_draft'),
 ('glucosamine', 'Glucosamine', 'Glucosamine',
   array['glucosamine', 'glucosamin', 'glucosammina', 'glucosamine sulfate', 'sulfate de glucosamine', 'glucosaminsulfat', 'glucosamine/chondroitin', 'chondroitin', 'chondroïtine', 'chondroitinsulfat']::text[],
-  'builds', null, null, null, 900, 900, '{}'::text[], null, null,
+  'builds', null, null, null, false, 900, 900, '{}'::text[], null, null,
   'Glucosamine stays long enough in the blood for a single daily moment. No study we found shows a better hour; it is mostly habit.',
   'La glucosamine reste assez longtemps dans le sang pour un seul moment par jour. Aucune étude trouvée ne montre une meilleure heure ; c’est surtout une habitude.',
   '[
@@ -377,7 +377,7 @@ values
    {"title": "Effectiveness and safety of glucosamine and chondroitin for the treatment of osteoarthritis: a meta-analysis of randomized controlled trials", "year": 2018, "pmid": "29980200", "doi": "10.1186/s13018-018-0871-5", "url": "https://doi.org/10.1186/s13018-018-0871-5", "supports": "Pooled trials: small, mixed effects"}]'::jsonb, 'ai_draft'),
 ('berberine', 'Berberine', 'Berbérine',
   array['berberine', 'berbérine', 'berberin', 'berberina', 'berberine sulfate', 'berberine hcl', 'chlorhydrate de berbérine', 'dihydroberberine', 'berberis']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Stomach and bowel discomfort is what people report most with berberine. No study we found compares moments, so comfort decides.',
   'L’inconfort digestif est ce qui est le plus souvent signalé avec la berbérine. Aucune étude trouvée ne compare les moments : le confort décide.',
   '[
@@ -386,14 +386,14 @@ values
    {"title": "The effects of berberine on the pharmacokinetics of cyclosporin A in healthy volunteers", "year": 2006, "pmid": "16541194", "doi": "10.1358/mf.2006.28.1.962774", "url": "https://doi.org/10.1358/mf.2006.28.1.962774", "supports": "Raises the blood level of ciclosporin"}]'::jsonb, 'ai_draft'),
 ('nac', 'N-acetylcysteine', 'N-acétylcystéine',
   array['n-acetylcysteine', 'n-acétylcystéine', 'nac', 'n-acetyl-cysteine', 'n-acetyl-cystein', 'n-acetylcystein', 'acetylcystein', 'acetylcysteine', 'acétylcystéine', 'acetilcisteina', 'n-acetil-cisteina']::text[],
-  'steady', null, null, null, 375, 375, '{}'::text[], null, null,
+  'steady', null, null, null, false, 375, 375, '{}'::text[], null, null,
   'N-acetylcysteine leaves the blood within the day. No study we found shows a better moment; it is mostly habit and comfort.',
   'La N-acétylcystéine quitte le sang dans la journée. Aucune étude trouvée ne montre un meilleur moment ; c’est surtout l’habitude et le confort.',
   '[
    {"title": "Pharmacokinetics and bioavailability of reduced and oxidized N-acetylcysteine", "year": 1988, "pmid": "3360052", "doi": "10.1007/BF01061422", "url": "https://doi.org/10.1007/BF01061422", "supports": "Half-life of total NAC 6.25 h after an oral intake"}]'::jsonb, 'ai_draft'),
 ('alpha_lipoic_acid', 'Alpha-lipoic acid', 'Acide alpha-lipoïque',
   array['alpha-lipoic acid', 'acide alpha-lipoïque', 'lipoic acid', 'acide lipoïque', 'alpha-liponsäure', 'liponsäure', 'acido alfa-lipoico', 'thioctic acid', 'acide thioctique', 'r-alpha-lipoic acid', 'rs-alpha-lipoic acid (thioctic acid)', 'sodium r-lipoate']::text[],
-  'steady', null, null, null, 25, 33, '{}'::text[], false, null,
+  'steady', null, null, null, false, 25, 33, '{}'::text[], false, null,
   'Lipoic acid is absorbed better on an empty stomach. It passes through the blood within hours, and no hour is known to be better.',
   'L’acide lipoïque est mieux absorbé à jeun. Il traverse le sang en quelques heures, et aucune heure n’est connue comme meilleure.',
   '[
@@ -402,7 +402,7 @@ values
    {"title": "Plasma kinetics, metabolism, and urinary excretion of alpha-lipoic acid following oral administration in healthy volunteers", "year": 2003, "pmid": "14551180", "doi": "10.1177/0091270003258654", "url": "https://doi.org/10.1177/0091270003258654", "supports": "No accumulation over repeated intakes"}]'::jsonb, 'ai_draft'),
 ('multivitamin', 'Multivitamin', 'Multivitamines',
   array['multivitamin', 'multivitamines', 'multi-vitamin', 'multivitamine', 'multivitamines et minéraux', 'multivitamin-mineral', 'multivitaminpräparat', 'multivitaminico', 'multi.- vitamine complex', 'supradyn', 'centrum']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], true, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], true, null,
   'The vitamins in it that dissolve in fat go best with a meal. Beyond that, the moment is mostly habit.',
   'Ses vitamines solubles dans les graisses se prennent de préférence avec un repas. Pour le reste, le moment est surtout une habitude.',
   '[
@@ -411,28 +411,28 @@ values
    {"title": "Retention of selenium (75Se), Zinc (65Zn) and manganese (54Mn) in humans after intake of a labelled vitamin and mineral supplement", "year": 1987, "pmid": "2856562", "doi": null, "url": "https://pubmed.ncbi.nlm.nih.gov/2856562/", "supports": "In a combined supplement, zinc was absorbed less with food, selenium the same"}]'::jsonb, 'ai_draft'),
 ('lutein', 'Lutein', 'Lutéine',
   array['lutein', 'lutéine', 'luteina', 'floraglo', 'lutein and zeaxanthin', 'lutéine et zéaxanthine', 'zeaxanthin', 'zéaxanthine', 'xanthophyll']::text[],
-  'builds', null, null, null, null, null, '{}'::text[], true, null,
+  'builds', null, null, null, false, null, null, '{}'::text[], true, null,
   'Lutein is absorbed better with a meal that contains fat. Which meal is a matter of habit.',
   'La lutéine est mieux absorbée avec un repas contenant des graisses. Le choix du repas est une question d’habitude.',
   '[
    {"title": "Amount of fat in the diet affects bioavailability of lutein esters but not of alpha-carotene, beta-carotene, and vitamin E in humans", "year": 2000, "pmid": "10799382", "doi": "10.1093/ajcn/71.5.1187", "url": "https://doi.org/10.1093/ajcn/71.5.1187", "supports": "Lutein esters: blood level rose 207% with more fat, 88% with little"}]'::jsonb, 'ai_draft'),
 ('quercetin', 'Quercetin', 'Quercétine',
   array['quercetin', 'quercétine', 'quercétin', 'quercetina', 'quercetin-3-o-rutinoside', 'quercetin-3-o-glucoside', 'rutin', 'rutine', 'quercetin phytosome']::text[],
-  'steady', null, null, null, 660, 660, '{}'::text[], null, null,
+  'steady', null, null, null, false, 660, 660, '{}'::text[], null, null,
   'How fast quercetin is absorbed depends on its form, and it stays in the blood for much of the day. No study we found shows a better moment.',
   'La vitesse d’absorption de la quercétine dépend de sa forme, et elle reste dans le sang une bonne partie de la journée. Aucune étude trouvée ne montre un meilleur moment.',
   '[
    {"title": "Pharmacokinetics and bioavailability of quercetin glycosides in humans", "year": 2001, "pmid": "11361045", "doi": "10.1177/00912700122010366", "url": "https://doi.org/10.1177/00912700122010366", "supports": "Peak from 0.7 h (glucoside) to 7 h (rutin); half-life about 11 h"}]'::jsonb, 'ai_draft'),
 ('spirulina', 'Spirulina', 'Spiruline',
   array['spirulina', 'spiruline', 'spirulin', 'arthrospira platensis', 'arthrospira', 'blue-green algae']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'Studies on spirulina last weeks and do not compare moments. The hour is mostly habit and comfort.',
   'Les études sur la spiruline durent des semaines et ne comparent pas les moments. L’heure est surtout une question d’habitude et de confort.',
   '[
    {"title": "Spirulina supplementation and anthropometric indices: A systematic review and meta-analysis of controlled clinical trials", "year": 2021, "pmid": "32967062", "doi": "10.1002/ptr.6834", "url": "https://doi.org/10.1002/ptr.6834", "supports": "Pooled trials: clearer results from 12 weeks; no comparison of moments in the abstract"}]'::jsonb, 'ai_draft'),
 ('maca', 'Maca', 'Maca',
   array['maca', 'lepidium meyenii', 'maca root', 'maca-wurzel', 'racine de maca', 'black maca', 'red maca']::text[],
-  'steady', null, null, null, null, null, '{}'::text[], null, null,
+  'steady', null, null, null, false, null, null, '{}'::text[], null, null,
   'The research on maca is limited and does not compare moments. The hour is mostly habit and comfort.',
   'La recherche sur la maca est limitée et ne compare pas les moments. L’heure est surtout une question d’habitude et de confort.',
   '[

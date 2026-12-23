@@ -70,6 +70,8 @@ create table if not exists public.supplement_timings (
   starts_min        integer check (starts_min between 0 and 2880),
   peaks_min         integer check (peaks_min between 0 and 2880),
   ends_min          integer check (ends_min between 0 and 2880),
+  -- The longest gap a study tested, when the effect may well last longer: the app then says "at least until" (owner's rule, caffeine).
+  ends_is_floor boolean not null default false,
   half_life_low_min integer check (half_life_low_min > 0),
   half_life_high_min integer check (half_life_high_min >= half_life_low_min),
   best_moments      text[] not null default '{}' check (best_moments <@ array['morning','noon','evening','bedtime','before_training','after_training']::text[]),
@@ -262,7 +264,7 @@ $$;
 create or replace function public._supplement_effect(p_names text[], p_french boolean)
 returns jsonb language sql stable set search_path = public, pg_temp as $$
   select jsonb_strip_nulls(jsonb_build_object('kind', t.kind,
-           'starts', case when t.kind = 'felt' then t.starts_min end, 'peaks', case when t.kind = 'felt' then t.peaks_min end, 'ends', case when t.kind = 'felt' then t.ends_min end,
+           'starts', case when t.kind = 'felt' then t.starts_min end, 'peaks', case when t.kind = 'felt' then t.peaks_min end, 'ends', case when t.kind = 'felt' then t.ends_min end, 'ends_floor', case when t.kind = 'felt' and t.ends_is_floor then true end,
            'label', case when p_french then t.name_fr else t.name_en end, 'words', coalesce(case when p_french then t.why_fr else t.why_en end, ''),
            'empty_stomach', case when t.empty_stomach then true end, 'caution', case when p_french then t.caution_fr else t.caution_en end))
     from _supplement_main(p_names) t;
@@ -993,7 +995,7 @@ begin
   v_allowed := case p_kind
     when 'product' then array['name','brand','facts','per','unit','units_per_serving','other_ingredients']
     when 'use' then array['form','taken_as','temperature','rhythm','best_moments','with_food','other_ingredients','sources']
-    when 'timing' then array['name_en','name_fr','aliases','kind','starts_min','peaks_min','ends_min','half_life_low_min','half_life_high_min','best_moments','with_food','empty_stomach','hours_before_bed','why_en','why_fr','caution_en','caution_fr','sources']
+    when 'timing' then array['name_en','name_fr','aliases','kind','starts_min','peaks_min','ends_min','ends_is_floor','half_life_low_min','half_life_high_min','best_moments','with_food','empty_stomach','hours_before_bed','why_en','why_fr','caution_en','caution_fr','sources']
     when 'insight' then array['text_en','text_fr'] end;
   if v_allowed is null then raise exception 'kind must be one of: product, use, timing, insight' using errcode = '22023'; end if;
   if jsonb_typeof(v_edits) <> 'object' or pg_column_size(v_edits) > 65536 then raise exception 'edits is not an object' using errcode = '22023'; end if;
@@ -1049,7 +1051,7 @@ begin
       raise exception 'the caution is missing in one language' using errcode = '22023';
     end if;
     update supplement_timings set name_en = t.name_en, name_fr = t.name_fr, aliases = t.aliases, kind = t.kind, starts_min = t.starts_min, peaks_min = t.peaks_min, ends_min = t.ends_min,
-           half_life_low_min = t.half_life_low_min, half_life_high_min = t.half_life_high_min, best_moments = t.best_moments, with_food = t.with_food, empty_stomach = t.empty_stomach, hours_before_bed = t.hours_before_bed,
+           ends_is_floor = t.ends_is_floor, half_life_low_min = t.half_life_low_min, half_life_high_min = t.half_life_high_min, best_moments = t.best_moments, with_food = t.with_food, empty_stomach = t.empty_stomach, hours_before_bed = t.hours_before_bed,
            why_en = t.why_en, why_fr = t.why_fr, caution_en = nullif(btrim(t.caution_en), ''), caution_fr = nullif(btrim(t.caution_fr), ''), sources = t.sources, status = v_status, approved_by = case when p_approve then v_user end, approved_at = case when p_approve then now() end, updated_at = now()
      where key = t.key;
   else
