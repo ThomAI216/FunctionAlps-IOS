@@ -95,9 +95,12 @@ struct LibraryService: Sendable {
         return result
     }
 
-    /// An item's title alone (Home's "Today's read" card); nil when the library has no such item.
-    func itemTitle(slug: String) async throws -> String? {
-        try await backend.libraryItem(slug: slug)?.title
+    /// A read's title, tags and reading time (Home's "Today's read" card): from the list when it was read already, else its own row;
+    /// nil when the library has no such item.
+    func item(slug: String) async throws -> LibraryArticle? {
+        if let cached = await catalogCache.articles?.first(where: { $0.slug == slug }) { return cached }
+        guard let row = try await backend.libraryItem(slug: slug), let title = row.title, !title.isEmpty else { return nil }
+        return LibraryArticle(slug: slug, title: title, summary: row.summary ?? "", tags: row.tags ?? [], locked: row.locked ?? false)
     }
 
     /// Same rule as the members `completeLesson`: only the first open lesson of an unlocked track.

@@ -137,13 +137,13 @@ private struct TrackHomeCard: View {
     }
 }
 
-/// Home's "Today's read" (Thomas, 2026-11-06): the day's short read, with its title once the library answers.
+/// Home's "Today's read" (Thomas, 2026-11-06): the day's short read on its Library cover, with its title once the library answers.
 struct TrackHomeReadCard: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     let slug: String
     let day: Int
-    @State private var title: String?
+    @State private var read: LibraryArticle?
 
     var body: some View {
         Button {
@@ -151,34 +151,31 @@ struct TrackHomeReadCard: View {
             Task { await track.readOpened(day: day) }
             router.push(.read(slug))
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "book").font(.system(size: 17, weight: .semibold)).foregroundStyle(FAColor.forest)
-                    .frame(width: 44, height: 44)
-                    .background(FAColor.forestSoft.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "track.read.title", defaultValue: "Today's short read").uppercased())
-                        .font(FATypography.sans(10, .bold, relativeTo: .caption2)).tracking(0.9).foregroundStyle(FAColor.forestSoft)
-                    Text(title ?? String(localized: "track.read.open", defaultValue: "Open in the library"))
-                        .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(FAColor.inkSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(FAGlassSurface(cornerRadius: FACornerRadius.glass))
-            .contentShape(Rectangle())
+            CoverCard(cover: cover, place: CoverPlace(x: 0.64, y: 0.36, reach: 80), radius: 34, minHeight: 210) { words }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .task(id: slug) {
-            // The title only; a failed read keeps "Open in the library" (the reader handles its own states).
-            title = try? await dependencies.library.itemTitle(slug: slug)
+            // The words only; a failed read keeps "Open in the library" (the reader handles its own states).
+            read = try? await dependencies.library.item(slug: slug)
         }
+    }
+
+    /// From the slug alone until the read is known: the cover of the Library as soon as it is.
+    private var cover: LibraryCover { read.map { LibraryCovers.cover(for: $0) } ?? LibraryCovers.cover(slug: slug) }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(String(localized: "track.read.title", defaultValue: "Today's short read"))
+                .font(FATypography.sans(14, relativeTo: .footnote))
+            Text(read?.title ?? String(localized: "track.read.open", defaultValue: "Open in the library"))
+                .font(FATypography.display(26, relativeTo: .title2))
+            if let read, !LibraryReadMeta.line(read).isEmpty {
+                Text(LibraryReadMeta.line(read)).font(FATypography.sans(14, relativeTo: .footnote))
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 96)
     }
 }
 
@@ -352,10 +349,7 @@ struct TrackReadRow: View {
             router.push(.read(slug))
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: "book").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.forest)
-                    .frame(width: 40, height: 40)
-                    .background(FAColor.forestSoft.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
+                CoverTile(cover: LibraryCovers.cover(slug: slug), side: 52)
                 Text(String(localized: "track.read.title", defaultValue: "Today's short read"))
                     .font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
                 Spacer(minLength: 0)

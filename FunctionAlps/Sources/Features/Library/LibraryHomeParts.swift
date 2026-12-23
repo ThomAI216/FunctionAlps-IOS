@@ -1,7 +1,6 @@
 import SwiftUI
 
-// The pieces of the Library home: the search field, the Foundation Track's row of days, the topic cards, the video
-// tiles, and the read cards the habit page shares.
+// The pieces of the Library home: the search field, the Foundation Track's row of days, and the read cards the habit page shares.
 
 // MARK: - Search field
 
@@ -33,7 +32,7 @@ struct LibrarySearchField: View {
         }
         .padding(.leading, 18).padding(.trailing, text.isEmpty ? 18 : 6)
         .frame(minHeight: 54)
-        .background(Color.white.opacity(0.8), in: Capsule())
+        .background(Color.white.opacity(0.92), in: Capsule())
         .overlay { Capsule().strokeBorder(HomeTheme.day.green.opacity(0.16), lineWidth: 1) }
     }
 }
@@ -56,13 +55,20 @@ struct LibraryDayRail: View {
         return (unread ?? groups.last { $0.isOpenable } ?? groups.first)?.day
     }
 
+    /// A day has the cover of its first read; two days side by side never have the same drawing.
+    private var days: [(group: LibraryDayGroup, cover: LibraryCover)] {
+        let shown = groups.filter { !$0.reads.isEmpty }
+        let covers = LibraryCovers.covers(for: shown.compactMap(\.reads.first))
+        return zip(shown, covers).map { (group: $0, cover: $1) }
+    }
+
     var body: some View {
         ScrollViewReader { rail in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
-                    ForEach(groups) { group in
-                        LibraryDayPanel(group: group, height: height) { onOpen(group) }
-                            .id(group.day)
+                    ForEach(days, id: \.group.day) { day in
+                        LibraryDayPanel(group: day.group, cover: day.cover, height: height) { onOpen(day.group) }
+                            .id(day.group.day)
                     }
                 }
                 .scrollTargetLayout()
@@ -81,23 +87,24 @@ struct LibraryDayRail: View {
 
 private struct LibraryDayPanel: View {
     let group: LibraryDayGroup
+    let cover: LibraryCover
     let height: CGFloat
     let onOpen: () -> Void
 
     private var locked: Bool { !group.isOpenable }
-    private var topic: String? { group.reads.first?.topicKey }
     private var ink: Color { locked ? HomeTheme.day.ink2 : .white }
+    private let radius: CGFloat = 30
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         Button(action: onOpen) {
             words
-            .foregroundStyle(ink)
-            .frame(width: 222, alignment: .leading)
-            .frame(minHeight: height, alignment: .bottomLeading)
-            .background { ground }
-            .clipShape(shape)
-            .contentShape(shape)
+                .foregroundStyle(ink)
+                .frame(minHeight: height, alignment: .bottomLeading)
+                .background { ground }
+                .clipShape(shape)
+                .overlay { if !locked { CoverRim(radius: radius) } }
+                .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -108,22 +115,23 @@ private struct LibraryDayPanel: View {
         .accessibilityAddTraits(.isButton)
     }
 
+    /// A day to come is pale, in its theme's own ink.
     @ViewBuilder
     private var ground: some View {
+        let place = CoverPlace(x: 0.5, y: 0.27, reach: 58)
         if locked {
-            LinearGradient(colors: [Color(hex: 0xE9ECE8), Color(hex: 0xCBD3CD)], startPoint: .top, endPoint: .bottom)
+            ZStack {
+                CoverPaleGround(theme: cover.theme, radius: radius)
+                CoverArt(kind: cover.art, place: place, tint: Color(hex: cover.theme.ink), fade: .read)
+            }
         } else {
-            FuelGround(LibraryTopicArt.look(for: topic))
+            CoverBack(cover: cover, place: place, fade: .read)
         }
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 6) {
-            FineArt(LibraryTopicArt.art(for: topic).kind, tint: locked ? HomeTheme.day.green : .white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 100)
-                .opacity(locked ? 0.45 : 1)
-            Spacer(minLength: 4)
+            Spacer(minLength: 118)
             if group.phase == .today { LibraryPill(text: String(localized: "library.day.todayPill", defaultValue: "Today")) }
             HStack(spacing: 6) {
                 if locked { Image(systemName: "lock.fill").font(.system(size: 13)).accessibilityHidden(true) }
@@ -132,10 +140,9 @@ private struct LibraryDayPanel: View {
             ForEach(group.reads) { read in
                 Text(read.title)
                     .font(FATypography.display(group.reads.count == 1 ? 24 : 19, relativeTo: .title3))
-                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(meta).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(locked ? 1 : 0.92)
+            Text(meta).font(FATypography.sans(15, relativeTo: .subheadline))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.leading)
@@ -173,34 +180,58 @@ enum LibraryDayCopy {
 
 // MARK: - A read as a card (titles only)
 
+/// A read on its cover, two to a row; pale while its day is still to come.
 struct LibraryReadCard: View {
     let kicker: String?
     let title: String
+    let cover: LibraryCover
     var lockedDay: Int? = nil
     let onPress: () -> Void
 
+    private let radius: CGFloat = 28
+
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         Button(action: onPress) {
-            FACard(padded: false) {
-                VStack(alignment: .leading, spacing: 3) {
-                    if let kicker, !kicker.isEmpty {
-                        Text(kicker.uppercased()).font(FATypography.sans(8.5, .bold, relativeTo: .caption2)).tracking(1.0)
-                            .foregroundStyle(FALibraryColor.gold).lineLimit(2).multilineTextAlignment(.leading)
-                    }
-                    Text(title).font(FATypography.display(14, relativeTo: .subheadline))
-                        .foregroundStyle(lockedDay == nil ? FAColor.charcoal : FAColor.stone)
-                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                    if let lockedDay {
-                        Label(LibraryDayCopy.status(.locked(opensOnDay: lockedDay)), systemImage: "lock.fill")
-                            .font(FATypography.sans(9.5, relativeTo: .caption2)).foregroundStyle(FAColor.stone).padding(.top, 2)
-                    }
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            words
+                .foregroundStyle(lockedDay == nil ? Color.white : HomeTheme.day.ink2)
+                .padding(16)
+                .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottomLeading)
+                .background { ground }
+                .clipShape(shape)
+                .overlay { if lockedDay == nil { CoverRim(radius: radius) } }
+                .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel([kicker, title, lockedDay.map { LibraryDayCopy.status(.locked(opensOnDay: $0)) }].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([kicker, title, lock].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var lock: String? { lockedDay.map { LibraryDayCopy.status(.locked(opensOnDay: $0)) } }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let kicker, !kicker.isEmpty { Text(kicker).font(FATypography.sans(14, relativeTo: .footnote)) }
+            Text(title).font(FATypography.display(19, relativeTo: .title3))
+            if let lock { Label(lock, systemImage: "lock.fill").font(FATypography.sans(14, relativeTo: .footnote)).padding(.top, 2) }
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 88)
+    }
+
+    @ViewBuilder
+    private var ground: some View {
+        let place = CoverPlace(x: 0.5, y: 0.27, reach: 44)
+        if lockedDay == nil {
+            CoverBack(cover: cover, place: place, fade: .read)
+        } else {
+            ZStack {
+                CoverPaleGround(theme: cover.theme, radius: radius)
+                CoverArt(kind: cover.art, place: place, tint: Color(hex: cover.theme.ink), fade: .read)
+            }
+        }
     }
 }
 
@@ -220,71 +251,6 @@ struct LibraryReadGrid<Item: Identifiable, Cell: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-// MARK: - By topic
-
-struct LibraryTopicCard: View {
-    let topic: LibrarySearch.Topic
-    let onPress: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        Button(action: onPress) {
-            ZStack(alignment: .topLeading) {
-                FuelGround(LibraryTopicArt.look(for: topic.key))
-                FineArt(LibraryTopicArt.art(for: topic.key).kind)
-                    .frame(width: 112, height: 90)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                Text(topic.name).font(FATypography.sans(17, .medium, relativeTo: .body)).foregroundStyle(Color.white)
-                    .padding(18)
-            }
-            .frame(maxWidth: .infinity, minHeight: 138)
-            .clipShape(shape)
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(topic.name)
-    }
-}
-
-// MARK: - A video tile
-
-struct LibraryVideoTile: View {
-    let video: LibraryVideo
-    var look: FuelGround.Look = .minerals
-    let onPress: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        Button(action: onPress) {
-            VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: "play.fill").font(.system(size: 17)).foregroundStyle(HomeTheme.day.ink)
-                    .frame(width: 46, height: 46).background(Color.white, in: Circle()).accessibilityHidden(true)
-                Spacer(minLength: 12)
-                Text(video.title).font(FATypography.sans(16, .medium, relativeTo: .body))
-                    .multilineTextAlignment(.leading).lineLimit(2)
-                Text(LibraryVideoCopy.source(video))
-                    .font(FATypography.sans(14, relativeTo: .footnote)).opacity(0.9)
-            }
-            .foregroundStyle(Color.white)
-            .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 156, alignment: .leading)
-            .background {
-                ZStack(alignment: .topTrailing) {
-                    FuelGround(look)
-                    FineArt(.voice).frame(width: 130, height: 56).padding(.top, 14)
-                }
-            }
-            .clipShape(shape)
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(video.title). \(LibraryVideoCopy.source(video)). \(String(localized: "library.video.a11y", defaultValue: "Video"))")
-        .accessibilityHint(String(localized: "library.video.hint", defaultValue: "Plays in the app"))
     }
 }
 

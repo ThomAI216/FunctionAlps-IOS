@@ -1,9 +1,9 @@
 import SwiftUI
 
-// The Library's look: a colour field with one fine drawing per topic, the cream sheet sliding over it, hairline rows.
+// What the Library's pages share: the hairline rows, the pills, the progress line; and the colour-field page of an action card.
 
 extension LibraryTopicArt {
-    /// The colour field of a topic.
+    /// The colour field of a topic (Orbi's cards; the Library itself draws covers, `LibraryCovers`).
     static func look(for topic: String?) -> FuelGround.Look {
         switch LibraryLogic.topicKey(topic) {
         case "sommeil": .vitamins
@@ -153,7 +153,7 @@ struct LibraryHeroProgress: View {
     }
 }
 
-/// A small pill: translucent white on a colour field.
+/// A small pill on a colour field: a shade darker than its ground, so its white words stay readable.
 struct LibraryPill: View {
     let text: String
 
@@ -161,22 +161,8 @@ struct LibraryPill: View {
         Text(text).font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(Color.white)
             .padding(.horizontal, 13).padding(.vertical, 6)
             .frame(minHeight: 32)
-            .background(Color.white.opacity(0.16), in: Capsule())
-            .overlay { Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 1) }
-    }
-}
-
-/// The small square of colour with a topic's drawing that leads a row.
-struct LibraryArtTile: View {
-    let kind: FineArt.Kind
-    let look: FuelGround.Look
-
-    var body: some View {
-        FuelGround(look)
-            .overlay { FineArt(kind).padding(9) }
-            .frame(width: 62, height: 62)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .accessibilityHidden(true)
+            .background(Color.black.opacity(0.16), in: Capsule())
+            .overlay { Capsule().strokeBorder(Color.white.opacity(0.4), lineWidth: 1) }
     }
 }
 
@@ -185,10 +171,9 @@ enum LibraryRowEnd: Equatable {
     case chevron, locked, read, new
 }
 
-/// A hairline row: the topic's tile, the title, one quiet line.
+/// A hairline row: a small cover, the title, one quiet line.
 struct LibraryArtRow: View {
-    var topic: String? = nil
-    var kind: FineArt.Kind? = nil
+    let cover: LibraryCover
     let title: String
     var subtitle: String = ""
     var end: LibraryRowEnd = .chevron
@@ -198,7 +183,7 @@ struct LibraryArtRow: View {
         Button(action: onPress) {
             VStack(spacing: 0) {
                 HStack(spacing: 14) {
-                    LibraryArtTile(kind: kind ?? LibraryTopicArt.art(for: topic).kind, look: LibraryTopicArt.look(for: topic))
+                    CoverTile(cover: cover, side: 64, pale: end == .locked)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(title).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                         if !subtitle.isEmpty {

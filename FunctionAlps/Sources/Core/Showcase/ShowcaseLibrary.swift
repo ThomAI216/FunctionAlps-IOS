@@ -7,16 +7,18 @@ import Foundation
 ///
 /// Scenes (`-FAShowcase <id>`): `library` (home) · `library-locked` (the "Opens on day 11" sheet) · `library-search`
 /// (results for `-FAQuery`, default "sleep") · `library-read` (a read, with Practice it) · `library-watch` (a YouTube video, in
-/// the app's player). Optional: `-FATrackDay <n>` moves the member's day.
+/// the app's player) · `library-track` (a track the practice put first, on its third lesson). Optional: `-FATrackDay <n>` moves the member's day.
 enum ShowcaseLibrary {
     static var isOn: Bool {
         switch Showcase.screen {
-        case .library?, .libraryLocked?, .librarySearch?, .libraryRead?, .libraryWatch?: true
+        case .library?, .libraryLocked?, .librarySearch?, .libraryRead?, .libraryWatch?, .libraryTrack?: true
         case .habits?, .habitOpen?, .habitPage?, .habitFirst?: true   // the same sample library: the reads' days soft-lock the habit page's reads
         default: false
         }
     }
 
+    /// The sample track of `library-track`, two lessons done.
+    static let trackSlug = "sleep-repair"
     static let readSlug = "light-sets-your-body-clock"
     static var query: String {
         let args = ProcessInfo.processInfo.arguments
@@ -40,7 +42,26 @@ enum ShowcaseLibrary {
         raw.progress = ShowcaseLibraryContent.articles.filter { $0.day < day && $0.slug != readSlug }
             .map { LibraryRawProgress(trackId: nil, contentSlug: $0.slug) }
         raw.access = .open
+        addTracks(&raw)
         return raw
+    }
+
+    /// Two of the sample tracks as the practice's priorities: sleep on its third lesson, the gut not started.
+    private static func addTracks(_ raw: inout LibraryRaw) {
+        let minutes = [5, 4, 6, 5, 4, 4]
+        for (n, track) in [LibraryDemo.tracks[2], LibraryDemo.tracks[0]].enumerated() {
+            let id = "library-track-\(n)"
+            raw.tracks.append(LibraryRawTrack(id: id, slug: String(track.slug.dropFirst(5)), title: track.title, description: track.description,
+                                              pillar: track.pillar, coverStyle: nil, position: n + 1, requiresStage: nil, requiresTrackId: nil))
+            raw.priorityTrackIds.append(id)
+            for (i, lesson) in track.lessons.enumerated() {
+                let slug = "sample-\(lesson.contentSlug.dropFirst(5))"
+                raw.lessons.append(LibraryRawLesson(trackId: id, position: lesson.position, contentSlug: slug))
+                raw.list.append(LibraryListRow(slug: slug, title: lesson.title, summary: nil, publishedAt: nil,
+                                               tags: [track.pillar, "minutes:\(minutes[i % minutes.count])"], isLocked: false, coverUrl: nil))
+                if n == 0, i < 2 { raw.progress.append(LibraryRawProgress(trackId: id, contentSlug: slug)) }
+            }
+        }
     }
 
     static var readSlugs: Set<String> { Set(raw().progress.map(\.contentSlug)) }

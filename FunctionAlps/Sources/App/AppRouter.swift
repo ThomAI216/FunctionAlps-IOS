@@ -445,7 +445,9 @@ final class AppRouter {
             } else if let slug = rest.first, !slug.isEmpty {
                 #if DEBUG
                 // The showcase's video shot: the player, pushed as a tap on a Watch tile would.
-                if Showcase.isOn, slug == "watch" { libraryPath.append(.libraryVideo(ShowcaseLibrary.video)) } else { libraryPath.append(.read(slug)) }
+                if Showcase.isOn, slug == "watch" { libraryPath.append(.libraryVideo(ShowcaseLibrary.video)) }
+                else if Showcase.isOn, slug == ShowcaseLibrary.trackSlug { libraryPath.append(.track(slug)) }
+                else { libraryPath.append(.read(slug)) }
                 #else
                 libraryPath.append(.read(slug))
                 #endif

@@ -173,37 +173,21 @@ struct SignalActionRow: View {
     }
 }
 
-/// A read of the library on its own cover (owner, 2026-12-23): the coloured ground of what it is about, a soft light and one
-/// of the app's fine drawings, then its title and reading time.
+/// A read of the library on its own cover (owner, 2026-12-23): the colours and the drawing of what it is about, the same
+/// as in the Library, then its title and reading time.
 struct SignalRelatedCard: View {
     let article: LibraryArticle
-    let cover: RelatedCover
+    let cover: LibraryCover
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
-        VStack(alignment: .leading, spacing: 4) {
-            FineArt(cover.art)
-                .frame(maxWidth: .infinity)
-                .frame(height: 112)
-                .padding(.bottom, 8)
-            Text(article.title).font(FATypography.display(22, relativeTo: .title2))
-            Text(meta).font(FATypography.sans(14, relativeTo: .footnote))
-        }
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(Color.white)
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                AboutGround(theme: cover.theme)
-                RadialGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0)], center: UnitPoint(x: 0.72, y: 0.08), startRadius: 0, endRadius: 190)
+        CoverCard(cover: cover, place: CoverPlace(x: 0.6, y: 0.38, reach: 84), minHeight: 214) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(article.title).font(FATypography.display(24, relativeTo: .title2))
+                Text(meta).font(FATypography.sans(14, relativeTo: .footnote))
             }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 96)
         }
-        .clipShape(shape)
-        .contentShape(shape)
         .accessibilityElement(children: .combine)
     }
 

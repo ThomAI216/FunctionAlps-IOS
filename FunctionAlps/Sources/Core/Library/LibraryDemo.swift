@@ -64,7 +64,8 @@ enum LibraryDemo {
         for t in tracks {
             if let i = t.lessons.firstIndex(where: { $0.contentSlug == slug }) {
                 return ReaderResult(kind: .lesson, title: t.lessons[i].title, pillar: t.pillar, bodyMd: readerBody, locked: false, lockReason: nil, supplement: false,
-                                    track: ReaderResult.TrackRef(slug: t.slug, title: t.title, index: i, total: t.lessons.count), pair: nil)
+                                    track: ReaderResult.TrackRef(slug: t.slug, title: t.title, index: i, total: t.lessons.count), pair: nil,
+                                    cover: LibraryCovers.lessons(of: t)[i])
             }
         }
         if let r = resources.first(where: { $0.slug == slug }) {

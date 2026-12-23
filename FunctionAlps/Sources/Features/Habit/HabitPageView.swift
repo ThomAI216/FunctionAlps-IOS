@@ -99,8 +99,11 @@ struct HabitPageView: View {
         }
         // Its reads, titles only, two to a row, under the steps (a read of a day still to come is soft-locked).
         if !c.reads.isEmpty {
+            let named = c.reads.map { (slug: $0.slug, title: $0.title) }
+            let covers = Dictionary(zip(c.reads.map(\.slug), LibraryCovers.covers(named: named)), uniquingKeysWith: { first, _ in first })
             LibraryReadGrid(items: c.reads) { read in
-                LibraryReadCard(kicker: String(localized: "habit.read.kicker", defaultValue: "Article"), title: read.title, lockedDay: read.opensOn) {
+                LibraryReadCard(kicker: String(localized: "habit.read.kicker", defaultValue: "Article"), title: read.title,
+                                cover: covers[read.slug] ?? LibraryCovers.cover(slug: read.slug, title: read.title), lockedDay: read.opensOn) {
                     open(read, model)
                 }
             }
@@ -180,7 +183,7 @@ struct HabitPageView: View {
 
     private func open(_ read: HabitPageRead, _ model: HabitPageModel) {
         if let day = read.opensOn {
-            softLock = LibrarySoftLock(day: day, titles: [read.title])
+            softLock = LibrarySoftLock(day: day, titles: [read.title], cover: LibraryCovers.cover(slug: read.slug, title: read.title))
         } else {
             router.push(.read(read.slug))
         }
