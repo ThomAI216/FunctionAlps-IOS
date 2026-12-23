@@ -263,7 +263,7 @@ $$;
 -- SupplementEffect. Minutes only for what is felt, and only those a source gives.
 create or replace function public._supplement_effect(p_names text[], p_french boolean)
 returns jsonb language sql stable set search_path = public, pg_temp as $$
-  select jsonb_strip_nulls(jsonb_build_object('kind', t.kind,
+  select jsonb_strip_nulls(jsonb_build_object('key', t.key, 'kind', t.kind,
            'starts', case when t.kind = 'felt' then t.starts_min end, 'peaks', case when t.kind = 'felt' then t.peaks_min end, 'ends', case when t.kind = 'felt' then t.ends_min end, 'ends_floor', case when t.kind = 'felt' and t.ends_is_floor then true end,
            'label', case when p_french then t.name_fr else t.name_en end, 'words', coalesce(case when p_french then t.why_fr else t.why_en end, ''),
            'empty_stomach', case when t.empty_stomach then true end, 'caution', case when p_french then t.caution_fr else t.caution_en end))

@@ -29,7 +29,7 @@ it shows inside the wheel of the day when they take it and how long it acts." Bu
 `supplement-research` POST `{query?, brand?, barcode?, locale}` → 202 `{id, status}`; 403 `no_member|consent_required|ai_off`, 429 `daily_limit`, 503 `unavailable`.
 `SupplementLookup` `{id, status: "queued"|"searching"|"reading"|"done"|"not_found"|"failed", product?: SupplementProduct}`.
 `SupplementDay` `{day, taken: [{id, name, moment, at: "HH:mm", ticked: bool, effect?: SupplementEffect}]}`; `at` = the tick's time, else the usual time of that moment in the member's week.
-`SupplementEffect` `{kind: "felt"|"builds"|"steady", starts?, peaks?, ends?` (minutes after taking; each may be missing, then no source gives it and no arc is drawn)`, label, words, empty_stomach?: true, caution?}`, the main active compound of the product; only from an approved timing.
+`SupplementEffect` `{key, kind: "felt"|"builds"|"steady", starts?, peaks?, ends?, ends_floor?: true` (minutes after taking; each may be missing, then no source gives it; `ends_floor`: the end is only the longest time a study tested, so the app says "at least until")`, label, words, empty_stomach?: true, caution?}`, the main active compound of the product; only from an approved timing.
 `SupplementTip` `{kind: "moment"|"food"|"effect"|"caution"|"learned", text, empty_stomach?: true` (on `food`)`, sources: [{title, url}]}`; only approved.
 `OwnSupplementDraft` gains optional `entity_id`, `lookup_id`, `purpose`: `sleep|recovery|training|focus|energy|digestion|immunity|skin_hair|bones_joints|general|practitioner|other` ("What do you take it for?", always skippable).
 

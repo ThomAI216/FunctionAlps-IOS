@@ -256,15 +256,16 @@ select t.refuses('felt with only its end is not approved', '22023', $$select sta
 select t.refuses('a caution in one language only', '22023', $$select staff_supplement_decide('timing', 'caffeine', true, '{"caution_en":"Only here."}')$$);
 select t.is('refused rows need nothing', staff_supplement_decide('timing', 'valerian', false) ->> 'status', 'rejected');
 select t.is('felt with its start and end is', staff_supplement_decide('timing', 'valerian', true, '{"starts_min":30}') ->> 'status', 'approved');
-select t.is('felt with its peak is', staff_supplement_decide('timing', 'caffeine', true, '{"ends_min":300}'), '{"kind":"timing","id":"caffeine","status":"approved"}'::jsonb);
+select t.is('felt with its peak is', staff_supplement_decide('timing', 'caffeine', true, '{"ends_min":300,"ends_is_floor":true}'), '{"kind":"timing","id":"caffeine","status":"approved"}'::jsonb);
+do $$ begin if (select ends_is_floor from supplement_timings where key = 'caffeine') is distinct from true then raise exception 'FAILED staff can mark an end as a floor'; end if; end $$;
 select staff_supplement_decide('timing', 'magnesium', true);
 select staff_supplement_decide('timing', 'iron', true);
 select t.is('dated and signed', (select approved_by::text || (approved_at is not null) from supplement_timings where key = 'caffeine') || (select count(*) from supplement_decisions where decided_by = '1ead0000-0000-4000-8000-000000000001'), '1ead0000-0000-4000-8000-000000000001true5');
 select t.a();
-select t.is('the effect: the felt one before the first line, no invented start', t.taken(t.got('wait'), 'evening') -> 'effect', '{"kind":"felt","peaks":60,"ends":300,"label":"Caffeine","words":"Why caffeine."}'::jsonb);
-select t.is('a prescription by its name, with its caution', t.taken('dd000000-0000-4000-8000-000000000001', 'bedtime') -> 'effect', '{"kind":"builds","label":"Magnesium","words":"Why magnesium.","caution":"Care with magnesium."}'::jsonb);
+select t.is('the effect: the felt one before the first line, no invented start', t.taken(t.got('wait'), 'evening') -> 'effect', '{"key":"caffeine","kind":"felt","peaks":60,"ends":300,"ends_floor":true,"label":"Caffeine","words":"Why caffeine."}'::jsonb);
+select t.is('a prescription by its name, with its caution', t.taken('dd000000-0000-4000-8000-000000000001', 'bedtime') -> 'effect', '{"key":"magnesium","kind":"builds","label":"Magnesium","words":"Why magnesium.","caution":"Care with magnesium."}'::jsonb);
 select t.is('empty stomach', t.taken(t.got('iron'), 'evening') #> '{effect,empty_stomach}', 'true'::jsonb);
-select t.is('… not over a prescription', t.taken('dd000000-0000-4000-8000-000000000003', 'evening') -> 'effect', '{"kind":"builds","label":"Iron","words":"Why iron."}'::jsonb);
+select t.is('… not over a prescription', t.taken('dd000000-0000-4000-8000-000000000003', 'evening') -> 'effect', '{"key":"iron","kind":"builds","label":"Iron","words":"Why iron."}'::jsonb);
 select t.is('tips: every caution, also of a line that is not the main one', member_supplement_tips(t.got('wait')), '[{"kind":"moment","text":"Best moment: in the morning.","sources":[{"title":"Paper","url":"https://doi.org/10.1000/abc"}]},
   {"kind":"effect","text":"Why caffeine.","sources":[{"title":"Paper","url":"https://doi.org/10.1000/abc"}]},{"kind":"caution","text":"Care with magnesium.","sources":[]}]'::jsonb);
 select t.is('tips: empty stomach', member_supplement_tips(t.got('iron')) -> 1, '{"kind":"food","text":"Best on an empty stomach.","empty_stomach":true,"sources":[]}'::jsonb);
