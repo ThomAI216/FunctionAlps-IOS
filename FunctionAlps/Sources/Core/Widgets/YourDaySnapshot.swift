@@ -6,7 +6,7 @@ struct YourDaySnapshot: Codable, Equatable, Sendable {
     enum Kind: String, Codable, Sendable { case meal, move, calm, writing }
 
     /// The drawing that goes with a thing: the same as on its card in the app.
-    enum Art: String, Codable, Sendable { case food, move, breath, mind, sun, sleep, plan }
+    enum Art: String, Codable, Sendable { case food, move, walk, breath, mind, sun, sleep, plan }
 
     /// Something that has its own time: a meal, a session, a quiet moment.
     struct Stop: Codable, Equatable, Sendable {
@@ -16,6 +16,8 @@ struct YourDaySnapshot: Codable, Equatable, Sendable {
         let length: Int
         /// It happened (a walk the watch counted): it keeps its light once passed. Nil = planned.
         var done: Bool? = nil
+        /// A drawing of its own, where its kind does not say enough (a walk). Nil = the kind's.
+        var art: Art? = nil
     }
 
     struct Action: Codable, Equatable, Sendable {
@@ -138,7 +140,7 @@ struct YourDayNow: Equatable, Sendable {
         for stop in day.stops where stop.done != true {
             let at = Self.span(day.wake, stop.minute)
             guard at < whole, passed <= at + max(Self.grace, stop.length) else { continue }
-            let row = Row(id: "\(stop.kind.rawValue)-\(stop.minute)", name: stop.name, minute: stop.minute, isMeal: stop.kind == .meal, art: Self.art(stop.kind))
+            let row = Row(id: "\(stop.kind.rawValue)-\(stop.minute)", name: stop.name, minute: stop.minute, isMeal: stop.kind == .meal, art: stop.art ?? Self.art(stop.kind))
             found.append((at, row, true))
         }
         for action in day.actions where !action.done {

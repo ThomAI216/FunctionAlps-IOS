@@ -55,7 +55,8 @@ enum YourDayWriter {
         guard let wake = day.wake, let bed = day.bed, wake != bed else { return nil }
         let stops: [YourDaySnapshot.Stop] = day.moments.compactMap { moment in
             guard let drawn = Self.kind(moment.kind) else { return nil }
-            return YourDaySnapshot.Stop(kind: drawn, name: moment.title ?? DialWords.name(moment), minute: moment.start, length: moment.length, done: moment.counted ? true : nil)
+            return YourDaySnapshot.Stop(kind: drawn, name: moment.title ?? DialWords.name(moment), minute: moment.start, length: moment.length, done: moment.counted ? true : nil,
+                                        art: DialIcons.symbol(moment) == "figure.walk" ? .walk : nil)
         }
         let list: [YourDaySnapshot.Action] = actions.filter { !$0.name.isEmpty }.map { action in
             YourDaySnapshot.Action(id: action.id, name: action.name, minute: DialClock.wrap(Int((action.hour * 60).rounded())), timed: action.timed, done: action.done, art: arts[action.id])

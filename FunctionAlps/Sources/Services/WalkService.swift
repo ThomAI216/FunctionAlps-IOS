@@ -157,7 +157,7 @@ extension YourDayStore {
         let planned = kept.stops.filter { $0.done != true }
         let new: [YourDaySnapshot.Stop] = walks.filter { walk in
             !planned.contains { $0.kind == .move && $0.minute < walk.end && walk.start < $0.minute + $0.length }
-        }.map { YourDaySnapshot.Stop(kind: .move, name: WalkWords.name($0), minute: $0.start, length: max(15, $0.minutes), done: true) }
+        }.map { YourDaySnapshot.Stop(kind: .move, name: WalkWords.name($0), minute: $0.start, length: max(15, $0.minutes), done: true, art: $0.onFoot ? .walk : nil) }
         let stops = (planned + new).sorted { $0.minute < $1.minute }
         guard stops != kept.stops else { return false }
         write(YourDaySnapshot(date: kept.date, wake: kept.wake, bed: kept.bed, stops: stops, actions: kept.actions, plan: kept.plan))
