@@ -168,6 +168,13 @@ jobs:
             shoot h08-home-recipe-evening home-recipe-evening 14
             shootfr h07-home-recipe-fr home-recipe 14
             shoot h09-home-scan home-scan 14
+            # The supplements on the wheel (one chosen, then before anything is approved) and their card on Home (2026-12-23).
+            shoot h12-home-supplements home-supplements 14
+            shootfr h12-home-supplements-fr home-supplements 14
+            shoot h13-supplement-wheel supplement-wheel 13
+            PAGE=caffeine shoot h14-supplement-wheel-caffeine supplement-wheel 13
+            PAGE=caffeine shootfr h14-supplement-wheel-caffeine-fr supplement-wheel 13
+            PAGE=checking shoot h15-supplement-wheel-checking supplement-wheel 13
             xcrun simctl ui "$UDID" content_size accessibility-large
             shoot h10-home-recipe-large-text home-recipe 14
             shoot h06-home-large-text home-midday 13

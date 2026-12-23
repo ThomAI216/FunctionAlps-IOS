@@ -28,6 +28,12 @@ struct DayDial: View {
     let tours: Bool
     /// The day's actions, as dots outside the ring.
     let actions: [DialAction]
+    /// When the supplements are taken, as signs outside the ring. Nil = the page does not show them.
+    let supplements: DialSupplements?
+    /// The one supplement whose hours are lit inside the ring.
+    let supplement: String?
+    /// The bars step back, for a page about something else.
+    let quiet: Bool
     let onMove: (@MainActor (Int) -> Void)?
     let onPick: (@MainActor (Int) -> Void)?
 
@@ -49,7 +55,7 @@ struct DayDial: View {
 
     /// `onPick`: a tap on the ring. `onMove`: the handle's new time, in steps of 15 minutes.
     init(day: DialDay, size: CGFloat, look: Look? = nil, selected: DialKind? = nil, lit: Set<DialKind> = [], center: Center = .sleep, handle: DialHandle? = nil,
-         point: DialStop? = nil, tours: Bool = false, actions: [DialAction] = [],
+         point: DialStop? = nil, tours: Bool = false, actions: [DialAction] = [], supplements: DialSupplements? = nil, supplement: String? = nil, quiet: Bool = false,
          onMove: (@MainActor (Int) -> Void)? = nil, onPick: (@MainActor (Int) -> Void)? = nil) {
         self.day = day
         self.size = size
@@ -60,6 +66,9 @@ struct DayDial: View {
         self.point = point
         self.tours = tours
         self.actions = actions
+        self.supplements = supplements
+        self.supplement = supplement
+        self.quiet = quiet
         self.onMove = onMove
         self.onPick = onPick
     }
@@ -69,11 +78,17 @@ struct DayDial: View {
     private var large: Bool { look == .large }
     /// The room around the ring: "12:00" and "Midnight", the triangle, the dots.
     private var edge: CGFloat {
+        let more = supplements != nil
         switch look {
-        case .large: return actions.isEmpty ? 20 : 26
-        case .compact: return actions.isEmpty ? 11 : 19
+        case .large: return actions.isEmpty ? (more ? 23 : 20) : (more ? 33 : 26)
+        case .compact: return actions.isEmpty ? (more ? 14 : 11) : (more ? 24 : 19)
         case .still: return 1
         }
+    }
+    /// The supplements' own track, outside the actions' dots.
+    private var track: CGFloat {
+        if large { return actions.isEmpty ? 10 : 20 }
+        return actions.isEmpty ? 8 : 17
     }
     private var radius: CGFloat { size / 2 - edge }
     private var still: Bool { reduceMotion || !onScreen || scenePhase != .active || (look == .still && settled) }
@@ -82,7 +97,10 @@ struct DayDial: View {
     var body: some View {
         ZStack {
             shade
-            ring
+            ring.opacity(quiet ? 0.42 : 1)
+            if let supplements, look != .still {
+                DialSupplementLayer(supplements: supplements, radius: radius, reach: track, small: !large, chosen: supplement, faint: !lit.isEmpty, still: still)
+            }
             if large { edgeLabels }
             if look != .still { DialHand(aim: aim, radius: radius, quick: finger != nil, small: !large, lift: lift) }
             if let handle { knob(handle) }
@@ -125,7 +143,7 @@ struct DayDial: View {
         }
         .onChange(of: finger == nil) { _, lifted in if lifted { grabbed = nil } }
         .sensoryFeedback(.selection, trigger: finger.map { DialMath.bar(of: $0) })
-        .modifier(DialVoice(label: [DialWords.summary(day), DialWords.actions(actions, wake: day.wake)].filter { !$0.isEmpty }.joined(separator: " "), value: spokenValue, adjust: large ? step : nil))
+        .modifier(DialVoice(label: label, value: spokenValue, adjust: large ? step : nil))
     }
 
     // MARK: Drawing
@@ -211,8 +229,9 @@ struct DayDial: View {
         .accessibilityHidden(true)
     }
 
-    /// The triangle stands where a word is: the word steps out.
+    /// The triangle or a supplement stands where a word is: the word steps out.
     private func covered(_ minute: Int, by reach: Int) -> Bool {
+        if signs.contains(where: { abs(DialMath.way(from: Double(minute), to: $0)) <= Double(reach) }) { return true }
         guard let aim else { return false }
         return DialClock.distance(minute, Int(aim) % 1440) <= reach
     }
@@ -258,11 +277,21 @@ struct DayDial: View {
         return stop?.aim
     }
 
-    /// The triangle steps out where a dot stands under it.
+    /// Where the supplements' signs stand.
+    private var signs: [Double] {
+        guard let supplements, look != .still else { return [] }
+        return supplements.places(track: Double(radius + track), width: DialSupplementLayer.room(supplements, small: !large))
+    }
+
+    /// The triangle steps out where a dot or a sign stands under it.
     private var lift: CGFloat {
         guard let aim else { return 0 }
         let room = DialDots.room(radius: radius)
         let near = DialDots.minutes(actions, radius: radius).contains { abs(DialMath.way(from: aim, to: $0)) < room }
+        let reach: Double = 13 / (Double(radius + track) * 2 * .pi) * Double(DialClock.day)
+        let sign = signs.contains { abs(DialMath.way(from: aim, to: $0)) < reach }
+        // Without dots the signs stand on the triangle's own track.
+        if sign { return near ? track + 1 : (actions.isEmpty ? 11 : 0) }
         return near ? 11 : 0
     }
 
@@ -334,6 +363,12 @@ struct DayDial: View {
 
     // MARK: VoiceOver
 
+    private var label: String {
+        var parts: [String] = [DialWords.summary(day), DialWords.actions(actions, wake: day.wake)]
+        if let supplements { parts.append(DialWords.supplements(supplements)) }
+        return parts.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
     private var spokenValue: String {
         if let handle { return DialWords.spoken(time: handle.minute, name: handle.name) }
         guard let spoken else { return "" }
@@ -352,12 +387,14 @@ struct DayDial: View {
 }
 
 /// Only the ring takes touches: the middle and the corners still scroll the page.
-private struct DialRing: Shape {
+struct DialRing: Shape {
     let edge: CGFloat
+    /// How far in from the rim it goes, as a share of the radius.
+    var depth: CGFloat = 0.42
 
     func path(in rect: CGRect) -> Path {
         let outer = rect.insetBy(dx: max(0, edge - 16), dy: max(0, edge - 16))
-        let reach = (rect.width / 2 - edge) * 0.42
+        let reach = (rect.width / 2 - edge) * depth
         var path = Path(ellipseIn: outer)
         path.addEllipse(in: rect.insetBy(dx: edge + reach, dy: edge + reach))
         return path

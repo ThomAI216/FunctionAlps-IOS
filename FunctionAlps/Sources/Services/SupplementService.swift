@@ -30,6 +30,10 @@ final class SupplementService {
     private(set) var dayNutrients: SupplementNutrients?
     /// Every new state of the list, for the widgets.
     @ObservationIgnored var onList: (([Supplement]) -> Void)?
+    /// When each supplement is taken and how long it acts, for the wheel of the day.
+    private(set) var day: SupplementDay?
+    /// The last read of `day` failed and nothing of today is known.
+    private(set) var dayFailed = false
 
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
@@ -47,6 +51,7 @@ final class SupplementService {
     private(set) var tips: [String: [SupplementTip]] = [:]
     @ObservationIgnored private let photoURLs = PhotoURLCache()
     @ObservationIgnored private var nutrientsRead: (key: String, task: Task<SupplementNutrients?, Never>)?
+    @ObservationIgnored private var dayRead: (key: String, task: Task<SupplementDay?, Never>)?
 
     private enum Key { static let explained = "fa.supplements.reminderExplained" }
 
@@ -97,6 +102,7 @@ final class SupplementService {
             dayNutrients = nil
             nutrientsRead = nil
             tips = [:]
+            forgetDay()
         }
         if case .loaded = phase {} else { phase = .loading }
         let member = loadedFor
@@ -136,6 +142,7 @@ final class SupplementService {
         dayNutrients = nil
         nutrientsRead = nil
         tips = [:]
+        forgetDay()
         loadedFor = nil
         ownDay = nil
         if loading { loadAgain = auth.currentUserId != nil }
@@ -338,6 +345,38 @@ final class SupplementService {
         let answer = await task.value
         guard nutrientsRead?.key == key else { return }
         if let answer { dayNutrients = answer } else { nutrientsRead = nil }
+    }
+
+    // MARK: The day on the wheel
+
+    /// Today's supplements with their times; nil while nothing of today is known.
+    var today: SupplementDay? { day.flatMap { $0.day == ISO8601.dayString(now()) ? $0 : nil } }
+
+    /// Read once per day and tick, however many wheels ask (`.task(id: version)`). A failed read is asked again by the next one,
+    /// and leaves what was known of today in place.
+    func loadDay() async {
+        let today = ISO8601.dayString(now())
+        let key = "\(auth.currentUserId ?? "")#\(today)#\(version)"
+        if let running = dayRead, running.key == key { _ = await running.task.value; return }
+        let backend = self.backend
+        let task = Task { () -> SupplementDay? in
+            do { return try await backend.supplementDay(today) } catch {
+                Log.data.error("supplements.day: \(String(describing: error), privacy: .public)")
+                return nil
+            }
+        }
+        dayRead = (key, task)
+        let answer = await task.value
+        guard dayRead?.key == key else { return }
+        // The day that was asked for, also when the answer does not repeat it.
+        if let answer { day = SupplementDay(day: today, taken: answer.taken) } else { dayRead = nil }
+        dayFailed = answer == nil && self.today == nil
+    }
+
+    private func forgetDay() {
+        day = nil
+        dayRead = nil
+        dayFailed = false
     }
 
     // MARK: The first-time explanation
