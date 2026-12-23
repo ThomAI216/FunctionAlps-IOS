@@ -33,7 +33,7 @@ def once(s,a,b):
     assert s.count(a)==1,(s.count(a),a[:90]); return s.replace(a,b)
 def after_line(s,starts,new):
     L=s.split('\n'); i=[k for k,l in enumerate(L) if any(l.startswith(x) for x in starts)]
-    assert len(i)==1 or (i and 'oca' in starts[0]),(starts,i); L[i[-1]+1:i[-1]+1]=new; return '\n'.join(L)
+    assert len(i)==1 or (i and ('Voice' in starts[0] or 'vocaux' in starts[0])),(starts,i); L[i[-1]+1:i[-1]+1]=new; return '\n'.join(L)
 def on_line(s,starts,fn):
     L=s.split('\n'); i=[k for k,l in enumerate(L) if any(l.startswith(x) for x in starts)]
     assert len(i)==1,(starts,i); n=fn(L[i[0]]); assert n!=L[i[0]]; L[i[0]]=n; return '\n'.join(L)
