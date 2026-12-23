@@ -47,15 +47,16 @@ enum ShowcaseMealPlan {
                     prescribedTitle: nil, excluded: false, alternativeIds: [], loggedMealId: logged)
     }
 
-    /// Seven days from today, four meals each; today's breakfast is already logged.
+    /// Seven days from today, four meals each; today's breakfast is already logged, and on Home whatever comes before the scene's hour.
     static func range() -> MealPlanRange {
         let days: [PlanDay] = (0..<7).map { offset in
             let pick = offset % 2
-            let logged: String? = offset == 0 ? "showcase-planned-breakfast" : nil
+            let hour = offset == 0 ? Showcase.homeHour ?? 9 : 0
+            func eaten(_ name: String, by time: Int) -> String? { hour >= time ? "showcase-planned-" + name : nil }
             let meals = [
-                meal(breakfasts[pick], type: .breakfast, day: offset, logged: logged),
-                meal(lunches[pick], type: .lunch, day: offset),
-                meal(snacks[pick], type: .snack, day: offset),
+                meal(breakfasts[pick], type: .breakfast, day: offset, logged: eaten("breakfast", by: 9)),
+                meal(lunches[pick], type: .lunch, day: offset, logged: eaten("lunch", by: 14)),
+                meal(snacks[pick], type: .snack, day: offset, logged: eaten("snack", by: 19)),
                 meal(dinners[pick], type: .dinner, day: offset),
             ]
             return PlanDay(date: ShowcaseData.day(offset), planId: planId, meals: meals)
@@ -128,7 +129,7 @@ enum ShowcaseMealPlan {
 
 /// These stand in for the protocol's empty defaults in the screenshot build. Writes are accepted and forgotten.
 extension ShowcaseBackend {
-    func mealPlan() async throws -> MealPlanRange { ShowcaseMealPlan.range() }
+    func mealPlan() async throws -> MealPlanRange { Showcase.screen == .homeScan ? .empty : ShowcaseMealPlan.range() }
     func logPlannedMeal(slotId: String, planDate: String) async throws -> PlannedMealLog { PlannedMealLog(mealLogId: "showcase-planned", created: true) }
     func swapCandidates(slotId: String, planDate: String, anyMeal: Bool) async throws -> [SwapCandidate] { ShowcaseMealPlan.candidates() }
     func swapPlannedMeal(slotId: String, recipeId: String, planDate: String) async throws -> SwapOutcome { SwapOutcome(changed: false, recipeId: recipeId, kind: nil) }

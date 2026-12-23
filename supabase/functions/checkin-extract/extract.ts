@@ -12,6 +12,7 @@
 // THE MENU comes from the phone (built from FunctionalSchema / GutSchema, the one source of the questions),
 // so the questions are never copied here. It is bounded and every answer read back is checked against it:
 // a key the menu does not offer is dropped, never passed on.
+import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
 const PRODUCT = Deno.env.get("INFOMANIAK_AI_PRODUCT_ID") ?? Deno.env.get("INFOMANIAK_PRODUCT_ID") ?? "108797"
 const API_KEY = Deno.env.get("INFOMANIAK_AI_API_KEY")
 export const TEXT_MODEL = Deno.env.get("SOVEREIGN_CHAT_MODEL") ?? "Qwen/Qwen3.8-27B-FP8"
@@ -133,7 +134,7 @@ export async function extractFromNote(input: ExtractInput): Promise<ExtractResul
       stream: false,
       // Qwen 3.8 thinks by default; off, the JSON lands in message.content.
       reasoning_effort: "none",
-      response_format: { type: "json_object" },
+      response_format: JSON_OBJECT_FORMAT,
     }),
   })
   const raw = await resp.text()

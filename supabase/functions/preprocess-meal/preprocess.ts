@@ -37,6 +37,7 @@
 // the model is chosen like every other sovereign call (SOVEREIGN_CHAT_MODEL, full id — the
 // `qwen3` alias is retired by Infomaniak on 2026-11-23). The old INFOMANIAK_TEXT_MODEL secret is
 // deliberately NOT read any more, so a forgotten Mistral value cannot keep this on Mistral.
+import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
 const PRODUCT = Deno.env.get("INFOMANIAK_AI_PRODUCT_ID") ?? Deno.env.get("INFOMANIAK_PRODUCT_ID") ?? "108797"
 const API_KEY = Deno.env.get("INFOMANIAK_AI_API_KEY")
 export const TEXT_MODEL = Deno.env.get("SOVEREIGN_CHAT_MODEL") ?? "Qwen/Qwen3.8-27B-FP8"
@@ -114,7 +115,7 @@ export async function preprocessTranscript(input: PreprocessInput): Promise<Prep
       stream: false,
       // Qwen 3.8 thinks by default; off, the JSON lands in message.content.
       reasoning_effort: "none",
-      response_format: { type: "json_object" },
+      response_format: JSON_OBJECT_FORMAT,
     }),
   })
   const raw = await resp.text()

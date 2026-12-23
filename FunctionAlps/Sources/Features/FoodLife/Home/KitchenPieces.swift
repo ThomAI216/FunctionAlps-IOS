@@ -316,7 +316,7 @@ struct KitchenProblem: View {
     }
 }
 
-/// The energy and macros of a dish or a day, on the page's moving dark colour. A value with no data is left out.
+/// The energy and macros of a dish or a day, on the moving colour of the calories. A value with no data is left out.
 struct DishNumbers: View {
     let kcal: Double?
     /// "kcal a person", "of 1,850 kcal"

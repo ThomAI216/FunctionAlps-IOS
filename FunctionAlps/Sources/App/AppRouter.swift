@@ -75,6 +75,8 @@ enum Route: Hashable {
     // Macros & micros (the Expo `macros-details`, `nutrition-macros`, `micronutrients`, `micro-group/*`, `micro-nutrient/*`)
     case macros
     case nutritionTargets
+    /// The targets, scrolled to one card: `kcal` · `protein` · `carbs` · `fat` · `fibre`.
+    case nutritionTarget(String)
     case micronutrients
     case microGroup(String)
     case microNutrient(String)
@@ -88,10 +90,6 @@ enum Route: Hashable {
     case notifications
     case gutCheckin
     case gutIntelligence
-    // The scores hub (the Expo `(screens)/scores`) and its signal pages (`score/[key]`)
-    case scores
-    case bodySignal(BodySignal)
-    case gutSignal(GutSignal)
     // Released lab results (labs workspace v2, WP-7b): the list, one release, one marker of it
     case labResults
     case labResult(String)
@@ -135,15 +133,6 @@ final class AppRouter {
     var tab: Tab = .home
     /// Items the practice sent and the member never opened — the Library tab's badge (refreshed on each tab change).
     var libraryBadge = 0
-    /// The pillar the Trends tab should open on arrival (the hub's pillar tiles); consumed once.
-    var pendingPillar: MemberScores.Pillar?
-
-    /// The scores hub's way into the Trends tab: switch, pop, and hand over the pillar to expand.
-    func openTrends(pillar: MemberScores.Pillar?) {
-        pendingPillar = pillar
-        trendsPath = []
-        tab = .trends
-    }
 
     /// A check-in reminder opens the check-in by the clock; the screenshots name the moment they frame.
     private static func checkinRoute(_ slot: MomentSlot) -> Route {
@@ -161,6 +150,23 @@ final class AppRouter {
         case .food: foodPath.append(route)
         case .library: libraryPath.append(route)
         case .profile: profilePath.append(route)
+        }
+    }
+
+    /// "Adjust my protein". A macro page opened from the targets goes back to them: they may hold changes not yet validated.
+    func openTarget(_ key: String) {
+        let behind: Route? = currentPath.dropLast().last
+        let fromTargets: Bool = switch behind {
+        case .nutritionTargets, .nutritionTarget: true
+        default: false
+        }
+        guard fromTargets else { push(.nutritionTarget(key)); return }
+        switch tab {
+        case .home: homePath.removeLast()
+        case .trends: trendsPath.removeLast()
+        case .food: foodPath.removeLast()
+        case .library: libraryPath.removeLast()
+        case .profile: profilePath.removeLast()
         }
     }
 
@@ -271,13 +277,13 @@ final class AppRouter {
             tab = .food; foodPath = []
             pendingCapture = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "capture" && $0.value == "1" } ?? false
         case "nutrition":
-            // nutrition[/macros|/targets|/micros|/macro/<key>|/group/<key>|/nutrient/<key>|/life[/<page>]|/recipe/<id>|/coach[/<topic>]]
+            // nutrition[/macros|/targets[/<key>]|/micros|/macro/<key>|/group/<key>|/nutrient/<key>|/life[/<page>]|/recipe/<id>|/coach[/<topic>]]
             tab = .food; foodPath = []
             let rest = Array(parts.dropFirst())
             let key = rest.dropFirst().first
             switch rest.first {
             case "macros": foodPath = [.macros]
-            case "targets": foodPath = [.nutritionTargets]
+            case "targets": foodPath = [key.map(Route.nutritionTarget) ?? .nutritionTargets]
             case "micros": foodPath = [.micronutrients]
             case "macro": if let key { foodPath = [.macro(key)] }
             case "group": if let key { foodPath = [.microGroup(key)] }
@@ -300,7 +306,9 @@ final class AppRouter {
             } else if rest.first == "about", rest.count > 1, let key = SignalAboutKey(rawValue: rest[1]) {
                 trendsPath = [.signalAbout(key.rawValue)]
             }
-        case "scores": tab = .trends; trendsPath = [.scores]
+        case "scores":
+            // The scores page is gone (2026-12-23): an old link lands where the scores live now.
+            tab = .trends; trendsPath = []
         case "action":
             // action/<habitId> — one action of the plan, on its card (a reminder can open it).
             tab = .home; homePath = []
@@ -634,6 +642,7 @@ struct MainTabView: View {
         case .health: HealthView()
         case .macros: MacrosDetailsView()
         case .nutritionTargets: NutritionTargetsView()
+        case .nutritionTarget(let key): NutritionTargetsView(focus: key)
         case .micronutrients: MicronutrientsView()
         case .microGroup(let key): MicroGroupView(groupKey: key)
         case .microNutrient(let key): MicroNutrientView(nutrientKey: key)
@@ -644,9 +653,6 @@ struct MainTabView: View {
         case .notifications: NotificationsSettingsView()
         case .gutCheckin: GutCheckinView()
         case .gutIntelligence: GutIntelligenceView()
-        case .scores: ScoresHubView()
-        case .bodySignal(let s): SignalDetailView(kind: .body(s))
-        case .gutSignal(let s): SignalDetailView(kind: .gut(s))
         case .labResults: LabResultsView()
         case .documents: DocumentsView()
         case .reportDoc(let id): ReportDocView(reportId: id)

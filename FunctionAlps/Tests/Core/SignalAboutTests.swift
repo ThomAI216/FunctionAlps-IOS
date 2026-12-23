@@ -3,8 +3,8 @@ import Testing
 @testable import FunctionAlps
 
 /// The signal explanations (owner, 2026-11-11): the content decodes tolerantly, the newest approved version wins, evidence
-/// maps to the owner's badge colours, and the pure helpers (action match, related reading, the map's geometry) behave.
-@Suite("Signal explanations — decoding, newest version, evidence styles, matching, map")
+/// maps to a level, and the pure helpers (action match, related reading) behave. The page's own logic: `SignalAboutPageTests`.
+@Suite("Signal explanations — decoding, newest version, evidence, matching")
 struct SignalAboutTests {
     private static let full = """
     {
@@ -99,13 +99,6 @@ struct SignalAboutTests {
         #expect(SignalExplanation.newestPerSignal([row("sleep", 3, "newest"), row("sleep", 1, "old")])["sleep"]?.version == 3)
     }
 
-    @Test("Strong is a filled green badge, moderate blue, emerging purple (owner, 2026-11-11)")
-    func evidenceBadgeStyles() {
-        #expect(SignalEvidence.strong.badge == .init(backgroundHex: 0x4A8A5C, backgroundOpacity: 1, foregroundHex: 0xFFFFFF))
-        #expect(SignalEvidence.moderate.badge == .init(backgroundHex: 0x4F86C6, backgroundOpacity: 0.18, foregroundHex: 0x1D4E89))
-        #expect(SignalEvidence.emerging.badge == .init(backgroundHex: 0x8E7CC3, backgroundOpacity: 0.18, foregroundHex: 0x5B4A9E))
-    }
-
     @Test("Evidence words map to a level; mixed levels read as moderate; anything unknown as emerging")
     func evidenceMapping() {
         #expect(SignalEvidence(raw: "strong") == .strong)
@@ -117,13 +110,6 @@ struct SignalAboutTests {
         #expect(SignalEvidence(raw: "") == .emerging)
         #expect(SignalEvidence(raw: nil) == .emerging)
         #expect(SignalEvidence(raw: "banana") == .emerging)
-    }
-
-    @Test("The map's line is solid for strong, dashed for moderate, dotted for emerging")
-    func evidenceLines() {
-        #expect(SignalEvidence.strong.line.dash.isEmpty)
-        #expect(SignalEvidence.moderate.line.dash == [5, 3.2])
-        #expect(SignalEvidence.emerging.line.roundCap && SignalEvidence.emerging.line.dash.count == 2)
     }
 
     // MARK: Action match
@@ -173,57 +159,6 @@ struct SignalAboutTests {
         #expect(SignalRelated.articles(for: .score, in: list).isEmpty)
         #expect(SignalRelated.articles(for: .stress, in: list).isEmpty)
         #expect(SignalRelated.articles(for: .sleep, in: list, limit: 0).isEmpty)
-    }
-
-    // MARK: The map
-
-    @Test("The map puts this signal in the centre and the other signals around it; the score has all six")
-    func mapNodes() {
-        let sleep = SignalMapLayout.make(centre: "sleep", connections: [])
-        #expect(sleep.nodes.count == 6 && sleep.nodes.filter(\.isCentre).map(\.key) == ["sleep"])
-        #expect(!sleep.nodes.contains { !$0.isCentre && $0.key == "sleep" })
-        let score = SignalMapLayout.make(centre: "score", connections: [])
-        #expect(score.nodes.count == 7 && score.nodes.filter(\.isCentre).map(\.key) == ["score"])
-    }
-
-    @Test("An out arrow leaves the centre, an in arrow arrives; unknown or self targets and repeats are skipped")
-    func mapEdges() {
-        let layout = SignalMapLayout.make(centre: "energy", connections: [
-            .init(to: "mood", direction: "out", label: "effort", evidence: "moderate"),
-            .init(to: "sleep", direction: "in", label: "alertness", evidence: "strong"),
-            .init(to: "mood", direction: "out", label: "again"),
-            .init(to: "energy", direction: "out", label: "self"),
-            .init(to: "weather", direction: "out", label: "unknown"),
-            .init(to: "focus", direction: "both", label: "both"),
-        ])
-        #expect(layout.edges.count == 3)
-        #expect(layout.edges[0].from == "energy" && layout.edges[0].to == "mood" && layout.edges[0].evidence == .moderate)
-        #expect(layout.edges[1].from == "sleep" && layout.edges[1].to == "energy" && layout.edges[1].evidence == .strong)
-        #expect(layout.edges[2].bothEnds && layout.edges[2].heads.count == 2)
-        #expect(layout.edges[0].heads.count == 1 && layout.edges[0].evidence.line.dash == [5, 3.2])
-    }
-
-    @Test("Every edge ends on its target's pill, and its label sits on the curve")
-    func mapGeometry() throws {
-        let layout = SignalMapLayout.make(centre: "sleep", connections: [.init(to: "energy", direction: "out", label: "alertness", evidence: "strong")])
-        let edge = try #require(layout.edges.first)
-        let target = try #require(layout.nodes.first { $0.key == "energy" })
-        let tip = try #require(edge.heads.first).tip
-        // The tip is just outside the target's rectangle (a 3-point margin), never inside the centre pill.
-        #expect(abs(tip.x - target.center.x) <= target.half.width + 3.5 && abs(tip.y - target.center.y) <= target.half.height + 3.5)
-        let centre = try #require(layout.nodes.first { $0.isCentre })
-        #expect(!(abs(tip.x - centre.center.x) < centre.half.width && abs(tip.y - centre.center.y) < centre.half.height))
-        #expect(edge.labelPoint.x > 0 && edge.labelPoint.x < layout.size.width && edge.labelPoint.y > 0 && edge.labelPoint.y < layout.size.height)
-    }
-
-    @Test("The score's arrows are straight; a signal's are bent so a pair of opposite arrows do not overlap")
-    func mapCurves() throws {
-        let score = SignalMapLayout.make(centre: "score", connections: [.init(to: "sleep", direction: "in", label: "1/6", evidence: "strong")])
-        let straight = try #require(score.edges.first)
-        let mid = CGPoint(x: (straight.start.x + straight.end.x) / 2, y: (straight.start.y + straight.end.y) / 2)
-        #expect(abs(mid.x - straight.control.x) < 4 && abs(mid.y - straight.control.y) < 4)
-        let pair = SignalMapLayout.make(centre: "sleep", connections: [.init(to: "stress", direction: "out", label: "a"), .init(to: "stress", direction: "in", label: "b")])
-        #expect(pair.edges.count == 2 && pair.edges[0].control != pair.edges[1].control)
     }
 
     @Test("Seven keys have a page, and the score is the only one that is not a Trends signal")

@@ -24,6 +24,20 @@ Laid over the usual week **by date** (`food-day/calendar.ts`, read with `member_
 - In the answer such a training also has `by_practice: true` and, when the workout has one, `title` (max 80). Both are dropped when they come back in a saved week or a custom day.
 - The calendar cannot be read: the days are answered without it, with `calendar_unread: true` beside `days` (absent otherwise).
 
+## Meals, snacks and amounts (owner, 2026-12-23)
+- No meal is huge: every meal is one share of the day, a snack half a share (fat 0.4). `SHARE` in `food-day/rhythm.ts`; My targets' "Daily repartition" (`NutritionMath.repartitionPlan`) uses the same shares. Change both together, their tests hold the same figures.
+- Around a session (`AROUND`): the snack before gets more carbs and less fat, the meal after a bit more protein and carbs; the bite before an early session stays small. A day always adds up to the gram.
+- 180 g of protein, 300 g of carbs, 3 meals + 2 snacks: protein 45 / 23 / 45 / 22 / 45; with a session at 18:00 45 / 22 / 44 / 22 / 47, carbs 69 / 34 / 69 / 51 / 77. 3 meals without a snack: 60 / 60 / 60.
+- The day's target starts from the SAVED targets, the member's own when they customised them. Then the week shifts carbs to training days (+8, 14 or 18 %, the others give it back, never under 80 %), and a long endurance or match day adds 60 to 90 g.
+- A week has breakfast, lunch, dinner and up to 4 snacks. A new snack goes to the END of the day's list (16:30, 10:30, then the middle of the longest wait): the last of the list is the last added, and the first to go.
+- **One number of meals and snacks** (`MealCounts`): the week holds the meals, `meals_per_day` / `snacks_per_day` on the profile hold the counts. The rhythm opens with the profile's counts; saving it, or any page that changes the usual day's counts, writes the two columns back and nothing else (the macro trigger does not read them); validating My targets fits a saved week. The usual day = what most days have; a meal that stays keeps its time. A fourth meal is a snack.
+
+## The rhythm's questions
+Three: meals, training, before or after; then the result, where each can be opened again. No safety question: finishing sets `safety = ok` and `follow_rhythm = true` when nothing was answered before. An earlier `practitioner` stays; the toggle at the bottom of the result sets it or takes it away.
+The training step shows the practice's workouts of the coming week first (from the previewed days, read only), then the member's own (up to 3 a day), then movement breaks.
+
+**Movement breaks** (`MovementBreaks`): `moments` of kind `move`, 5 minutes, 1 to 6 a day, spread over the working hours or else the waking day, away from meals and sessions. They follow when a meal or session moves on that page, unless one was moved by hand. A page saves them with `LifePart.moments`. No exercise is prescribed and no amount changes.
+
 ## Wire shapes
 Snake_case JSON of the Swift types in `Sources/Models/FoodLife.swift` and `Sources/Models/Pantry.swift` (they ARE the contract). Optional = the key may be missing or null.
 Encoding leaves out nil keys, so every optional RPC parameter needs `default null`. Times "HH:mm", days "yyyy-MM-dd", weekday 1 = Monday.

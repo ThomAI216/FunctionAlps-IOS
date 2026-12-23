@@ -60,6 +60,11 @@ struct CheckinService: Sendable {
     }
 
     /// "Feeling for the day" — nil when none was saved for `day`.
+    /// The feelings of the last weeks, for the pills the member usually picks.
+    func dayFeelings(patientId: String, since: String) async throws -> [DayFeeling] {
+        try await backend.dayFeelings(patientId: patientId, since: since)
+    }
+
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? {
         try await backend.dayFeeling(patientId: patientId, day: day)
     }

@@ -68,6 +68,7 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
 
     /// How the member said they feel as this day starts; nil when none was saved. Not a check-in moment.
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling?
+    func dayFeelings(patientId: String, since: String) async throws -> [DayFeeling]
     /// One row per (patient, day); saving again edits it.
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws
     /// After a hard morning, the daily check-in's "how was the rest of your day?" — the two `evening_*` columns of the day's
@@ -204,6 +205,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
     func saveBaseline(patientId: String, values: BaselineValues) async throws
     /// The targets page (nutrition-macros) — see `NutritionProfileWrite`.
     func saveNutritionProfile(patientId: String, profile: NutritionProfileWrite) async throws
+    /// The meals and snacks a day and nothing else: no target and no input of a target is written.
+    func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws
 
     // MARK: Lab results (get_member_lab_results — CLINICAL migration 223)
 
@@ -532,6 +535,7 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 
 /// Reads only Trends needs: a backend that does not model them answers "nothing logged", never an error.
 extension FunctionAlpsBackend {
+    func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws {}
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
     func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal { NoteExtraction.Proposal() }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
@@ -543,6 +547,7 @@ extension FunctionAlpsBackend {
     func scheduledWorkouts(from: String, to: String) async throws -> [ScheduledWorkout] { [] }
     func completeCalendarEntry(entryId: String, runId: String) async throws -> Bool { false }
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? { nil }
+    func dayFeelings(patientId: String, since: String) async throws -> [DayFeeling] { [] }
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws {}
     func eveningFollowup(patientId: String, day: String) async throws -> EveningFollowup? { nil }
     func kickoffRun(patientId: String, day: String) async throws -> KickoffRun? { nil }

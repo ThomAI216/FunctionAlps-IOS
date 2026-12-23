@@ -1,0 +1,364 @@
+import SwiftUI
+
+/// "Your day" on Home (owner, 2026-12-23): the day as a circle across the whole card, with what comes next in its middle, and under it
+/// the day's actions, the next ones first. Each action is also a dot on the circle, and ticking it fills the dot. The circle opens the
+/// member's day, the line at the bottom opens the whole list. Which lines show, and where the dots stand, is `HomeDay`.
+struct HomeDayCard: View {
+    /// The member's today, "yyyy-MM-dd".
+    let today: String
+    let minuteOfDay: Int
+    let rows: [HomeActionRow]
+    /// The plan is still being read: no conclusion yet.
+    let waiting: Bool
+    /// The day's actions could not be read: the card says so instead of "all done".
+    let failed: Bool
+    let onRetry: () -> Void
+    let onToggle: (HomeActionRow) -> Void
+
+    @Environment(AppDependencies.self) private var dependencies
+    /// Ticked a moment ago: these rows keep their place, and their days in a row light up.
+    @State private var held: Set<String> = []
+    @State private var last: String?
+    @State private var runs: [String: Int] = [:]
+
+    private var life: FoodLifeService { dependencies.foodLife }
+    private var now: HabitSlot { HabitSlot.current(hour: minuteOfDay / 60) }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
+        let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today))
+        let told = YourDay.told(life.read)
+        let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
+        VStack(spacing: 4) {
+            title.padding(.horizontal, 20)
+            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
+            VStack(alignment: .leading, spacing: 4) {
+                if life.read != nil, !told { invitation }
+                list(HomeDay.listed(HomeDay.shown(all, now: now, held: held, last: last), held: held))
+                footer(left: HomeDay.left(all, now: now))
+            }
+            .padding(.horizontal, 20).padding(.top, 8)
+        }
+        .foregroundStyle(Color.white)
+        .padding(.top, 14).padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { FuelGround(.green) }
+        .clipShape(shape)
+        .contentShape(shape)
+        .task(id: life.version) { await YourDay.load(life, date: today) }
+    }
+
+    private var name: String { String(localized: "food.life.day", defaultValue: "Your day") }
+
+    private var title: some View {
+        NavigationLink(value: Route.foodLife(.hub)) {
+            HStack {
+                Text(name).font(FATypography.display(27, relativeTo: .title2)).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: The circle
+
+    /// As wide as the card, on every phone.
+    private func circle(_ day: DialDay, next: DialStop?, dots: [DialAction]) -> some View {
+        NavigationLink(value: Route.foodLife(.hub)) {
+            ViewThatFits(in: .horizontal) {
+                dial(day, next: next, dots: dots, size: 344)
+                dial(day, next: next, dots: dots, size: 328)
+                dial(day, next: next, dots: dots, size: 284)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken(day, next: next, dots: dots))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func dial(_ day: DialDay, next: DialStop?, dots: [DialAction], size: CGFloat) -> some View {
+        DayDial(day: day, size: size, look: .large, point: next.map(YourDay.centred), actions: dots)
+            .allowsHitTesting(false)
+            .padding(.horizontal, 6)
+    }
+
+    private func spoken(_ day: DialDay, next: DialStop?, dots: [DialAction]) -> String {
+        var parts = [name]
+        if let next { parts.append(YourDay.nextLine(next)) }
+        parts.append(DialWords.actions(dots, wake: day.wake))
+        return parts.filter { !$0.isEmpty }.joined(separator: ". ")
+    }
+
+    private var invitation: some View {
+        NavigationLink(value: Route.foodLife(.hub)) {
+            Text(YourDay.invitation)
+                .font(FATypography.sans(15, .semibold, relativeTo: .callout))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: The actions
+
+    /// Nothing but the check-in: they have no action of their own yet.
+    private var noneYet: Bool { !failed && !waiting && rows.allSatisfy { $0.id == "checkin" } }
+
+    private func list(_ shown: [HomeActionRow]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(shown) { row in
+                HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id)) { tap(row) }
+                    .overlay(alignment: .top) {
+                        if row.id != shown.first?.id {
+                            Rectangle().fill(Color.white.opacity(0.16)).frame(height: 0.7).padding(.leading, HomeDayRow.mark + HomeDayRow.gap)
+                        }
+                    }
+                    .transition(.opacity)
+            }
+            if noneYet { choose }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.easeInOut(duration: 0.4), value: shown.map(\.id))
+    }
+
+    private var choose: some View {
+        NavigationLink(value: Route.actionBank) {
+            HStack(spacing: HomeDayRow.gap) {
+                Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
+                    .frame(width: HomeDayRow.mark, height: HomeDayRow.mark)
+                    .overlay { Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.6) }
+                    .accessibilityHidden(true)
+                Text(String(localized: "bank.open", defaultValue: "Choose an action"))
+                    .font(FATypography.sans(17, relativeTo: .body))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: The line at the bottom
+
+    @ViewBuilder
+    private func footer(left: Int) -> some View {
+        if failed {
+            Button(action: onRetry) {
+                line(String(localized: "habit.card.error", defaultValue: "Couldn't load your actions"), symbol: "arrow.clockwise")
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(String(localized: "action.retry", defaultValue: "Try again"))
+        } else if noneYet {
+            Text(String(localized: "lock.actions.message", defaultValue: "Meanwhile, you can pick a foundation action to start with."))
+                .font(FATypography.sans(15, relativeTo: .callout))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8)
+        } else if !waiting {
+            NavigationLink(value: Route.todayActions(supplementsFirst: false)) { line(sentence(left), symbol: "chevron.right") }
+                .buttonStyle(.plain)
+                .accessibilityHint(String(localized: "home.day.all", defaultValue: "Opens all of today's actions"))
+        }
+    }
+
+    private func line(_ text: String, symbol: String) -> some View {
+        HStack(spacing: 7) {
+            Text(text).font(FATypography.sans(15, relativeTo: .callout))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func sentence(_ left: Int) -> String {
+        if left == 1 { return String(localized: "home.day.left.one", defaultValue: "One thing left today.") }
+        if left > 1 { return String(localized: "home.day.left", defaultValue: "\(left) things left today.") }
+        guard rows.allSatisfy(\.done) else { return String(localized: "home.routine.none", defaultValue: "Nothing left for now") }
+        let done = String(localized: "home.routine.allDone", defaultValue: "All done for today")
+        let tomorrow = String(localized: "home.routine.tomorrow", defaultValue: "See you tomorrow morning.")
+        return "\(done). \(tomorrow)"
+    }
+
+    // MARK: Ticking
+
+    /// One tap ticks, another takes it back, at any moment while the row is on the card.
+    private func tap(_ row: HomeActionRow) {
+        let id = row.id
+        runs[id, default: 0] += 1
+        let run = runs[id]
+        if held.contains(id) || row.done {
+            held.remove(id)
+            onToggle(row)
+            return
+        }
+        last = id
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { _ = held.insert(id) }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        onToggle(row)
+        Task {
+            try? await Task.sleep(for: .milliseconds(1700))
+            guard runs[id] == run else { return }
+            withAnimation(.easeInOut(duration: 0.4)) { _ = held.remove(id) }
+        }
+    }
+}
+
+/// One action under the circle, across the card: its icon is also its tick, then its name, its days in a row and when it is for.
+struct HomeDayRow: View {
+    static let mark: CGFloat = 40
+    static let gap: CGFloat = 13
+
+    let row: HomeActionRow
+    let done: Bool
+    /// Ticked a moment ago: its days in a row light up.
+    let justDone: Bool
+    let onTap: () -> Void
+
+    @Environment(AppRouter.self) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        switch row.kind {
+        case .checkin:
+            page(.checkin(.morning))
+        case .kickoff:
+            page(.kickoff)
+        case .habit(let action):
+            tickable(detail: .action(action.id))
+        case .track(let action):
+            tickable(detail: .habit(action.key))
+        }
+    }
+
+    private func page(_ route: Route) -> some View {
+        NavigationLink(value: route) { label }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(done ? doneLabel : row.title)
+            .accessibilityValue(done ? "" : when)
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private func tickable(detail: Route) -> some View {
+        let how = String(localized: "home.routine.how", defaultValue: "How to do it")
+        return Button(action: onTap) { label }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(done ? doneLabel : String(localized: "plan.a11y.markDone", defaultValue: "Mark as done: \(row.title)"))
+            .accessibilityValue(Text(verbatim: "\(when), \(streak)"))
+            .accessibilityAddTraits(done ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction(named: Text(how)) { router.push(detail) }
+            .contextMenu { Button { router.push(detail) } label: { Label(how, systemImage: "book") } }
+    }
+
+    private var doneLabel: String { String(localized: "plan.a11y.done", defaultValue: "Done: \(row.title)") }
+
+    private var label: some View {
+        // Large words: the time goes under the name.
+        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        return HStack(spacing: Self.gap) {
+            icon
+            layout {
+                Text(HomeDay.shortName(row.title))
+                    .font(FATypography.sans(17, relativeTo: .body))
+                    .lineLimit(3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) {
+                    if row.streak > 0 { flame }
+                    Text(when).font(FATypography.sans(15, row.opensPage && !done ? .semibold : .regular, relativeTo: .subheadline)).monospacedDigit()
+                }
+                .lineLimit(1).fixedSize()
+            }
+            .opacity(done && !justDone ? 0.7 : 1)
+            .multilineTextAlignment(.leading)
+        }
+        .foregroundStyle(Color.white)
+        .padding(.vertical, 8)
+        .frame(minHeight: 58)
+        .contentShape(Rectangle())
+    }
+
+    private var icon: some View {
+        ZStack {
+            if done {
+                Circle().fill(row.look.color)
+                Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hex: 0x12302A))
+            } else {
+                Circle().strokeBorder(row.look.color, lineWidth: 1.6)
+                Image(systemName: row.look.symbol).font(.system(size: 17)).foregroundStyle(row.look.color)
+            }
+        }
+        .frame(width: Self.mark, height: Self.mark)
+        .accessibilityHidden(true)
+    }
+
+    private var flame: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "flame").font(.system(size: 11, weight: .semibold))
+            Text(verbatim: "\(row.streak)").font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit()
+        }
+        .foregroundStyle(justDone ? Color(hex: 0xFFB36B) : Color(hex: 0xFFDDB0))
+        .scaleEffect(justDone && !reduceMotion ? 1.15 : 1, anchor: .leading)
+        .animation(.spring(response: 0.3, dampingFraction: 0.55), value: justDone)
+    }
+
+    /// Its time, or its part of the day; a page to open says "Start".
+    private var when: String {
+        if row.opensPage, !done { return String(localized: "action.breath.start", defaultValue: "Start") }
+        if let clock = row.clock { return DialClock.text(clock) }
+        switch row.slot {
+        case .morning: return HabitSlot.morning.label
+        case .midday: return String(localized: "home.day.during", defaultValue: "In the day")
+        case .evening: return HabitSlot.evening.label
+        }
+    }
+
+    private var streak: String {
+        if row.streak < 1 { return String(localized: "track.card.new", defaultValue: "New") }
+        if row.streak == 1 { return String(localized: "home.streak.one", defaultValue: "1 day") }
+        return String(localized: "home.streak.many", defaultValue: "\(row.streak) days")
+    }
+}
+
+extension HomeActionLook {
+    var symbol: String {
+        switch self {
+        case .checkin: "bubble.left"
+        case .light: "sun.max"
+        case .breath: "circle.circle"
+        case .mind: "brain.head.profile"
+        case .writing: "pencil"
+        case .movement: "figure.walk"
+        case .strength: "dumbbell"
+        case .food: "fork.knife"
+        case .water: "drop"
+        case .night: "moon"
+        case .reading: "book"
+        case .other: "leaf"
+        }
+    }
+
+    /// The colours of the circle, so an action and its hours look alike.
+    var color: Color {
+        switch self {
+        case .light, .movement, .strength: DialTint.color(.training)
+        case .breath, .mind: DialTint.color(.calm)
+        case .writing, .reading: DialTint.color(.writing)
+        case .food: DialTint.color(.meal)
+        case .night: DialTint.color(.sleep)
+        case .checkin, .water, .other: DialDots.color
+        }
+    }
+}

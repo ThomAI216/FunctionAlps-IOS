@@ -33,12 +33,75 @@ struct ScoreHistoryTests {
     }
 }
 
+struct ScorePagesTests {
+    private func plate(_ id: String, _ digestion: Int?) -> TrendsEngine.FoodMeal {
+        TrendsEngine.FoodMeal(id: id, time: Date(timeIntervalSince1970: 0), name: id, photoPath: nil, words: [],
+                              scores: digestion.map { MealScores(inflammation: 50, glycemic: 50, digestion: $0) })
+    }
+
+    @Test func trendsWindowAveragesTheMealsItAlreadyHolds() {
+        let food = [TrendsEngine.FoodDay(day: "2026-12-22", meals: [plate("a", 80), plate("b", 61), plate("c", nil)]),
+                    TrendsEngine.FoodDay(day: "2026-12-20", meals: [plate("d", 40)])]
+        let history = ScoreHistory.build(food: food, days: ["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"])
+        #expect(ScoreHistory.series(history, .digestion) == [nil, 40, nil, 71])
+        #expect(ScoreHistory.recentAvg(history, .digestion, lastN: history.count) == 56)
+        let unscored = ScoreHistory.build(food: [TrendsEngine.FoodDay(day: "2026-12-22", meals: [plate("c", nil)])], days: ["2026-12-22"])
+        #expect(!ScoreHistory.hasEnoughData(unscored, .digestion, min: 1))
+    }
+
+    @Test func latestMealsAreScoredAndNewestFirst() {
+        let scores = MealScores(inflammation: 1, glycemic: 2, digestion: 3)
+        let meals = [MealLog(id: "old", loggedAt: Date(timeIntervalSince1970: 100), scores: scores),
+                     MealLog(id: "unscored", loggedAt: Date(timeIntervalSince1970: 400)),
+                     MealLog(id: "new", loggedAt: Date(timeIntervalSince1970: 300), scores: scores),
+                     MealLog(id: "middle", loggedAt: Date(timeIntervalSince1970: 200), scores: scores)]
+        #expect(ScoreHistory.latest(meals, limit: 2).map(\.id) == ["new", "middle"])
+    }
+
+    @Test func sentencesAreCutWithoutLosingAWord() {
+        let tip = ScoreWords.tip("Add a legume · lentils or beans lift both.")
+        #expect(tip.act == "Add a legume" && tip.reason == "Lentils or beans lift both.")
+        #expect(ScoreWords.tip("Rotate your plants.").reason == nil)
+        let seen = ScoreWords.observation("Early signal · when onions is on your plate, bloating tends to follow · seen 3 times.")
+        #expect(seen.said == "Early signal · when onions is on your plate, bloating tends to follow" && seen.evidence == "Seen 3 times.")
+        #expect(ScoreWords.flowing("Fat sources · olive oil, nuts · are studied.") == "Fat sources (olive oil, nuts) are studied.")
+        #expect(ScoreWords.flowing("One · two") == "One · two")
+    }
+
+    /// Legal: each science page ends on the sentence that says what the score is not, and names its study or rule.
+    @Test func everyScienceSaysWhatTheScoreIsNot() {
+        for kind in MealScoreKind.allCases {
+            let science = ScoreExplainerCopy.copy(for: kind).science
+            #expect(science.describes.contains("not"))
+            #expect(!science.source.isEmpty && science.counts.count >= 2)
+        }
+    }
+}
+
+struct FuelCurveShapeTests {
+    @Test func aDayWithoutDataBreaksTheLine() {
+        let shape = FuelCurveShape(values: [60, 70, nil, 65, nil, nil, 80], width: 300, height: 100)
+        #expect(shape.runs == [[0, 1], [3], [6]])
+        #expect(shape.point(2) == nil)
+        #expect(shape.average == 68.75)
+        #expect(FuelCurveShape(values: [nil, nil], width: 300, height: 100).average == nil)
+    }
+
+    @Test func theLineStaysInsideAndSmallChangesStaySmall() {
+        let wide = FuelCurveShape(values: [20, 80], width: 300, height: 100)
+        #expect(abs(wide.y(80) - 14) < 0.001 && abs(wide.y(20) - 86) < 0.001)
+        #expect(wide.x(0) == 14 && wide.x(1) == 286)
+        let calm = FuelCurveShape(values: [70, 71], width: 300, height: 100, minSpan: 16)
+        #expect(calm.y(70) - calm.y(71) < 5)
+        let level = FuelCurveShape(values: [70], width: 300, height: 100)
+        #expect(level.x(0) == 150 && abs(level.y(70) - 50) < 0.001)
+    }
+}
+
 struct ScorePersonalizationTests {
     @Test func whyFallsBackWhenNothingIsKnown() {
-        #expect(ScorePersonalization.whyItMatters(.digestion, objectives: [], .init(avg: nil, trend: nil)) == nil)
-        let known = ScorePersonalization.whyItMatters(.digestion, objectives: [], .init(avg: 72, trend: .up))
-        #expect(known?.contains("72") == true)
-        let goal = ScorePersonalization.whyItMatters(.digestion, objectives: ["gut"], .init(avg: nil, trend: nil))
+        #expect(ScorePersonalization.whyItMatters(.digestion, objectives: []) == nil)
+        let goal = ScorePersonalization.whyItMatters(.digestion, objectives: ["gut"])
         #expect(goal?.hasPrefix("Fibre and plant variety") == true)
     }
 

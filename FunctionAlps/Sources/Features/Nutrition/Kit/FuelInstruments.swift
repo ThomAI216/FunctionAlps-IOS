@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// The white drawing on a food page's moving colour, one per thing we count (approved mockups, 2026-12-22): a folding chain
-/// for protein, grain for carbs, a film of oil for fats, strands for fibre, a field of dots and a ring of ticks. The bright
+/// for protein, grain for carbs, a film of oil for fats, strands for fibre, a field of dots, a ring of ticks and drops. The bright
 /// part is `value` (0 to 1). It fills the frame it is given; the page says the number in words, so VoiceOver skips it.
 struct FuelInstrument: View {
-    enum Kind: Sendable, Equatable { case beads, grain, oil, strands, dots, ticks }
+    enum Kind: Sendable, Equatable { case beads, grain, oil, strands, dots, ticks, drops }
 
     let kind: Kind
     let value: Double
@@ -55,6 +55,7 @@ struct FuelInstrumentPainter {
         case .strands: strands(&context)
         case .dots: dots(&context)
         case .ticks: ticks(&context)
+        case .drops: drops(&context)
         }
     }
 
@@ -217,5 +218,27 @@ struct FuelInstrumentPainter {
         let line = pen(max(1.5, radius / 34))
         context.stroke(off, with: ink(0.32), style: line)
         context.stroke(on, with: ink(0.98), style: line)
+    }
+
+    // MARK: Plants
+
+    /// Two rows of small circles that swell; the filled ones are the plants on the plate.
+    private func drops(_ context: inout GraphicsContext) {
+        let columns = 12, count = 24
+        let step: Double = width / Double(columns)
+        let most: Double = min(step * 0.36, height * 0.19)
+        let lit = Int((value * Double(count)).rounded())
+        var on = Path(), off = Path()
+        for i in 0..<count {
+            let x: Double = (Double(i % columns) + 0.5) * step
+            let y: Double = height * (i / columns == 0 ? 0.26 : 0.74)
+            if i < lit {
+                on.addEllipse(in: circle(x, y, most * (0.82 + 0.16 * sin(time * 1.1 + Double(i) * 0.9))))
+            } else {
+                off.addEllipse(in: circle(x, y, most * 0.6))
+            }
+        }
+        context.stroke(off, with: ink(0.32), lineWidth: 1.2)
+        context.fill(on, with: ink(0.92))
     }
 }

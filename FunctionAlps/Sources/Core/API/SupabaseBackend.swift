@@ -874,6 +874,17 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return row?.model
     }
 
+    func dayFeelings(patientId: String, since: String) async throws -> [DayFeeling] {
+        let rows: [DayFeelingRow] = try await rest.select("patient_day_feelings", query: [
+            PG.select("day,mood,energy,motivation,pills,end_rule"),
+            PG.eq("patient_id", patientId),
+            PG.gte("day", since),
+            PG.order("day"),
+            PG.limit(60),
+        ])
+        return rows.map(\.model)
+    }
+
     func saveDayFeeling(patientId: String, feeling f: DayFeeling) async throws {
         let row: ColumnPatch = [
             "patient_id": .string(patientId),
@@ -2071,6 +2082,13 @@ struct SupabaseBackend: FunctionAlpsBackend {
         } catch {
             try await rest.update("nb_patient_app_profiles", query: [PG.eq("patient_id", patientId)], body: profile)
         }
+    }
+
+    private struct MealCountsBody: Encodable, Sendable { let mealsPerDay: Int; let snacksPerDay: Int }
+
+    /// Two columns the macro trigger does not read, so the targets stay as they are. No row yet = nothing to keep in step.
+    func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws {
+        try await rest.update("nb_patient_app_profiles", query: [PG.eq("patient_id", patientId)], body: MealCountsBody(mealsPerDay: meals, snacksPerDay: snacks))
     }
 
     // MARK: Messaging (patient_messages)

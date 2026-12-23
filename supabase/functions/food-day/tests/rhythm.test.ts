@@ -44,6 +44,44 @@ Deno.test("carbs go before, protein after, compared with the plain split", () =>
   assert.ok(share(d.meals, "dinner", "protein_g") > share(plain, "dinner", "protein_g"))
 })
 
+const FIVE: LifeMeal[] = [{ slot: "breakfast", at: "08:00" }, { slot: "snack", at: "10:30" }, { slot: "lunch", at: "12:30" }, { slot: "snack", at: "16:30" }, { slot: "dinner", at: "19:30" }]
+const THREE = FIVE.filter((m) => m.slot !== "snack")
+const daily = (d: Partial<LifeDay>, base: Amounts, more: Partial<Life> = {}) => build(life(Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, d])), more), { base }).days[0]
+const grams = (d: FoodDay, key: "protein_g" | "carbs_g") => d.meals.map((m) => m.amounts![key])
+
+Deno.test("no meal is huge: three meals and two snacks share the day, a snack is half a meal", () => {
+  const base = { kcal: 2820, protein_g: 180, carbs_g: 300, fat_g: 100 }
+  const quiet = daily({ meals: FIVE }, base)
+  assert.deepEqual(grams(quiet, "protein_g"), [45, 23, 45, 22, 45])
+  assert.deepEqual(grams(quiet, "carbs_g"), [75, 38, 75, 37, 75])
+  // The evening session: a bit more protein after it, more carbs in the snack before.
+  const evening = daily({ meals: FIVE, training: [training("18:00", 60)] }, base)
+  assert.deepEqual(times(evening).slice(3), ["snack 16:30 before", "dinner 19:30 after"])
+  assert.deepEqual(grams(evening, "protein_g"), [45, 22, 44, 22, 47])
+  assert.deepEqual(grams(evening, "carbs_g"), [69, 34, 69, 51, 77])
+  // The owner's own day: 200 g of protein, 300 g of carbs. Dinner was 73 g and 85 g before.
+  assert.deepEqual(grams(daily({ meals: FIVE, training: [training("18:00", 60)] }, { ...base, protein_g: 200 }), "protein_g"), [49, 25, 49, 25, 52])
+  // Without a snack: even.
+  assert.deepEqual(grams(daily({ meals: THREE }, base), "protein_g"), [60, 60, 60])
+  assert.deepEqual(grams(daily({ meals: THREE, training: [training("18:00", 60)] }, base, { training_food: null }), "protein_g"), [59, 59, 62])
+})
+
+Deno.test("the bite before an early session stays small", () => {
+  const d = daily({ wake: "06:15", meals: FIVE, training: [training("07:00", 60)] }, { kcal: 2820, protein_g: 180, carbs_g: 300, fat_g: 100 })
+  const bite = d.meals.find((m) => m.role === "before")!
+  assert.equal(bite.at, "06:30")
+  assert.ok(bite.amounts!.kcal < 170 && bite.amounts!.protein_g <= 5 && bite.amounts!.carbs_g <= 30, JSON.stringify(bite.amounts))
+})
+
+Deno.test("up to four snacks: sums, order, and never more in a snack than in a meal of a quiet day", () => {
+  const seven = [...FIVE, { slot: "snack" as const, at: "14:30" }, { slot: "snack" as const, at: "21:15" }]
+  const quiet = daily({ meals: seven }, BASE)
+  check(quiet, "seven")
+  assert.equal(quiet.meals.length, 7)
+  assert.ok(Math.max(...quiet.meals.filter((m) => m.slot === "snack").map((m) => m.amounts!.protein_g)) < Math.min(...quiet.meals.filter((m) => m.slot !== "snack").map((m) => m.amounts!.protein_g)))
+  for (let start = 420; start <= 1230; start += 30) check(daily({ meals: seven, training: [training(clock(start), 60)] }, BASE), clock(start))
+})
+
 Deno.test("property: any sleep, any meals, any trainings: exact sums, no meal inside a session, in order, no NaN", () => {
   const nights = [["07:00", "23:00"], ["05:30", "21:30"], ["09:30", "00:30"], ["10:00", "02:00"], ["15:00", "07:00"]]
   const menus: LifeMeal[][] = [

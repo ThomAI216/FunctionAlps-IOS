@@ -2,8 +2,8 @@ import Foundation
 
 /// "Why it matters for you" and "Make it even better" from what the app actually knows about the member: their
 /// ranked objectives (`health_goals`, up to two cluster keys) and their REAL 7-day average + trend. Honest by
-/// construction — every sentence is derived from data held; with no goals and no data the screen falls back to
-/// the static copy. The Expo `score-personalization.ts`, rules-first.
+/// construction — every sentence is derived from data held; with no goals the screen falls back to the static
+/// copy. The Expo `score-personalization.ts`, rules-first.
 ///
 /// Two rules govern every string: describe the FOOD and what it is generally associated with, never what is
 /// happening inside this member; and every tip must move the score it is filed under.
@@ -37,37 +37,10 @@ enum ScorePersonalization {
         }
     }
 
-    private static func baseSentence(_ kind: MealScoreKind) -> String {
-        switch kind {
-        case .glycemic: String(localized: "scoreP.base.glycemic", defaultValue: "This score reflects how much of your carbohydrate arrives with its fibre intact.")
-        case .inflammation: String(localized: "scoreP.base.inflammation", defaultValue: "This score reflects where the fat in your meals has been coming from.")
-        case .digestion: String(localized: "scoreP.base.digestion", defaultValue: "This score reflects the fibre and plant variety in the meals you log.")
-        }
-    }
-
-    /// The trend sentence, translated as a whole phrase with the number filled in after lookup.
-    static func trendSentence(_ ctx: Context) -> String? {
-        guard let avg = ctx.avg else { return nil }
-        switch ctx.trend {
-        case .up: return String(localized: "scoreP.trend.up", defaultValue: "Your 7-day average is \(avg) and climbing · it's working.")
-        case .down: return String(localized: "scoreP.trend.down", defaultValue: "Your 7-day average slipped to \(avg) this week · the tips below are where to look.")
-        case .flat: return String(localized: "scoreP.trend.flat", defaultValue: "Your 7-day average is holding at \(avg).")
-        case nil: return String(localized: "scoreP.trend.none", defaultValue: "Your 7-day average so far is \(avg).")
-        }
-    }
-
-    /// Nil when nothing is known about the member yet — the caller shows the static copy.
-    static func whyItMatters(_ kind: MealScoreKind, objectives: [String], _ ctx: Context) -> String? {
-        let base: String
-        if let link = objectives.lazy.compactMap({ goalLink(kind, $0) }).first {
-            base = link
-        } else if ctx.avg != nil {
-            base = baseSentence(kind)
-        } else {
-            return nil
-        }
-        if let t = trendSentence(ctx) { return base + " " + t }
-        return base
+    /// The sentence for the first of the member's goals this score speaks to; nil when there is none, and the page shows the static
+    /// copy. The average and its direction are not repeated here: they stand above it.
+    static func whyItMatters(_ kind: MealScoreKind, objectives: [String]) -> String? {
+        objectives.lazy.compactMap { goalLink(kind, $0) }.first
     }
 
     // MARK: Tips

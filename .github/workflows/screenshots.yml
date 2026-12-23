@@ -27,7 +27,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[workout-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -90,7 +90,9 @@ jobs:
         env:
           # "[checkin-screens]" in the message (or set = checkin by hand): only the daily check-in set, a few minutes.
           # "[food-screens]": only the food pages and Trends.
-          ONLY_FOOD: ${{ contains(github.event.head_commit.message, '[food-screens]') && '1' || '0' }}
+          ONLY_FOOD: ${{ (contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]')) && '1' || '0' }}
+          # "[home-screens]": only Home, Trends and the signals (the food set alone takes most of the 45 minutes).
+          ONLY_HOME: ${{ contains(github.event.head_commit.message, '[home-screens]') && '1' || '0' }}
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
           # "[workout-screens]": only the workout pages, the shortest set.
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
@@ -128,8 +130,40 @@ jobs:
             shoot 47b-trends-supplements trends-supplements 14
             shootfr 40-trends-fr trends 14
           }
+          about() {
+            shoot 50-about-energy signal-about-energy 12
+            shoot 50b-about-energy-middle signal-about-energy-middle 13
+            shoot 51-about-energy-bottom signal-about-energy-bottom 13
+            shoot 52-about-sleep signal-about-sleep 12
+            shoot 53-about-digestion signal-about-digestion 12
+            shoot 54-about-stress signal-about-stress 12
+            shoot 54b-about-stress-middle signal-about-stress-middle 13
+            shoot 55-about-score signal-about-score 12
+            shootfr 50-about-energy-fr signal-about-energy 12
+            shootfr 50b-about-energy-middle-fr signal-about-energy-middle 13
+          }
           if [ "$ONLY_FOOD" = "1" ]; then
+            # Home with "Your day" first: morning, before a workout, evening, their lower halves, in French, and with large words.
+            shoot h01-home-morning today 13
+            shoot h02-home-training home-training 13
+            shootfr h02-home-training-fr home-training 13
+            shoot h03-home-evening home-evening 13
+            shoot h04-home-bottom today-bottom 14
+            shoot h05-home-evening-bottom home-evening-bottom 14
+            shootfr h01-home-morning-fr today 13
+            shootfr h03-home-evening-fr home-evening 13
+            shoot h11-home-day home-day 14
+            shootfr h11-home-day-fr home-day 14
+            shoot h07-home-recipe home-recipe 14
+            shoot h08-home-recipe-evening home-recipe-evening 14
+            shootfr h07-home-recipe-fr home-recipe 14
+            shoot h09-home-scan home-scan 14
+            xcrun simctl ui "$UDID" content_size accessibility-large
+            shoot h10-home-recipe-large-text home-recipe 14
+            shoot h06-home-large-text home-midday 13
+            xcrun simctl ui "$UDID" content_size large
             shoot f00-home-fuel home-midday 13
+            if [ "$ONLY_HOME" = "1" ]; then trends; about; ls -la shots; exit 0; fi
             shoot f01-food food 12
             shoot f02-food-bottom food-bottom 13
             shoot f03-describe food-describe 12
@@ -141,9 +175,10 @@ jobs:
             shoot f09-protein-bottom macro-protein-bottom 13
             shoot f10-targets nutrition-targets 12
             shoot f11-targets-bottom nutrition-targets-bottom 13
-            shoot f12-micros micros 12
-            shoot f14-vitamins micro-vitamins 12
-            shoot f15-minerals micro-minerals 12
+            # The top of these pages draws itself in for five seconds.
+            shoot f12-micros micros 14
+            shoot f14-vitamins micro-vitamins 14
+            shoot f15-minerals micro-minerals 14
             shoot f16-vitamin-d micro-vitamin-d 12
             shoot f17-magnesium micro-magnesium 12
             shoot f18-dha micro-omega 12
@@ -165,7 +200,7 @@ jobs:
             PAGE=life/pantry shoot l14-pantry nutrition-page 11
             PAGE=life/recipes shoot l15-recipes nutrition-page 11
             PAGE=recipe/r-bowl shoot l16-recipe nutrition-page 11
-            PAGE=group/fatty_acids shoot l17-omegas nutrition-page 11
+            PAGE=group/fatty_acids shoot l17-omegas nutrition-page 14
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
             PAGE=life BOTTOM=1 shoot m-life nutrition-page 12
@@ -182,19 +217,45 @@ jobs:
             PAGE=nutrient/dha BOTTOM=1 shoot m-nutrient-dha nutrition-page 12
             PAGE=macros BOTTOM=1 shoot m-macros nutrition-page 12
             PAGE=targets BOTTOM=1 shoot m-targets nutrition-page 12
+            PAGE=macro/kcal shoot n01-kcal nutrition-page 12
+            PAGE=macro/carbs shoot n02-carbs nutrition-page 12
+            PAGE=macro/fat shoot n03-fat nutrition-page 12
+            PAGE=macro/fibre shoot n04-fibre nutrition-page 12
+            PAGE=macro/fibre BOTTOM=1 shoot n04-fibre-bottom nutrition-page 13
+            PAGE=targets/kcal shoot n05-targets-kcal nutrition-page 13
+            PAGE=targets/fibre shoot n06-targets-fibre nutrition-page 13
             PAGE=life/day shootfr l02-day-fr nutrition-page 11
             PAGE=life shootfr l01-hub-fr nutrition-page 11
             shootfr f01-food-fr food 12
             shootfr f06-macros-fr macros 12
             shootfr f16-vitamin-d-fr micro-vitamin-d 12
             shootfr f19-coach-fr coach 12
+            # A food score's page and its science, over Trends (2026-12-23).
+            shoot s01-trends-meals trends-meals 14
+            PAGE=plants shoot s02-score-plants score-page 14
+            PAGE=plants BOTTOM=1 shoot s03-score-plants-bottom score-page 15
+            PAGE=plants shoot s04-science-plants score-science 14
+            PAGE=fat shoot s05-score-fat score-page 14
+            PAGE=fat shoot s06-science-fat score-science 14
+            PAGE=carbs shoot s07-score-carbs score-page 14
+            PAGE=carbs shoot s08-science-carbs score-science 14
+            shootfr s01-trends-meals-fr trends-meals 14
+            PAGE=plants shootfr s02-score-plants-fr score-page 14
+            PAGE=plants shootfr s04-science-plants-fr score-science 14
             trends
+            about
             ls -la shots; exit 0
           fi
           # The editorial Home at its four moments, the quick check-in (light, dark) and the two workout pages (2026-12-22). First in the list, so
           # they are there even when a later scene fails.
           shoot 00a-home-morning today 13
+          shootfr 00a-home-morning-fr today 13
+          shootfr 00d-home-evening-fr home-evening 13
           shoot 00b-home-midday home-midday 13
+          shoot 00a2-home-day home-day 14
+          shootfr 00a2-home-day-fr home-day 14
+          shoot 00b2-home-recipe home-recipe 14
+          shoot 00b3-home-scan home-scan 14
           shoot 00c-home-training home-training 13
           shoot 00d-home-evening home-evening 13
           shoot 00e-home-evening-bottom home-evening-bottom 14
@@ -241,12 +302,8 @@ jobs:
           # row opened in place, then the pages behind it — Sleep, Digestion, a device (Oura) and the shared patterns.
           trends
           # Signal explanations (2026-11-11): "About energy" from its top and scrolled to the plate and the actions (EN, then FR),
-          # "About sleep", "About digestion". The Energy row opened in place (43) shows the new "What influences it" block.
-          shoot 50-about-energy signal-about-energy 12
-          shoot 51-about-energy-bottom signal-about-energy-bottom 12
-          shoot 52-about-sleep signal-about-sleep 12
-          shoot 53-about-digestion signal-about-digestion 12
-          shootfr 50-about-energy-fr signal-about-energy 12
+          # then its influences, sleep, digestion, stress with its map, and the score. The Energy row opened in place (43) shows the new "What influences it" block.
+          about
           # The new MORNING check-in (2026-11-12, owner-validated): sleep + "Feeling for the day" (energy low pills, motivation good
           # pills), the note and the yesterday prompt, and yesterday's own page.
           shoot 60-morning-top morning-top 12
@@ -291,7 +348,6 @@ jobs:
           shoot 04-meal-log meal 12
           shoot 05-food-day food 12
           shoot 06-trends trends 12
-          shoot 06b-scores scores
           shoot 07-care-plan careplan
           shoot 07b-action-card action 10
           shoot 08-library library 14

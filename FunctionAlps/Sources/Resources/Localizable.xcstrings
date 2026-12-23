@@ -5010,6 +5010,22 @@
         }
       }
     },
+    "checkin.pills.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %lld more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir %lld de plus"
+          }
+        }
+      }
+    },
     "checkin.priority": {
       "localizations": {
         "en": {
@@ -20450,22 +20466,6 @@
         }
       }
     },
-    "macro.detail.adjust": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjust my targets"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajuster mes objectifs"
-          }
-        }
-      }
-    },
     "macro.detail.missing": {
       "localizations": {
         "en": {
@@ -31794,6 +31794,22 @@
         }
       }
     },
+    "pill.good_company": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good company, a long talk"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bon moment entre amis, longue discussion"
+          }
+        }
+      }
+    },
     "pill.good_sleep": {
       "localizations": {
         "en": {
@@ -32050,6 +32066,22 @@
         }
       }
     },
+    "pill.late_work": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working late"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travail tardif"
+          }
+        }
+      }
+    },
     "pill.light": {
       "localizations": {
         "en": {
@@ -32254,6 +32286,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuit"
+          }
+        }
+      }
+    },
+    "pill.night_out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A night out, a party"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortie, fête"
           }
         }
       }
@@ -36306,54 +36354,6 @@
         }
       }
     },
-    "scoreP.base.digestion": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This score reflects the fibre and plant variety in the meals you log."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce score reflète les fibres et la variété végétale des repas que vous enregistrez."
-          }
-        }
-      }
-    },
-    "scoreP.base.glycemic": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This score reflects how much of your carbohydrate arrives with its fibre intact."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce score reflète la part de vos glucides qui arrive avec ses fibres intactes."
-          }
-        }
-      }
-    },
-    "scoreP.base.inflammation": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This score reflects where the fat in your meals has been coming from."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce score reflète d’où proviennent les graisses de vos repas."
-          }
-        }
-      }
-    },
     "scoreP.digestion.energy": {
       "localizations": {
         "en": {
@@ -36606,70 +36606,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les aliments porteurs d’oméga-3 sont un ajout courant aux habitudes alimentaires axées sur l’entraînement et la récupération."
-          }
-        }
-      }
-    },
-    "scoreP.trend.down": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your 7-day average slipped to %lld this week · the tips below are where to look."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre moyenne sur 7 jours est descendue à %lld cette semaine · les conseils ci-dessous indiquent où regarder."
-          }
-        }
-      }
-    },
-    "scoreP.trend.flat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your 7-day average is holding at %lld."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre moyenne sur 7 jours se maintient à %lld."
-          }
-        }
-      }
-    },
-    "scoreP.trend.none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your 7-day average so far is %lld."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre moyenne sur 7 jours est pour l’instant de %lld."
-          }
-        }
-      }
-    },
-    "scoreP.trend.up": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your 7-day average is %lld and climbing · it's working."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre moyenne sur 7 jours est de %lld et elle monte · ça fonctionne."
           }
         }
       }
@@ -36978,70 +36914,6 @@
         }
       }
     },
-    "scoreX.avg.excelling": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're excelling."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous excellez."
-          }
-        }
-      }
-    },
-    "scoreX.avg.higher": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Higher = better."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus haut = mieux."
-          }
-        }
-      }
-    },
-    "scoreX.avg.line": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your 7-day average · %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre moyenne sur 7 jours · %@"
-          }
-        }
-      }
-    },
-    "scoreX.avg.onTrack": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're on track."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous êtes sur la bonne voie."
-          }
-        }
-      }
-    },
     "scoreX.digestion.congrats": {
       "localizations": {
         "en": {
@@ -37122,86 +36994,6 @@
         }
       }
     },
-    "scoreX.digestion.science": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fibre intake across populations is consistently associated with better long-term outcomes; the WHO-commissioned Reynolds 2019 review of 185 studies found the clearest benefits at 25-29 g a day. This score describes the food, not your digestion or gut health."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La consommation de fibres au sein des différentes populations est systématiquement associée à de meilleurs résultats à long terme ; l’étude de synthèse réalisée en 2019 par Reynolds à la demande de l’OMS, portant sur 185 études, a mis en évidence les bienfaits les plus marqués à raison de 25 à 29 g par jour. Ce score concerne l’alimentation, et non votre digestion ni votre santé intestinale."
-          }
-        }
-      }
-    },
-    "scoreX.digestion.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How much fibre and plant variety this meal contains."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quelle quantité de fibres et quelle variété de plantes ce repas contient-il ?"
-          }
-        }
-      }
-    },
-    "scoreX.digestion.tip0": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add one more vegetable rather than more of the same one."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez un légume supplémentaire plutôt que d'en rajouter du même."
-          }
-        }
-      }
-    },
-    "scoreX.digestion.tip1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add lentils, chickpeas or beans · they lift fibre and plant count together."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez des lentilles, des pois chiches ou des haricots : ils permettent d'augmenter à la fois l'apport en fibres et la part de végétaux dans votre alimentation."
-          }
-        }
-      }
-    },
-    "scoreX.digestion.tip2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scatter nuts or seeds over what you already made."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parsemez de noix ou de graines ce que vous venez de préparer."
-          }
-        }
-      }
-    },
     "scoreX.digestion.up0": {
       "localizations": {
         "en": {
@@ -37266,22 +37058,6 @@
         }
       }
     },
-    "scoreX.digestion.whatItIs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This score describes two things about the meal you recorded: how much fibre it contains, and how many different plant foods contributed. Vegetables, fruit, legumes, whole grains, nuts and seeds each bring different fibres, so variety counts alongside the total."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce score fournit deux informations sur le repas que vous avez enregistré : sa teneur en fibres et le nombre d'aliments végétaux différents qui y ont contribué. Les légumes, les fruits, les légumineuses, les céréales complètes, les fruits à coque et les graines apportent chacun des fibres différentes ; la variété est donc tout aussi importante que la quantité totale."
-          }
-        }
-      }
-    },
     "scoreX.digestion.why": {
       "localizations": {
         "en": {
@@ -37294,38 +37070,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La plupart des repas tirent leurs fibres d'un ou deux aliments. Ajouter un troisième ou un quatrième végétal est généralement le changement le plus facile à mettre en œuvre."
-          }
-        }
-      }
-    },
-    "scoreX.excellent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "◆ Excellent"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "◆ Excellent"
-          }
-        }
-      }
-    },
-    "scoreX.exploreAll": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explore all scores →"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explorer tous les scores →"
           }
         }
       }
@@ -37410,86 +37154,6 @@
         }
       }
     },
-    "scoreX.glycemic.science": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A food carrying at least 1 g of fibre per 10 g of carbohydrate is behaving like an intact whole food · the widely used 10:1 rule. This is a food-composition estimate, not a measurement or prediction of your individual blood glucose response."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un aliment contenant au moins 1 g de fibres pour 10 g de glucides se comporte comme un aliment complet et non transformé · c’est ce qu’on appelle la règle du 10 :1, largement répandue. Il s’agit d’une estimation de la composition alimentaire, et non d’une mesure ou d’une prévision de votre réponse glycémique individuelle."
-          }
-        }
-      }
-    },
-    "scoreX.glycemic.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How much of the carbohydrate arrives with its fibre intact."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quelle proportion des glucides est absorbée avec ses fibres intactes ?"
-          }
-        }
-      }
-    },
-    "scoreX.glycemic.tip0": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an intact grain: whole-grain bread, brown rice, oats."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez des céréales complètes : pain complet, riz complet, avoine."
-          }
-        }
-      }
-    },
-    "scoreX.glycemic.tip1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a legume to raise the fibre-to-carbohydrate ratio directly."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez un légume sec pour augmenter directement le rapport fibres/glucides."
-          }
-        }
-      }
-    },
-    "scoreX.glycemic.tip2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eat fruit whole rather than as juice."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mangez les fruits entiers plutôt que sous forme de jus."
-          }
-        }
-      }
-    },
     "scoreX.glycemic.up0": {
       "localizations": {
         "en": {
@@ -37554,22 +37218,6 @@
         }
       }
     },
-    "scoreX.glycemic.whatItIs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This score describes the FORM the carbohydrate took: the ratio of fibre to carbohydrate, how much came from intact sources, and an estimate of sugar from sweetened foods. Sugar inside whole fruit, vegetables and plain dairy is not counted against the meal."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce score décrit la FORME sous laquelle les glucides ont été consommés : le rapport entre les fibres et les glucides, la part provenant de sources intactes, ainsi qu'une estimation de la quantité de sucre issue des aliments sucrés. Le sucre présent dans les fruits entiers, les légumes et les produits laitiers nature n'est pas compté contre le repas."
-          }
-        }
-      }
-    },
     "scoreX.glycemic.why": {
       "localizations": {
         "en": {
@@ -37582,22 +37230,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les sources de glucides non transformées · céréales complètes, légumineuses, fruits entiers · conservent leurs fibres. Ce n'est généralement pas le cas de la farine raffinée et des boissons sucrées."
-          }
-        }
-      }
-    },
-    "scoreX.impact": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ impact"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impact · %@"
           }
         }
       }
@@ -37682,86 +37314,6 @@
         }
       }
     },
-    "scoreX.inflammation.science": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PREDIMED randomised participants to a Mediterranean diet with extra olive oil or nuts against a low-fat control, and the higher-fat arms fared better · evidence that fat source matters more than fat quantity. This score describes the meal, not your cholesterol or cardiovascular risk."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'étude PREDIMED a réparti de manière aléatoire les participants entre un régime méditerranéen enrichi en huile d'olive ou en fruits à coque et un groupe témoin suivant un régime pauvre en graisses ; les groupes ayant consommé davantage de graisses ont obtenu de meilleurs résultats, ce qui démontre que la source des graisses importe davantage que leur quantité. Ce score évalue le repas, et non votre taux de cholestérol ou votre risque cardiovasculaire."
-          }
-        }
-      }
-    },
-    "scoreX.inflammation.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where the fat in this meal comes from · the sources, not the amount."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "D’où proviennent les graisses contenues dans ce repas · les sources, et non la quantité."
-          }
-        }
-      }
-    },
-    "scoreX.inflammation.tip0": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cook with olive or rapeseed oil rather than a hard cooking fat."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Préparez vos plats avec de l'huile d'olive ou de colza plutôt qu'avec une matière grasse solide."
-          }
-        }
-      }
-    },
-    "scoreX.inflammation.tip1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add nuts, seeds or avocado · they raise this score even though they raise total fat."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez des noix, des graines ou de l'avocat : ils améliorent ce score même s'ils augmentent la teneur totale en matières grasses."
-          }
-        }
-      }
-    },
-    "scoreX.inflammation.tip2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose oily fish once or twice a week for the omega-3 contribution."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optez pour du poisson gras une à deux fois par semaine afin d'apporter des oméga-3 à votre alimentation."
-          }
-        }
-      }
-    },
     "scoreX.inflammation.up0": {
       "localizations": {
         "en": {
@@ -37826,22 +37378,6 @@
         }
       }
     },
-    "scoreX.inflammation.whatItIs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This score describes which foods the fat in the meal came from, and what kind of fat they carry. Total fat is deliberately excluded: a handful of walnuts is almost entirely fat and scores well, while a low-fat biscuit does not. The question is what kind, not how much."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce score indique d'où proviennent les graisses contenues dans le repas et de quel type de graisses il s'agit. Les graisses totales sont délibérément exclues : une poignée de noix, qui est presque entièrement composée de graisses, obtient un bon score, tandis qu'un biscuit allégé n'en obtient pas. Ce qui importe, c'est le type de graisse, et non la quantité."
-          }
-        }
-      }
-    },
     "scoreX.inflammation.why": {
       "localizations": {
         "en": {
@@ -37870,22 +37406,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continuez comme ça"
-          }
-        }
-      }
-    },
-    "scoreX.kicker": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "◆ Meal score"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "◆ Score du repas"
           }
         }
       }
@@ -37954,118 +37474,6 @@
         }
       }
     },
-    "scoreX.science.cta": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Understand the science →"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprendre la science →"
-          }
-        }
-      }
-    },
-    "scoreX.theScience": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The science"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La science"
-          }
-        }
-      }
-    },
-    "scoreX.thisMeal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This meal · %lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce repas · %lld"
-          }
-        }
-      }
-    },
-    "scoreX.trend.empty": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not enough scored meals yet · your 14-day trend builds as you log."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore assez de repas notés · votre tendance sur 14 jours se construit au fil de vos enregistrements."
-          }
-        }
-      }
-    },
-    "scoreX.trend14": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your trend · 14 days"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre tendance · 14 jours"
-          }
-        }
-      }
-    },
-    "scoreX.trending.down": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "trending down ↓"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "en baisse ↓"
-          }
-        }
-      }
-    },
-    "scoreX.trending.flat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "trending steady →"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "stable →"
-          }
-        }
-      }
-    },
     "scoreX.trending.none": {
       "localizations": {
         "en": {
@@ -38082,22 +37490,6 @@
         }
       }
     },
-    "scoreX.trending.up": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "trending up ↑"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "en hausse ↑"
-          }
-        }
-      }
-    },
     "scoreX.whatItIs": {
       "localizations": {
         "en": {
@@ -38110,22 +37502,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce que c’est"
-          }
-        }
-      }
-    },
-    "scoreX.whatMoves": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What moves it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qui le fait bouger"
           }
         }
       }
@@ -38158,198 +37534,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retour"
-          }
-        }
-      }
-    },
-    "scores.exploreAll": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explore all scores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explorer tous les scores"
-          }
-        }
-      }
-    },
-    "scores.functional.caption": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/100 · your day in one read"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/100 · votre journée en une lecture"
-          }
-        }
-      }
-    },
-    "scores.functional.foot": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vitality · Metabolic · Nutrition, blended · tap to learn how to steer by it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vitalité · Métabolique · Nutrition, combinés · touchez pour apprendre à vous en servir"
-          }
-        }
-      }
-    },
-    "scores.functional.kicker": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "◆ Functional Score"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "◆ Score fonctionnel"
-          }
-        }
-      }
-    },
-    "scores.gut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gut Intelligence"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intelligence intestinale"
-          }
-        }
-      }
-    },
-    "scores.section.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Body signals · from your check-in"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signaux du corps · d’après votre check-in"
-          }
-        }
-      }
-    },
-    "scores.section.gut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gut signals · from your gut check-in"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signaux intestinaux · d’après votre check-in intestinal"
-          }
-        }
-      }
-    },
-    "scores.section.meal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meal scores · from what you log"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scores repas · d’après ce que vous enregistrez"
-          }
-        }
-      }
-    },
-    "scores.section.pillars": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Functional pillars"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piliers fonctionnels"
-          }
-        }
-      }
-    },
-    "scores.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What we measure, what it means, and how to move it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce que nous mesurons, ce que cela signifie, et comment le faire bouger"
-          }
-        }
-      }
-    },
-    "scores.tile.empty": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log to see"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrez pour voir"
-          }
-        }
-      }
-    },
-    "scores.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your Scores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos scores"
           }
         }
       }
@@ -39810,38 +38994,6 @@
         }
       }
     },
-    "signal.about.actions": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Easy ways to influence it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Des gestes simples pour l’influencer"
-          }
-        }
-      }
-    },
-    "signal.about.add": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ Add to my day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ Ajouter à ma journée"
-          }
-        }
-      }
-    },
     "signal.about.add.hint": {
       "localizations": {
         "en": {
@@ -39886,22 +39038,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment cela se relie"
-          }
-        }
-      }
-    },
-    "signal.about.connects.caption": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrows show which way it flows. Line style shows how strong the evidence is."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les flèches montrent le sens de l’influence. Le style du trait indique la solidité des preuves."
           }
         }
       }
@@ -40162,22 +39298,6 @@
         }
       }
     },
-    "signal.about.plate": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What's on your plate"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qu’il y a dans votre assiette"
-          }
-        }
-      }
-    },
     "signal.about.related": {
       "localizations": {
         "en": {
@@ -40210,54 +39330,6 @@
         }
       }
     },
-    "signal.about.sources": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sources"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sources"
-          }
-        }
-      }
-    },
-    "signal.about.whatItIs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What it is"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce que c’est"
-          }
-        }
-      }
-    },
-    "signal.about.why": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Why"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pourquoi"
-          }
-        }
-      }
-    },
     "signal.about.why.closed": {
       "localizations": {
         "en": {
@@ -40274,38 +39346,6 @@
         }
       }
     },
-    "signal.about.why.hint.close": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hides the reason"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masque la raison"
-          }
-        }
-      }
-    },
-    "signal.about.why.hint.open": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the reason"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affiche la raison"
-          }
-        }
-      }
-    },
     "signal.about.why.open": {
       "localizations": {
         "en": {
@@ -40318,38 +39358,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déplié"
-          }
-        }
-      }
-    },
-    "signal.bands": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reading the bands"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lire les tranches"
-          }
-        }
-      }
-    },
-    "signal.connects": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How it connects"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment il est lié"
           }
         }
       }
@@ -40626,22 +39634,6 @@
         }
       }
     },
-    "signal.evidence.a11y": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evidence: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Niveau de preuve : %@"
-          }
-        }
-      }
-    },
     "signal.evidence.emerging": {
       "localizations": {
         "en": {
@@ -40686,70 +39678,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solide"
-          }
-        }
-      }
-    },
-    "signal.fromGut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From your gut check-in."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "D’après votre check-in intestinal."
-          }
-        }
-      }
-    },
-    "signal.influences": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What influences it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qui l’influence"
-          }
-        }
-      }
-    },
-    "signal.last14": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last 14 days · higher is better"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "14 derniers jours · plus haut = mieux"
-          }
-        }
-      }
-    },
-    "signal.lowers": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↓ Lowers it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↓ Le fait baisser"
           }
         }
       }
@@ -40990,22 +39918,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Humeur"
-          }
-        }
-      }
-    },
-    "signal.raises": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↑ Raises it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↑ Le fait monter"
           }
         }
       }
@@ -42322,22 +41234,6 @@
         }
       }
     },
-    "slot.guide.breakfast": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Very low carbs, protein-first to stabilize appetite and energy."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Très peu de glucides, protéines d’abord pour stabiliser l’appétit et l’énergie."
-          }
-        }
-      }
-    },
     "slot.guide.default": {
       "localizations": {
         "en": {
@@ -42350,86 +41246,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protéines, glucides et lipides équilibrés autour de votre activité."
-          }
-        }
-      }
-    },
-    "slot.guide.dinner": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lower-carb dinner with protein and fiber-forward choices."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dîner pauvre en glucides, riche en protéines et en fibres."
-          }
-        }
-      }
-    },
-    "slot.guide.eveningSnack": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Second carb-focused window, portion-controlled."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deuxième fenêtre glucidique, portion maîtrisée."
-          }
-        }
-      }
-    },
-    "slot.guide.lunch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Highest carb meal with lean protein for performance and recovery."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repas le plus riche en glucides, avec des protéines maigres pour la performance et la récupération."
-          }
-        }
-      }
-    },
-    "slot.guide.morningSnack": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Main carb window to fuel the middle of your day."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Principale fenêtre glucidique pour alimenter le milieu de journée."
-          }
-        }
-      }
-    },
-    "slot.guide.snack": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Small structured snack: mostly protein with controlled carbs."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Petite collation structurée : surtout des protéines, glucides maîtrisés."
           }
         }
       }
@@ -43378,22 +42194,6 @@
         }
       }
     },
-    "targets.edu.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Understanding the 3 macros"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprendre les 3 macros"
-          }
-        }
-      }
-    },
     "targets.fiber": {
       "localizations": {
         "en": {
@@ -43582,22 +42382,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Repas et collations"
-          }
-        }
-      }
-    },
-    "targets.offset.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calorie Adjustment"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustement calorique"
           }
         }
       }
@@ -46830,22 +45614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En hausse"
-          }
-        }
-      }
-    },
-    "trends.allScores": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All your scores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tous vos scores"
           }
         }
       }
@@ -58530,22 +57298,6 @@
         }
       }
     },
-    "home.routine.next": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here is what comes next."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voici la suite."
-          }
-        }
-      }
-    },
     "home.routine.none": {
       "localizations": {
         "en": {
@@ -58574,54 +57326,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment faire"
-          }
-        }
-      }
-    },
-    "home.routine.morningDone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Matin terminé"
-          }
-        }
-      }
-    },
-    "home.routine.dayDone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Journée terminée"
-          }
-        }
-      }
-    },
-    "home.routine.eveningDone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evening done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Soirée terminée"
           }
         }
       }
@@ -59154,22 +57858,6 @@
         }
       }
     },
-    "after.essentials": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today's essentials"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’essentiel du jour"
-          }
-        }
-      }
-    },
     "after.lighter": {
       "localizations": {
         "en": {
@@ -59310,38 +57998,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment va votre corps aujourd’hui ?"
-          }
-        }
-      }
-    },
-    "home.orbi.evening": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How was your day?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment était votre journée ?"
-          }
-        }
-      }
-    },
-    "home.orbi.touch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch me and tell me"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez-moi et racontez"
           }
         }
       }
@@ -63474,22 +62130,6 @@
         }
       }
     },
-    "life.hub.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Everything your food can follow"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout ce que votre alimentation peut suivre"
-          }
-        }
-      }
-    },
     "life.hub.tell": {
       "localizations": {
         "en": {
@@ -65442,22 +64082,6 @@
         }
       }
     },
-    "rhythm.answers.safety": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your practitioner first?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre praticien d'abord ?"
-          }
-        }
-      }
-    },
     "rhythm.role.before": {
       "localizations": {
         "en": {
@@ -66574,86 +65198,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Glucides avant, protéines après"
-          }
-        }
-      }
-    },
-    "rhythm.safety.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Does your practitioner need to look at changes first?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre praticien doit-il d'abord regarder les changements ?"
-          }
-        }
-      }
-    },
-    "rhythm.safety.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You don't have to say why."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous n'avez pas à dire pourquoi."
-          }
-        }
-      }
-    },
-    "rhythm.safety.no": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No, my amounts can move"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non, mes quantités peuvent bouger"
-          }
-        }
-      }
-    },
-    "rhythm.safety.no.sub": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More on training days, less on quiet ones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus les jours d'entraînement, moins les jours calmes"
-          }
-        }
-      }
-    },
-    "rhythm.safety.yes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes, check with them first"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oui, à voir d'abord avec mon praticien"
           }
         }
       }
@@ -68158,70 +66702,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre journée"
-          }
-        }
-      }
-    },
-    "food.life.dinner": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dinner at %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dîner à %@"
-          }
-        }
-      }
-    },
-    "food.life.line": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meals that fit your sleep, work and sport"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Des repas adaptés à votre sommeil, votre travail et votre sport"
-          }
-        }
-      }
-    },
-    "food.life.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your food life"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre vie à table"
-          }
-        }
-      }
-    },
-    "food.life.training": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ at %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ à %@"
           }
         }
       }
@@ -74530,22 +73010,6 @@
         }
       }
     },
-    "food.life.training.practice": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ at %2$@, from your practice"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ à %2$@, prévu par votre cabinet"
-          }
-        }
-      }
-    },
     "home.fuel.supplements.a11y.many": {
       "localizations": {
         "en": {
@@ -74926,6 +73390,2470 @@
           "stringUnit": {
             "state": "translated",
             "value": "D’après %1$@ · mis à jour à %2$@"
+          }
+        }
+      }
+    },
+    "macroEdu.fibre.tagline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variety counts alongside the total"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La variété est tout aussi importante que la quantité totale"
+          }
+        }
+      }
+    },
+    "macroEdu.fibre.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vegetables, fruit, legumes, whole grains, nuts and seeds each bring different fibres, so variety counts alongside the total. Most meals draw their fibre from one or two foods. Adding a third or fourth plant is usually the easiest change to make. Fibre intake across populations is consistently associated with better long-term outcomes; the WHO-commissioned Reynolds 2019 review of 185 studies found the clearest benefits at 25-29 g a day."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les légumes, les fruits, les légumineuses, les céréales complètes, les fruits à coque et les graines apportent chacun des fibres différentes ; la variété est donc tout aussi importante que la quantité totale. La plupart des repas tirent leurs fibres d'un ou deux aliments. Ajouter un troisième ou un quatrième végétal est généralement le changement le plus facile à mettre en œuvre. La consommation de fibres au sein des différentes populations est systématiquement associée à de meilleurs résultats à long terme ; l’étude de synthèse réalisée en 2019 par Reynolds à la demande de l’OMS, portant sur 185 études, a mis en évidence les bienfaits les plus marqués à raison de 25 à 29 g par jour."
+          }
+        }
+      }
+    },
+    "macroEdu.fibre.timing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep fibre high throughout the day."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veillez à avoir un apport élevé en fibres tout au long de la journée."
+          }
+        }
+      }
+    },
+    "macro.adjust.kcal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust my calories"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster mes calories"
+          }
+        }
+      }
+    },
+    "macro.adjust.protein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust my protein"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster mes protéines"
+          }
+        }
+      }
+    },
+    "macro.adjust.carbs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust my carbs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster mes glucides"
+          }
+        }
+      }
+    },
+    "macro.adjust.fat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust my fats"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster mes lipides"
+          }
+        }
+      }
+    },
+    "macro.adjust.fibre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust my fibre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster mes fibres"
+          }
+        }
+      }
+    },
+    "targets.learn.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Understanding your macros"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprendre vos macros"
+          }
+        }
+      }
+    },
+    "targets.fibre.context": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worked out from your weight: %@ g per kilo, between %lld and %lld g a day. It changes when your weight changes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculé à partir de votre poids : %@ g par kilo, entre %lld et %lld g par jour. L’objectif change quand votre poids change."
+          }
+        }
+      }
+    },
+    "life.dial.calm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breath and calm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Souffle et calme"
+          }
+        }
+      }
+    },
+    "life.dial.writing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time for you"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps pour vous"
+          }
+        }
+      }
+    },
+    "life.dial.movement": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouvement"
+          }
+        }
+      }
+    },
+    "life.dial.a11y.breaks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement breaks at %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses de mouvement à %@."
+          }
+        }
+      }
+    },
+    "life.moment.move": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement break"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause de mouvement"
+          }
+        }
+      }
+    },
+    "life.moment.breath": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respiration"
+          }
+        }
+      }
+    },
+    "life.moment.mindful": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindfulness"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pleine conscience"
+          }
+        }
+      }
+    },
+    "life.moment.journal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journal"
+          }
+        }
+      }
+    },
+    "life.moments.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small moments in your day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les petits moments de votre journée"
+          }
+        }
+      }
+    },
+    "life.moments.breaks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement breaks"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses de mouvement"
+          }
+        }
+      }
+    },
+    "life.moments.breaks.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few times five minutes, spread over the day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelques fois cinq minutes, réparties dans la journée"
+          }
+        }
+      }
+    },
+    "life.moments.walk.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thirty minutes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trente minutes"
+          }
+        }
+      }
+    },
+    "life.moments.breath.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five minutes after waking up"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinq minutes après le réveil"
+          }
+        }
+      }
+    },
+    "life.moments.mindful.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten minutes in the afternoon"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dix minutes l’après-midi"
+          }
+        }
+      }
+    },
+    "life.moments.journal.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twenty minutes in the evening"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vingt minutes le soir"
+          }
+        }
+      }
+    },
+    "life.day.addMoment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a small moment"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un petit moment"
+          }
+        }
+      }
+    },
+    "life.day.a11y.point": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Points to it on the dial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le montre sur le cadran"
+          }
+        }
+      }
+    },
+    "yourDay.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next: %1$@ at %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensuite : %1$@ à %2$@"
+          }
+        }
+      }
+    },
+    "yourDay.show": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show me what your day looks like"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montrez-moi à quoi ressemble votre journée"
+          }
+        }
+      }
+    },
+    "yourDay.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep, meals, movement and quiet, on one circle"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sommeil, repas, mouvement et calme, sur un seul cercle"
+          }
+        }
+      }
+    },
+    "food.kitchen.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In your kitchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans votre cuisine"
+          }
+        }
+      }
+    },
+    "yourDay.nextName": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensuite, %@"
+          }
+        }
+      }
+    },
+    "yourDay.then": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then: %1$@ at %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puis : %1$@ à %2$@"
+          }
+        }
+      }
+    },
+    "life.dial.a11y.actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions today: %1$lld, done: %2$lld."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions du jour : %1$lld, faites : %2$lld."
+          }
+        }
+      }
+    },
+    "life.dial.a11y.nextAction.at": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next action: %1$@ at %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochaine action : %1$@ à %2$@."
+          }
+        }
+      }
+    },
+    "life.dial.a11y.nextAction": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next action: %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochaine action : %@."
+          }
+        }
+      }
+    },
+    "slot.afternoonSnack": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoon snack"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collation de l’après-midi"
+          }
+        }
+      }
+    },
+    "slot.guide.smallMeal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A small meal of its own: protein, with some carbs."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un petit repas à part entière : des protéines, avec un peu de glucides."
+          }
+        }
+      }
+    },
+    "rhythm.meals.addSnack": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a snack"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une collation"
+          }
+        }
+      }
+    },
+    "rhythm.meals.putBack": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put back"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remettre"
+          }
+        }
+      }
+    },
+    "rhythm.meals.remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlever"
+          }
+        }
+      }
+    },
+    "rhythm.meals.no.breakfast": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No breakfast"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de petit-déjeuner"
+          }
+        }
+      }
+    },
+    "rhythm.meals.no.lunch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lunch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de déjeuner"
+          }
+        }
+      }
+    },
+    "rhythm.meals.no.dinner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dinner"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de dîner"
+          }
+        }
+      }
+    },
+    "rhythm.meals.fromTargets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As many meals and snacks a day as in your targets."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autant de repas et de collations par jour que dans vos objectifs."
+          }
+        }
+      }
+    },
+    "rhythm.training.practice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your practitioner"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De votre praticien"
+          }
+        }
+      }
+    },
+    "rhythm.training.change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier"
+          }
+        }
+      }
+    },
+    "rhythm.training.another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another one that day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre ce jour-là"
+          }
+        }
+      }
+    },
+    "rhythm.breaks.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement breaks"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses de mouvement"
+          }
+        }
+      }
+    },
+    "rhythm.breaks.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five minutes to move, spread between your meals and your sessions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinq minutes pour bouger, réparties entre vos repas et vos séances"
+          }
+        }
+      }
+    },
+    "rhythm.breaks.perDay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par jour"
+          }
+        }
+      }
+    },
+    "rhythm.practitionerFirst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My practitioner looks at my changes first"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mon praticien regarde d’abord mes changements"
+          }
+        }
+      }
+    },
+    "scoreS.digestion.teaser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "25 to 29 g a day, and why variety counts"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "25 à 29 g par jour, et pourquoi la variété compte"
+          }
+        }
+      }
+    },
+    "scoreS.digestion.headline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of fibre a day: where the clearest benefits were found."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de fibres par jour : là où les bienfaits sont les plus marqués."
+          }
+        }
+      }
+    },
+    "scoreS.digestion.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fibre intake across populations is consistently associated with better long-term outcomes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La consommation de fibres au sein des différentes populations est systématiquement associée à de meilleurs résultats à long terme."
+          }
+        }
+      }
+    },
+    "scoreS.digestion.source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "185 studies reviewed for the WHO. Reynolds, 2019"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "185 études réunies pour l’OMS. Reynolds, 2019"
+          }
+        }
+      }
+    },
+    "scoreS.digestion.number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "25 to 29"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "25 à 29"
+          }
+        }
+      }
+    },
+    "scoreS.counts.two": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two things count"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deux choses comptent"
+          }
+        }
+      }
+    },
+    "scoreS.digestion.count0": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much fibre the meal contains"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La quantité de fibres du repas"
+          }
+        }
+      }
+    },
+    "scoreS.digestion.count1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many different plant foods contributed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nombre de végétaux différents"
+          }
+        }
+      }
+    },
+    "scoreS.digestion.countsNote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vegetables, fruit, legumes, whole grains, nuts and seeds each bring different fibres, so variety counts alongside the total."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les légumes, les fruits, les légumineuses, les céréales complètes, les fruits à coque et les graines apportent chacun des fibres différentes ; la variété est donc tout aussi importante que la quantité totale."
+          }
+        }
+      }
+    },
+    "scoreS.digestion.describes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This score describes the food, not your digestion or gut health."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce score concerne l’alimentation, et non votre digestion ni votre santé intestinale."
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.teaser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What kind of fat, not how much"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le type de graisse, et non la quantité"
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.headline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat source matters more than fat quantity."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La source des graisses importe davantage que leur quantité."
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Participants were randomised to a Mediterranean diet with extra olive oil or nuts, or to a low-fat control. The higher-fat arms fared better."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les participants ont été répartis de manière aléatoire entre un régime méditerranéen enrichi en huile d’olive ou en fruits à coque et un régime témoin pauvre en graisses. Les groupes ayant consommé davantage de graisses ont obtenu de meilleurs résultats."
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidence from the PREDIMED study"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’après l’étude PREDIMED"
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.count0": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which foods the fat came from"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’où proviennent les graisses"
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.count1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What kind of fat they carry"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De quel type de graisses il s’agit"
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.countsNote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total fat is deliberately excluded: a handful of walnuts is almost entirely fat and scores well, while a low-fat biscuit does not."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les graisses totales sont délibérément exclues : une poignée de noix, qui est presque entièrement composée de graisses, obtient un bon score, tandis qu’un biscuit allégé n’en obtient pas."
+          }
+        }
+      }
+    },
+    "scoreS.inflammation.describes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This score describes the meal, not your cholesterol or cardiovascular risk."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce score évalue le repas, et non votre taux de cholestérol ou votre risque cardiovasculaire."
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.teaser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 g of fibre per 10 g of carbohydrate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 g de fibres pour 10 g de glucides"
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.headline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of fibre at least, per 10 g of carbohydrate: a food like that is behaving like an intact whole food."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de fibres au moins, pour 10 g de glucides : l’aliment se comporte comme un aliment complet et non transformé."
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The widely used 10:1 rule"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La règle du 10:1, largement répandue"
+          }
+        }
+      }
+    },
+    "scoreS.counts.three": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three things count"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trois choses comptent"
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.count0": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ratio of fibre to carbohydrate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le rapport entre les fibres et les glucides"
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.count1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much came from intact sources"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La part provenant de sources intactes"
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.count2": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An estimate of sugar from sweetened foods"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une estimation du sucre issu des aliments sucrés"
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.countsNote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugar inside whole fruit, vegetables and plain dairy is not counted against the meal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le sucre présent dans les fruits entiers, les légumes et les produits laitiers nature n’est pas compté contre le repas."
+          }
+        }
+      }
+    },
+    "scoreS.glycemic.describes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a food-composition estimate, not a measurement or prediction of your individual blood glucose response."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il s’agit d’une estimation de la composition alimentaire, et non d’une mesure ou d’une prévision de votre réponse glycémique individuelle."
+          }
+        }
+      }
+    },
+    "scoreX.trend.rising": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rising"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en hausse"
+          }
+        }
+      }
+    },
+    "scoreX.trend.falling": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "falling"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en baisse"
+          }
+        }
+      }
+    },
+    "scoreX.trend.steady": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "steady"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stable"
+          }
+        }
+      }
+    },
+    "scoreX.avg.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your 7-day average"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre moyenne sur 7 jours"
+          }
+        }
+      }
+    },
+    "scoreX.days14": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last 14 days"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les 14 derniers jours"
+          }
+        }
+      }
+    },
+    "scoreX.thisMeal.label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce repas"
+          }
+        }
+      }
+    },
+    "scoreX.excellent.word": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excellent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excellent"
+          }
+        }
+      }
+    },
+    "scoreX.source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where it comes from"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’où ça vient"
+          }
+        }
+      }
+    },
+    "scoreX.science.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Understand the science"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprendre la science"
+          }
+        }
+      }
+    },
+    "scoreX.meal.a11y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$lld out of 100"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$lld sur 100"
+          }
+        }
+      }
+    },
+    "scoreX.avg.a11y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld out of 100"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sur 100"
+          }
+        }
+      }
+    },
+    "trends.meals.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your meals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos repas"
+          }
+        }
+      }
+    },
+    "trends.meals.note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your average over %lld days, out of 100."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre moyenne sur %lld jours, sur 100."
+          }
+        }
+      }
+    },
+    "trends.meals.a11y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, average %2$lld out of 100"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, moyenne de %2$lld sur 100"
+          }
+        }
+      }
+    },
+    "signal.about.title.sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le sommeil"
+          }
+        }
+      }
+    },
+    "signal.about.title.energy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’énergie"
+          }
+        }
+      }
+    },
+    "signal.about.title.focus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La concentration"
+          }
+        }
+      }
+    },
+    "signal.about.title.mood": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mood"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’humeur"
+          }
+        }
+      }
+    },
+    "signal.about.title.stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le stress"
+          }
+        }
+      }
+    },
+    "signal.about.title.digestion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digestion"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La digestion"
+          }
+        }
+      }
+    },
+    "signal.about.title.score": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your score"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre score"
+          }
+        }
+      }
+    },
+    "signal.evidence.phrase.strong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong evidence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuves solides"
+          }
+        }
+      }
+    },
+    "signal.evidence.phrase.moderate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moderate evidence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuves modérées"
+          }
+        }
+      }
+    },
+    "signal.evidence.phrase.emerging": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emerging evidence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuves émergentes"
+          }
+        }
+      }
+    },
+    "signal.about.window": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over %lld days"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur %lld jours"
+          }
+        }
+      }
+    },
+    "signal.about.own.nights": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your nights, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos nuits, %@"
+          }
+        }
+      }
+    },
+    "signal.about.own.sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sleep, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre sommeil, %@"
+          }
+        }
+      }
+    },
+    "signal.about.own.stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your stress, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre stress, %@"
+          }
+        }
+      }
+    },
+    "signal.about.own.mood": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your mood, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre humeur, %@"
+          }
+        }
+      }
+    },
+    "signal.about.own.steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your steps, %@ a day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos pas, %@ par jour"
+          }
+        }
+      }
+    },
+    "signal.about.own.carbs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your meals, carb quality %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos repas, qualité des glucides %@"
+          }
+        }
+      }
+    },
+    "signal.about.own.plants": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your meals, plants and fibre %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos repas, végétaux et fibres %@"
+          }
+        }
+      }
+    },
+    "signal.about.connects.light": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light travels the way the influence goes. The thicker the thread, the stronger the evidence."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lumière va dans le sens de l’influence. Plus le fil est épais, plus les preuves sont solides."
+          }
+        }
+      }
+    },
+    "signal.about.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done %1$lld of the last %2$lld days"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fait %1$lld des %2$lld derniers jours"
+          }
+        }
+      }
+    },
+    "signal.about.plate.yours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your plate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans votre assiette"
+          }
+        }
+      }
+    },
+    "signal.about.actions.simple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple things to try"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des gestes simples"
+          }
+        }
+      }
+    },
+    "signal.about.sources.count": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources (%lld)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources (%lld)"
+          }
+        }
+      }
+    },
+    "action.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action"
+          }
+        }
+      }
+    },
+    "plan.failed.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan did not load"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre plan ne s’est pas chargé"
+          }
+        }
+      }
+    },
+    "habit.gone.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is no longer in your plan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceci n’est plus dans votre plan"
+          }
+        }
+      }
+    },
+    "habit.gone.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back to your plan to see what is current."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez à votre plan pour voir ce qui est actuel."
+          }
+        }
+      }
+    },
+    "habit.weekCount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of 7 days this week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jours sur 7 cette semaine"
+          }
+        }
+      }
+    },
+    "habit.doneToday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fait aujourd’hui"
+          }
+        }
+      }
+    },
+    "habit.whatItIs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it is"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En quoi cela consiste"
+          }
+        }
+      }
+    },
+    "habit.noDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your practitioner has not written this out yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre praticien ne l’a pas encore détaillé."
+          }
+        }
+      }
+    },
+    "habit.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why it matters for you"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pourquoi c’est important pour vous"
+          }
+        }
+      }
+    },
+    "habit.noWhy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing written here yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien d’écrit ici pour l’instant."
+          }
+        }
+      }
+    },
+    "habit.thisWeek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette semaine"
+          }
+        }
+      }
+    },
+    "habit.tick.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fait"
+          }
+        }
+      }
+    },
+    "habit.tick.notDone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pas fait"
+          }
+        }
+      }
+    },
+    "habit.level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your level"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre niveau"
+          }
+        }
+      }
+    },
+    "ladder.tryNext": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the next level"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer le niveau suivant"
+          }
+        }
+      }
+    },
+    "habit.resources": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read and watch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À lire et à regarder"
+          }
+        }
+      }
+    },
+    "habit.noResources": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No links for this yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de liens."
+          }
+        }
+      }
+    },
+    "clientplan.latestWins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your latest wins"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos dernières réussites"
+          }
+        }
+      }
+    },
+    "clientplan.supplements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supplements"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compléments"
+          }
+        }
+      }
+    },
+    "clientplan.priorities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priorities of the week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priorités de la semaine"
+          }
+        }
+      }
+    },
+    "plan.check.undo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done: %@. Undo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fait : %@. Annuler"
+          }
+        }
+      }
+    },
+    "plan.check.mark": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark done: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer comme fait : %@"
+          }
+        }
+      }
+    },
+    "home.orbi.tell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell me, I'll note it all."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites-le-moi, je note tout."
+          }
+        }
+      }
+    },
+    "home.orbi.start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your day starting?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment commence votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.dayWent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How did your day go?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment s’est passée votre journée ?"
+          }
+        }
+      }
+    },
+    "home.orbi.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anything else to tell me?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre chose à me raconter ?"
+          }
+        }
+      }
+    },
+    "home.orbi.energy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your energy?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment est votre énergie ?"
+          }
+        }
+      }
+    },
+    "home.orbi.digestion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is your digestion?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment va votre digestion ?"
+          }
+        }
+      }
+    },
+    "home.day.left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld things left today."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore %lld gestes aujourd’hui."
+          }
+        }
+      }
+    },
+    "home.day.left.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One thing left today."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore un geste aujourd’hui."
+          }
+        }
+      }
+    },
+    "home.day.during": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En journée"
+          }
+        }
+      }
+    },
+    "home.day.all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens all of today's actions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre toutes les actions du jour"
+          }
+        }
+      }
+    },
+    "home.recipe.carbsFat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g of carbs, %lld g of fat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g de glucides, %lld g de lipides"
+          }
+        }
+      }
+    },
+    "home.recipe.proteinCarbs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g of protein, %lld g of carbs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g de protéines, %lld g de glucides"
+          }
+        }
+      }
+    },
+    "home.hero.workout": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout at %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement à %@"
+          }
+        }
+      }
+    },
+    "home.hero.slept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min of sleep"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min de sommeil"
+          }
+        }
+      }
+    },
+    "home.workout.in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %lld minutes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans %lld minutes"
+          }
+        }
+      }
+    },
+    "home.workout.now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's time"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est le moment"
           }
         }
       }

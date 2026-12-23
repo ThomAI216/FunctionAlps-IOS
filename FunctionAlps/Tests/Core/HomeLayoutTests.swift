@@ -4,18 +4,48 @@ import Testing
 
 /// Home's layout by moment, its pills, the feeling score and the food bars (approved mockup, 2026-12-22).
 struct HomeLayoutTests {
-    private func blocks(_ hour: Int, workout: Bool = false) -> [HomeBlock] {
-        HomeLayout.cards(HomeLayout.moment(hour: hour, workout: workout), workout: workout).map(\.block)
+    @Test func theLeadingCardComesFirstThenTheDay() {
+        #expect(HomeLayout.cards(workout: false).map(\.block) == [.day, .fuel, .signals])
+        #expect(HomeLayout.cards(lead: .fuel, workout: true).map(\.block) == [.fuel, .day, .workout, .signals])
+        let training = HomeLayout.cards(lead: .workout, workout: true)
+        #expect(training.map(\.block) == [.workout, .day, .fuel, .signals])
+        // The workout is large only when it leads.
+        #expect(training[0].size == .regular)
+        #expect(HomeLayout.cards(workout: true)[1] == HomeCard(block: .workout, size: .compact))
     }
 
-    @Test func orderFollowsTheMoment() {
-        #expect(blocks(8) == [.routine, .fuel, .tell, .signals])
-        #expect(blocks(12) == [.fuel, .routine, .tell, .signals])
-        #expect(blocks(17, workout: true) == [.workout, .routine, .fuel, .tell, .signals])
-        #expect(blocks(20) == [.routine, .fuel, .tell, .signals])
-        // After 18:00 the evening look and order stay, with the workout on top.
+    @Test func theMomentPicksTheLeadingCard() {
+        func lead(_ time: Int, meal: Int? = nil, workout: Int? = nil) -> HomeBlock {
+            HomeLayout.lead(meal: meal, workoutStart: workout, workoutMinutes: 45, minuteOfDay: time)
+        }
+        #expect(lead(450) == .day)
+        // A meal: from 45 minutes before its time to an hour and a half after.
+        #expect([704, 705, 750, 840, 841].map { lead($0, meal: 750) } == [.day, .fuel, .fuel, .fuel, .day])
+        // A workout: from an hour before until it should be over, and before a meal at the same time.
+        #expect([1019, 1020, 1080, 1154, 1155].map { lead($0, workout: 1080) } == [.day, .workout, .workout, .workout, .day])
+        #expect(lead(1100, meal: 1110, workout: 1080) == .workout)
+    }
+
+    @Test func breakfastNeverLeadsAndAScanWaitsForAMeal() {
+        func meal(_ type: MealLog.MealType) -> HomeFood {
+            .recipe(PlannedMeal(slotId: "s", momentUid: nil, moment: nil, mealType: type, note: nil, portions: 1, servings: 1, swapped: false, swapKind: nil,
+                                recipe: PlannedRecipe(id: "r", title: "Soup", slug: nil, imagePath: nil, prepMinutes: 5, cookMinutes: 5, servings: 1, variantKind: nil, own: false, kcalPerServing: nil),
+                                prescribedId: nil, prescribedTitle: nil, excluded: false, alternativeIds: [], loggedMealId: nil), date: "2026-12-23")
+        }
+        #expect(meal(.breakfast).leadMinute(at: "08:00", logged: [], minuteOfDay: 480) == nil)
+        #expect(meal(.dinner).leadMinute(at: "20:15", logged: [], minuteOfDay: 1200) == 1215)
+        #expect(meal(.dinner).leadMinute(at: nil, logged: [], minuteOfDay: 1200) == 1170)
+        #expect(HomeFood.scan.leadMinute(at: nil, logged: [480], minuteOfDay: 740) == 750)
+        // Lunch is already logged: nothing to lead with.
+        #expect(HomeFood.scan.leadMinute(at: nil, logged: [740], minuteOfDay: 780) == nil)
+        #expect(HomeFood.scan.leadMinute(at: nil, logged: [740], minuteOfDay: 1160) == 1170)
+    }
+
+    @Test func theClockGivesTheMoment() {
+        #expect([8, 12, 20].map { HomeLayout.moment(hour: $0, workout: false) } == [.morning, .midday, .evening])
+        #expect(HomeLayout.moment(hour: 17, workout: true) == .training)
+        // After 18:00 the evening look stays, workout or not.
         #expect(HomeLayout.moment(hour: 19, workout: true) == .evening)
-        #expect(blocks(19, workout: true).first == .workout)
     }
 
     @Test func workoutShowsFromAnHourBefore() {
@@ -57,12 +87,6 @@ struct HomeLayoutTests {
         #expect((1...10).map(FeelingValues.wordIndex) == [0, 0, 1, 1, 2, 2, 3, 3, 4, 4])
         #expect((1...10).allSatisfy { FeelingValues.step(FeelingValues.stored($0)) == $0 })
         #expect(FeelingValues.step(0) == 1)
-    }
-
-    @Test func aFinishedPartHandsOverToTheNextWithSomethingLeft() {
-        #expect(HomeRoutine.slot(now: .morning) { $0 == .morning ? 2 : 1 } == .morning)
-        #expect(HomeRoutine.slot(now: .morning) { $0 == .evening ? 1 : 0 } == .evening)
-        #expect(HomeRoutine.slot(now: .evening) { $0 == .morning ? 3 : 0 } == .evening)   // a skipped morning is not carried
     }
 
     @Test func foodBarsNeedTargets() {

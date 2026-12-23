@@ -14,8 +14,7 @@ enum CoachCardWords {
 
     static func macroUnit(_ key: String) -> String { key == "kcal" ? "kcal" : "g" }
 
-    /// Fibre has no page of its own: it is counted on the page of all the numbers.
-    static func macroRoute(_ key: String) -> Route { key == "fibre" ? .macros : .macro(key) }
+    static func macroRoute(_ key: String) -> Route { .macro(key) }
 
     static func number(_ value: Double) -> String { String(Int(value.rounded())) }
 

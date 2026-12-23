@@ -11,13 +11,17 @@ struct RhythmResultView: View {
     private var training: [Int] { (1...7).filter { !life.day(weekday: $0).training.isEmpty } }
     private var weekday: Int { picked ?? model.preview?.days.first { !$0.training.isEmpty }?.weekday ?? training.first ?? 1 }
     private var session: LifeTraining? { life.day(weekday: weekday).training.first }
+    /// The member's own session, which can be moved here, else the practice's of that date.
+    private var shown: LifeTraining? { session ?? model.day(weekday: weekday)?.training.first }
+    private var trains: Bool { !training.isEmpty || model.preview?.days.contains { !$0.training.isEmpty } == true }
 
     var body: some View {
-        FuelScene(title: session == nil ? DayWords.weekday(weekday) : String(localized: "rhythm.day.title", defaultValue: "Your training day"), look: .green) {
+        FuelScene(title: shown == nil ? DayWords.weekday(weekday) : String(localized: "rhythm.day.title", defaultValue: "Your training day"), look: .green) {
             hero
         } sheet: {
             if model.previewFailed { LifePreviewFailed { model.askPreview(after: .zero) } }
-            if !training.isEmpty { around }
+            RhythmFromTargets(model: model)
+            if trains { around }
             if let day = model.day(weekday: weekday) {
                 RhythmDayMeals(day: day)
                     .opacity(model.previewing ? 0.55 : 1)
@@ -30,6 +34,7 @@ struct RhythmResultView: View {
             if let week = model.preview, week.amountsMove { RhythmDayPair(week: week) }
             LifeSaveBar(title: String(localized: "rhythm.use", defaultValue: "Use this rhythm"), model: model)
             answers
+            practitioner
         }
     }
 
@@ -37,10 +42,10 @@ struct RhythmResultView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let session {
+            if let shown {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    FuelNumber(value: session.at, size: 68)
-                    Text(RhythmWords.session(session)).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+                    FuelNumber(value: shown.at, size: 68)
+                    Text(RhythmWords.session(shown)).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text(String(localized: "rhythm.day.quiet", defaultValue: "No training, so your meals are spread evenly."))
@@ -111,8 +116,25 @@ struct RhythmResultView: View {
             PaneDivider()
             row(String(localized: "rhythm.answers.training", defaultValue: "When you train"), .training)
             PaneDivider()
-            row(String(localized: "rhythm.answers.safety", defaultValue: "Your practitioner first?"), .safety)
+            row(String(localized: "lifeSport.rhythm", defaultValue: "Before, after or both?"), .around)
         }
+    }
+
+    /// The brake: the meal times still follow the week, the amounts wait.
+    private var practitioner: some View {
+        Toggle(isOn: Binding(get: { withPractitioner }, set: { on in model.edit { $0.practitionerFirst(on) } })) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(String(localized: "rhythm.practitionerFirst", defaultValue: "My practitioner looks at my changes first"))
+                    .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink2)
+                if withPractitioner {
+                    Text(String(localized: "rhythm.safety.yes.sub", defaultValue: "Only your meal times follow your week"))
+                        .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .tint(HomeTheme.day.button)
+        .frame(minHeight: 56)
     }
 
     private func row(_ title: String, _ step: LifeRhythmView.Step) -> some View {
@@ -161,14 +183,20 @@ struct RhythmDayMeals: View {
 
     private func sinceWaking(_ at: String) -> Int { RhythmClock.span(from: day.wake, to: at) ?? 0 }
 
+    private var names: [String: String] {
+        let list = day.meals.sorted { sinceWaking($0.at) < sinceWaking($1.at) }
+        return Dictionary(zip(list.map(\.id), RhythmWords.meals(list.map { ($0.slot, $0.at) }))) { first, _ in first }
+    }
+
     private var moved: [String] { day.notes.compactMap { (note: FoodDayNote) -> String? in FoodDayCopy.text(note) } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        let names = self.names
+        return VStack(alignment: .leading, spacing: 28) {
             VStack(alignment: .leading, spacing: 20) {
                 ForEach(items) { item in
                     switch item {
-                    case .meal(let meal): mealRow(meal)
+                    case .meal(let meal): mealRow(meal, names[meal.id] ?? DayWords.meal(meal.slot))
                     case .training(_, let session): trainingRow(session)
                     }
                 }
@@ -190,11 +218,11 @@ struct RhythmDayMeals: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func mealRow(_ meal: FoodDayMeal) -> some View {
+    private func mealRow(_ meal: FoodDayMeal, _ name: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(meal.at).font(.system(size: 28, weight: .light)).monospacedDigit()
-                Text(DayWords.meal(meal.slot)).font(FATypography.sans(17, relativeTo: .body))
+                Text(name).font(FATypography.sans(17, relativeTo: .body))
                 Spacer(minLength: 8)
                 if let role = meal.role {
                     Text(roleWords(role)).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)

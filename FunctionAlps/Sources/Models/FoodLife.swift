@@ -49,6 +49,8 @@ struct LifeDay: Codable, Sendable, Equatable, Identifiable {
     var meals: [LifeMeal]
     var work: LifeWork?
     var training: [LifeTraining]
+    /// The small things around the rest: movement breaks, breathing, a quiet moment, writing. Nil = never said.
+    var moments: [LifeMoment]? = nil
 
     var id: Int { weekday }
 
@@ -105,6 +107,15 @@ struct LifeTraining: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+/// A small moment of a day, told by the member. It never changes an amount of food. A walk stays a `LifeTraining`.
+struct LifeMoment: Codable, Sendable, Equatable, Identifiable {
+    enum Kind: String, Codable, Sendable, CaseIterable { case move, breath, mindful, journal }
+    var kind: Kind
+    var at: String
+    var minutes: Int
+    var id: String { kind.rawValue + at }
+}
+
 struct WorkKitchen: Codable, Sendable, Equatable {
     var fridge: Bool
     var microwave: Bool
@@ -153,6 +164,8 @@ struct FoodDay: Codable, Sendable, Equatable, Identifiable {
     let sleep: String
     let work: LifeWork?
     let training: [LifeTraining]
+    /// The usual day's small moments; nil from a server that does not know them yet.
+    var moments: [LifeMoment]? = nil
     let meals: [FoodDayMeal]
     /// The day's own amounts, and the member's saved ones they came from. Nil without targets.
     let target: FoodAmounts?

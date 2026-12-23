@@ -36,8 +36,6 @@ struct NutritionMathTests {
         #expect(NutritionMath.goal(fromHealthGoals: ["build_muscle"]) == .build)
         #expect(NutritionMath.goal(fromHealthGoals: ["lose_weight"]) == .cut)
         #expect(NutritionMath.goal(fromHealthGoals: ["sleep"]) == .maintain)
-        #expect(NutritionMath.fiberTarget(calories: 1500) == 25)
-        #expect(NutritionMath.fiberTarget(calories: 2500) == 35)
         #expect(NutritionMath.offsetWarning(offset: 0, goal: .maintain, bodyFatPercent: 22) == nil)
         #expect(NutritionMath.offsetWarning(offset: -700, goal: .cut, bodyFatPercent: 22)?.tone == .caution)
         #expect(NutritionMath.offsetWarning(offset: -550, goal: .cut, bodyFatPercent: 30)?.tone == .ok)
@@ -52,11 +50,24 @@ struct NutritionMathTests {
         #expect(plan.map(\.protein).reduce(0, +) == 130)
         #expect(plan.map(\.carbs).reduce(0, +) == 205)
         #expect(plan.map(\.fat).reduce(0, +) == 99)
-        #expect(plan[0].kind == .breakfast && plan[4].kind == .eveningSnack)
+        #expect(plan.map(\.kind) == [.breakfast, .morningSnack, .lunch, .afternoonSnack, .dinner])
         #expect(NutritionMath.mealSlots(5).count == 5)
         #expect(NutritionMath.snackSlots(3).count == 3)
         #expect(NutritionMath.distribute(10, ratios: [0, 0]) == [5, 5])
         #expect(NutritionMath.distribute(7, ratios: [1, 1, 1]) == [3, 2, 2])
+    }
+
+    /// The same figures as `food-day/tests/rhythm.test.ts`: My targets and the rhythm show one split.
+    @Test("Repartition: every meal the same, a snack half a meal, to the gram as the server splits it")
+    func repartitionShares() {
+        let targets = NutritionMath.MacroTargets(proteinG: 180, carbsG: 300, fatG: 100, calories: 2820)
+        let five = NutritionMath.repartitionPlan(meals: 3, snacks: 2, targets: targets)
+        #expect(five.map(\.protein) == [45, 23, 45, 22, 45])
+        #expect(five.map(\.carbs) == [75, 38, 75, 37, 75])
+        #expect(NutritionMath.repartitionPlan(meals: 3, snacks: 0, targets: targets).map(\.protein) == [60, 60, 60])
+        let many = NutritionMath.repartitionPlan(meals: 3, snacks: 4, targets: targets)
+        #expect(many.count == 7 && many.map(\.protein).reduce(0, +) == 180 && many.last?.kind == .dinner)
+        #expect(Set(many.map(\.id)).count == 7)
     }
 
     @Test("The catalogue's RDA values are the coverage table's")
@@ -73,7 +84,50 @@ struct NutritionMathTests {
         #expect(MacroEducation.entries.map(\.key) == ["protein", "carbs", "fat"])
         #expect(MacroEducation.entry(for: "kcal")?.key == "kcal")
         #expect(MacroEducation.entry(for: "fat")?.bestSources.count == 6)
-        #expect(MacroEducation.entry(for: "fibre") == nil)
+        #expect(MacroEducation.entry(for: "fibre")?.bestSources.isEmpty == false)
+        #expect(MacroEducation.guide.map(\.key) == ["protein", "carbs", "fat", "fibre"])
+        #expect(MacroEducation.entry(for: "sugar") == nil)
+    }
+
+    @Test("Fibre follows the body weight inside its two limits, and the calories only without a weight")
+    func fibre() {
+        #expect(NutritionMath.fiberTarget(weightKg: 72, calories: 2500) == 29)
+        #expect(NutritionMath.fiberTarget(weightKg: 50, calories: 2500) == 25)
+        #expect(NutritionMath.fiberTarget(weightKg: 140, calories: 1500) == 45)
+        #expect(NutritionMath.fiberTarget(weightKg: nil, calories: 1500) == 25)
+        #expect(NutritionMath.fiberTarget(weightKg: nil, calories: 2500) == 35)
+        #expect(NutritionMath.fiberTarget(weightKg: 0, calories: 2500) == 35)
+        #expect(NutritionMath.fiberTarget(for: nil) == nil)
+    }
+
+    @Test("The calorie adjustment steps on round fifties inside its range, and carbs take what protein and fat leave")
+    func adjustment() {
+        let eased = NutritionMath.goalMacros(tdee: 2635, weightKg: 72, sex: .male, goal: .cut, bodyFatPercent: nil, offset: -200)
+        #expect(eased.calories == 2435)
+        #expect(eased.proteinG == 130)
+        #expect(eased.fatG == 108)
+        #expect(NutritionMath.steppedOffset(0, up: true) == 50)
+        #expect(NutritionMath.steppedOffset(0, up: false) == -50)
+        #expect(NutritionMath.steppedOffset(-330, up: true) == -300)
+        #expect(NutritionMath.steppedOffset(-330, up: false) == -350)
+        #expect(NutritionMath.steppedOffset(600, up: true) == 600)
+        #expect(NutritionMath.steppedOffset(-800, up: false) == -800)
+        #expect(NutritionMath.carbsRemainder(calories: 2235, proteinG: 130, fatG: 99) == 206)
+        #expect(NutritionMath.carbsRemainder(calories: 800, proteinG: 130, fatG: 99) == 0)
+    }
+
+    @MainActor
+    @Test("More protein takes its calories from the carbs, so the day keeps its goal")
+    func proteinTakesFromCarbs() {
+        let model = NutritionTargetsModel()
+        let before = model.macroTargets
+        model.setProteinPerKg(2.4)
+        let after = model.macroTargets
+        let added: Int = (after.proteinG - before.proteinG) * 4
+        let taken: Int = (before.carbsG - after.carbsG) * 4
+        #expect(added > 0)
+        #expect(abs(added - taken) <= 8)
+        #expect(after.fatG == before.fatG)
     }
 
     @Test("Coverage helpers and the per-meal nutrient score")

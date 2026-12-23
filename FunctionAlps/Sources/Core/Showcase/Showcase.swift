@@ -9,7 +9,7 @@ import SwiftUI
 /// Launched by the `Screenshots` workflow: `-FAShowcase <screen>` (see `Screen`).
 enum Showcase {
     enum Screen: String, CaseIterable {
-        case today, todayBottom = "today-bottom", profile, checkin, checkinMood = "checkin-mood", checkinDone = "checkin-done", meal, food, trends, scores, careplan, action, library, episode, symptoms, article, onboarding
+        case today, todayBottom = "today-bottom", profile, checkin, checkinMood = "checkin-mood", checkinDone = "checkin-done", meal, food, trends, careplan, action, library, episode, symptoms, article, onboarding
         /// The practice's answer with resources, and the mini track they land on (2026-11-05).
         case messages, sentTrack = "sent-track", personalTrack = "personal-track"
         /// The action-card anatomy for the content brief: one complete card from the top, middle and bottom, a breathing card, the bank.
@@ -31,9 +31,11 @@ enum Showcase {
         case supplementsHome = "supplements-home", supplementPage = "supplement-page", trendsSupplements = "trends-supplements"
         case trendsStress = "trends-stress", trendsStressDays = "trends-stress-days", trendsSleep = "trends-sleep", trendsDigestion = "trends-digestion", trendsDevice = "trends-device", trendsPatterns = "trends-patterns"
         /// The signal explanations (owner, 2026-11-11): "About energy" from its top and scrolled to the plate and the actions,
-        /// "About sleep", "About digestion".
+        /// "About sleep", "About digestion", "About stress", the influences and the map of connections, and the score's page.
         case signalAboutEnergy = "signal-about-energy", signalAboutEnergyBottom = "signal-about-energy-bottom"
+        case signalAboutEnergyMiddle = "signal-about-energy-middle", signalAboutStressMiddle = "signal-about-stress-middle"
         case signalAboutSleep = "signal-about-sleep", signalAboutDigestion = "signal-about-digestion"
+        case signalAboutStress = "signal-about-stress", signalAboutScore = "signal-about-score"
         /// The new Library (2026-11-10): the soft-lock sheet, search results, a read with Practice it, a video in the app's player.
         /// (`library` itself is its home.)
         case libraryLocked = "library-locked", librarySearch = "library-search", libraryRead = "library-read", libraryWatch = "library-watch"
@@ -54,6 +56,10 @@ enum Showcase {
         /// The same row past its deadline (Missed), finished after it (Done late), and a Foundation Track member's Home with it.
         /// The editorial Home (2026-12-22) at midday, before a workout and in the evening; the quick check-in; the two workout pages.
         case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
+        /// Home at its food: the next planned meal at midday and in the evening, and the scan for a member without a plan.
+        case homeRecipe = "home-recipe", homeRecipeEvening = "home-recipe-evening", homeScan = "home-scan"
+        /// Home at its day card in the morning, the whole card in view.
+        case homeDay = "home-day"
         /// Home's end before any answer: the squares wait in grey, by day and in the evening.
         case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
@@ -70,6 +76,8 @@ enum Showcase {
         case coach
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
+        /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
+        case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -89,10 +97,20 @@ enum Showcase {
 
     static let nutritionPage: String? = argument("-FAPage")
 
+    /// The food score whose page opens by itself, for its two scenes.
+    static var scoreKind: MealScoreKind? {
+        guard screen == .scorePage || screen == .scoreScience else { return nil }
+        switch nutritionPage {
+        case "fat": return .inflammation
+        case "carbs": return .glycemic
+        default: return .digestion
+        }
+    }
+
     /// The lower half of a `FuelScene` page, for `-FABottom 1`.
     @MainActor
     static func scrollScene(_ proxy: ScrollViewProxy) async {
-        guard screen == .nutritionPage, argument("-FABottom") != nil else { return }
+        guard screen == .nutritionPage || screen == .scorePage, argument("-FABottom") != nil else { return }
         try? await Task.sleep(for: .seconds(2))
         proxy.scrollTo(FuelSceneAnchor.bottom, anchor: .bottom)
     }
@@ -100,9 +118,10 @@ enum Showcase {
     /// The hour the editorial Home is drawn for; nil = the phone's.
     static var homeHour: Int? {
         switch screen {
-        case .homeMidday: 12
+        case .homeDay: 8
+        case .homeMidday, .homeRecipe, .homeScan: 12
         case .homeTraining: 17
-        case .homeEvening, .homeEveningBottom, .homeWaitingEvening, .feelEvening: 20
+        case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         default: nil
         }
     }
@@ -110,7 +129,7 @@ enum Showcase {
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
         switch screen {
-        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .feel, .feelEvening, .todayBottom: true
+        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .feel, .feelEvening, .todayBottom: true
         default: false
         }
     }
@@ -144,7 +163,9 @@ enum Showcase {
     static var isTrends: Bool {
         switch screen {
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
-             .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion: true
+             .trendsMeals, .scorePage, .scoreScience,
+             .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion,
+             .signalAboutEnergyMiddle, .signalAboutStress, .signalAboutStressMiddle, .signalAboutScore: true
         default: false
         }
     }
@@ -155,9 +176,11 @@ enum Showcase {
     /// Scrolls a screen to the part the screenshot frames (there is no finger in the simulator): only for `on`.
     @MainActor
     static func scroll(_ proxy: ScrollViewProxy, to id: String, on target: Screen, anchor: UnitPoint = .top) async {
-        guard screen == target else { return }
+        // "Your meals" stands just above the plates, so it borrows their scroll.
+        let toMeals = screen == .trendsMeals && target == .trendsBottom
+        guard screen == target || toMeals else { return }
         try? await Task.sleep(for: .seconds(1.5))
-        proxy.scrollTo(id, anchor: anchor)
+        proxy.scrollTo(toMeals ? "trends.meals" : id, anchor: anchor)
     }
 
     /// Where the app opens — the same `functionalps://` links notifications use.
@@ -165,7 +188,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeWaiting, .homeWaitingEvening: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening: "functionalps://home"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
         case .focusKickoff, .focusKickoffDone: "functionalps://focus/kickoff"
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.
@@ -191,7 +214,7 @@ enum Showcase {
         case .microOmega: "functionalps://nutrition/nutrient/dha"
         case .coach: "functionalps://nutrition/coach/protein"
         case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements: "functionalps://trends"
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .scorePage, .scoreScience: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .movementLab, .movementReview: "functionalps://movement"
@@ -203,10 +226,11 @@ enum Showcase {
         case .trendsDigestion: "functionalps://trends/signal/digestion"
         case .trendsDevice: "functionalps://trends/device/\(ShowcaseData.trendsDeviceKey)"
         case .trendsPatterns: "functionalps://trends/patterns"
-        case .signalAboutEnergy, .signalAboutEnergyBottom: "functionalps://trends/about/energy"
+        case .signalAboutEnergy, .signalAboutEnergyMiddle, .signalAboutEnergyBottom: "functionalps://trends/about/energy"
         case .signalAboutSleep: "functionalps://trends/about/sleep"
         case .signalAboutDigestion: "functionalps://trends/about/digestion"
-        case .scores: "functionalps://scores"
+        case .signalAboutStress, .signalAboutStressMiddle: "functionalps://trends/about/stress"
+        case .signalAboutScore: "functionalps://trends/about/score"
         case .careplan, .careplanMiddle, .careplanBottom: "functionalps://careplan"
         case .action: "functionalps://action/\(ShowcaseData.actionHabitId)"
         case .card, .cardMiddle, .cardBottom: "functionalps://action/\(ShowcaseData.anatomyHabitId)"

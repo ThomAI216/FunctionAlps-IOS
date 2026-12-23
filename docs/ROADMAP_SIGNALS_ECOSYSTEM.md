@@ -90,8 +90,8 @@ explanations, the actions and the 2-week review.
   other signal, among digestion, inflammation, mood, sleep, stress, energy). It also holds `GutSignal` (comfort / stool
   / reactions). **This is the seed of the influence map**, but it is hard-coded in Swift, covers only four signals,
   has no Focus or Functional-score entry, no sources and no clinician review. It must move to backend content.
-- `FunctionAlps/Sources/Features/Scores/SignalDetailView.swift` renders it ("What influences it", "How it connects").
-  `ScoresHubView.swift` is the hub. `Core/Scores/ScoreExplainerCopy.swift` and `ScoreLegal` cover the meal scores.
+- `SignalDetailView` and `ScoresHubView` rendered it until 2026-12-23, when the owner removed the scores page; nothing
+  shows `SignalContent` now. `Core/Scores/ScoreExplainerCopy.swift` and `ScoreLegal` cover the meal scores.
 - `FunctionAlps/Sources/Core/Scores/PatternText.swift`: turns `nb_user_patterns` rows into one honest sentence each.
 - Check-in "What shaped it?" pills: the `drivers` module in `FunctionAlps/Sources/Core/Checkin/FunctionalSchema.swift`
   (Sleep, Food, Work, People, ...), asked after the mood slider. This is the member's own report of what influenced the
@@ -240,7 +240,7 @@ each signal detail page, show a short "What is this influenced by" explanation, 
 invented in Swift; CLAUDE.md rule 6), linking to the full explanation page, related articles and actions. Then add the
 influence-map navigation (tap an influence to open that node).
 What exists: Core/Scores/SignalContent.swift (hard-coded focusAreas and connections for energy/sleep/mood/stress only:
-migrate it to backend content, add Focus, Digestion and the Functional score), Features/Scores/SignalDetailView.swift,
+migrate it to backend content, add Focus, Digestion and the Functional score),
 Features/Trends/*, Features/Checkin/* (the "What shaped it?" pills), the library, habit_bank.
 Constraints: only Core/API/* knows table or function names; loading / error / empty / unauthorized states on every
 network screen; strings via String(localized:defaultValue:) and Localizable.xcstrings (en, fr); Dynamic Type and labels.

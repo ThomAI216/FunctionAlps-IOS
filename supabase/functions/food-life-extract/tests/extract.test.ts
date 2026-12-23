@@ -1,4 +1,5 @@
 // food-life-extract: how spoken times and days are read, how a patch is merged, the gates, and what is never kept.
+import { JSON_OBJECT_FORMAT } from "../../_shared/json-format.ts"
 import assert from "node:assert/strict"
 import { AI_ON, fakeDb, fakeModel, life, training, withEnv, type World, world } from "../../food-day/tests/fixtures.ts"
 import { validLife } from "../../food-day/life.ts"
@@ -58,6 +59,19 @@ Deno.test("merge: weekday groups, nine to five, a bed at ten, meals by slot; the
   assert.ok(validLife(after))
 })
 
+Deno.test("merge: the small moments of a day and its walk stay, whatever else is told", () => {
+  const moments = [{ kind: "breath" as const, at: "07:00", minutes: 5 }, { kind: "move" as const, at: "10:00", minutes: 5 }]
+  const walk = { ...training("13:00"), kind: "walk" as const }
+  const given = validLife(life({ 1: { training: [training("18:00"), walk], moments } }))!
+  assert.deepEqual(given.days[0].moments, moments)
+  const group = { days: [1], wake: "6", sleep: "22:00", work: { kind: "office", start: "9", end: "5" }, meals: [{ slot: "lunch", at: "1" }], training: [{ kind: "yoga", at: "6 pm" }] }
+  const day = validLife(mergePatch(given, { groups: [group] })!.life)!.days[0]
+  assert.deepEqual(day.moments, moments)
+  assert.deepEqual(day.training.map((t) => `${t.kind} ${t.at}`), ["walk 13:00", "yoga 18:00"])
+  assert.equal("moments" in mergePatch(usual(), { groups: [group] })!.life.days[0], false)
+  assert.deepEqual(mergePatch(given, { groups: [{ days: [1], training: [] }] })!.life.days[0].training, [])
+})
+
 Deno.test("merge: training replaces, comes on top with `also`, and an empty list clears the day", () => {
   const given = life({ 1: { training: [training("18:00")] } })
   const on = (group: unknown) => mergePatch(given, { groups: [group] })?.life.days[0].training.map((t) => `${t.kind} ${t.at} ${t.minutes} ${t.effort}`)
@@ -115,7 +129,7 @@ Deno.test("the whole turn: Infomaniak only, JSON mode, no thinking; the answer i
   assert.deepEqual([body.changed, body.weekdays, body.ask], [["work"], [1, 2, 3, 4, 5], "sleep"])
   assert.equal(sent.length, 1)
   assert.equal(sent[0].url, "https://api.infomaniak.com/2/ai/108797/openai/v1/chat/completions")
-  assert.deepEqual([sent[0].body.model, sent[0].body.reasoning_effort, sent[0].body.response_format], ["Qwen/Qwen3.8-27B-FP8", "none", { type: "json_object" }])
+  assert.deepEqual([sent[0].body.model, sent[0].body.reasoning_effort, sent[0].body.response_format], ["Qwen/Qwen3.8-27B-FP8", "none", JSON_OBJECT_FORMAT])
   const messages = sent[0].body.messages as { role: string; content: string }[]
   assert.equal(messages[0].content, SYSTEM_PROMPT)
   assert.ok(messages[1].content.includes("I start at 8:30 on weekdays"))

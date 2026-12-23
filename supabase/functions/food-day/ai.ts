@@ -2,6 +2,7 @@
 //
 // SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract and analyze-meal). Never OpenAI.
 // The member's words and photo are read once: never stored, never logged, not even in an error.
+import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
 import type { Result } from "./day.ts"
 import { type Db, must, patientId, type Profile, readProfile } from "./member.ts"
 
@@ -93,7 +94,7 @@ async function callOnce(ask: Ask, jsonMode: boolean, left: number, stop: AbortSi
         stream: false,
         // Qwen 3.8 thinks by default; off, the JSON lands in message.content.
         reasoning_effort: "none",
-        ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+        ...(jsonMode ? { response_format: JSON_OBJECT_FORMAT } : {}),
       }),
     })
     if (!resp.ok) {

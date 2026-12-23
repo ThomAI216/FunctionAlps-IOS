@@ -341,7 +341,12 @@ enum ShowcaseData {
         breath.howMdFr = "1. Allongez-vous sur le dos, une main sur le ventre.\n2. Inspirez doucement par le nez pendant que le cercle grandit.\n3. Expirez lentement pendant qu’il rétrécit.\n4. Si votre esprit s’évade, revenez au cercle."
         breath.generalWhyFr = "Un rythme de respiration lent et régulier est une façon simple de laisser partir la journée avant de dormir."
         breath.memberCanAdd = true
-        return [rhythm.id: rhythm, snack.id: snack, strength.id: strength, walk.id: walk, walk2.id: walk2, walk3.id: walk3, breath.id: breath]
+        var pause = ActionCardRow(id: "showcase-card-pause", title: "Breathing, 5 min")
+        pause.pillar = "mind"; pause.cardKind = "breath"; pause.durationMin = 5; pause.defaultSlot = "midday"
+        pause.description = "Five minutes of slow, even breathing, away from the screen."
+        pause.titleFr = "Respiration, 5 min"
+        pause.descriptionFr = "Cinq minutes de respiration lente et régulière, loin de l’écran."
+        return [rhythm.id: rhythm, snack.id: snack, strength.id: strength, walk.id: walk, walk2.id: walk2, walk3.id: walk3, breath.id: breath, pause.id: pause]
     }()
 
     private static func habit(_ id: String, _ title: String, slot: String?, card: String, pillar: String, rule: String = "FREQ=DAILY") -> HabitRow {
@@ -360,7 +365,7 @@ enum ShowcaseData {
     static func habitPlan(day today: String) -> HabitPlan {
         // A prescription's title is written in the member's language (it wins over the card's title in the app).
         let fr = TodayFocus.locale() == "fr"
-        let habits = [
+        var habits = [
             habit("showcase-h-rhythm", fr ? "Routine circadienne du matin" : "Morning circadian routine", slot: "morning",
                   card: "showcase-card-rhythm", pillar: "sleep"),
             habit(actionHabitId, fr ? "Séance de renforcement · deux fois par semaine" : "Strength session · twice a week", slot: "midday",
@@ -369,7 +374,11 @@ enum ShowcaseData {
                   card: "showcase-card-walk", pillar: "exercise"),
             habit("showcase-h-snack", fr ? "Collation protéinée en milieu d’après-midi" : "Protein snack mid-afternoon", slot: "midday",
                   card: "showcase-card-snack", pillar: "nutrition"),
+            habit("showcase-h-pause", fr ? "Respiration, 5 min" : "Breathing, 5 min", slot: "midday", card: "showcase-card-pause", pillar: "mind"),
+            habit("showcase-h-screens", fr ? "Écrans éteints" : "Screens off", slot: "evening", card: "", pillar: "sleep"),
         ]
+        // The strength session is the one on her workout calendar, at 18:00.
+        habits[1].trainingSessionId = ShowcaseTraining.sessionId
         var completions: [HabitCompletionRow] = []
         for ago in 1...20 {
             for (i, h) in habits.enumerated() where (ago + i) % 5 != 0
@@ -377,7 +386,12 @@ enum ShowcaseData {
                 completions.append(HabitCompletionRow(id: "c-\(h.id)-\(ago)", habitId: h.id, completionDate: day(-ago)))
             }
         }
-        completions.append(HabitCompletionRow(id: "c-rhythm-today", habitId: "showcase-h-rhythm", completionDate: today))
+        // Today fills up with the scene's hour.
+        let hour = Showcase.homeHour ?? 9
+        var done = ["showcase-h-rhythm"]
+        if hour >= 17 { done += ["showcase-h-walk", "showcase-h-pause", "showcase-h-snack"] }
+        if hour >= 20 { done.append(actionHabitId) }
+        completions += done.map { HabitCompletionRow(id: "c-\($0)-today", habitId: $0, completionDate: today) }
         var plan = HabitPlan(
             day: today,
             header: HabitPlanHeader(id: "showcase-plan", title: "Care plan", startDate: day(-24), objectiveLine: objective),

@@ -99,6 +99,42 @@ struct CheckinSheetTests {
     }
 }
 
+@Suite("The member's own answers come first")
+struct PickHistoryTests {
+    private var keptUp: CheckinQuestion {
+        var sheet = CheckinSheet(kind: .morning)
+        sheet.setNight(bed: "01:10", wake: "09:15")
+        for case .question(let q) in sheet.items(.sleep) where q.path == "sleep.kept_up" { return q }
+        return CheckinSheet.latency
+    }
+
+    @Test("Without a past, the question keeps its order: six in front, the new answers behind")
+    func fresh() {
+        let out = PickHistory().arranged(keptUp)
+        #expect(out.options == keptUp.options && out.front == 6)
+        #expect(keptUp.options.suffix(3).map(\.key) == ["late_work", "good_company", "night_out"])
+        #expect(keptUp.options.count <= 16)   // checkin-extract refuses a longer list
+    }
+
+    @Test("What was picked before leads, the most picked first, and nothing is lost")
+    func past() {
+        var history = PickHistory()
+        history.add(moment: ["kept_up": ["late_work", "screen"], "woke_why": ["noise"]])
+        history.add(moment: ["keptUp": ["late_work"]])   // the decoder may hand the group back camel-cased
+        let out = history.arranged(keptUp)
+        #expect(out.options.prefix(3).map(\.key) == ["late_work", "screen", "mind_racing"])
+        #expect(out.front == 6 && Set(out.options.map(\.key)) == Set(keptUp.options.map(\.key)))
+    }
+
+    @Test("A scale, or a short question, is never reordered or folded")
+    func short() {
+        var history = PickHistory()
+        history.add("sleep.latency", ["gt_60"])
+        let out = history.arranged(CheckinSheet.latency)
+        #expect(out.options == CheckinSheet.latency.options && out.front == out.options.count)
+    }
+}
+
 @Suite("The night on its slider")
 struct NightRangeTests {
     @Test("Clock to place and back; outside the slider it rests at the nearest end")

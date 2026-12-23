@@ -3,7 +3,8 @@ import Foundation
 /// The Expo `lib/utils/tdee.ts`, `macro-context-text.ts`, `meal-repartition.ts` and
 /// `nutrition/macros-view.ts`, line for line: what the targets page previews while the member drags,
 /// and what the macros pages read. The DB trigger on `nb_patient_app_profiles` owns the stored
-/// targets; these numbers are the instant preview and must stay byte-identical to that trigger.
+/// targets; these numbers are the instant preview and must stay byte-identical to that trigger. The split over meals
+/// and snacks is ours since 2026-12-23: the same as the server's rhythm.
 enum NutritionMath {
     typealias Goal = MemberProfile.GoalMode
 
@@ -52,10 +53,11 @@ enum NutritionMath {
         }
     }
 
-    /// Women 1.5 g/kg, men 1.8 g/kg protein; fat 40 % of goal calories; carbs the remainder (floor 0).
-    static func goalMacros(tdee: Int, weightKg: Double, sex: MemberProfile.Sex, goal: Goal, bodyFatPercent: Double?) -> MacroTargets {
+    /// Women 1.5 g/kg, men 1.8 g/kg protein; fat 40 % of goal calories; carbs the remainder (floor 0). `offset` is the member's own
+    /// adjustment, which the database's `compute_macro_targets` takes as well; nil = the goal's.
+    static func goalMacros(tdee: Int, weightKg: Double, sex: MemberProfile.Sex, goal: Goal, bodyFatPercent: Double?, offset: Int? = nil) -> MacroTargets {
         let bf = bodyFatPercent ?? 22
-        let goalCalories = Double(tdee + goalOffset(goal: goal, bodyFatPercent: bf))
+        let goalCalories = Double(tdee + (offset ?? goalOffset(goal: goal, bodyFatPercent: bf)))
         let proteinPerKg = sex == .female ? 1.5 : 1.8
         let proteinG = Int((weightKg * proteinPerKg).rounded())
         let proteinKcal = Double(proteinG * 4)
@@ -73,8 +75,42 @@ enum NutritionMath {
         return .maintain
     }
 
-    /// Fibre target: 14 g per 1000 kcal, never under 25 g.
-    static func fiberTarget(calories: Int) -> Int { max(25, Int((Double(calories) / 1000 * 14).rounded())) }
+    /// The owner asked for a fibre target sized on body weight (2026-12-22). The factor and its two limits are a first proposal
+    /// and wait for his confirmation; change them here only.
+    static let fiberPerKg: Double = 0.4
+    static let fiberLimits: ClosedRange<Int> = 25...45
+
+    /// Fibre target in grams, worked out here and not stored. Without a weight: 14 g per 1000 kcal, never under 25 g.
+    static func fiberTarget(weightKg: Double?, calories: Int) -> Int {
+        guard let weightKg, weightKg > 0 else { return max(fiberLimits.lowerBound, Int((Double(calories) / 1000 * 14).rounded())) }
+        let grams = Int((weightKg * fiberPerKg).rounded())
+        return min(fiberLimits.upperBound, max(fiberLimits.lowerBound, grams))
+    }
+
+    /// The fibre target of a member's row; nil with neither a weight nor a calorie target.
+    static func fiberTarget(for profile: MemberProfile?) -> Int? {
+        guard let profile else { return nil }
+        let weight: Double? = (profile.weightKg ?? 0) > 0 ? profile.weightKg : nil
+        guard weight != nil || profile.targetCalories != nil else { return nil }
+        return fiberTarget(weightKg: weight, calories: profile.targetCalories ?? 0)
+    }
+
+    // MARK: Calorie adjustment
+
+    static let offsetRange: ClosedRange<Int> = -800...600
+
+    /// The next adjustment 50 kcal up or down, on a round fifty and inside the range.
+    static func steppedOffset(_ offset: Int, up: Bool) -> Int {
+        let fifties: Double = Double(offset) / 50
+        let next: Double = up ? fifties.rounded(.down) + 1 : fifties.rounded(.up) - 1
+        return min(offsetRange.upperBound, max(offsetRange.lowerBound, Int(next) * 50))
+    }
+
+    /// What is left for carbs once protein and fat are set, never under zero.
+    static func carbsRemainder(calories: Int, proteinG: Int, fatG: Int) -> Int {
+        let left: Int = calories - proteinG * 4 - fatG * 9
+        return max(0, Int((Double(left) / 4).rounded()))
+    }
 
     // MARK: Slider context copy
 
@@ -125,10 +161,10 @@ enum NutritionMath {
 
     enum SlotKind: Sendable, Equatable {
         case mainMeal, breakfast, lunch, dinner, meal(Int)
-        case snack, morningSnack, eveningSnack, snackN(Int)
+        case snack, morningSnack, afternoonSnack, snackN(Int)
 
         var isSnack: Bool {
-            switch self { case .snack, .morningSnack, .eveningSnack, .snackN: true; default: false }
+            switch self { case .snack, .morningSnack, .afternoonSnack, .snackN: true; default: false }
         }
 
         var title: String {
@@ -140,21 +176,28 @@ enum NutritionMath {
             case .meal(let n): String(localized: "slot.mealN", defaultValue: "Meal \(n)")
             case .snack: String(localized: "slot.snack", defaultValue: "Snack")
             case .morningSnack: String(localized: "slot.morningSnack", defaultValue: "Morning snack")
-            case .eveningSnack: String(localized: "slot.eveningSnack", defaultValue: "Evening snack")
+            case .afternoonSnack: String(localized: "slot.afternoonSnack", defaultValue: "Afternoon snack")
             case .snackN(let n): String(localized: "slot.snackN", defaultValue: "Snack \(n)")
             }
         }
 
-        var guidance: String {
+        /// Where the slot stands in the day, so the split reads from morning to evening.
+        fileprivate var place: Int {
             switch self {
-            case .breakfast: String(localized: "slot.guide.breakfast", defaultValue: "Very low carbs, protein-first to stabilize appetite and energy.")
-            case .morningSnack: String(localized: "slot.guide.morningSnack", defaultValue: "Main carb window to fuel the middle of your day.")
-            case .lunch: String(localized: "slot.guide.lunch", defaultValue: "Highest carb meal with lean protein for performance and recovery.")
-            case .eveningSnack: String(localized: "slot.guide.eveningSnack", defaultValue: "Second carb-focused window, portion-controlled.")
-            case .dinner: String(localized: "slot.guide.dinner", defaultValue: "Lower-carb dinner with protein and fiber-forward choices.")
-            case .snack, .snackN: String(localized: "slot.guide.snack", defaultValue: "Small structured snack: mostly protein with controlled carbs.")
-            case .mainMeal, .meal: String(localized: "slot.guide.default", defaultValue: "Balanced protein, carbs, and fats around your activity.")
+            case .breakfast: 0
+            case .morningSnack: 1
+            case .lunch, .mainMeal: 2
+            case .meal: 3
+            case .snack, .afternoonSnack: 4
+            case .snackN: 5
+            case .dinner: 6
             }
+        }
+
+        var guidance: String {
+            isSnack
+                ? String(localized: "slot.guide.smallMeal", defaultValue: "A small meal of its own: protein, with some carbs.")
+                : String(localized: "slot.guide.default", defaultValue: "Balanced protein, carbs, and fats around your activity.")
         }
     }
 
@@ -181,8 +224,8 @@ enum NutritionMath {
     static func snackSlots(_ count: Int) -> [SlotKind] {
         if count <= 0 { return [] }
         if count == 1 { return [.snack] }
-        if count == 2 { return [.morningSnack, .eveningSnack] }
-        var slots: [SlotKind] = [.morningSnack, .eveningSnack]
+        if count == 2 { return [.morningSnack, .afternoonSnack] }
+        var slots: [SlotKind] = [.morningSnack, .afternoonSnack]
         for i in 0..<(count - 2) { slots.append(.snackN(i + 3)) }
         return slots
     }
@@ -199,39 +242,34 @@ enum NutritionMath {
             while remainder > 0, i < result.count { result[i] += 1; remainder -= 1; i += 1 }
             return result
         }
-        let raw = ratios.map { $0 / sum * Double(total) }
-        var base = raw.map { Int($0.rounded(.down)) }
-        var remainder = total - base.reduce(0, +)
-        let ranking = raw.enumerated().map { (index: $0.offset, fraction: $0.element - $0.element.rounded(.down)) }
-            .sorted { $0.fraction > $1.fraction }
+        let raw: [Double] = ratios.map { (ratio: Double) -> Double in ratio / sum * Double(total) }
+        var base: [Int] = raw.map { (value: Double) -> Int in Int(value.rounded(.down)) }
+        var remainder: Int = total - base.reduce(0, +)
+        let left: [Double] = raw.map { (value: Double) -> Double in value - value.rounded(.down) }
+        // The largest fractions take the grams that are left; equal ones in order.
+        let ranking: [Int] = Array(ratios.indices).sorted { (a: Int, b: Int) -> Bool in
+            if left[a] == left[b] { return a < b }
+            return left[a] > left[b]
+        }
         var r = 0
-        while remainder > 0, r < ranking.count { base[ranking[r].index] += 1; remainder -= 1; r += 1 }
+        while remainder > 0, r < ranking.count { base[ranking[r]] += 1; remainder -= 1; r += 1 }
         return base
     }
 
+    /// The saved targets over the day, as the server's rhythm splits a day without training (`SHARE` in `food-day/rhythm.ts`):
+    /// every meal the same, a snack half a meal with less fat.
     static func repartitionPlan(meals: Int, snacks: Int, targets: MacroTargets) -> [RepartitionSlot] {
-        let slots = mealSlots(max(1, meals)) + snackSlots(max(0, snacks))
-        let carbRatios: [Double] = slots.map { s in
-            switch s {
-            case .breakfast: 0.05
-            case .morningSnack: 0.24
-            case .lunch: 0.36
-            case .eveningSnack: 0.2
-            case .dinner: 0.1
-            default: s.isSnack ? 0.08 : 0.12
-            }
+        let asked: [SlotKind] = mealSlots(max(1, meals)) + snackSlots(max(0, snacks))
+        let order: [Int] = Array(asked.indices).sorted { (a: Int, b: Int) -> Bool in
+            if asked[a].place == asked[b].place { return a < b }
+            return asked[a].place < asked[b].place
         }
-        let proteinRatios: [Double] = slots.map { s in
-            if s.isSnack { return 0.08 }
-            switch s { case .breakfast: return 0.24; case .lunch: return 0.34; case .dinner: return 0.32; default: return 0.2 }
-        }
-        let fatRatios: [Double] = slots.map { s in
-            if s.isSnack { return 0.06 }
-            switch s { case .breakfast: return 0.24; case .lunch: return 0.32; case .dinner: return 0.3; default: return 0.22 }
-        }
-        let proteins = distribute(targets.proteinG, ratios: proteinRatios)
-        let carbs = distribute(targets.carbsG, ratios: carbRatios)
-        let fats = distribute(targets.fatG, ratios: fatRatios)
+        let slots: [SlotKind] = order.map { asked[$0] }
+        let half: [Double] = slots.map { $0.isSnack ? 0.5 : 1 }
+        let fatShares: [Double] = slots.map { $0.isSnack ? 0.4 : 1 }
+        let proteins = distribute(targets.proteinG, ratios: half)
+        let carbs = distribute(targets.carbsG, ratios: half)
+        let fats = distribute(targets.fatG, ratios: fatShares)
         return slots.enumerated().map { i, kind in
             RepartitionSlot(kind: kind, protein: proteins[i], carbs: carbs[i], fat: fats[i])
         }

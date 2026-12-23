@@ -3,7 +3,7 @@
 // general (any meals, any trainings, nights that end after midnight). Rules and their order: docs/FOOD_LIFE.md.
 import { type DayTraining, overlay, type Scheduled } from "./calendar.ts"
 import {
-  clock, DAY, type DayChange, type Life, type LifeDay, type LifeTraining, type LifeWork, minutes, type Place, type Slot, type TrainingFood, weekdayOf,
+  clock, DAY, type DayChange, type Life, type LifeDay, type LifeMoment, type LifeTraining, type LifeWork, minutes, type Place, type Slot, type TrainingFood, weekdayOf,
 } from "./life.ts"
 
 export type Amounts = { kcal: number; protein_g: number; carbs_g: number; fat_g: number }
@@ -19,6 +19,7 @@ export type FoodDay = {
   work: LifeWork | null
   /** The practice's workouts of that date included: they carry `by_practice` and a `title`, typed ones carry neither. */
   training: DayTraining[]
+  moments?: LifeMoment[]
   meals: DayMeal[]
   target: Amounts | null
   base: Amounts | null
@@ -243,20 +244,33 @@ function giveRoles(meals: Laid[], key: Session, wants: TrainingFood): void {
 
 // ---- one day: how much ------------------------------------------------------------------------------------------
 
-/** Each meal's usual share of protein, carbs and fat (the mockup's); any number of meals, shares add up afterwards. */
-const SHARE: Record<Slot, [number, number, number]> = { breakfast: [0.25, 0.25, 0.25], lunch: [0.29, 0.3, 0.35], snack: [0.1, 0.12, 0.1], dinner: [0.36, 0.33, 0.3] }
+/**
+ * Protein, carbs and fat by weight: every meal of the day the same, a snack half a meal (less fat). No meal carries what
+ * another could. The app's `NutritionMath.repartitionPlan` splits the saved targets the same way.
+ */
+export const SHARE = { meal: [1, 1, 1], snack: [0.5, 0.5, 0.4] } as const
+/** What a session changes in those weights. */
+const AROUND = {
+  /** Half an hour before an early session there is only time for a bite. */
+  bite: [0.08, 0.4, 0.08],
+  beforeCarbs: 0.25, beforeFat: { meal: 0.7, snack: 0.4 },
+  afterProtein: 0.06, afterCarbs: { fed: 0.12, unfed: 0.25 }, afterFat: 0.85,
+  late: [0.75, 0.7, 0.5],
+} as const
 
 /** Grams and kcal per meal; every column adds up to the day's target exactly. `lightAt` = the meal that shrinks for sleep. */
 function amountsFor(meals: Laid[], target: Amounts, moves: boolean, lightAt: Laid | null): Amounts[] {
   const fedBefore = meals.some((m) => m.role === "before")
   const weights = meals.map((m) => {
-    let [p, c, f] = SHARE[m.slot]
+    const size = isMain(m) ? "meal" : "snack"
+    let [p, c, f]: readonly number[] = SHARE[size]
     if (!moves) return [p, c, f]
     if (m.role === "before") {
-      if (m.early) { p = 0.02; f = 0.02 } else { c += isMain(m) ? 0.1 : 0.14; f *= isMain(m) ? 0.7 : 0.4 }
+      if (m.early) [p, c, f] = AROUND.bite
+      else { c += AROUND.beforeCarbs; f *= AROUND.beforeFat[size] }
     }
-    if (m.role === "after") { p += 0.06; c += fedBefore ? 0.04 : 0.12; f *= 0.85 }
-    if (m === lightAt && meals.length > 1) { p *= 0.75; c *= 0.7; f *= 0.5 }
+    if (m.role === "after") { p += AROUND.afterProtein; c += fedBefore ? AROUND.afterCarbs.fed : AROUND.afterCarbs.unfed; f *= AROUND.afterFat }
+    if (m === lightAt && meals.length > 1) { p *= AROUND.late[0]; c *= AROUND.late[1]; f *= AROUND.late[2] }
     return [p, c, f]
   })
   const [protein, carbs, fat] = [target.protein_g, target.carbs_g, target.fat_g].map((total, i) => split(total, weights.map((w) => w[i])))
@@ -353,6 +367,7 @@ function buildDay(plan: Plan, date: string, change: DayChange | null, scheduled:
 
   return {
     date, weekday: usual.weekday, wake: day.wake, sleep: day.sleep, work: day.work ?? null, training: day.training,
+    ...(day.moments ? { moments: day.moments } : {}),
     meals: meals.map((m, i) => ({
       slot: m.slot, at: clock(m.t), place: m.place, role: m.role, moved_from: !m.added && m.t !== m.usual ? clock(m.usual) : null, amounts: amounts?.[i] ?? null,
     })),

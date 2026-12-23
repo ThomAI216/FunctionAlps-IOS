@@ -1,19 +1,18 @@
 import SwiftUI
 
-/// The picture at the top of Home: the date, the greeting, the track's day, the feeling ring and three small pills.
+/// The top of Home: the moment's mountain, kept clear, with the date, the greeting, one line, and opposite them the member's own score
+/// of the day with an arc per answer. Orbi stands under it, on the sheet (owner, 2026-12-23).
 struct HomeHero: View {
-    static let height: CGFloat = 368
-
-    let theme: HomeTheme
     let moment: HomeMoment
     let greeting: String
     let name: String
     let date: Date
     /// The Foundation Track's day (1…14); nil off the track.
     let trackDay: Int?
+    /// A plain fact of the day, off the track: last night's hours, today's workout.
+    let line: String?
     let values: FeelingValues
-    let pills: [HomePill]
-    let onPill: (HomePill) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var photo: String {
         switch moment {
@@ -24,171 +23,113 @@ struct HomeHero: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            backdrop
-            HStack(alignment: .bottom, spacing: 8) {
-                words
-                Spacer(minLength: 0)
-                ring.padding(.bottom, -4)
-            }
-            .padding(.leading, 20).padding(.trailing, 12)
-            .padding(.bottom, 120)
-            HStack(spacing: 8) {
-                ForEach(pills) { pill in
-                    HomePillButton(pill: pill, theme: theme) { onPill(pill) }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 40)
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        layout {
+            words.frame(maxWidth: .infinity, alignment: .leading)
+            ring
         }
-        .frame(height: Self.height)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(.leading, 20).padding(.trailing, 14)
+        .padding(.top, 66)
+        .padding(.bottom, 116)   // the picture shows here; the sheet covers the last 28
+        .frame(maxWidth: .infinity, minHeight: 340, alignment: .topLeading)
+        .background { backdrop }
     }
 
     private var backdrop: some View {
-        let shade = Color(hex: 0x0E2018, opacity: moment == .midday || moment == .training ? 0.5 : 0.32)
-        return Color(hex: 0x16301F)
+        Color(hex: 0x16301F)
             .overlay {
                 if let image = FAMedia.image(photo, ext: "jpg") {
                     Image(uiImage: image).resizable().scaledToFill()
                 }
             }
-            .overlay {
-                LinearGradient(stops: [.init(color: Color(hex: 0x0E2018, opacity: 0), location: 0.18), .init(color: shade, location: 0.48), .init(color: shade, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .frame(height: Self.height)
+            .overlay { LinearGradient(stops: shade, startPoint: .top, endPoint: .bottom) }
             .clipped()
+            // Clipping does not stop the picture's spilled edges from taking touches.
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
+    /// Only behind the words; the mountain stays clear under them.
+    private var shade: [Gradient.Stop] {
+        let tone: UInt32 = moment == .evening ? 0x061014 : 0x0E2228
+        return [
+            .init(color: Color(hex: tone, opacity: 0.52), location: 0),
+            .init(color: Color(hex: tone, opacity: 0.4), location: 0.5),
+            .init(color: Color(hex: tone, opacity: 0.1), location: 0.76),
+            .init(color: Color(hex: tone, opacity: 0.24), location: 1),
+        ]
+    }
+
+    /// "Mercredi 23 décembre": it opens the page, so it takes a capital in French too.
+    private var day: String {
+        let text = date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     private var words: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.92))
-            Text(verbatim: name.isEmpty ? greeting : "\(greeting),\n\(name)")
-                .font(FATypography.display(31, relativeTo: .largeTitle)).foregroundStyle(Color.white)
-                .lineLimit(3).minimumScaleFactor(0.7)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 5) {
+            Text(verbatim: day)
+                .font(FATypography.sans(15, relativeTo: .subheadline))
+            // Two lines of their own: a long greeting gets smaller, it never breaks in two.
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: name.isEmpty ? greeting : greeting + ",")
+                if !name.isEmpty { Text(verbatim: name) }
+            }
+            .font(FATypography.display(35, relativeTo: .largeTitle))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             if let trackDay {
-                NavigationLink(value: Route.trackDay) {
-                    HStack(spacing: 4) {
-                        Text(String(localized: "home.hero.track", defaultValue: "Foundation Track · Day \(trackDay) of 14"))
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
-                    }
-                    .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(Color.white)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.leading, 12).padding(.trailing, 10).frame(height: 30)
-                    .background(Color.white.opacity(0.2), in: Capsule())
-                    .overlay { Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.8) }
-                    .padding(.vertical, 7).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, -7)
+                track(trackDay)
+            } else if let line {
+                Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.top, 4)
             }
         }
+        .foregroundStyle(Color.white)
         .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 6, y: 1)
     }
 
+    /// Today's answers as arcs, their average in the middle; before any answer, the question. A tap opens the quick check-in.
     private var ring: some View {
         NavigationLink(value: Route.feel) {
             ZStack {
-                FeelingRing(values: values, theme: theme, onPhoto: true)
+                FeelingRing(values: values, theme: .night, onPhoto: true, size: 126)
                 if let average = values.average {
                     VStack(spacing: 0) {
-                        Text(SignalText.average(average)).font(FATypography.sans(34, relativeTo: .largeTitle)).monospacedDigit().tracking(-1)
-                        Text(SignalText.feeling(average)).font(FATypography.sans(13, .semibold, relativeTo: .footnote))
+                        Text(SignalText.average(average)).font(FATypography.sans(37, relativeTo: .largeTitle)).monospacedDigit().tracking(-1)
+                        Text(SignalText.feeling(average)).font(FATypography.sans(14, .semibold, relativeTo: .footnote))
                     }
-                    .lineLimit(1).minimumScaleFactor(0.7).frame(width: 78)
+                    .lineLimit(1).minimumScaleFactor(0.7).frame(width: 86)
                 } else {
                     Text(String(localized: "feel.title", defaultValue: "How do you feel?"))
-                        .font(FATypography.sans(14, .semibold, relativeTo: .footnote))
-                        .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(width: 74)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .footnote))
+                        .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(width: 84)
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .foregroundStyle(Color.white)
-            .shadow(color: Color(hex: 0x0E2018, opacity: 0.4), radius: 6, y: 1)
+            .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 6, y: 1)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ringLabel)
+        .accessibilityLabel(values.spoken)
         .accessibilityAddTraits(.isButton)
     }
 
-    private var ringLabel: String {
-        guard let average = values.average else { return String(localized: "feel.a11y.open", defaultValue: "How do you feel? Opens the check-in") }
-        let word = SignalText.feeling(average), number = SignalText.average(average)
-        return String(localized: "feel.a11y.score", defaultValue: "You feel \(word), \(number) out of 10. Opens the check-in")
-    }
-}
-
-private struct HomePillButton: View {
-    let pill: HomePill
-    let theme: HomeTheme
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(colors.icon)
-                    .frame(width: 28, height: 28).background(colors.ground, in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(value).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(theme.ink)
-                    Text(label).font(FATypography.sans(11, relativeTo: .caption2)).foregroundStyle(theme.muted)
-                }
-                .lineLimit(1).minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
+    private func track(_ day: Int) -> some View {
+        NavigationLink(value: Route.trackDay) {
+            HStack(spacing: 4) {
+                Text(String(localized: "home.hero.track", defaultValue: "Foundation Track · Day \(day) of 14"))
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
             }
-            .padding(.leading, 8).padding(.trailing, 6)
-            .frame(maxWidth: .infinity).frame(height: 56)
-            .background { Capsule().fill(.ultraThinMaterial).overlay { Capsule().fill(theme.statPill) } }
-            .overlay { Capsule().strokeBorder(Color.white.opacity(theme.dark ? 0.14 : 0.9), lineWidth: 1) }
-            .contentShape(Capsule())
+            .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white)
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 6)
+            .background(Color.white.opacity(0.2), in: Capsule())
+            .overlay { Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.8) }
+            .padding(.vertical, 7).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var symbol: String {
-        switch pill {
-        case .actions: "checkmark"
-        case .messages: "bubble.left"
-        case .supplements: "pills"
-        case .meals: "fork.knife"
-        case .sleep: "moon"
-        case .steps: "figure.walk"
-        }
-    }
-
-    private var colors: (ground: Color, icon: Color) {
-        switch pill {
-        case .actions, .steps: (Color(hex: 0xEDF4EF), Color(hex: 0x2E5438))
-        case .supplements, .meals: (Color(hex: 0xFBEBDD), Color(hex: 0xA85318))
-        case .messages, .sleep: (Color(hex: 0xDCEBEE), Color(hex: 0x2A5E6B))
-        }
-    }
-
-    private var value: String {
-        switch pill {
-        case .actions(let done, let total), .supplements(let done, let total):
-            String(localized: "home.pill.of", defaultValue: "\(done) of \(total)")
-        case .messages(let n): String(localized: "home.pill.new", defaultValue: "\(n) new")
-        case .meals(let n): "\(n)"
-        case .sleep(let minutes): String(localized: "home.pill.sleepTime", defaultValue: "\(minutes / 60)h \(minutes % 60)m")
-        case .steps(let n): n.formatted()
-        }
-    }
-
-    private var label: String {
-        switch pill {
-        case .actions: String(localized: "home.pill.actions", defaultValue: "Actions")
-        case .messages: String(localized: "settings.messages", defaultValue: "Messages")
-        case .supplements: String(localized: "careplan.supplements", defaultValue: "Supplements")
-        case .meals: String(localized: "data.meals", defaultValue: "Meals")
-        case .sleep: String(localized: "trends.signal.sleep", defaultValue: "Sleep")
-        case .steps: String(localized: "health.steps", defaultValue: "Steps")
-        }
     }
 }

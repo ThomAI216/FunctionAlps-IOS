@@ -1,5 +1,6 @@
 // preprocess-meal on Qwen 3.8: what is sent to Infomaniak, and what is read back.
 // The module reads its env at load, so each case imports a fresh instance (distinct query string).
+import { JSON_OBJECT_FORMAT } from "../../_shared/json-format.ts"
 import { assert, assertEquals } from "jsr:@std/assert@1"
 
 type Captured = { url: string; body: Record<string, unknown> }
@@ -34,7 +35,7 @@ Deno.test("defaults to Qwen 3.8 by its full id, thinking off, one JSON object", 
   assertEquals(calls[0].body.model, "Qwen/Qwen3.8-27B-FP8")
   assertEquals(calls[0].body.reasoning_effort, "none")
   assertEquals(calls[0].body.stream, false)
-  assertEquals(calls[0].body.response_format, { type: "json_object" })
+  assertEquals(calls[0].body.response_format, JSON_OBJECT_FORMAT)
   assertEquals(result.status, 200)
   assertEquals((result.body.items as unknown[]).length, 1)
 })

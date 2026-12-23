@@ -7,6 +7,8 @@ export const PLACES = ["home", "lunchbox", "canteen", "restaurant"] as const
 export const WORK_KINDS = ["office", "home", "off"] as const
 export const TRAINING_KINDS = ["strength", "endurance", "intervals", "match", "yoga", "walk"] as const
 export const EFFORTS = ["easy", "medium", "hard"] as const
+/** Small moments of a day: movement breaks, breathing, a quiet moment, writing. They never change an amount of food. */
+export const MOMENT_KINDS = ["move", "breath", "mindful", "journal"] as const
 export const TRAINING_FOODS = ["before", "after", "both"] as const
 export const CHANGE_KINDS = ["slept_badly", "late_meeting", "eating_out", "no_time", "travelling", "guests", "custom"] as const
 
@@ -16,7 +18,9 @@ export type TrainingFood = typeof TRAINING_FOODS[number]
 export type LifeMeal = { slot: Slot; at: string; place?: Place | null }
 export type LifeWork = { kind: typeof WORK_KINDS[number]; start?: string | null; end?: string | null }
 export type LifeTraining = { kind: typeof TRAINING_KINDS[number]; at: string; minutes: number; effort: typeof EFFORTS[number] }
-export type LifeDay = { weekday: number; wake: string; sleep: string; meals: LifeMeal[]; work?: LifeWork | null; training: LifeTraining[] }
+export type LifeMoment = { kind: typeof MOMENT_KINDS[number]; at: string; minutes: number }
+/** `moments` is there only when the member said something about them. */
+export type LifeDay = { weekday: number; wake: string; sleep: string; meals: LifeMeal[]; work?: LifeWork | null; training: LifeTraining[]; moments?: LifeMoment[] }
 export type Household = { adults: number; children: number; portions: number }
 export type Kitchen = { fridge: boolean; microwave: boolean; canteen: boolean; restaurants: boolean }
 export type Cooking = { weekday_minutes: number; weekend_minutes: number; prep_weekday?: number | null; prep_minutes?: number | null }
@@ -35,7 +39,7 @@ export type DayChange = { kind: typeof CHANGE_KINDS[number]; at?: string | null;
 
 /** Never wider than member_food_life_save() accepts, or what is said here could not be saved. */
 export const BOUNDS = {
-  meals: 8, training: 4, minutes: [5, 600], adults: [1, 12], children: [0, 12], portions: [0.5, 20],
+  meals: 8, training: 4, minutes: [5, 600], moments: 12, momentMinutes: [1, 120], adults: [1, 12], children: [0, 12], portions: [0.5, 20],
   cooking: [0, 240], prep: [0, 480], budget: [10, 5000], people: [1, 50],
 } as const
 
@@ -143,7 +147,18 @@ export function validDay(raw: unknown, weekday?: number): LifeDay | null {
     for (const time of [raw.work.start, raw.work.end]) if (time != null && minutes(time) === null) return null
     work = { kind, start: (raw.work.start as string | null) ?? null, end: (raw.work.end as string | null) ?? null }
   }
-  return { weekday: n, wake: raw.wake as string, sleep: raw.sleep as string, meals, work, training }
+  const day: LifeDay = { weekday: n, wake: raw.wake as string, sleep: raw.sleep as string, meals, work, training }
+  if (raw.moments != null) {
+    if (!Array.isArray(raw.moments) || raw.moments.length > BOUNDS.moments) return null
+    day.moments = []
+    for (const m of raw.moments as unknown[]) {
+      if (!isObject(m)) return null
+      const kind = oneOf(MOMENT_KINDS, m.kind), length = bounded(m.minutes, BOUNDS.momentMinutes)
+      if (!kind || length === null || minutes(m.at) === null) return null
+      day.moments.push({ kind, at: m.at as string, minutes: length })
+    }
+  }
+  return day
 }
 
 /** The whole life with only the fields we know, seven days, Monday first; or null. Numbers are brought inside their bounds. */

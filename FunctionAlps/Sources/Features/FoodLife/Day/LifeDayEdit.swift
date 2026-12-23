@@ -1,15 +1,15 @@
 import Foundation
 
-/// One time of a day the member can move. Meals and sessions are named by their place in the day's own lists, which are
+/// One time of a day the member can move. Meals, sessions and small moments are named by their place in the day's own lists, which are
 /// never sorted while they are being edited.
 enum LifeDayPart: Hashable, Sendable {
     case wake, bed, workStart, workEnd
-    case meal(Int), training(Int)
+    case meal(Int), training(Int), moment(Int)
 }
 
 /// Changes to one ordinary day, without a view: move a time, add or drop a meal or a session, copy it to the other work days.
 enum LifeDayEdit {
-    static let maxSnacks = 2
+    static let maxSnacks = 4
     static let maxTraining = 3
     static let shortestTraining = 15
     static let longestTraining = 300
@@ -27,6 +27,7 @@ enum LifeDayEdit {
         case .workEnd: return isWorkDay(day) ? DialClock.minutes(day.work?.end) : nil
         case .meal(let i): return day.meals.indices.contains(i) ? DialClock.minutes(day.meals[i].at) : nil
         case .training(let i): return day.training.indices.contains(i) ? DialClock.minutes(day.training[i].at) : nil
+        case .moment(let i): return day.small(i).flatMap { DialClock.minutes($0.at) }
         }
     }
 
@@ -40,13 +41,19 @@ enum LifeDayEdit {
         case .workEnd: day.work?.end = time
         case .meal(let i): if day.meals.indices.contains(i) { day.meals[i].at = time }
         case .training(let i): if day.training.indices.contains(i) { day.training[i].at = time }
+        case .moment(let i): if day.small(i) != nil { day.moments?[i].at = time }
         }
         return day
     }
 
     /// The day from waking to bed.
     static func parts(_ day: LifeDay) -> [LifeDayPart] {
-        let all: [LifeDayPart] = [.wake] + day.meals.indices.map { LifeDayPart.meal($0) } + [.workStart, .workEnd] + day.training.indices.map { LifeDayPart.training($0) } + [.bed]
+        var all: [LifeDayPart] = [.wake]
+        all += day.meals.indices.map { LifeDayPart.meal($0) }
+        all += [.workStart, .workEnd]
+        all += day.training.indices.map { LifeDayPart.training($0) }
+        all += (day.moments ?? []).indices.map { LifeDayPart.moment($0) }
+        all.append(.bed)
         let start = DialClock.minutes(day.wake) ?? 0
         let timed: [(part: LifeDayPart, after: Int, place: Int)] = all.enumerated().compactMap { place, part in
             guard let minute = minute(of: part, in: day) else { return nil }
@@ -63,13 +70,17 @@ enum LifeDayEdit {
             guard let start = DialClock.minutes(session.at) else { continue }
             if DialMath.covers(.init(kind: .training, start: start, length: max(DialClock.step, session.minutes)), bar: bar) { return .training(i) }
         }
-        // A meal is two bars wide: a finger beside it still means the meal.
-        let near = day.meals.indices.compactMap { i -> (Int, Int)? in
-            guard let start = DialClock.minutes(day.meals[i].at) else { return nil }
-            let away = DialClock.distance(minute, start + DialClock.step)
-            return away <= 30 ? (i, away) : nil
+        // A meal is two bars wide and a break only one: a finger beside it still means it.
+        var near: [(part: LifeDayPart, away: Int)] = []
+        for (i, meal) in day.meals.enumerated() {
+            guard let start = DialClock.minutes(meal.at) else { continue }
+            near.append((.meal(i), DialClock.distance(minute, start + DialClock.step)))
         }
-        if let meal = near.min(by: { $0.1 < $1.1 }) { return .meal(meal.0) }
+        for (i, moment) in (day.moments ?? []).enumerated() {
+            guard let start = DialClock.minutes(moment.at) else { continue }
+            near.append((.moment(i), DialClock.distance(minute, start + DialMath.drawn(moment) / 2)))
+        }
+        if let closest = near.filter({ $0.away <= 30 }).min(by: { $0.away < $1.away }) { return closest.part }
 
         var edges: [LifeDayPart] = [.wake, .bed]
         switch dial.bars[bar].kind {
@@ -112,7 +123,7 @@ enum LifeDayEdit {
         switch slot {
         case .breakfast: time = DialClock.text((DialClock.minutes(day.wake) ?? 420) + 30)
         case .lunch: time = "12:30"
-        case .snack: time = day.meals.contains { $0.slot == .snack } ? "10:30" : "16:30"
+        case .snack: time = MealTimes.snackTime(on: day) ?? MealTimes.usual(.snack)
         case .dinner: time = "19:30"
         }
         day.meals.append(LifeMeal(slot: slot, at: time, place: nil))
@@ -130,7 +141,7 @@ enum LifeDayEdit {
     static func canRemove(_ part: LifeDayPart, from day: LifeDay) -> Bool {
         switch part {
         case .meal: return day.meals.count > 1
-        case .training: return true
+        case .training, .moment: return true
         default: return false
         }
     }
@@ -141,6 +152,9 @@ enum LifeDayEdit {
         switch part {
         case .meal(let i): if day.meals.indices.contains(i) { day.meals.remove(at: i) }
         case .training(let i): if day.training.indices.contains(i) { day.training.remove(at: i) }
+        case .moment(let i):
+            if day.small(i) != nil { day.moments?.remove(at: i) }
+            if day.moments?.isEmpty == true { day.moments = nil }
         default: break
         }
         return day
@@ -172,6 +186,8 @@ enum LifeDayEdit {
                 if let same = old.meals.first(where: { $0.slot == meal.slot }) { copy.place = same.place }
                 return copy
             }
+            // A day without small moments has none to give: the other days keep theirs.
+            if let moments = source.moments { life.days[i].moments = moments }
         }
         return life
     }
@@ -179,6 +195,7 @@ enum LifeDayEdit {
     /// A worked-out date as a day that can be moved by hand. The practice's workout stays in it as a plain session: a day
     /// changed by hand stands alone, so leaving it out would leave the meals around nothing.
     static func editable(_ day: FoodDay) -> LifeDay {
-        LifeDay(weekday: day.weekday, wake: day.wake, sleep: day.sleep, meals: day.meals.map { LifeMeal(slot: $0.slot, at: $0.at, place: $0.place) }, work: day.work, training: day.training.map(\.plain))
+        LifeDay(weekday: day.weekday, wake: day.wake, sleep: day.sleep, meals: day.meals.map { LifeMeal(slot: $0.slot, at: $0.at, place: $0.place) }, work: day.work,
+                training: day.training.map(\.plain), moments: day.moments)
     }
 }

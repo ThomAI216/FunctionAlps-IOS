@@ -7,7 +7,7 @@ enum HomeMoment: String, Sendable, CaseIterable {
 
 /// One block of Home's sheet.
 enum HomeBlock: String, Sendable, CaseIterable, Identifiable {
-    case workout, routine, fuel, tell, signals
+    case day, workout, fuel, signals
     var id: String { rawValue }
 }
 
@@ -47,19 +47,26 @@ enum HomeLayout {
         return hour < middayHour ? .morning : .midday
     }
 
-    static func cards(_ moment: HomeMoment, workout: Bool) -> [HomeCard] {
-        let order: [HomeBlock]
-        switch moment {
-        case .morning: order = [.routine, .fuel, .tell]
-        case .midday: order = [.fuel, .routine, .tell]
-        case .training: order = [.routine, .fuel, .tell]
-        case .evening: order = [.routine, .fuel, .tell]
+    /// The large card under Orbi (owner, 2026-12-23): the workout from an hour before it until it should be over, the meal around its
+    /// time, otherwise the day. `meal` and `workoutStart` are minutes after midnight, nil when there is nothing to lead with.
+    static func lead(meal: Int?, workoutStart: Int?, workoutMinutes: Int?, minuteOfDay: Int) -> HomeBlock {
+        if let start = workoutStart {
+            let end = start + max(30, workoutMinutes ?? 45) + 30
+            if (start - workoutLeadMinutes..<end).contains(minuteOfDay) { return .workout }
         }
-        return ((workout ? [.workout] : []) + order + [.signals]).map { HomeCard(block: $0) }
+        if let meal, (meal - 45...meal + 90).contains(minuteOfDay) { return .fuel }
+        return .day
+    }
+
+    /// The leading card, then the day, today's workout when it is near, the food and the signals.
+    static func cards(lead: HomeBlock = .day, workout: Bool) -> [HomeCard] {
+        let order: [HomeBlock] = [.day] + (workout ? [.workout] : []) + [.fuel, .signals]
+        let sorted = order.filter { $0 == lead } + order.filter { $0 != lead }
+        return sorted.map { HomeCard(block: $0, size: $0 == .workout && $0 != lead ? .compact : .regular) }
     }
 }
 
-/// The three small pills on the picture: the actions always first, then the first two that have something to say.
+/// Three small pills: the actions always first, then the first two that have something to say.
 enum HomePill: Sendable, Equatable, Identifiable {
     case actions(done: Int, total: Int)
     case messages(Int)
@@ -133,14 +140,8 @@ struct FeelingValues: Sendable, Equatable {
     }
 }
 
-/// Which part of the day's actions Home shows: the clock's, and once it is done, the next one with something left.
+/// An hour for each part of the day.
 enum HomeRoutine {
-    /// `open` = how many actions are left in each part, `total` = how many it has.
-    static func slot(now: HabitSlot, open: (HabitSlot) -> Int) -> HabitSlot {
-        if open(now) > 0 { return now }
-        return HabitSlot.order.first { $0.rank > now.rank && open($0) > 0 } ?? now
-    }
-
     /// An hour inside a part, to ask `HabitEngine` for a later routine.
     static func hour(of slot: HabitSlot, now: Int) -> Int {
         if HabitSlot.current(hour: now) == slot { return now }

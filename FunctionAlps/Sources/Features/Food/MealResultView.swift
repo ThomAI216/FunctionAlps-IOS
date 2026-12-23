@@ -171,7 +171,7 @@ struct MealItemRow: View {
         let gap: Text = Text("  ").foregroundColor(FAColor.inkSecondary)
         let protein: Text = Text("P \(Int((item.proteinG ?? 0).rounded()))").foregroundColor(FAColor.protein).bold()
         let carbs: Text = Text("C \(Int((item.carbsG ?? 0).rounded()))").foregroundColor(FAColor.carbs).bold()
-        let fat: Text = Text("F \(Int((item.fatG ?? 0).rounded()))").foregroundColor(FAColor.fat).bold()
+        let fat: Text = Text("F \(Int((item.fatG ?? 0).rounded()))").foregroundColor(FuelTint.fat.deep).bold()
         let start: Text = energy + dot + protein
         let line: Text = start + gap + carbs
         return line + gap + fat

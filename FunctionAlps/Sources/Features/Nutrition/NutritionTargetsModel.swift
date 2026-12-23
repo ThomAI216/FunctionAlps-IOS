@@ -12,6 +12,8 @@ final class NutritionTargetsModel {
     /// Today's meals only: every figure read from them is set against ONE day's targets.
     private(set) var meals: [MealLog] = []
     private(set) var loaded = false
+    /// The member's own week, for the numbers that were never set here.
+    private var week: MealCounts?
 
     // Inputs (the profile row; the screen's fallbacks 72 / 175 / 34 are never persisted).
     var sex: MemberProfile.Sex = .male
@@ -43,6 +45,7 @@ final class NutritionTargetsModel {
             let recent = (try? await dependencies.meals.recentMeals(patientId: member.patientId)) ?? []
             meals = Self.today(recent)
             apply(member.profile)
+            if let read = try? await dependencies.foodLife.loadLife(), read.tellsMeals { week = MealCounts.usual(read.life) }
         }
         loaded = true
     }
@@ -63,6 +66,12 @@ final class NutritionTargetsModel {
         customOffset = p.customCalorieOffsetKcal
         mealsPerDay = p.mealsPerDay
         snacksPerDay = p.snacksPerDay
+        // The week knows three meals: a fourth one is a snack, here too.
+        if let meals = p.mealsPerDay, meals > MealCounts.maxMeals {
+            let counts = MealCounts(meals: meals, snacks: p.snacksPerDay ?? 0)
+            mealsPerDay = counts.meals
+            snacksPerDay = counts.snacks
+        }
         if p.macrosCustomized {
             customProtein = p.targetProteinG
             customCarbs = p.targetCarbsG
@@ -87,7 +96,7 @@ final class NutritionTargetsModel {
     var isCustom: Bool { customProtein != nil || customCarbs != nil || customFat != nil }
 
     var macroTargets: NutritionMath.MacroTargets {
-        var t = NutritionMath.goalMacros(tdee: tdee, weightKg: weightValue, sex: sex, goal: goal, bodyFatPercent: bodyFat)
+        var t = NutritionMath.goalMacros(tdee: tdee, weightKg: weightValue, sex: sex, goal: goal, bodyFatPercent: bodyFat, offset: customOffset)
         if let customProtein { t.proteinG = customProtein }
         if let customCarbs { t.carbsG = customCarbs }
         if let customFat { t.fatG = customFat }
@@ -106,13 +115,13 @@ final class NutritionTargetsModel {
     var displayTdee: Int { storedReady?.tdee ?? tdee }
     var displayGoalCalories: Int { storedReady?.calories ?? goalCalories }
 
-    var loggedMeals: Int { meals.filter { $0.mealType != .snack }.count }
     var loggedSnacks: Int { meals.filter { $0.mealType == .snack }.count }
-    var mealsCount: Int { mealsPerDay.map { min(6, max(1, $0)) } ?? max(loggedMeals, 3) }
-    var snacksCount: Int { snacksPerDay.map { min(4, max(0, $0)) } ?? max(0, loggedSnacks) }
+    var mealsCount: Int { min(MealCounts.maxMeals, max(1, mealsPerDay ?? week?.meals ?? 3)) }
+    var snacksCount: Int { min(MealCounts.maxSnacks, max(0, snacksPerDay ?? week?.snacks ?? loggedSnacks)) }
 
     var consumedFiber: Double { meals.reduce(0) { $0 + ($1.totalFiberG ?? $1.micros["fiber_g"] ?? 0) } }
-    var fiberTarget: Int { NutritionMath.fiberTarget(calories: displayMacros.calories) }
+    /// Worked out from the weight on the page: there is no stored fibre target.
+    var fiberTarget: Int { NutritionMath.fiberTarget(weightKg: weightKg, calories: displayMacros.calories) }
 
     // MARK: Edits
 
@@ -125,8 +134,22 @@ final class NutritionTargetsModel {
         touch()
     }
 
-    func setProteinPerKg(_ gPerKg: Double) { customProtein = Int((weightValue * gPerKg).rounded()); touch() }
-    func setFatPercent(_ pct: Double) { customFat = Int((Double(goalCalories) * (pct / 100) / 9).rounded()); touch() }
+    /// 50 kcal up or down. Hand-tuned protein and fat stay and carbs take the difference: a tuned row is saved from its grams, so
+    /// without this the new calories would be gone after Validate.
+    func nudgeOffset(up: Bool) {
+        customOffset = NutritionMath.steppedOffset(activeOffset, up: up)
+        if isCustom { fillWithCarbs() }
+        touch()
+    }
+
+    /// More protein or fat takes its calories from the carbs, so the day stays at its goal (owner, 2026-12-22: "trop de glucides").
+    private func fillWithCarbs() {
+        let grams = macroTargets
+        customCarbs = NutritionMath.carbsRemainder(calories: goalCalories, proteinG: grams.proteinG, fatG: grams.fatG)
+    }
+
+    func setProteinPerKg(_ gPerKg: Double) { customProtein = Int((weightValue * gPerKg).rounded()); fillWithCarbs(); touch() }
+    func setFatPercent(_ pct: Double) { customFat = Int((Double(goalCalories) * (pct / 100) / 9).rounded()); fillWithCarbs(); touch() }
     func nudgeCarbs(_ delta: Int) { customCarbs = max(0, macroTargets.carbsG + delta); touch() }
 
     // MARK: Validate
@@ -147,6 +170,7 @@ final class NutritionTargetsModel {
         do {
             let profile = try await dependencies.profile.saveNutritionProfile(patientId: member.patientId, profile: write)
             dirty = false
+            await dependencies.foodLife.followTargets(meals: mealsPerDay, snacks: snacksPerDay)
             if let profile {
                 self.member = Member(userId: member.userId, patientId: member.patientId, email: member.email, displayName: member.displayName, profile: profile)
                 apply(profile)

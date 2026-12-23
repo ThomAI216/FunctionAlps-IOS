@@ -1,8 +1,8 @@
 import Foundation
 import SwiftUI
 
-/// The four body signals of the functional check-in, as the scores hub and its detail pages show them —
-/// the Expo `health-details.ts` entries (energy / sleep / mood / stress) with their French overlay. Every
+/// The four body signals of the functional check-in, explained. Its pages were removed on 2026-12-23; the words wait for the new ones.
+/// From the Expo `health-details.ts` entries (energy / sleep / mood / stress) with their French overlay. Every
 /// value on iOS is already 0–100, higher = better (`DailyCheckin`); "Stress" carries CALMNESS, exactly what
 /// the Expo `mountain(value, invert)` produced.
 enum BodySignal: String, CaseIterable, Sendable, Hashable, Identifiable {

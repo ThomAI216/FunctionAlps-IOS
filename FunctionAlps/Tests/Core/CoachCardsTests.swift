@@ -91,8 +91,8 @@ struct CoachCardsTests {
         #expect(training.training == nil)
     }
 
-    @Test func fibreOpensThePageOfAllTheNumbers() {
-        #expect(CoachCardWords.macroRoute("fibre") == .macros)
+    @Test func everyMacroOpensItsOwnPage() {
+        #expect(CoachCardWords.macroRoute("fibre") == .macro("fibre"))
         #expect(CoachCardWords.macroRoute("protein") == .macro("protein"))
     }
 
