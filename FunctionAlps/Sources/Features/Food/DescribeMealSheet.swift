@@ -80,13 +80,7 @@ struct DescribeMealSheet: View {
 
     private var orbi: some View {
         Button { model.dictation.toggle() } label: {
-            FAOrbMark(size: orbSize)
-                .background {
-                    if listening {
-                        Circle().fill(Color(hex: 0x3B774D, opacity: 0.22)).blur(radius: 24).padding(-14)
-                            .allowsHitTesting(false)
-                    }
-                }
+            OrbiMoodGlobe(mood: OrbiMood(listening: listening, waiting: writing || (model.extracting && !focused)), size: orbSize) { model.dictation.level }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

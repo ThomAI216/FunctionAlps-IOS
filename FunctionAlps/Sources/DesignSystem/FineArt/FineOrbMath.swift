@@ -40,7 +40,7 @@ enum FineOrbMath {
     static let seeds: [FineOrbSeed] = makeSeeds(count: lattice.count)
     static let anchors: Set<Int> = makeAnchors(lattice)
 
-    static func makeLattice() -> [SIMD3<Double>] {
+    static func makeLattice(rings: Int = FineOrbMath.rings, perRing: Int = FineOrbMath.perRing) -> [SIMD3<Double>] {
         var points: [SIMD3<Double>] = []
         for j in 0..<rings {
             let row: Double = (Double(j) + 0.5) / Double(rings)

@@ -372,6 +372,11 @@ One conversation over the app: what the member says becomes a large card each (m
 question, offers, the ache form, photo). iOS only; no web or Expo counterpart. Detail and limits: `docs/orbi.md` → "The app". Written on
 Windows/Linux without a compiler: CI is its first build.
 
+### Orbi's globe (2026-12-23)
+While he listens and thinks, Orbi's globe takes the states of the website's orb (connected dots, Rubik's cube, wave) in place of the halo and
+rings: `OrbiGlobe`, `OrbiMood`, `OrbiMoodGlobe`. iOS only, no Expo counterpart. Detail: `docs/orbi.md` → "The globe". Written without a
+compiler: CI is its first build. To check on a real iPhone: the voice's effect on the points, and the battery during a five-minute talk.
+
 ## The living ground (2026-12-23, the owner's approved boards; new in iOS, no Expo counterpart)
 - Home follows the hour, Trends is navy, the Library dark green, Food dark red into orange, each from edge to edge: `docs/LIVING_GROUND.md`. Home's cream sheet is gone; its mountain melts into the ground, by day softly, at dawn and in the evening through clouds.
 - Home turns dark at 17:24 and light at 5:30 (it was 18:00 to midnight), with everything that wears its look.

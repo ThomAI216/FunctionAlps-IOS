@@ -60,6 +60,8 @@ final class LiveSpeech {
     /// The microphone is closed and the last words are on their way.
     var transcribing: Bool { finishing || recorder.transcribing }
     var error: String? { problem ?? recorder.error }
+    /// How loud the voice is now, 0…1, for Orbi's globe.
+    var level: Double { live ? VoiceMeter.shared.level : recorder.level }
 
     func toggle() {
         if preparing || transcribing { return }

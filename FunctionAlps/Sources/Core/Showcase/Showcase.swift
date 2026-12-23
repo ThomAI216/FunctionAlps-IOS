@@ -90,6 +90,8 @@ enum Showcase {
         case coach
         /// Orbi everywhere (docs/orbi.md): empty and listening, a meal and a workout, a change of the day, the ache form, what he offers.
         case orbiEmpty = "orbi-empty", orbiCards = "orbi-cards", orbiPlan = "orbi-plan", orbiAche = "orbi-ache", orbiOffers = "orbi-offers", orbiChoice = "orbi-choice"
+        /// Orbi's globe in its four modes, by day and in the evening.
+        case orbiGlobe = "orbi-globe"
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
         /// A film of the food pages, standing still on its middle beat, over its page: `-FAPage protein` (an `ExplainFilm`).
@@ -250,7 +252,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeNoon, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeNoon, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice: "functionalps://orbi"
         case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"

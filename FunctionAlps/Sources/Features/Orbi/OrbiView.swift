@@ -226,10 +226,8 @@ struct OrbiView: View {
                 focused = false
                 speech.toggle()
             } label: {
-                FAOrbMark(size: orbSize(model), tone: theme.dark ? .white : .brand)
-                    .background {
-                        if speech.listening { Circle().fill(Color(hex: 0x3B774D, opacity: theme.dark ? 0.5 : 0.28)).blur(radius: 18).padding(-14) }
-                    }
+                OrbiMoodGlobe(mood: OrbiMood(listening: speech.listening, waiting: speech.transcribing || model.waiting),
+                              size: orbSize(model), tone: theme.dark ? .white : .brand) { speech.level }
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
