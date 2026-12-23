@@ -52,7 +52,7 @@ struct OrbiMealCard: View {
             .buttonStyle(.plain)
             .disabled(id == nil)
             if complete, let row, let scores = row.scores {
-                MealScoresPane(scores: scores, items: row.items).fuelPane()
+                MealScoresPane(meal: row, scores: scores)
             }
         }
     }

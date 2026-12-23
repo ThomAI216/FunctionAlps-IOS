@@ -164,13 +164,15 @@ extension OrbiModel {
         let count = min(12, max(1, card.act.count ?? 1))
         let at = card.act.at.map { OrbiClock.date($0, now: Date()) }
         let have = memory[ref]?.drinks.count ?? 0
-        for _ in have..<max(have, count) {
+        if count > have {
             let before = Set(drinks.today?.drinks.map(\.id) ?? [])
-            guard await drinks.add(DrinkDraft(key: kind.key, label: nil, ml: ml, at: at, via: .voice), day: drinks.todayKey) else {
+            let drafts = Array(repeating: DrinkDraft(key: kind.key, label: nil, ml: ml, at: at, via: .voice), count: count - have)
+            guard await drinks.add(drafts, day: drinks.todayKey) else {
                 fail(ref, drinks.message ?? Self.couldNot)
                 return
             }
-            if let new = drinks.today?.drinks.last(where: { !before.contains($0.id) }) { memory[ref, default: OrbiMemory()].drinks.append(new) }
+            let new = (drinks.today?.drinks ?? []).filter { !before.contains($0.id) && $0.key == kind.key }
+            memory[ref, default: OrbiMemory()].drinks.append(contentsOf: new)
         }
         finish(ref, .drinks(name: kind.name(french: french), ml: ml, count: count))
     }
