@@ -30,7 +30,7 @@ struct YourDayWidgetView: View {
         case .systemMedium: medium(day, now)
         case .accessoryCircular: circular(day, now)
         case .accessoryRectangular: rectangular(now)
-        case .accessoryInline: Text(verbatim: [headLine(now), leftLine(now)].joined(separator: " · "))
+        case .accessoryInline: Text(verbatim: headLine(now))
         default: small(day, now)
         }
     }
@@ -39,7 +39,7 @@ struct YourDayWidgetView: View {
 
     private func large(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         VStack(spacing: 0) {
-            dial(day, now, number: 46).frame(maxHeight: 214).layoutPriority(1)
+            dial(day, now).frame(maxHeight: 214).layoutPriority(1)
             HStack(spacing: 6) {
                 tick(now.headRow, day)
                 words(now, size: 23)
@@ -63,7 +63,7 @@ struct YourDayWidgetView: View {
 
     private func medium(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         HStack(spacing: 12) {
-            dial(day, now, number: 31)
+            dial(day, now)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 6) {
                     words(now, size: 21).padding(.trailing, isPlan(now) || mealNow(now) ? 0 : 46)
@@ -127,14 +127,13 @@ struct YourDayWidgetView: View {
     }
 
     private func small(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
-        dial(day, now, number: 32).foregroundStyle(.white).padding(9)
+        dial(day, now).foregroundStyle(.white).padding(9)
     }
 
     private func circular(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         ZStack {
             AccessoryWidgetBackground()
             YourDayDial(day: day, minute: entry.minute, plain: true)
-            Text(verbatim: Self.hours(now.left)).font(.system(size: 17, weight: .medium)).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(leftLine(now))
@@ -143,23 +142,16 @@ struct YourDayWidgetView: View {
     private func rectangular(_ now: YourDayNow) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: headLine(now)).font(.headline).lineLimit(1)
-            if let row = now.rows.first { Text(verbatim: thenLine(row)).font(.subheadline).lineLimit(1) }
-            Text(verbatim: leftLine(now)).font(.subheadline).lineLimit(1)
+            ForEach(now.rows.prefix(2)) { row in Text(verbatim: thenLine(row)).font(.subheadline).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Pieces
 
-    private func dial(_ day: YourDaySnapshot, _ now: YourDayNow, number: CGFloat) -> some View {
+    /// Nothing stands in the middle of the circle (owner, 2026-12-23): it is a clock, not a counter.
+    private func dial(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         YourDayDial(day: day, minute: entry.minute)
-            .overlay {
-                VStack(spacing: 0) {
-                    Text(verbatim: Self.hours(now.left)).font(.system(size: number, weight: .light)).tracking(-1)
-                    Text(unit(now)).font(sans(number > 40 ? 14 : 12)).opacity(0.9)
-                }
-                .lineLimit(1).minimumScaleFactor(0.6)
-            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(leftLine(now))
     }
@@ -272,10 +264,7 @@ struct YourDayWidgetView: View {
         return String(localized: "widget.day.thenAt", defaultValue: "Then: \(row.name), \(Self.clock(minute))")
     }
 
-    private func unit(_ now: YourDayNow) -> String {
-        now.part == .night ? String(localized: "widget.day.unit.sleep", defaultValue: "h to sleep") : String(localized: "widget.day.unit.left", defaultValue: "h left")
-    }
-
+    /// Spoken by VoiceOver only.
     private func leftLine(_ now: YourDayNow) -> String {
         let hours = Self.hours(now.left)
         return now.part == .night

@@ -76786,38 +76786,6 @@
         }
       }
     },
-    "widget.day.unit.sleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "h to sleep"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "h de sommeil"
-          }
-        }
-      }
-    },
-    "widget.day.unit.left": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "h left"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "h restantes"
-          }
-        }
-      }
-    },
     "widget.day.sleepLeft": {
       "localizations": {
         "en": {
