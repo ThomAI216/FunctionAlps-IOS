@@ -10,7 +10,7 @@ struct TrendsTabRoot: View {
         switch TrackLockGate.state(onTrack: dependencies.track.status?.state == .active,
                                    known: dependencies.unlocks.phase == .known, open: dependencies.unlocks.trendsOpen) {
         case .open: TrendsView()
-        case .checking: FALoadingState().faWall()
+        case .checking: TabWaiting(page: .trends)
         case .locked: TrendsLockedView(streak: dependencies.unlocks.streak)
         }
     }
@@ -23,9 +23,21 @@ struct FoodTabRoot: View {
         switch TrackLockGate.state(onTrack: dependencies.track.status?.state == .active,
                                    known: dependencies.unlocks.phase == .known, open: dependencies.unlocks.foodOpen) {
         case .open: FoodView()
-        case .checking: FALoadingState().faWall()
+        case .checking: TabWaiting(page: .food)
         case .locked: FoodLockedView()
         }
+    }
+}
+
+/// Until the lock is known: the tab's own ground, so nothing changes colour under the bar when it opens.
+private struct TabWaiting: View {
+    let page: LivingPage
+
+    var body: some View {
+        FALoadingState()
+            .livingGround(page)
+            .stands(on: page)
+            .toolbar(.hidden, for: .navigationBar)
     }
 }
 
@@ -47,6 +59,7 @@ private struct TrendsLockedView: View {
     var body: some View {
         let reached = min(streak, TrackUnlocks.trendsStreak)
         TrackLockCard(
+            page: .trends,
             symbol: "chart.line.uptrend.xyaxis",
             title: String(localized: "lock.trends.title", defaultValue: "Your trends open after 3 days in a row"),
             message: String(localized: "lock.trends.message",
@@ -65,6 +78,7 @@ private struct FoodLockedView: View {
 
     var body: some View {
         TrackLockCard(
+            page: .food,
             symbol: "fork.knife",
             title: String(localized: "lock.food.title", defaultValue: "Food opens with your first meal photo"),
             message: String(localized: "lock.food.message",
@@ -78,8 +92,9 @@ private struct FoodLockedView: View {
     }
 }
 
-/// The lock itself: what opens the tab, how far along, and the one step that helps.
+/// The lock itself: what opens the tab, how far along, and the one step that helps. A glass pane on the tab's own ground.
 private struct TrackLockCard: View {
+    let page: LivingPage
     let symbol: String
     let title: String
     let message: String
@@ -90,43 +105,52 @@ private struct TrackLockCard: View {
     var body: some View {
         VStack {
             Spacer(minLength: 0)
-            FACard {
-                VStack(spacing: 14) {
-                    ZStack(alignment: .bottomTrailing) {
-                        Image(systemName: symbol).font(.system(size: 26, weight: .semibold)).foregroundStyle(FAColor.forest)
-                            .frame(width: 64, height: 64)
-                            .background(FAColor.forestSoft.opacity(0.16), in: Circle())
-                        Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 24, height: 24).background(FAColor.forest, in: Circle())
-                    }
-                    .accessibilityHidden(true)
-                    Text(title).font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(FAColor.ink)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(message).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.inkSecondary)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    if let progress {
-                        HStack(spacing: 8) {
-                            ForEach(0..<progress.of, id: \.self) { i in
-                                Circle().fill(i < progress.done ? FAColor.forestSoft : FAColor.forestSoft.opacity(0.2))
-                                    .frame(width: 14, height: 14)
-                            }
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(String(localized: "lock.progress", defaultValue: "\(progress.done) of \(progress.of) days"))
-                        Text(String(localized: "lock.progress", defaultValue: "\(progress.done) of \(progress.of) days"))
-                            .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.forestDark)
-                            .accessibilityHidden(true)
-                    }
-                    ForestPillButton(title: button, action: action)
-                }
-                .frame(maxWidth: .infinity)
+            VStack(spacing: 14) {
+                sign
+                Text(title).font(FATypography.display(24, relativeTo: .title2))
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(message).font(FATypography.sans(15, relativeTo: .body))
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                if let progress { days(done: progress.done, of: progress.of) }
+                FuelButton(title: button, onDeep: true, action: action)
             }
-            .padding(.horizontal, 18)
+            .foregroundStyle(Color.white)
+            .padding(20)
+            .frame(maxWidth: .infinity)
+            .groundPane()
+            .padding(.horizontal, 12)
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.bottom, FASpacing.navBarClearance / 2)
-        .faWall()
+        .livingGround(page)
+        .stands(on: page)
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var sign: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Image(systemName: symbol).font(.system(size: 26, weight: .semibold)).foregroundStyle(Color.white)
+                .frame(width: 64, height: 64)
+                .background(Color.white.opacity(0.16), in: Circle())
+            Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(hex: page.deepTone))
+                .frame(width: 24, height: 24).background(Color.white, in: Circle())
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func days(done: Int, of all: Int) -> some View {
+        HStack(spacing: 8) {
+            ForEach(0..<all, id: \.self) { i in
+                Circle().fill(Color.white.opacity(i < done ? 1 : 0.24)).frame(width: 14, height: 14)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "lock.progress", defaultValue: "\(done) of \(all) days"))
+        Text(String(localized: "lock.progress", defaultValue: "\(done) of \(all) days"))
+            .font(FATypography.sans(13, .semibold, relativeTo: .footnote))
+            .accessibilityHidden(true)
     }
 }
