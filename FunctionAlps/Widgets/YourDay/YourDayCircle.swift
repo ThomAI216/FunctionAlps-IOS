@@ -52,8 +52,8 @@ struct YourDayCircle: View {
 
     private func face(_ side: CGFloat) -> some View {
         // Sleep is a wide, low drawing.
-        let wide: CGFloat = side * 0.54
-        let tall: CGFloat = art == .sleep ? side * 0.3 : side * 0.54
+        let wide: CGFloat = art == .sleep ? side * 0.62 : side * 0.54
+        let tall: CGFloat = art == .sleep ? side * 0.34 : side * 0.54
         return ZStack {
             YourDayDial(day: day, minute: minute)
                 .frame(width: side, height: side)
@@ -94,9 +94,9 @@ struct YourDayCircle: View {
 
     private static func kind(_ art: YourDaySnapshot.Art?) -> FineArtKind? {
         switch art {
-        case .food?: .bowl
+        case .food?: .citrus
         case .move?: .move
-        case .walk?: .walk
+        case .walk?: .stride
         case .breath?: .breath
         case .mind?: .mind
         case .sun?: .sun
