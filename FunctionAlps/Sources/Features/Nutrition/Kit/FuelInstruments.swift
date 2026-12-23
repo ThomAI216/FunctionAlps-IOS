@@ -8,13 +8,22 @@ struct FuelInstrument: View {
 
     let kind: Kind
     let value: Double
+    let tint: Color
+    /// Finer marks, for a drawing about 34 points high.
+    let small: Bool
+    /// It fills up to its value the first time it is seen.
+    let fills: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var onScreen = false
+    @State private var seenAt: Date?
 
-    init(kind: Kind, value: Double) {
+    init(kind: Kind, value: Double, tint: Color = .white, small: Bool = false, fills: Bool = false) {
         self.kind = kind
+        self.tint = tint
+        self.small = small
+        self.fills = fills
         self.value = value.isFinite ? min(1, max(0, value)) : 0
     }
 
@@ -22,13 +31,26 @@ struct FuelInstrument: View {
         TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
             let time: Double = reduceMotion ? 1 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             Canvas { context, size in
-                FuelInstrumentPainter(size: size, value: value, time: time).draw(kind, in: &context)
+                FuelInstrumentPainter(size: size, value: shown(at: timeline.date), time: time, tint: tint, small: small).draw(kind, in: &context)
             }
         }
         .modifier(OnScreenModifier(visible: $onScreen))
+        .onChange(of: onScreen) { _, now in if now, seenAt == nil { seenAt = Date() } }
         .onDisappear { onScreen = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func shown(at date: Date) -> Double {
+        guard fills, !reduceMotion else { return value }
+        guard let seenAt else { return 0 }
+        return value * Self.filled(after: date.timeIntervalSince(seenAt))
+    }
+
+    /// How full it is so many seconds after it was first seen: a breath, then a second and a half.
+    static func filled(after seconds: Double) -> Double {
+        let share: Double = min(1, max(0, (seconds - 0.25) / 1.5))
+        return 1 - pow(1 - share, 3)
     }
 }
 
@@ -38,12 +60,16 @@ struct FuelInstrumentPainter {
     let height: Double
     let value: Double
     let time: Double
+    let tint: Color
+    let small: Bool
 
-    init(size: CGSize, value: Double, time: Double) {
+    init(size: CGSize, value: Double, time: Double, tint: Color = .white, small: Bool = false) {
         width = Double(size.width)
         height = Double(size.height)
         self.value = value
         self.time = time
+        self.tint = tint
+        self.small = small
     }
 
     func draw(_ kind: FuelInstrument.Kind, in context: inout GraphicsContext) {
@@ -59,7 +85,7 @@ struct FuelInstrumentPainter {
         }
     }
 
-    private func ink(_ alpha: Double) -> GraphicsContext.Shading { .color(Color.white.opacity(min(1, max(0, alpha)))) }
+    private func ink(_ alpha: Double) -> GraphicsContext.Shading { .color(tint.opacity(min(1, max(0, alpha)))) }
 
     private func circle(_ x: Double, _ y: Double, _ radius: Double) -> CGRect {
         CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
@@ -84,7 +110,7 @@ struct FuelInstrumentPainter {
         }
         context.stroke(faint, with: ink(0.2), style: pen(1.2))
         context.stroke(bright, with: ink(0.55), style: pen(1.2))
-        let scale = min(1.7, max(1, height / 60))
+        let scale: Double = small ? 0.62 : min(1.7, max(1, height / 60))
         var on = Path(), off = Path()
         for (i, point) in points.enumerated() {
             let radius: Double = (i % 3 == 0 ? 3.7 : 2.5) * scale
@@ -142,7 +168,7 @@ struct FuelInstrumentPainter {
             context.stroke(curve(from: split, to: width - 8, y: y), with: ink(k == 0 ? 0.36 : 0.12), style: line)
             guard value > 0 else { continue }
             context.stroke(curve(from: 8, to: split, y: y), with: ink(k == 0 ? 1 : 0.5 - layer * 0.08), style: line)
-            if k == 0 { context.fill(Path(ellipseIn: circle(split, y(split), 5.5)), with: ink(1)) }
+            if k == 0 { context.fill(Path(ellipseIn: circle(split, y(split), small ? 3.2 : 5.5)), with: ink(1)) }
         }
     }
 
@@ -181,7 +207,7 @@ struct FuelInstrumentPainter {
     // MARK: Vitamins and minerals
 
     private func dots(_ context: inout GraphicsContext) {
-        let step: Double = 12
+        let step: Double = small ? 7 : 12
         let columns = max(1, Int(width / step)), rows = max(1, Int(height / step))
         let count = columns * rows
         let left: Double = (width - Double(columns) * step) / 2 + step / 2
@@ -193,9 +219,9 @@ struct FuelInstrumentPainter {
             let on: Bool = value > 0 && (Double(x) + 0.5) / Double(columns) <= value
             if on {
                 let seed: Double = Double((x * 7 + y * 13 + x * y * 3) % count) / Double(count)
-                context.fill(Path(ellipseIn: circle(px, py, 2.8)), with: ink(0.7 + 0.3 * sin(time * 1.6 + seed * 40)))
+                context.fill(Path(ellipseIn: circle(px, py, small ? 1.9 : 2.8)), with: ink(0.7 + 0.3 * sin(time * 1.6 + seed * 40)))
             } else {
-                off.addEllipse(in: circle(px, py, 1.8))
+                off.addEllipse(in: circle(px, py, small ? 1.2 : 1.8))
             }
         }
         context.fill(off, with: ink(0.26))

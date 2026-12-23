@@ -1,32 +1,116 @@
 import SwiftUI
 
-/// The meal scan and, beside it, what today's meals hold against the member's own targets. Without targets only the scan shows.
+/// "Fuel today" (owner, 2026-12-23): the food day drawn in small, then protein, carbs, fats, fibre and micronutrients, each filled to its
+/// share. The drawing opens Food, each instrument its page, the glass pill the camera.
 struct HomeFuelBlock: View {
     let scanTitle: String
-    let bars: [HomeFuel.Bar]
-    /// Nutrients today's ticked supplements brought: said beside the food, never counted in its bars. 0 = nothing to say.
+    /// Today's meals.
+    let meals: [MealLog]
+    let profile: MemberProfile?
+    /// Nutrients today's ticked supplements brought: said beside the food, never counted in it. 0 = nothing to say.
     var supplementNutrients = 0
+    /// Supplements, coffees and energy at their hours, and the meals' digestion estimates.
+    var extras = FoodDayPicture.Extras()
     let onScan: () -> Void
+    @Environment(AppRouter.self) private var router
+
+    private static let drawing: CGFloat = 112
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            HomeScanTile(title: scanTitle, fades: !bars.isEmpty, action: onScan)
-                .frame(maxWidth: bars.isEmpty ? .infinity : 168)
-            if !bars.isEmpty {
-                NavigationLink(value: Route.macros) {
-                    VStack(alignment: .leading, spacing: 11) {
-                        ForEach(bars) { HomeFuelBar(item: $0) }
-                        if supplementNutrients > 0 { HomeSupplementsLine(count: supplementNutrients) }
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            // The drawing reaches up behind the title's foot, never over the pill's touch.
+            header.zIndex(1)
+            day.padding(.top, -12)
+            FuelInstrumentRow(shares: FuelShare.all(meals: meals, profile: profile)) { router.push($0.route) }
+                .padding(.horizontal, 12).padding(.top, 4)
+            if supplementNutrients > 0 { HomeSupplementsLine(count: supplementNutrients).padding(.horizontal, 18).padding(.top, 10) }
+        }
+        .padding(.top, 10).padding(.bottom, 16)
+        .foregroundStyle(Color.white)
+        .background { FuelGround(.foodDay) }
+        .modifier(DeepCardRim())
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                title.fixedSize()
+                Spacer(minLength: 0)
+                FuelScanPill(title: scanTitle, action: onScan)
+            }
+            // A long word for the meal, or large text: the title goes above.
+            VStack(alignment: .leading, spacing: 6) {
+                title
+                FuelScanPill(title: scanTitle, action: onScan).padding(.leading, -8)
+            }
+            .padding(.top, 8).padding(.bottom, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.leading, 20).padding(.trailing, 12)
+    }
+
+    private var title: some View {
+        Text(String(localized: "home.fuel.title", defaultValue: "Fuel today")).font(FATypography.display(22, relativeTo: .title2))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var day: some View {
+        FoodDayReader(meals: meals, extras: extras) { picture in
+            Button { router.tab = .food } label: {
+                FoodDayDrawing(picture: picture)
+                    .frame(height: Self.drawing)
+                    .padding(.horizontal, 4)
                     .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, 20)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(FoodDayWords.spoken(picture))
+            .accessibilityHint(String(localized: "home.fuel.openHint", defaultValue: "Opens Food"))
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+}
+
+/// "Scan lunch" in clear glass with white words, for a deep ground.
+struct FuelScanPill: View {
+    let title: String
+    let action: () -> Void
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: "camera").font(.system(size: 15, weight: .medium)).accessibilityHidden(true)
+                Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).lineLimit(1)
+            }
+            .foregroundStyle(Color.white)
+            .padding(.leading, 13).padding(.trailing, 16)
+            .frame(minHeight: 44)
+            .background { glass }
+            .overlay { rim }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var glass: some View {
+        if reduceTransparency {
+            Capsule().fill(Color(hex: 0x1D5B4C))
+        } else {
+            ZStack {
+                // The dark form of the material stays clear on the green; the light one turns milky under white words.
+                Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark).opacity(0.55)
+                Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
             }
         }
-        .frame(height: supplementNutrients > 0 && !bars.isEmpty ? 216 : 196)
-        .modifier(HomeDeepCard(look: .food))
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var rim: some View {
+        Capsule()
+            .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.6), Color.white.opacity(0.26)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            .allowsHitTesting(false)
     }
 }
 
@@ -103,80 +187,5 @@ struct HomeFuelBar: View {
         case .fibre: FuelTint.fibre.stops
         case .micros: FuelTint.micros.stops
         }
-    }
-}
-
-/// The plate with the scan line passing over it. A tap opens the camera. Also the Food tab's scan card.
-struct HomeScanTile: View {
-    let title: String
-    /// The picture melts into the card, toward the bars.
-    let fades: Bool
-    let action: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var scanning = false
-
-    var body: some View {
-        Button(action: action) {
-            // One plain surface takes the touch, edge to edge; everything drawn on it lets touches through.
-            Color.clear
-                .overlay { picture.allowsHitTesting(false) }
-                .clipped()
-                .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: fades ? 0.72 : 1), .init(color: .black.opacity(fades ? 0 : 1), location: 1)], startPoint: .leading, endPoint: .trailing) }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(.isButton)
-        .onAppear {
-            guard !reduceMotion, !scanning else { return }
-            withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) { scanning = true }
-        }
-    }
-
-    private var picture: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .bottom) {
-                Color(hex: 0x1B1A17)
-                if let plate = FAMedia.image("plate-demo", ext: "jpg") {
-                    Image(uiImage: plate).resizable().scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height).clipped()
-                }
-                if !reduceMotion { band(geo.size.height) }
-                chip(String(localized: "home.scan.chickpeas", defaultValue: "Chickpeas"))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 60).padding(.trailing, 44)
-                chip(String(localized: "home.scan.avocado", defaultValue: "Avocado"))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 104).padding(.leading, 14)
-                LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.7)], startPoint: .top, endPoint: .bottom).frame(height: 62)
-                caption
-            }
-        }
-    }
-
-    private var caption: some View {
-        HStack {
-            Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 4)
-            Image(systemName: "camera").font(.system(size: 16, weight: .medium)).accessibilityHidden(true)
-        }
-        .foregroundStyle(Color.white)
-        .padding(.leading, 18).padding(.trailing, fades ? 10 : 20).padding(.bottom, 16)
-    }
-
-    private func band(_ height: CGFloat) -> some View {
-        let glow = Color(hex: 0x9BE0B0)
-        return LinearGradient(colors: [glow.opacity(0), glow.opacity(0.28), Color.white.opacity(0.6), glow.opacity(0.28), glow.opacity(0)], startPoint: .top, endPoint: .bottom)
-            .frame(height: 56)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .offset(y: scanning ? height - 40 : -30)
-            .allowsHitTesting(false)
-    }
-
-    private func chip(_ text: String) -> some View {
-        Text(text).font(FATypography.sans(11, .semibold, relativeTo: .caption2)).foregroundStyle(FAColor.charcoal)
-            .padding(.horizontal, 8).frame(height: 22)
-            .background(Color.white.opacity(0.94), in: Capsule())
-            .dynamicTypeSize(...DynamicTypeSize.large)
-            .allowsHitTesting(false)
     }
 }

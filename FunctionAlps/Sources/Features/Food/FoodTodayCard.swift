@@ -24,108 +24,134 @@ struct FoodDayTotals: Equatable, Sendable {
     }
 }
 
-/// Today's energy in its ring of ticks, then protein, carbs, fats and fibre against the member's targets, on the living green and
-/// orange of the calories.
+/// Today's energy in words, over the day drawn in lines: what was eaten at its hour and what is still to come. The whole card opens the
+/// macros, or the targets set-up while body data is missing.
 struct FoodTodayCard: View {
-    let totals: FoodDayTotals
+    let meals: [MealLog]
     let profile: MemberProfile?
-    /// Macros page, or the targets set-up while body data is missing.
+    var extras = FoodDayPicture.Extras()
     let onOpen: () -> Void
-    let onMacro: (String) -> Void
 
-    private var hasBodyData: Bool { profile?.hasBodyData == true }
+    private static let drawing: CGFloat = 200
 
-    private var macroScore: Int? {
-        guard totals.kcal != nil else { return nil }
-        return MicroCoverage.macroProximity(
-            protein: totals.protein ?? 0, carbs: totals.carbs ?? 0, fat: totals.fat ?? 0,
-            targetProtein: profile?.targetProteinG, targetCarbs: profile?.targetCarbsG, targetFat: profile?.targetFatG
-        )
-    }
+    private var kcal: Double? { FoodDayTotals(meals: meals).kcal }
+    private var target: Int? { profile?.targetCalories }
 
     var body: some View {
-        VStack(spacing: 14) {
-            ring
-            VStack(spacing: 4) {
-                line("protein", String(localized: "macros.protein", defaultValue: "Protein"), totals.protein, profile?.targetProteinG, .protein)
-                line("carbs", String(localized: "macros.carbs", defaultValue: "Carbs"), totals.carbs, profile?.targetCarbsG, .carbs)
-                line("fat", String(localized: "macros.fats", defaultValue: "Fats"), totals.fat, profile?.targetFatG, .fat)
-                line("fibre", MacroPageStyle.name("fibre"), totals.fibre, NutritionMath.fiberTarget(for: profile), .fibre)
-            }
-            footer
-        }
-        .fuelGroundCard(.kcal, padding: 22, radius: 36)
-    }
-
-    private var ring: some View {
-        Button(action: onOpen) {
-            ZStack {
-                FuelInstrument(kind: .ticks, value: FoodDayTotals.fraction(totals.kcal, of: profile?.targetCalories))
-                VStack(spacing: 0) {
-                    Text(totals.kcal.map { "\(Int($0.rounded()))" } ?? "–")
-                        .font(.system(size: 50, weight: .light)).tracking(-1.5).monospacedDigit()
-                    Text(String(localized: "recipe.kcal", defaultValue: "kcal")).font(FATypography.sans(14, relativeTo: .footnote))
-                    if let target = profile?.targetCalories {
-                        Text(String(localized: "food.today.kcalOf", defaultValue: "of \(target)")).font(FATypography.sans(14, relativeTo: .footnote))
-                    }
+        FoodDayReader(meals: meals, extras: extras) { picture in
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 0) {
+                    energy.padding(.horizontal, 20)
+                    FoodDayDrawing(picture: picture)
+                        .frame(height: Self.drawing)
+                        .overlay { FoodDayHours(picture: picture, height: Self.drawing) }
+                    FoodDayLegend(picture).padding(.leading, 20).padding(.trailing, 12).padding(.top, 26)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(.horizontal, 40)
+                .padding(.top, 18).padding(.bottom, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(Color.white)
+                .background { FuelGround(.foodDay) }
+                .modifier(DeepCardRim())
             }
-            .frame(width: 196, height: 196)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenEnergy)
+            .accessibilityValue(FoodDayWords.spoken(picture))
+            .accessibilityAddTraits(.isButton)
         }
-        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private func amount(_ value: Double?, _ target: Int?) -> String {
-        guard let value else { return "–" }
-        let grams = Int(value.rounded())
-        guard let target else { return Format.grams(value) }
-        return String(localized: "home.fuel.grams", defaultValue: "\(grams) / \(target) g")
+    private var energy: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                number
+                Spacer(minLength: 6)
+                rest.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                number
+                rest
+            }
+        }
     }
 
-    private func line(_ key: String, _ title: String, _ value: Double?, _ target: Int?, _ tint: FuelTint) -> some View {
-        Button { onMacro(key) } label: {
-            VStack(spacing: 7) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title).font(FATypography.sans(15, relativeTo: .subheadline))
-                    Spacer(minLength: 4)
-                    Text(amount(value, target)).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).monospacedDigit()
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.8)).accessibilityHidden(true)
-                }
-                FuelLine(fraction: FoodDayTotals.fraction(value, of: target), tint: tint)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+    private var number: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(kcal.map { Int($0.rounded()).formatted() } ?? "–").font(.system(size: 52, weight: .light)).tracking(-2).monospacedDigit()
+                .contentTransition(.numericText())
+            Text(goal).font(FATypography.sans(16, relativeTo: .body))
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(String(localized: "food.macros.openHint", defaultValue: "Opens the explanation and your 7-day trend"))
+        .lineLimit(1)
+        .fixedSize()
     }
 
-    private var footer: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(hasBodyData
-                        ? String(localized: "macros.details.title", defaultValue: "Macros · Today")
-                        : String(localized: "macros.setup.title", defaultValue: "Set up your nutrition profile"))
-                        .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
-                    if let score = macroScore {
-                        Text(String(localized: "food.today.macroScore", defaultValue: "Macro score \(score) out of 100"))
-                            .font(FATypography.sans(13, relativeTo: .footnote))
-                    }
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
+    private var goal: String {
+        guard let target else { return String(localized: "recipe.kcal", defaultValue: "kcal") }
+        return String(localized: "food.today.ofKcal", defaultValue: "of \(target.formatted()) kcal")
+    }
+
+    /// What is left of the day's energy; without body data, where to give it.
+    private var rest: some View {
+        Text(restText).font(FATypography.sans(15, relativeTo: .subheadline)).multilineTextAlignment(.leading)
+    }
+
+    private var restText: String {
+        guard profile?.hasBodyData == true else { return String(localized: "rhythm.setTargets", defaultValue: "Set my targets") }
+        guard let target, let kcal else { return "" }
+        let left: Int = target - Int(kcal.rounded())
+        if left >= 0 { return String(localized: "food.today.left", defaultValue: "\(left.formatted()) left") }
+        return String(localized: "food.today.over", defaultValue: "\((-left).formatted()) above target")
+    }
+
+    private var spokenEnergy: String {
+        let eaten: String = kcal.map { Int($0.rounded()).formatted() + " " } ?? ""
+        let calories = MacroPageStyle.name("kcal")
+        guard kcal != nil else { return calories + ", " + String(localized: "data.none.title", defaultValue: "No data yet") }
+        return [calories, eaten + goal, restText].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+/// Protein, carbs, fats and fibre, each on its own moving colour with its drawing filled to today's share. A tap opens its page.
+struct FoodMacroTiles: View {
+    let meals: [MealLog]
+    let profile: MemberProfile?
+    let onOpen: (String) -> Void
+
+    private var shares: [FuelShare] { FuelShare.all(meals: meals, profile: profile).filter { $0.kind != .micros } }
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+            ForEach(shares) { share in
+                Button { onOpen(share.kind.rawValue) } label: { tile(share) }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(share.spoken)
+                    .accessibilityHint(String(localized: "food.macros.openHint", defaultValue: "Opens the explanation and your 7-day trend"))
+                    .accessibilityAddTraits(.isButton)
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func tile(_ share: FuelShare) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(share.kind.name).font(FATypography.sans(16, relativeTo: .body))
+            FuelInstrument(kind: share.kind.instrument, value: share.fraction, fills: true).frame(height: 62).padding(.horizontal, -4).padding(.top, 12)
+            Spacer(minLength: 14)
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(share.value.map { String(Int($0.rounded())) } ?? "–").font(.system(size: 40, weight: .light)).tracking(-1.2).monospacedDigit()
+                    .contentTransition(.numericText())
+                Text(share.target.map { String(localized: "macros.of", defaultValue: "of \($0) \("g")") } ?? "g").font(FATypography.sans(15, relativeTo: .subheadline))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 14)
+        .frame(maxWidth: .infinity, minHeight: 184, alignment: .topLeading)
+        .foregroundStyle(Color.white)
+        .background { FuelGround(MacroPageStyle.look(share.kind.rawValue)) }
+        .modifier(DeepCardRim(radius: 32))
     }
 }
 
