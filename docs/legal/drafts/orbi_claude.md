@@ -1,0 +1,40 @@
+# DRAFT, not approved, not shown to anybody: consent `orbi_claude`
+
+Optional, separate, off by default, withdrawable at any time in the consents page. Without it Orbi works with Infomaniak only. To be read by
+the lawyer before `consent_definitions` gets it (review_status `draft` until Thomas approves). The texts `ai_analysis` (sections 4 and 5),
+`health_data_processing` and `privacy_policy` say today that health data is not sent to Anthropic: each needs "unless you accept Orbi with Claude".
+
+## Français
+**Titre :** Orbi avec Claude
+**Résumé :** Pour mieux vous comprendre, Orbi peut utiliser Claude, une IA d'Anthropic, aux États-Unis. C'est votre choix, et vous pouvez changer d'avis.
+
+**Ce qui est envoyé.** Ce que vous dites ou écrivez à Orbi, vos réponses de bilan, vos repas, boissons, compléments, actions et votre journée, quand c'est utile
+à votre demande, et les photos de menus ou de repas que vous lui donnez. Ce sont des données de santé.
+**Ce qui n'est pas joint.** Votre nom, votre adresse électronique, votre date de naissance et votre numéro de dossier. Vos propres mots ou une photo peuvent quand même vous
+identifier : ces données ne sont donc pas anonymes. Évitez d'y mettre des noms.
+**Où, et combien de temps.** Chez Anthropic, aux États-Unis, conservées jusqu'à 30 jours, puis supprimées. Elles ne servent pas à entraîner ses modèles.
+**Si vous refusez.** Orbi fonctionne avec Infomaniak, en Suisse. Rien d'autre ne change.
+**Orbi n'est pas un professionnel de santé.** Il ne pose pas de diagnostic et ne propose pas de traitement.
+Bouton : J'accepte · Non, garder Orbi en Suisse
+
+## English
+**Title:** Orbi with Claude
+**Summary:** To understand you better, Orbi can use Claude, an AI made by Anthropic, in the United States. It is your choice, and you can change your mind.
+
+**What is sent.** What you say or write to Orbi, your check-in answers, your meals, drinks, supplements, actions and your day, when your request needs them, and the
+photos of menus or meals you give him. This is health data.
+**What is not attached.** Your name, email address, date of birth and file number. Your own words or a photo can still identify you, so this data is not anonymous. Please
+leave names out.
+**Where, and for how long.** With Anthropic, in the United States, kept for up to 30 days, then deleted. It is not used to train its models.
+**If you say no.** Orbi works with Infomaniak, in Switzerland. Nothing else changes.
+**Orbi is not a health professional.** He makes no diagnosis and suggests no treatment.
+Buttons: I agree · No, keep Orbi in Switzerland
+
+## To check before approval (facts, not wording)
+- The data processing agreement with Anthropic is accepted in the Console account that owns the key, and covers health data; the basis for the transfer to the US.
+- The 30 days and "not used for training" match that account's settings.
+- The entry in the record of processing, and whether an impact assessment is needed.
+
+## What the switch will be in code
+`onAnthropic` answers yes for an account that accepted the current version of `orbi_claude` (read under the member's own session), beside the owner's list.
+A daily limit for `orbi` in `member_ai_take`. Everybody else, and everybody who says no: Infomaniak.

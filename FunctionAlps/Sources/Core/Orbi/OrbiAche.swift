@@ -1,8 +1,8 @@
 import Foundation
 
 /// The fixed form about an ache (docs/orbi.md, "An ache"). No model asks, reads or weighs the answers: the phone asks three
-/// questions, sends them to the FunctionAlps team as an ordinary message when the member taps, and offers gentle mobility only when
-/// nothing on the form rules it out. An exclusion rule, never a triage and never a treatment.
+/// questions and sends them to the FunctionAlps team as an ordinary message when the member taps. It concludes nothing: whatever is
+/// answered, everybody reads the same words, and exercises come from a person of the team (owner, 2026-12-23: "le but, c'est pas de trier").
 struct OrbiAche: Sendable, Equatable {
     enum Area: String, CaseIterable, Sendable {
         case neck, shoulder, upperBack = "upper_back", lowerBack = "lower_back", hip, knee, ankle, wristHand = "wrist_hand", elbow, other
@@ -19,22 +19,6 @@ struct OrbiAche: Sendable, Equatable {
             case .wristHand: String(localized: "orbi.ache.area.wristHand", defaultValue: "Wrist or hand")
             case .elbow: String(localized: "orbi.ache.area.elbow", defaultValue: "Elbow")
             case .other: String(localized: "orbi.ache.area.other", defaultValue: "Something in your body")
-            }
-        }
-
-        /// The body map's regions an exercise for every day may work (`primary_muscles`).
-        var muscles: [String] {
-            switch self {
-            case .neck: ["neck", "traps"]
-            case .shoulder: ["front_delts", "side_delts", "rear_delts", "traps"]
-            case .upperBack: ["upper_back", "traps", "lats"]
-            case .lowerBack: ["lower_back", "glutes", "abs"]
-            case .hip: ["hip_flexors", "glutes", "adductors", "abductors"]
-            case .knee: ["quads", "hamstrings", "calves"]
-            case .ankle: ["calves", "tibialis"]
-            case .wristHand: ["forearms"]
-            case .elbow: ["forearms", "biceps", "triceps"]
-            case .other: []
             }
         }
     }
@@ -97,16 +81,6 @@ struct OrbiAche: Sendable, Equatable {
 
     var complete: Bool { since != nil && start != nil && !signs.isEmpty }
 
-    /// Gentle mobility only when the form is whole, nothing else is noticed, there was no shock and it is not older than a month.
-    var offersMobility: Bool { complete && signs == [.nothing] && start != .afterShock && since != .overAMonth }
-
-    /// The published mobility exercises of this area; none when the form rules them out.
-    func exercises(from all: [TrainingExercise], limit: Int = 3) -> [TrainingExercise] {
-        guard offersMobility else { return [] }
-        let muscles = Set(area.muscles)
-        return Array(all.filter { $0.pattern == "mobility" && !muscles.isDisjoint(with: $0.primaryMuscles) }.prefix(limit))
-    }
-
     /// What the team reads: the answers in the member's language, nothing added.
     var message: String {
         let since = self.since?.title ?? "", start = self.start?.title ?? ""
@@ -127,6 +101,6 @@ struct OrbiAche: Sendable, Equatable {
     }
     /// The same for everybody, on the card from the start.
     static var notice: String {
-        String(localized: "orbi.ache.notice", defaultValue: "See a health professional if it lasts or gets worse, if it followed a shock or a fall, or if you notice tingling, less strength, less feeling or fever. In an emergency call 144 (Switzerland) or 112 (Europe).")
+        String(localized: "orbi.ache.notice", defaultValue: "See a health professional if it lasts or gets worse, if it followed a shock or a fall, or if you notice tingling, less strength, less feeling, a strong headache, dizziness or fever. In an emergency call 144 (Switzerland) or 112 (Europe).")
     }
 }

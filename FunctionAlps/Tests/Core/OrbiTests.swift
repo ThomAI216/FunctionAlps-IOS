@@ -154,40 +154,18 @@ struct OrbiAcheTests {
         return form
     }
 
-    private let exercises = [
-        TrainingExercise(id: "a", name: "Neck turns", pattern: "mobility", primaryMuscles: ["neck"]),
-        TrainingExercise(id: "b", name: "Shrugs", pattern: "pull", primaryMuscles: ["traps"]),
-        TrainingExercise(id: "c", name: "Ankle circles", pattern: "mobility", primaryMuscles: ["calves"]),
-    ]
-
-    @Test("Mobility only when the form is whole and nothing rules it out")
-    func offered() {
-        #expect(form().offersMobility)
-        #expect(form(.overAWeek, .gradual).offersMobility)
-        #expect(form(.today, .afterEffort).offersMobility)
-    }
-
-    @Test("Every exclusion")
-    func excluded() {
-        #expect(!form(.overAMonth).offersMobility)
-        #expect(!form(.today, .afterShock).offersMobility)
-        for sign in OrbiAche.Sign.allCases where sign != .nothing { #expect(!form(.today, .gradual, [sign]).offersMobility) }
-        #expect(!form(nil).offersMobility)
-        #expect(!form(.today, nil).offersMobility)
-        #expect(!form(.today, .gradual, []).offersMobility)
+    @Test("It can be sent once every question has an answer")
+    func complete() {
+        #expect(form().complete)
+        #expect(!form(nil).complete)
+        #expect(!form(.today, nil).complete)
+        #expect(!form(.today, .gradual, []).complete)
     }
 
     @Test("None of these stands alone")
     func alone() {
         #expect(form(.today, .gradual, [.fever, .nothing]).signs == [.nothing])
         #expect(form(.today, .gradual, [.nothing, .fever]).signs == [.fever])
-    }
-
-    @Test("Only the area's mobility exercises, and none when excluded")
-    func matching() {
-        #expect(form().exercises(from: exercises).map(\.id) == ["a"])
-        #expect(form(.today, .afterShock).exercises(from: exercises).isEmpty)
-        #expect(form(area: .other).exercises(from: exercises).isEmpty)
     }
 
     @Test("The message starts with Orbi and the area, and carries the answers")

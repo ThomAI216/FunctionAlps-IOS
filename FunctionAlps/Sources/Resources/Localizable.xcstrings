@@ -82978,22 +82978,6 @@
         }
       }
     },
-    "orbi.ache.aside": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I'm leaving exercises aside: see a professional first."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je laisse les exercices de côté : voyez d'abord un professionnel."
-          }
-        }
-      }
-    },
     "orbi.ache.failed": {
       "localizations": {
         "en": {
@@ -83042,34 +83026,18 @@
         }
       }
     },
-    "orbi.ache.mobility": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gentle mobility for every day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mobilité douce pour tous les jours"
-          }
-        }
-      }
-    },
     "orbi.ache.notice": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See a health professional if it lasts or gets worse, if it followed a shock or a fall, or if you notice tingling, less strength, less feeling or fever. In an emergency call 144 (Switzerland) or 112 (Europe)."
+            "value": "See a health professional if it lasts or gets worse, if it followed a shock or a fall, or if you notice tingling, less strength, less feeling, a strong headache, dizziness or fever. In an emergency call 144 (Switzerland) or 112 (Europe)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Consultez un professionnel de santé si cela dure ou s'aggrave, si cela a suivi un choc ou une chute, ou si vous remarquez des fourmillements, une perte de force, une perte de sensibilité ou de la fièvre. En cas d'urgence, appelez le 144 (Suisse) ou le 112 (Europe)."
+            "value": "Consultez un professionnel de santé si cela dure ou s’aggrave, si cela a suivi un choc ou une chute, ou si vous remarquez des fourmillements, une perte de force, une perte de sensibilité, un fort mal de tête, des vertiges ou de la fièvre. En cas d’urgence, appelez le 144 (Suisse) ou le 112 (Europe)."
           }
         }
       }
@@ -83143,13 +83111,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your team has been told."
+            "value": "Your team has been told. They answer you in Messages."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre équipe est prévenue."
+            "value": "Votre équipe est prévenue. Elle vous répond dans les messages."
           }
         }
       }

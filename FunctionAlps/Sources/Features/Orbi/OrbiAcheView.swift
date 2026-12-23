@@ -11,13 +11,6 @@ struct OrbiAcheView: View {
     private var editable: Bool { form.sending == .notSent || form.sending == .failed }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            panel
-            if form.sending == .sent { after }
-        }
-    }
-
-    private var panel: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(form.area.title).font(FATypography.display(30, relativeTo: .title)).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
             words(OrbiAche.first, strong: true)
@@ -47,28 +40,13 @@ struct OrbiAcheView: View {
                 .disabled(!form.complete || form.sending == .sending)
                 .opacity(form.complete ? 1 : 0.45)
             } else {
-                words(String(localized: "orbi.ache.sent", defaultValue: "Your team has been told."), strong: true)
+                words(String(localized: "orbi.ache.sent", defaultValue: "Your team has been told. They answer you in Messages."), strong: true)
                 TalkLink(title: String(localized: "orbi.ache.messages", defaultValue: "See it in Messages"), theme: theme) { router.push(.messages) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .modifier(HomeGlass(theme: theme, radius: 26))
-    }
-
-    /// Only once it was sent.
-    @ViewBuilder
-    private var after: some View {
-        if form.offersMobility {
-            let exercises = form.exercises(from: model.exercises ?? [])
-            if !exercises.isEmpty {
-                Text(String(localized: "orbi.ache.mobility", defaultValue: "Gentle mobility for every day"))
-                    .font(FATypography.display(23, relativeTo: .title2)).foregroundStyle(theme.ink)
-                OrbiExercises(model: model, ref: ref, key: ref + "|routine", items: exercises, area: form.area.title, theme: theme)
-            }
-        } else {
-            words(String(localized: "orbi.ache.aside", defaultValue: "I'm leaving exercises aside: see a professional first."), strong: true)
-        }
     }
 
     private func words(_ text: String, strong: Bool) -> some View {
