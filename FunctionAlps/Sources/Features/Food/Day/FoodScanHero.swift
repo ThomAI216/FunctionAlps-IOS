@@ -8,7 +8,7 @@ struct FoodScanHero: View {
     /// The meals read so far, and today's.
     let meals: [MealLog]
     let today: [MealLog]
-    var marks: [FoodDayPicture.Mark] = []
+    var extras = FoodDayPicture.Extras()
     let onScan: () -> Void
     /// A picture that can't be read gives way to the drawing.
     @State private var unreadable: String?
@@ -81,7 +81,7 @@ struct FoodScanHero: View {
     // MARK: The drawing
 
     private var day: some View {
-        FoodDayReader(meals: today, marks: marks) { picture in
+        FoodDayReader(meals: today, extras: extras) { picture in
             VStack(spacing: 0) {
                 FoodDayLegend(picture).padding(.horizontal, 20).padding(.bottom, 4)
                 Button { router.push(.foodLife(.hub)) } label: {

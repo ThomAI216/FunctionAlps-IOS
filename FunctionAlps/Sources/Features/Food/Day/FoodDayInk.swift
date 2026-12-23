@@ -67,7 +67,10 @@ struct FoodLinePen {
             }
             var path = Path()
             path.addLines(ghost)
-            context.stroke(path, with: FoodDayInk.shade(color, 0.2 - far * 0.045), lineWidth: 1)
+            // The echoes fade where the line fades.
+            var faint = context
+            faint.opacity = 0.21 - far * 0.045
+            faint.stroke(path, with: shading, lineWidth: 1)
         }
         var path = Path()
         path.addLines(spots)

@@ -71,8 +71,8 @@ struct FoodLivingCanvas: View {
 struct FoodDayReader<Content: View>: View {
     /// Today's meals.
     let meals: [MealLog]
-    /// Supplements taken, coffees, drinks, energy: whoever knows them hands them over.
-    var marks: [FoodDayPicture.Mark] = []
+    /// Marks and digestion estimates: whoever knows them hands them over.
+    var extras = FoodDayPicture.Extras()
     @ViewBuilder let content: (FoodDayPicture) -> Content
     @Environment(AppDependencies.self) private var dependencies
 
@@ -87,7 +87,7 @@ struct FoodDayReader<Content: View>: View {
     private func picture(at date: Date) -> FoodDayPicture {
         let today = PlanLogic.dayKey(date)
         let plan = FoodDayPicture.Plan(read: life.read, day: life.days[today], weekday: YourDay.weekday(today))
-        return FoodDayPicture(logged: meals, plan: plan, marks: marks, minute: HomeClock.minuteOfDay(at: date))
+        return FoodDayPicture(logged: meals, plan: plan, extras: extras, minute: HomeClock.minuteOfDay(at: date))
     }
 }
 
@@ -102,6 +102,7 @@ struct FoodDayHours: View {
             ForEach(picture.labels(width: Double(geo.size.width), inset: FoodDayPainter.inset(Double(height)), label: Double(label))) { hour in
                 Text(hour.text).font(FATypography.sans(12.5, relativeTo: .caption)).monospacedDigit()
                     .lineLimit(1).fixedSize()
+                    .opacity(hour.state == .eaten ? 1 : 0.8)
                     .position(x: CGFloat(hour.x), y: CGFloat(FoodDayPainter.hoursTop(Double(height))) + label * 0.21)
             }
         }

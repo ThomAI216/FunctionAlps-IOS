@@ -26,11 +26,46 @@ struct FoodDayPicture: Equatable, Sendable {
         /// Hours from the first bite until digestion is over, and how much of it is drawn (0 = none).
         var digestion: Double
         var digests: Double = 1
+        /// How it goes down on the way, `Course.count` values from the first bite to the end.
+        var course: [Double] = Course.usual
         /// Falls to 0 while a meal leaves the picture.
         var presence: Double = 1
 
         /// How tall it stands: about 1 for a full plate.
         var size: Double { min(1.35, (protein * 4 + carbs * 4 + fat * 9) / 640) * presence }
+    }
+
+    /// The server's estimate for one logged meal (`member_meal_digestion`): how long it is digested, and how much is left on the way.
+    struct Course: Equatable, Sendable {
+        static let count = 25
+        /// Without an estimate: the day's circle's lengths, going down evenly.
+        static let usual: [Double] = (0..<count).map { pow(1 - Double($0) / Double(count - 1), 1.25) }
+
+        let hours: Double
+        let left: [Double]
+
+        /// `digestion` is the answer's list, one value every `stepMinutes` from the meal's hour. Nil when there is nothing to draw.
+        init?(drawnMinutes: Int, stepMinutes: Int, digestion: [Double]) {
+            guard drawnMinutes > 0, stepMinutes > 0, digestion.count > 1 else { return nil }
+            hours = Double(drawnMinutes) / 60
+            left = (0..<Self.count).map { i in
+                let way: Double = Double(i) / Double(Self.count - 1)
+                let place: Double = way * Double(drawnMinutes) / Double(stepMinutes)
+                let from = min(digestion.count - 1, Int(place))
+                let to = min(digestion.count - 1, from + 1)
+                let value: Double = digestion[from] + (digestion[to] - digestion[from]) * min(1, place - Double(from))
+                // About a tenth is left where the estimate stops: the last stretch runs out to nothing.
+                return min(1, max(0, value)) * min(1, (1 - way) * 5)
+            }
+        }
+    }
+
+    /// What the page knows beside the meals and the plan; all of it may be missing.
+    struct Extras: Equatable, Sendable {
+        /// Supplements taken, coffees, drinks, energy.
+        var marks: [Mark] = []
+        /// The estimates of today's logged meals, by the log's id.
+        var courses: [String: Course] = [:]
     }
 
     struct Band: Equatable, Sendable {
@@ -59,7 +94,7 @@ struct FoodDayPicture: Equatable, Sendable {
     var last: Double
 
     /// `minute` = now, in minutes after midnight. Without a `plan` only what was logged stands on the line.
-    init(logged: [MealLog], plan: Plan?, marks: [Mark] = [], minute: Int, calendar: Calendar = .current) {
+    init(logged: [MealLog], plan: Plan?, extras: Extras = Extras(), minute: Int, calendar: Calendar = .current) {
         let now: Double = Double(minute) / 60
         var ahead: [Meal] = plan?.pictured ?? []
         var eaten: [Meal] = []
@@ -73,21 +108,28 @@ struct FoodDayPicture: Equatable, Sendable {
                     meal.digestion = planned.digestion
                 }
             }
+            if let course = extras.courses[log.id] {
+                meal.digestion = course.hours
+                meal.course = course.left
+            }
             eaten.append(meal)
         }
         for i in ahead.indices where ahead[i].hour < now - Self.grace { ahead[i].pass() }
         let all: [Meal] = (eaten + ahead).sorted { $0.hour < $1.hour }
         let bands: [Band] = plan?.training ?? []
         let hours: [Double] = all.map(\.hour)
+        let marks: [Mark] = extras.marks.sorted { $0.hour < $1.hour }
         let marked: [Double] = marks.map(\.hour)
         let earliest: Double = min((hours.min() ?? 7) - 1, (marked.min() ?? 7) - 0.5)
         let latest: Double = max((hours.max() ?? 0) + 2.5, (marked.max() ?? 0) + 0.5)
         self.now = now
         self.meals = all
         self.training = bands
-        self.marks = marks.sorted { $0.hour < $1.hour }
+        self.marks = marks
         self.first = max(0, min(6, earliest, now - 0.5))
-        self.last = max(23, latest, bands.map(\.to).max() ?? 0, now + 0.25)
+        // A heavy dinner is seen to its end, also after midnight.
+        let through: Double = eaten.map { $0.hour + $0.digestion * $0.digests }.max() ?? 0
+        self.last = max(23, latest, through, bands.map(\.to).max() ?? 0, now + 0.25)
     }
 
     /// Not logged yet, but it may just be on the table.
@@ -106,6 +148,13 @@ struct FoodDayPicture: Equatable, Sendable {
 
     /// Where an hour stands, 0 to 1.
     func share(_ hour: Double) -> Double { (hour - first) / max(1, last - first) }
+
+    /// How strongly what is still to come is drawn: it fades from now to the end of the day, open rather than told. 1 up to now.
+    func fades(_ hour: Double) -> Double {
+        guard hour > now, last > now else { return 1 }
+        let rest: Double = 1 - min(1, (hour - now) / (last - now))
+        return 0.07 + 0.6 * pow(rest, 1.6)
+    }
 
     /// The same length as on the day's circle.
     static func digestion(_ slot: LifeMeal.Slot?) -> Double {
@@ -222,6 +271,7 @@ extension FoodDayPicture {
             meal.light = mix(start.light, goal.light)
             meal.digestion = mix(start.digestion, goal.digestion)
             meal.digests = mix(start.digests, goal.digests)
+            meal.course = zip(start.course, goal.course).map { mix($0, $1) }
             meal.presence = mix(start.presence, goal.presence)
             return meal
         }

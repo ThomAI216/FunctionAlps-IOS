@@ -22,8 +22,8 @@ struct FoodDayPictureTests {
         return FoodDayPicture.Plan(LifeDay(weekday: 2, wake: wake, sleep: "23:00", meals: meals ?? usual, work: nil, training: training))
     }
 
-    private func picture(_ logged: [MealLog], _ plan: FoodDayPicture.Plan?, at hour: Double, marks: [FoodDayPicture.Mark] = []) -> FoodDayPicture {
-        FoodDayPicture(logged: logged, plan: plan, marks: marks, minute: Int(hour * 60), calendar: utc)
+    private func picture(_ logged: [MealLog], _ plan: FoodDayPicture.Plan?, at hour: Double, extras: FoodDayPicture.Extras = .init()) -> FoodDayPicture {
+        FoodDayPicture(logged: logged, plan: plan, extras: extras, minute: Int(hour * 60), calendar: utc)
     }
 
     @Test("A logged meal takes the place of the planned one, at its real hour and with its own grams")
@@ -128,11 +128,34 @@ struct FoodDayPictureTests {
     @Test("Marks stand at their hour and change nothing of the food")
     func marks() {
         let coffee = FoodDayPicture.Mark(kind: .coffee, hour: 5, label: "Coffee")
-        let day = picture([log("a", .lunch, 12)], nil, at: 13, marks: [.init(kind: .supplement, hour: 21, label: "Magnesium"), coffee])
+        let day = picture([log("a", .lunch, 12)], nil, at: 13, extras: .init(marks: [.init(kind: .supplement, hour: 21, label: "Magnesium"), coffee]))
         #expect(day.marks.first == coffee)
         #expect(day.first <= 4.5)
         #expect(day.meals == picture([log("a", .lunch, 12)], nil, at: 13).meals)
         #expect(FoodDayWords.spoken(day).contains("Magnesium"))
+    }
+
+    @Test("A logged meal is digested as long as the server estimates it; the others as on the circle")
+    func estimates() throws {
+        let heavy = try #require(FoodDayPicture.Course(drawnMinutes: 285, stepMinutes: 15, digestion: (0..<30).map { pow(2, -pow(Double($0) * 15 / 146, 1.8)) }))
+        let day = picture([log("a", .lunch, 12), log("b", .dinner, 20)], plan(), at: 20.5, extras: .init(courses: ["b": heavy]))
+        let dinner = try #require(day.meals.first { $0.slot == .dinner })
+        #expect(dinner.digestion == 4.75)
+        #expect(day.last >= 24.75)
+        #expect(dinner.course.count == FoodDayPicture.Course.count && dinner.course.last == 0)
+        #expect(zip(dinner.course, dinner.course.dropFirst()).allSatisfy { $0 >= $1 })
+        #expect(day.meals.first { $0.slot == .lunch }?.digestion == 3.5)
+        #expect(FoodDayPicture.Course(drawnMinutes: 0, stepMinutes: 15, digestion: [1, 0]) == nil)
+        #expect(FoodDayPicture.Course(drawnMinutes: 60, stepMinutes: 15, digestion: []) == nil)
+    }
+
+    @Test("What is to come fades from now to the end of the day; what was stays")
+    func fading() {
+        let day = picture([], plan(), at: 12)
+        #expect(day.fades(8) == 1 && day.fades(12) == 1)
+        let ahead = stride(from: 12.25, through: day.last, by: 0.25).map { day.fades($0) }
+        #expect(zip(ahead, ahead.dropFirst()).allSatisfy { $0 > $1 })
+        #expect((ahead.last ?? 1) < 0.1)
     }
 
     @Test("From one picture to the next: the same meal glides, a new one rises, a removed one sinks")

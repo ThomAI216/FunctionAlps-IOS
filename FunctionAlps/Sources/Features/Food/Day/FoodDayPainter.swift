@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The food day in lines and points (approved drawing, 2026-12-23): each meal rises in orange, its digestion follows, and protein, carbs
-/// and fats run over it as three lines with points travelling on them. What is eaten is bright, what is still to come is fainter.
+/// and fats run over it as three lines with points travelling on them. What is eaten is bright; what is still to come fades from now to the end
+/// of the day.
 struct FoodDayPainter {
     let picture: FoodDayPicture
     let width: Double
@@ -47,7 +48,7 @@ struct FoodDayPainter {
         ticks(in: &context)
         for meal in picture.meals { mark(meal, in: &context) }
         for line in Line.all { draw(line, in: &context) }
-        for mark in picture.marks { FoodMarkPainter(mark: mark, x: x(mark.hour), base: base, small: small, past: mark.hour <= picture.now, time: time).draw(in: context) }
+        for mark in picture.marks { FoodMarkPainter(mark: mark, x: x(mark.hour), base: base, small: small, light: max(0.3, picture.fades(mark.hour)), time: time).draw(in: context) }
         clock(in: &context)
     }
 
@@ -59,7 +60,7 @@ struct FoodDayPainter {
         let high: Double = small ? 4 : 14
         let tall: Double = (base - high) * (band.light ? 0.5 : 1)
         let rect = CGRect(x: from, y: base - tall, width: max(small ? 5 : 9, to - from), height: tall)
-        let fade = Gradient(colors: [Color.white.opacity(0), Color.white.opacity(0.26)])
+        let fade = Gradient(colors: [Color.white.opacity(0), Color.white.opacity(0.26 * max(0.3, picture.fades(band.from)))])
         let shading = GraphicsContext.Shading.linearGradient(fade, startPoint: CGPoint(x: from, y: base - tall), endPoint: CGPoint(x: from, y: base))
         context.fill(Path(roundedRect: rect, cornerRadius: small ? 4 : 8), with: shading)
     }
@@ -70,7 +71,8 @@ struct FoodDayPainter {
         let middle = CGPoint(x: x(meal.hour + 0.15), y: base)
         let radius: Double = (small ? 26 : 58) * (0.6 + 0.5 * size)
         let breath: Double = 0.07 * sin(time * 1.3 + meal.hour)
-        let alpha: Double = (0.34 + 0.21 * meal.light + breath) * min(1, meal.presence)
+        let strength: Double = meal.light + (1 - meal.light) * picture.fades(meal.hour) * 0.75
+        let alpha: Double = (0.55 + breath) * strength * min(1, meal.presence)
         let fade = Gradient(colors: [FoodDayInk.color(FoodDayInk.meal, alpha), FoodDayInk.color(FoodDayInk.meal, 0)])
         let rect = CGRect(x: Double(middle.x) - radius, y: base - radius, width: radius * 2, height: radius)
         context.fill(Path(rect), with: .radialGradient(fade, center: middle, startRadius: 0, endRadius: CGFloat(radius)))
@@ -100,8 +102,7 @@ struct FoodDayPainter {
             var after = 0.0
             if away > 0 {
                 let left: Double = 1 - away / meal.digestion
-                let shape: Double = (1 - exp(-away * 3)) * pow(left, 1.25)
-                after = shape * size
+                after = (1 - exp(-away * 3)) * Self.course(meal, at: 1 - left) * size
                 let unknown: Double = (1 - meal.known) * meal.digests * meal.presence
                 tick.hours = max(tick.hours, unknown * min(1, away * 3) * min(1, left * 4))
             }
@@ -112,6 +113,16 @@ struct FoodDayPainter {
         }
         tick.light = sum > 0.0001 ? lit / sum : 0
         return tick
+    }
+
+    /// What is left to digest, `way` (0 to 1) through.
+    private static func course(_ meal: FoodDayPicture.Meal, at way: Double) -> Double {
+        let place: Double = way * Double(meal.course.count - 1)
+        let from = Int(place)
+        guard meal.course.indices.contains(from) else { return 0 }
+        let here: Double = meal.course[from]
+        let next: Double = meal.course.indices.contains(from + 1) ? meal.course[from + 1] : 0
+        return here + (next - here) * (place - Double(from))
     }
 
     private func ticks(in context: inout GraphicsContext) {
@@ -125,8 +136,11 @@ struct FoodDayPainter {
             let hour: Double = picture.first + q * (picture.last - picture.first)
             let tick = self.tick(at: hour)
             let sum: Double = tick.meal + tick.digestion
-            // A meal is bright once it is eaten; the digestion still ahead of the clock a little less.
-            let on: Double = 0.52 + tick.light * (hour <= picture.now ? 0.48 : 0.18)
+            // A meal is bright once it is eaten, its digestion still ahead of the clock a little less; what is only planned fades away.
+            let fades: Double = picture.fades(hour)
+            let planned: Double = min(0.6, fades)
+            let eaten: Double = hour <= picture.now ? 1 : 0.4 + fades * 0.6
+            let on: Double = planned + tick.light * (eaten - planned)
             if sum < 0.03 {
                 rest.move(to: CGPoint(x: px, y: base))
                 rest.addLine(to: CGPoint(x: px, y: base - least))
@@ -150,7 +164,7 @@ struct FoodDayPainter {
         for row in 0..<max(rows, tick.hours > 0.02 ? 1 : 0) {
             let depth = Double(row)
             let twinkle: Double = 0.75 + 0.25 * sin(time * 2.2 - depth * 0.9 + wave)
-            let strength: Double = row < rows ? on * (0.85 - depth * 0.12) : 0.5 * tick.hours
+            let strength: Double = row < rows ? on * (0.85 - depth * 0.12) : min(0.5, on) * tick.hours
             let y: Double = base + (small ? 5 : 8) + depth * (small ? 4 : 5.6)
             let radius: Double = max(0.6, (small ? 1.15 : 1.5) - depth * 0.13)
             context.fill(dot(x, y, radius), with: ink(FoodDayInk.digestion, strength * twinkle))
@@ -197,7 +211,9 @@ struct FoodDayPainter {
         }
         let rest: Double = base - (small ? 6 : 12) - line.order * (small ? 4 : 11)
         let float: Double = sin(x * 0.03 + time * 0.8 + line.order * 2) * (small ? 1.2 : 2.6)
-        return rest - min(1.1, sum) * top * line.reach - float
+        // A very full plate rounds off under the top instead of being cut flat.
+        let tall: Double = sum < 0.8 ? sum : 0.8 + 0.3 * tanh((sum - 0.8) / 0.6)
+        return rest - tall * top * line.reach - float
     }
 
     /// Bright where the food was eaten, fainter where it is only planned, and gone around a meal whose amounts are not known.
@@ -212,21 +228,16 @@ struct FoodDayPainter {
             planned += near * meal.known * (1 - meal.light)
             eaten += near * meal.known * meal.light
         }
+        // Planned and its hour just past, but not logged: already as faint as what is to come.
         let past: Double = 0.95 - 0.35 * planned / (eaten + planned + 0.05)
-        return (hour <= picture.now ? past : 0.6) * gap
+        return (hour <= picture.now ? past : picture.fades(hour)) * gap
     }
 
     private func fade(_ line: Line) -> GraphicsContext.Shading {
         let steps = 40
-        let here: Double = picture.share(picture.now)
         var stops: [Gradient.Stop] = []
         for i in 0...steps {
             let q: Double = Double(i) / Double(steps)
-            // The step from now to later stands exactly at the clock.
-            if here > Double(i - 1) / Double(steps), here > 0, here <= q {
-                stops.append(stop(line, at: here, hour: picture.now))
-                stops.append(stop(line, at: here, hour: picture.now + 0.01))
-            }
             stops.append(stop(line, at: q, hour: picture.first + q * (picture.last - picture.first)))
         }
         return .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: inset, y: 0), endPoint: CGPoint(x: width - inset, y: 0))
@@ -241,7 +252,7 @@ struct FoodDayPainter {
                               line: small ? 1.3 : 1.7, points: 4, radius: small ? 1.9 : 2.7, speed: 0.028)
         pen.draw(in: &context, shading: fade(line), y: { y(line, at: $0) }, light: { x in
             let hour = self.hour(x)
-            return min(1, strength(hour) / 0.6) * (hour <= picture.now ? 1 : 0.8)
+            return min(1, strength(hour) / 0.6)
         })
     }
 
@@ -265,7 +276,7 @@ struct FoodMarkPainter {
     let x: Double
     let base: Double
     let small: Bool
-    let past: Bool
+    let light: Double
     let time: Double
 
     private var white: GraphicsContext.Shading { FoodDayInk.shade(FoodDayInk.white, 1) }
@@ -273,7 +284,7 @@ struct FoodMarkPainter {
     func draw(in context: GraphicsContext) {
         let y: Double = 20 + sin(time * 1.1 + mark.hour * 2) * (small ? 0.8 : 1.6)
         var layer = context
-        layer.opacity = past ? 1 : 0.6
+        layer.opacity = light
         var stem = Path()
         stem.move(to: CGPoint(x: x, y: y + (small ? 9 : 12)))
         stem.addLine(to: CGPoint(x: x, y: base - 4))

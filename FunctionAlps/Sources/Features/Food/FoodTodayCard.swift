@@ -29,7 +29,7 @@ struct FoodDayTotals: Equatable, Sendable {
 struct FoodTodayCard: View {
     let meals: [MealLog]
     let profile: MemberProfile?
-    var marks: [FoodDayPicture.Mark] = []
+    var extras = FoodDayPicture.Extras()
     let onOpen: () -> Void
 
     private static let drawing: CGFloat = 200
@@ -38,7 +38,7 @@ struct FoodTodayCard: View {
     private var target: Int? { profile?.targetCalories }
 
     var body: some View {
-        FoodDayReader(meals: meals, marks: marks) { picture in
+        FoodDayReader(meals: meals, extras: extras) { picture in
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 0) {
                     energy.padding(.horizontal, 20)

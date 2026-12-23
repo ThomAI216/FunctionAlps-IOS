@@ -9,8 +9,8 @@ struct HomeFuelBlock: View {
     let profile: MemberProfile?
     /// Nutrients today's ticked supplements brought: said beside the food, never counted in it. 0 = nothing to say.
     var supplementNutrients = 0
-    /// Supplements, coffees and energy at their hours.
-    var marks: [FoodDayPicture.Mark] = []
+    /// Supplements, coffees and energy at their hours, and the meals' digestion estimates.
+    var extras = FoodDayPicture.Extras()
     let onScan: () -> Void
     @Environment(AppRouter.self) private var router
 
@@ -56,7 +56,7 @@ struct HomeFuelBlock: View {
     }
 
     private var day: some View {
-        FoodDayReader(meals: meals, marks: marks) { picture in
+        FoodDayReader(meals: meals, extras: extras) { picture in
             Button { router.tab = .food } label: {
                 FoodDayDrawing(picture: picture)
                     .frame(height: Self.drawing)
