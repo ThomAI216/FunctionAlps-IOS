@@ -89,7 +89,7 @@ struct NutrientsCard: View {
 }
 
 /// Omega-3, omega-6, the one against the other, EPA and DHA: four thin numbers.
-private struct NutrientOmegas: View {
+struct NutrientOmegas: View {
     let omega: NutrientPayload.Omega
     @Environment(\.dynamicTypeSize) private var typeSize
 

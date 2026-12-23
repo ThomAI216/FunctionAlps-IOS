@@ -148,6 +148,8 @@ struct FuelScene<Hero: View, Sheet: View>: View {
     var backLabel: String? = nil
     /// Room kept at the bottom, for a page with its own fixed bar.
     var bottom: CGFloat = FASpacing.navBarClearance
+    /// The hero writes the title itself, where the page's drawing stands above it.
+    var titleInHero = false
     @ViewBuilder let hero: Hero
     @ViewBuilder let sheet: Sheet
     @Environment(\.dismiss) private var dismiss
@@ -197,9 +199,11 @@ struct FuelScene<Hero: View, Sheet: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
-            Text(title).font(FATypography.display(36, relativeTo: .largeTitle))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            if !titleInHero {
+                Text(title).font(FATypography.display(36, relativeTo: .largeTitle))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
             hero
         }
         .foregroundStyle(Color.white)
