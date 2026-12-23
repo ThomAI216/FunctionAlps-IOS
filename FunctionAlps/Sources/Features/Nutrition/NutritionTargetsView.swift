@@ -17,7 +17,7 @@ struct NutritionTargetsView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            FuelScene(title: String(localized: "targets.page", defaultValue: "My targets"), look: .kcal,
+            FuelScene(title: String(localized: "targets.page", defaultValue: "My targets"), look: .targets,
                       bottom: barShows ? FASpacing.navBarClearance + 104 : FASpacing.navBarClearance) {
                 if ready { TargetsHero(model: model) } else if model.loaded { setupPrompt }
             } sheet: {
