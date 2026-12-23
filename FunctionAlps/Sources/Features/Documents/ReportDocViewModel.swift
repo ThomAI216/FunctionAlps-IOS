@@ -53,7 +53,8 @@ final class ReportDocViewModel {
         do {
             switch try await service.resolve(entry) {
             case .browser(let url): page = DocumentsViewModel.Page(url: url)
-            case .plan: break
+            case .report(_, let web), .resource(_, let web): page = DocumentsViewModel.Page(url: web)
+            case .plan, .article, .html: break
             }
             if let release = entry.document { await service.markSeen(release) }
         } catch let error as AppError {

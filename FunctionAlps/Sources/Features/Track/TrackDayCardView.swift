@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The day, as its own page (Thomas, 2026-11-06): Home holds a short card ("Welcome to your space" on day 1) and a
-/// tap opens this. The old long card is cut into separate cards, in the mockups' order: where you start (the day,
+/// tap opens this. The old long card is cut into separate parts, in the mockups' order: where you start (the day,
 /// its dots, the pillar, the title, the video when there is one, the day's text, the infographic) · today's
 /// questionnaire with "Why we ask" inside · the calls and the summary · the day's new actions, each a mini card ·
 /// the mini tip · the rest of the routine · how it will evolve · the library, the short read and, from day 7,
@@ -16,36 +16,31 @@ struct TrackDayPage: View {
 
     var body: some View {
         let track = dependencies.track
-        VStack(spacing: 0) {
-            CenteredHeader(title: String(localized: "track.title", defaultValue: "Foundation Track"), hairline: true)
-            if let message = track.contentError {
-                FAErrorState(title: String(localized: "track.error.title", defaultValue: "Couldn't load your day"), message: message) {
-                    Task { await track.retry() }
-                }
-                .frame(maxHeight: .infinity)
-            } else if let status = track.status, status.state == .active, let day = track.today {
-                ScrollViewReader { proxy in
-                    ScrollView(showsIndicators: false) {
-                        TrackDayCards(status: status, day: day) { questionnaire = TrackQuestionnaireRef(id: $0) }
-                            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, FASpacing.navBarClearance)
-                            #if DEBUG
-                            .background(alignment: .top) { ShowcasePageMarks() }
-                            #endif
+        ScrollViewReader { proxy in
+            PaperScene(look: .green, wordsAtFoot: true) {
+                PaperArt(.sun)
+            } words: {
+                PaperTitle(String(localized: "track.title", defaultValue: "Foundation Track"))
+            } sheet: {
+                if let message = track.contentError {
+                    FAErrorState(title: String(localized: "track.error.title", defaultValue: "Couldn't load your day"), message: message) {
+                        Task { await track.retry() }
                     }
-                    #if DEBUG
-                    .task {
-                        guard ShowcaseTrack.isOn, ShowcaseTrack.page > 0 else { return }
-                        try? await Task.sleep(for: .seconds(4))
-                        proxy.scrollTo("fa-page-\(ShowcaseTrack.page)", anchor: .top)
-                    }
-                    #endif
+                } else if let status = track.status, status.state == .active, let day = track.today {
+                    TrackDayCards(status: status, day: day) { questionnaire = TrackQuestionnaireRef(id: $0) }
+                        #if DEBUG
+                        .background(alignment: .top) { ShowcasePageMarks() }
+                        .task {
+                            guard ShowcaseTrack.isOn, ShowcaseTrack.page > 0 else { return }
+                            try? await Task.sleep(for: .seconds(4))
+                            proxy.scrollTo("fa-page-\(ShowcaseTrack.page)", anchor: .top)
+                        }
+                        #endif
+                } else {
+                    FALoadingState()
                 }
-            } else {
-                FALoadingState().frame(maxHeight: .infinity)
             }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(item: $questionnaire) { TrackQuestionnaireView(questionnaireId: $0.id) }
     }
 }
@@ -67,9 +62,9 @@ private struct TrackDayCards: View {
         let calls = TrackLogic.openCalls(status.calls)
         let newActions = day.actions.filter(\.isNew)
         let routine = day.actions.filter { !$0.isNew }
-        VStack(spacing: 12) {
+        VStack(spacing: 28) {
             // Where you start: the day, the dots, the title, the day's text.
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 14) {
                     TrackDayHeader(day: status.day, days: status.days, pillar: card?.pillar, title: title)
                     TrackDayVideo(day: day)
@@ -84,7 +79,7 @@ private struct TrackDayCards: View {
             }
             // Today's questionnaire, with "Why we ask" inside; earlier ones not sent yet; or today's, done.
             if !open.isEmpty || todays.map({ track.submitted.contains($0.id) }) == true {
-                FACard {
+                PaperBlock {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(open) { q in
                             TrackQuestionnaireRow(questionnaire: q, isToday: q.day == status.day, inProgress: track.response(for: q.id) != nil) { onOpen(q.id) }
@@ -97,7 +92,7 @@ private struct TrackDayCards: View {
                 }
             }
             if !calls.isEmpty || track.summary != nil {
-                FACard {
+                PaperBlock {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(calls, id: \.self) { TrackCallButton(call: $0) }
                         if track.summary != nil { TrackSummaryRow() }
@@ -106,7 +101,7 @@ private struct TrackDayCards: View {
             }
             // The day's new actions, each a mini card of its own.
             ForEach(newActions) { action in
-                FACard {
+                PaperBlock {
                     VStack(alignment: .leading, spacing: 2) {
                         Text((card?.tryLabel ?? (status.day == 1
                               ? String(localized: "track.home.firstAction", defaultValue: "Try your first action")
@@ -119,7 +114,7 @@ private struct TrackDayCards: View {
             }
             if let tip = card?.tip { TrackTipBox(text: tip) }
             if !routine.isEmpty {
-                FACard {
+                PaperBlock {
                     VStack(alignment: .leading, spacing: 6) {
                         TrackSectionTitle(text: String(localized: "track.card.routine", defaultValue: "Your routine"))
                         TrackActionsList(groups: TrackLogic.grouped(routine))
@@ -127,11 +122,11 @@ private struct TrackDayCards: View {
                 }
             }
             if let steps = card?.evolve, !steps.isEmpty {
-                FACard { TrackEvolveList(steps: steps) }
+                PaperBlock { TrackEvolveList(steps: steps) }
             }
             let library = card?.openableLibrary ?? []
             if !library.isEmpty || day.readSlug != nil || status.day >= TrackLogic.progressFromDay {
-                FACard {
+                PaperBlock {
                     VStack(alignment: .leading, spacing: 12) {
                         if !library.isEmpty { TrackLibraryList(items: library) }
                         if let slug = day.readSlug { TrackReadRow(slug: slug, day: day.day) }
@@ -325,9 +320,7 @@ private struct TrackTipBox: View {
             Text(text).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(FAGlassSurface(cornerRadius: 14, inset: true))
     }
 }
 
@@ -362,10 +355,6 @@ private struct TrackLibraryList: View {
                 if let slug = item.slug {
                     Button { router.push(.read(slug)) } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "book").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.forest)
-                                .frame(width: 40, height: 40)
-                                .background(FAColor.forestSoft.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 if !item.kind.isEmpty {
                                     Text(item.kind).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
@@ -377,12 +366,13 @@ private struct TrackLibraryList: View {
                             Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(FAColor.inkSecondary)
                                 .accessibilityHidden(true)
                         }
-                        .padding(12)
-                        .modifier(FAGlassSurface(cornerRadius: 16, inset: true))
+                        .padding(.vertical, 12)
+                        .frame(minHeight: 56)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
+                    PlanRule()
                 }
             }
         }

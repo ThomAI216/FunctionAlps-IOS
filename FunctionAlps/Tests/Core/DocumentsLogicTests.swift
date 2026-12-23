@@ -58,10 +58,20 @@ struct DocumentsLogicTests {
         #expect(DocumentsLogic.plan(for: d[0], file: DocumentFile(storageBucket: "somewhere-else", storagePath: "x.pdf")) == .unavailable)
         #expect(DocumentsLogic.plan(for: d[0], file: nil) == .unavailable)
         #expect(DocumentsLogic.plan(for: d[3], file: nil) == .destination(.plan))
-        guard case .destination(.browser(let url)) = DocumentsLogic.plan(for: d[2], file: DocumentFile(linkPath: "/dashboard/library/low-fodmap")) else {
-            Issue.record("a link resource opens in the browser"); return
+        #expect(DocumentsLogic.plan(for: d[2], file: DocumentFile(linkPath: "/dashboard/library/low-fodmap")) == .destination(.article(slug: "low-fodmap")))
+    }
+
+    @Test func aMembersLinkOpensTheAppsOwnPageWhenThereIsOne() throws {
+        func to(_ path: String) throws -> DocumentDestination { DocumentsLogic.linkDestination(try #require(DocumentsLogic.webURL(linkPath: path))) }
+        let id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        #expect(try to("/dashboard/plan") == .plan)
+        #expect(try to("/open/library/sleep-and-light") == .article(slug: "sleep-and-light"))
+        guard case .report(let report, _) = try to("/dashboard/reports/\(id.uppercased())") else { Issue.record("a report"); return }
+        guard case .resource(let resource, _) = try to("/dashboard/resources/\(id)") else { Issue.record("a resource"); return }
+        #expect(report == id && resource == id)
+        for path in ["/dashboard/analyses", "/dashboard/reports/not-an-id", "/dashboard/library/Not A Slug", "/x"] {
+            guard case .browser = try to(path.replacingOccurrences(of: " ", with: "%20")) else { Issue.record("\(path) stays on the web"); continue }
         }
-        #expect(url.path == "/dashboard/library/low-fodmap")
     }
 
     @Test func fileRowDecodesAsAnArrayOrAnObject() throws {

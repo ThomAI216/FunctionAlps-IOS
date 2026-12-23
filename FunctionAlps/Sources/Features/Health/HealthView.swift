@@ -5,49 +5,34 @@ import SwiftUI
 struct HealthView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let wearables = dependencies.wearables
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                Button { dismiss() } label: {
-                    Text("‹ " + String(localized: "scores.back", defaultValue: "Back"))
-                        .font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.ink).padding(.vertical, 12)
+        PaperScene(backLabel: String(localized: "scores.back", defaultValue: "Back"), look: .protein, minHeight: 320, wordsAtFoot: true) {
+            PaperArt(.heart)
+        } words: {
+            PaperTitle(String(localized: "health.page.title", defaultValue: "Your Apple Health"))
+            Text(String(localized: "health.page.intro", defaultValue: "Today next to your own last seven days. Readings come from the Health app on this iPhone — your Apple Watch and any app that writes to Health."))
+                .font(FATypography.sans(15, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
+        } sheet: {
+            if !wearables.isConnected {
+                notConnected
+            } else if let snapshot = wearables.snapshot {
+                if !snapshot.hasAnyReading {
+                    PaperBlock { Text(String(localized: "home.health.empty", defaultValue: "No readings yet · open the Health app on your iPhone to check what it holds.")).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted) }
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 8)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(String(localized: "health.page.title", defaultValue: "Your Apple Health"))
-                        .font(FATypography.display(26, relativeTo: .title)).foregroundStyle(FAColor.ink)
-                    Text(String(localized: "health.page.intro", defaultValue: "Today next to your own last seven days. Readings come from the Health app on this iPhone — your Apple Watch and any app that writes to Health."))
-                        .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(FAColor.inkSecondary).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, 6)
-
-                if !wearables.isConnected {
-                    notConnected
-                } else if let snapshot = wearables.snapshot {
-                    if !snapshot.hasAnyReading {
-                        FACard { Text(String(localized: "home.health.empty", defaultValue: "No readings yet · open the Health app on your iPhone to check what it holds.")).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary) }
-                    }
-                    HealthCharts(snapshot: snapshot)
-                    footer(snapshot)
-                } else {
-                    FACard { HStack(spacing: 10) { ProgressView(); Text(String(localized: "home.health.reading", defaultValue: "Reading Health…")).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary) } }
-                }
+                HealthCharts(snapshot: snapshot, flat: true)
+                footer(snapshot)
+            } else {
+                PaperBlock { HStack(spacing: 10) { ProgressView(); Text(String(localized: "home.health.reading", defaultValue: "Reading Health…")).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted) } }
             }
-            .padding(.horizontal, FASpacing.md)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task { await wearables.refreshSnapshot() }
         .refreshable { await wearables.sync(); await wearables.refreshSnapshot() }
     }
 
     private var notConnected: some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 8) {
                 Text(String(localized: "health.notConnected.title", defaultValue: "Apple Health isn't connected")).font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
                 Text(String(localized: "health.notConnected.body", defaultValue: "Connect it in Devices to see your steps, sleep and heart readings here, next to what you log."))
@@ -74,15 +59,26 @@ struct HealthView: View {
     }
 }
 
-/// The readings as cards, one per group: activity (steps, distance, active energy, exercise), last night,
+/// A card on Home, a hairline block on the Health page.
+private struct HealthPane<Content: View>: View {
+    let flat: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if flat { PaperBlock { content } } else { FACard { content } }
+    }
+}
+
+/// The readings, one part per group: activity (steps, distance, active energy, exercise), last night,
 /// heart & breathing, body, and today's workouts — each reading with its eight-day bars. Groups without a
 /// reading are left out. Shared by the Health page and Home.
 struct HealthCharts: View {
     let snapshot: HealthSnapshot
+    var flat = false
 
     var body: some View {
         section(String(localized: "health.section.activity", defaultValue: "Activity"), metrics: HealthSnapshot.Metric.activity)
-        if let night = snapshot.night { SleepNightCard(night: night, stat: snapshot.stat(.sleep)) }
+        if let night = snapshot.night { SleepNightCard(night: night, stat: snapshot.stat(.sleep), flat: flat) }
         else if let stat = snapshot.stat(.sleep) { section(String(localized: "health.section.sleep", defaultValue: "Last night"), metrics: [.sleep], stats: [stat]) }
         section(String(localized: "health.section.heart", defaultValue: "Heart & breathing"), metrics: HealthSnapshot.Metric.heart)
         section(String(localized: "health.section.body", defaultValue: "Body"), metrics: HealthSnapshot.Metric.body)
@@ -93,7 +89,7 @@ struct HealthCharts: View {
     private func section(_ title: String, metrics: [HealthSnapshot.Metric], stats: [HealthSnapshot.Stat]? = nil) -> some View {
         let rows = stats ?? metrics.compactMap(snapshot.stat)
         if !rows.isEmpty {
-            FACard {
+            HealthPane(flat: flat) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(title).font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
                     ForEach(rows) { stat in HealthStatRow(stat: stat) }
@@ -103,7 +99,7 @@ struct HealthCharts: View {
     }
 
     private func workouts(_ list: [HealthSnapshot.Workout]) -> some View {
-        FACard {
+        HealthPane(flat: flat) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(String(localized: "health.section.workouts", defaultValue: "Workouts today")).font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
                 ForEach(list) { w in
@@ -190,6 +186,7 @@ struct HealthMiniBars: View {
 struct SleepNightCard: View {
     let night: SleepNight
     let stat: HealthSnapshot.Stat?
+    var flat = false
 
     private var stages: [(label: String, seconds: Double, color: Color)] {
         [
@@ -201,7 +198,7 @@ struct SleepNightCard: View {
     }
 
     var body: some View {
-        FACard {
+        HealthPane(flat: flat) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(String(localized: "health.section.sleep", defaultValue: "Last night")).font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)

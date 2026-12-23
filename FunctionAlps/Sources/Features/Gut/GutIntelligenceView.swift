@@ -11,27 +11,22 @@ struct GutIntelligenceView: View {
     private static let bad = Color(hex: 0xC2554C)
 
     var body: some View {
-        VStack(spacing: 0) {
-            CenteredHeader(title: String(localized: "gut.dash.title", defaultValue: "Gut Intelligence"))
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let model, let d = model.dashboard {
-                        scoreCard(d)
-                        likesCard(d)
-                        todayCard(d, done: model.doneToday)
-                        compassCard
-                    } else if let model, let error = model.errorMessage {
-                        FAErrorState(title: String(localized: "gut.dash.error", defaultValue: "Couldn't load your gut data"), message: error) { Task { await model.load() } }
-                    } else {
-                        FALoadingState()
-                    }
-                }
-                .padding(.horizontal, FASpacing.md)
-                .padding(.bottom, FASpacing.navBarClearance)
+        PaperScene(look: .green, wordsAtFoot: true) {
+            PaperArt(.ridge)
+        } words: {
+            PaperTitle(String(localized: "gut.dash.title", defaultValue: "Gut Intelligence"))
+        } sheet: {
+            if let model, let d = model.dashboard {
+                scoreCard(d)
+                likesCard(d)
+                todayCard(d, done: model.doneToday)
+                compassCard
+            } else if let model, let error = model.errorMessage {
+                FAErrorState(title: String(localized: "gut.dash.error", defaultValue: "Couldn't load your gut data"), message: error) { Task { await model.load() } }
+            } else {
+                FALoadingState()
             }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task {
             if model == nil {
                 let m = GutIntelligenceViewModel(gut: dependencies.gut, members: dependencies.members, auth: dependencies.auth)
@@ -43,29 +38,29 @@ struct GutIntelligenceView: View {
     }
 
     private func scoreCard(_ d: GutService.Dashboard) -> some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(d.score.map(String.init) ?? "·").font(FATypography.sans(40, .bold, relativeTo: .largeTitle)).foregroundStyle(FAColor.ink).monospacedDigit()
-                        Text("/100").font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(FAColor.inkSecondary)
+                        Text(d.score.map(String.init) ?? "·").font(FATypography.sans(40, .bold, relativeTo: .largeTitle)).foregroundStyle(HomeTheme.day.ink).monospacedDigit()
+                        Text("/100").font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                     }
                     Spacer()
                     if let score = d.score { statusPill(GutEngine.status(score)) }
                 }
                 ForEach(d.factors.filter { $0.value != nil }) { f in
                     HStack(spacing: 9) {
-                        Text(f.label).font(FATypography.sans(11.5, .medium, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary).lineLimit(1).frame(width: 110, alignment: .leading)
+                        Text(f.label).font(FATypography.sans(11.5, .medium, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted).lineLimit(1).frame(width: 110, alignment: .leading)
                         HashedBar(color: Self.tint, pct: Double(f.value ?? 0) / 100, height: 14, raised: true)
-                        Text(f.value.map(String.init) ?? "·").font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(FAColor.ink).frame(width: 26, alignment: .trailing)
+                        Text(f.value.map(String.init) ?? "·").font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(HomeTheme.day.ink).frame(width: 26, alignment: .trailing)
                     }
                     .accessibilityElement(children: .combine)
                 }
                 if d.series.contains(where: { $0 != nil }) {
                     ScoreBarTrend(values: d.series, color: Self.tint, height: 84)
-                    Text(String(localized: "gut.dash.last14", defaultValue: "Last 14 days")).font(FATypography.sans(9.5, relativeTo: .caption2)).foregroundStyle(FAColor.inkMuted)
+                    Text(String(localized: "gut.dash.last14", defaultValue: "Last 14 days")).font(FATypography.sans(9.5, relativeTo: .caption2)).foregroundStyle(HomeTheme.day.muted)
                 } else {
-                    Text(String(localized: "gut.dash.noScore", defaultValue: "Do a gut check-in or rate a meal and your score appears here.")).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary).lineSpacing(4)
+                    Text(String(localized: "gut.dash.noScore", defaultValue: "Do a gut check-in or rate a meal and your score appears here.")).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted).lineSpacing(4)
                 }
             }
         }
@@ -82,12 +77,12 @@ struct GutIntelligenceView: View {
     }
 
     private func likesCard(_ d: GutService.Dashboard) -> some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "gut.likes.title", defaultValue: "What your gut likes")).font(FATypography.headline).foregroundStyle(FAColor.ink)
-                Text(String(localized: "gut.likes.sub", defaultValue: "Foods linked to how your meals felt afterwards.")).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
+                Text(String(localized: "gut.likes.title", defaultValue: "What your gut likes")).font(FATypography.display(25, relativeTo: .title2))
+                Text(String(localized: "gut.likes.sub", defaultValue: "Foods linked to how your meals felt afterwards.")).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
                 if d.liked.isEmpty && d.disliked.isEmpty {
-                    Text(String(localized: "gut.likes.empty", defaultValue: "Log a few meals and how they felt, and your food · feeling patterns appear here.")).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary).lineSpacing(4)
+                    Text(String(localized: "gut.likes.empty", defaultValue: "Log a few meals and how they felt, and your food · feeling patterns appear here.")).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted).lineSpacing(4)
                 } else {
                     if !d.liked.isEmpty { chips(String(localized: "gut.likes.good", defaultValue: "Sat well"), d.liked, Color(hex: 0x4A8A5C)) }
                     if !d.disliked.isEmpty { chips(String(localized: "gut.likes.bad", defaultValue: "Didn't sit well"), d.disliked, Self.bad) }
@@ -109,9 +104,9 @@ struct GutIntelligenceView: View {
     }
 
     private func todayCard(_ d: GutService.Dashboard, done: Bool) -> some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "gut.today.title", defaultValue: "Today's digestion reads")).font(FATypography.headline).foregroundStyle(FAColor.ink)
+                FuelHeading(String(localized: "gut.today.title", defaultValue: "Today's digestion reads"))
                 if let reads = d.todayReads {
                     HStack(spacing: 8) {
                         readTile(String(localized: "gut.factor.comfort", defaultValue: "Digestion comfort"), reads.comfort)
@@ -119,8 +114,8 @@ struct GutIntelligenceView: View {
                         readTile(String(localized: "gut.reactions.title", defaultValue: "Food reactions"), reads.reactions)
                     }
                 } else {
-                    Text("···").font(FATypography.sans(28, relativeTo: .title)).foregroundStyle(FAColor.inkMuted).tracking(8)
-                    Text(String(localized: "gut.today.empty", defaultValue: "Answer your evening check-in to start tracking your digestion here.")).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary).lineSpacing(4)
+                    Text("···").font(FATypography.sans(28, relativeTo: .title)).foregroundStyle(HomeTheme.day.muted).tracking(8)
+                    Text(String(localized: "gut.today.empty", defaultValue: "Answer your evening check-in to start tracking your digestion here.")).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted).lineSpacing(4)
                 }
                 // One place to answer digestion: the evening reflection.
                 NavigationLink(value: Route.checkin(.evening)) {
@@ -140,22 +135,19 @@ struct GutIntelligenceView: View {
 
     private func readTile(_ label: String, _ value: Int?) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(value.map(String.init) ?? "·").font(FATypography.sans(20, .bold, relativeTo: .title2)).foregroundStyle(value.map { FunctionalSliderView.ramp[CheckinEngine.stateRampIndex(Double($0))] } ?? FAColor.inkMuted).monospacedDigit()
-            Text(label).font(FATypography.sans(10.5, .medium, relativeTo: .caption2)).foregroundStyle(FAColor.inkSecondary).lineLimit(2)
+            Text(value.map(String.init) ?? "·").font(FATypography.sans(20, .bold, relativeTo: .title2)).foregroundStyle(value.map { FunctionalSliderView.ramp[CheckinEngine.stateRampIndex(Double($0))] } ?? HomeTheme.day.muted).monospacedDigit()
+            Text(label).font(FATypography.sans(10.5, .medium, relativeTo: .caption2)).foregroundStyle(HomeTheme.day.muted).lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.white.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FAColor.separator, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
     private var compassCard: some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "gut.compass.title", defaultValue: "What tends to move this")).font(FATypography.headline).foregroundStyle(FAColor.ink)
+                FuelHeading(String(localized: "gut.compass.title", defaultValue: "What tends to move this"))
                 Text(String(localized: "gut.compass.tells", defaultValue: "How comfortable and tolerant your gut feels · daily comfort, how meals sit afterwards, and stool regularity."))
-                    .font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary).lineSpacing(4)
+                    .font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted).lineSpacing(4)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach([
                         String(localized: "gut.compass.l1", defaultValue: "Spot your trigger foods"),
@@ -165,12 +157,12 @@ struct GutIntelligenceView: View {
                     ], id: \.self) { lever in
                         HStack(alignment: .top, spacing: 8) {
                             Circle().fill(Self.tint).frame(width: 6, height: 6).padding(.top, 6)
-                            Text(lever).font(FATypography.sans(13, .medium, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                            Text(lever).font(FATypography.sans(13, .medium, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
                         }
                     }
                 }
                 Text(String(localized: "gut.compass.science", defaultValue: "From your gut check-ins and how meals felt afterwards. A comfort compass, not a diagnosis."))
-                    .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(FAColor.inkMuted).italic().lineSpacing(3)
+                    .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted).italic().lineSpacing(3)
             }
         }
     }

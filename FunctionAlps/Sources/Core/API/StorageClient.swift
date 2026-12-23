@@ -42,6 +42,15 @@ struct StorageClient: Sendable {
         return url
     }
 
+    /// `GET /storage/v1/object/authenticated/{bucket}/{path}`: the object's bytes, under the member's own policy.
+    func download(bucket: String, path: String) async throws -> Data {
+        let response = try await requester.send { token in
+            HTTPRequest(.get, base.appending(path: "object/authenticated/\(bucket)/\(path)"), headers: headers(token))
+        }
+        guard response.isSuccess else { throw AppError.fromStatus(response.status, body: response.body) }
+        return response.body
+    }
+
     /// `DELETE /storage/v1/object/{bucket}` with the object list (own folder only under RLS).
     func remove(bucket: String, paths: [String]) async throws {
         struct Body: Encodable, Sendable { let prefixes: [String] }

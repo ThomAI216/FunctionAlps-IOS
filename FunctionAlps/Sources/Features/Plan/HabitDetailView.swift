@@ -13,21 +13,18 @@ struct HabitDetailView: View {
     @State private var levelNote: String?
 
     var body: some View {
-        VStack(spacing: 0) {
-            CenteredHeader(title: kind == .focus
-                           ? String(localized: "focus.title", defaultValue: "This week's focus")
-                           : String(localized: "action.title", defaultValue: "Action"),
-                           hairline: true)
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    content
-                }
-                .padding(16)
-                .padding(.bottom, FASpacing.navBarClearance)
-            }
+        let habit = dependencies.habits.plan?.habits.first { $0.id == habitId }
+        let kindTitle = kind == .focus
+            ? String(localized: "focus.title", defaultValue: "This week's focus")
+            : String(localized: "action.title", defaultValue: "Action")
+        PaperScene(look: kind == .focus ? .energy : .green, minHeight: 320, wordsAtFoot: true) {
+            PaperArt(kind == .focus ? .mind : .move)
+        } words: {
+            if habit != nil { Text(kindTitle).font(FATypography.sans(15, relativeTo: .subheadline)) }
+            PaperTitle(habit?.title ?? kindTitle)
+        } sheet: {
+            content
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task {
             if kind == .action { await dependencies.habits.loadLadders() }
         }
@@ -60,16 +57,14 @@ struct HabitDetailView: View {
         let streak = HabitEngine.currentStreak(habit, completions: plan.completions, today: plan.day)
         let action = habits.actions(band: dependencies.focus.focus?.readiness?.bandValue).first { $0.id == habit.id }
 
-        FACard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(habit.title).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(FAColor.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+        PaperBlock {
+            VStack(alignment: .leading, spacing: 4) {
                 if streak >= 2 {
                     Text(String(localized: "clientplan.streak", defaultValue: "\(streak)-day streak"))
-                        .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                 }
                 Text(String(localized: "habit.weekCount", defaultValue: "\(PlanScreensLogic.doneCount(ticks)) of 7 days this week"))
-                    .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
             }
         }
 
@@ -97,12 +92,12 @@ struct HabitDetailView: View {
 
     private func textCard(_ label: String, text: String?, empty: String) -> some View {
         let value = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return FACard {
+        return PaperBlock {
             VStack(alignment: .leading, spacing: 8) {
-                CPLabel(label)
+                FuelHeading(label)
                 Text(value.isEmpty ? empty : value)
                     .font(FATypography.sans(14, relativeTo: .body))
-                    .foregroundStyle(value.isEmpty ? FAColor.inkSecondary : FAColor.ink)
+                    .foregroundStyle(value.isEmpty ? HomeTheme.day.muted : HomeTheme.day.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -110,16 +105,16 @@ struct HabitDetailView: View {
 
     private func weekCard(_ ticks: [PlanScreensLogic.WeekTick]) -> some View {
         let letters = ["M", "T", "W", "T", "F", "S", "S"]
-        return FACard {
+        return PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
-                CPLabel(String(localized: "habit.thisWeek", defaultValue: "This week"))
+                FuelHeading(String(localized: "habit.thisWeek", defaultValue: "This week"))
                 HStack(spacing: 0) {
                     ForEach(Array(ticks.enumerated()), id: \.offset) { index, tick in
                         VStack(spacing: 4) {
-                            Text(letters[index]).font(FATypography.sans(11, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
+                            Text(letters[index]).font(FATypography.sans(11, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
                             Image(systemName: tick.done ? "checkmark.circle.fill" : "circle")
                                 .font(.system(size: 16))
-                                .foregroundStyle(tick.done ? FAColor.accent : FAColor.inkMuted)
+                                .foregroundStyle(tick.done ? FAColor.accent : HomeTheme.day.muted)
                                 .accessibilityLabel(tick.done ? String(localized: "habit.tick.done", defaultValue: "done") : String(localized: "habit.tick.notDone", defaultValue: "not done"))
                         }
                         .frame(maxWidth: .infinity)
@@ -133,24 +128,24 @@ struct HabitDetailView: View {
     private func levelCard(_ habit: HabitRow) -> some View {
         let habits = dependencies.habits
         if let ladder = habits.ladder(for: habit) {
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 10) {
-                    CPLabel(String(localized: "habit.level", defaultValue: "Your level"))
+                    FuelHeading(String(localized: "habit.level", defaultValue: "Your level"))
                     Text(String(localized: "ladder.level", defaultValue: "Level \(ladder.number) of \(ladder.count)"))
-                        .font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-                    Text(ladder.current.title).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
+                    Text(ladder.current.title).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                     if ladder.next != nil {
                         FAButton(title: String(localized: "ladder.tryNext", defaultValue: "Try the next level"), style: .secondary) {
                             Task { await tryNext(habit) }
                         }
                         Text(String(localized: "ladder.next", defaultValue: "Next: \(ladder.next?.title ?? "")"))
-                            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                            .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
                     } else if ladder.hiddenNext {
                         Text(String(localized: "ladder.comingSoon", defaultValue: "The next level is coming soon."))
-                            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                            .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
                     }
                     if let levelNote {
-                        Text(levelNote).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                        Text(levelNote).font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
                     }
                 }
             }
@@ -172,20 +167,20 @@ struct HabitDetailView: View {
     @ViewBuilder
     private func resourcesCard(_ habit: HabitRow) -> some View {
         let links = PlanScreensLogic.links(habit)
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
-                CPLabel(String(localized: "habit.resources", defaultValue: "Read and watch"))
+                FuelHeading(String(localized: "habit.resources", defaultValue: "Read and watch"))
                 if links.isEmpty {
                     Text(String(localized: "habit.noResources", defaultValue: "No links for this yet."))
-                        .font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.inkSecondary)
+                        .font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
                 } else {
                     ForEach(Array(links.enumerated()), id: \.offset) { _, entry in
                         if let url = PlanScreensLogic.webURL(entry.url) {
                             Link(destination: url) {
                                 HStack(spacing: 8) {
-                                    Text((entry.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.forestDark)
+                                    Text((entry.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(HomeTheme.day.green)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                    Image(systemName: "arrow.up.right.square").font(.system(size: 13)).foregroundStyle(FAColor.forestDark)
+                                    Image(systemName: "arrow.up.right.square").font(.system(size: 13)).foregroundStyle(HomeTheme.day.green)
                                         .accessibilityHidden(true)
                                 }
                                 .frame(minHeight: 44)

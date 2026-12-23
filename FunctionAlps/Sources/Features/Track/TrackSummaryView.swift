@@ -39,39 +39,29 @@ struct TrackSummaryView: View {
 
     var body: some View {
         let track = dependencies.track
-        VStack(spacing: 0) {
-            CenteredHeader(title: String(localized: "track.summary.title", defaultValue: "Your first week"), hairline: true)
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let summary = track.summary {
-                        TrackSummaryBody(content: summary.content)
-                    } else {
-                        switch track.summaryPhase {
-                        case .idle, .loading:
-                            FALoadingState().frame(minHeight: 240)
-                        case .failed(let message):
-                            FACard {
-                                FAErrorState(title: String(localized: "track.summary.error", defaultValue: "Couldn't load your summary"), message: message) {
-                                    Task { await track.loadSummary() }
-                                }
-                            }
-                        case .loaded:
-                            FACard {
-                                FAEmptyState(title: String(localized: "track.summary.empty.title", defaultValue: "Your summary isn't ready yet"),
-                                             message: String(localized: "track.summary.empty.message", defaultValue: "It appears here once your practitioner has reviewed it."),
-                                             systemImage: "doc.text")
-                            }
-                        }
+        PaperScene(look: .green, wordsAtFoot: true) {
+            PaperArt(.sheets)
+        } words: {
+            PaperTitle(String(localized: "track.summary.title", defaultValue: "Your first week"))
+        } sheet: {
+            if let summary = track.summary {
+                TrackSummaryBody(content: summary.content)
+            } else {
+                switch track.summaryPhase {
+                case .idle, .loading:
+                    FALoadingState().frame(minHeight: 240)
+                case .failed(let message):
+                    FAErrorState(title: String(localized: "track.summary.error", defaultValue: "Couldn't load your summary"), message: message) {
+                        Task { await track.loadSummary() }
                     }
+                case .loaded:
+                    FAEmptyState(title: String(localized: "track.summary.empty.title", defaultValue: "Your summary isn't ready yet"),
+                                 message: String(localized: "track.summary.empty.message", defaultValue: "It appears here once your practitioner has reviewed it."),
+                                 systemImage: "doc.text")
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, FASpacing.navBarClearance)
             }
-            .refreshable { await track.loadSummary() }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await track.loadSummary() }
         .task {
             if track.summary == nil { await track.loadSummary() }
         }
@@ -83,14 +73,14 @@ private struct TrackSummaryBody: View {
 
     var body: some View {
         if !content.learned.isEmpty {
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 14) {
                     heading(String(localized: "track.summary.learned", defaultValue: "What we learned"))
                     ForEach(content.learned) { section in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(sectionTitle(section.key)).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                            Text(sectionTitle(section.key)).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
                                 .accessibilityAddTraits(.isHeader)
-                            Text(section.text).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.ink2).lineSpacing(3)
+                            Text(section.text).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink).lineSpacing(3)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -98,14 +88,14 @@ private struct TrackSummaryBody: View {
             }
         }
         if !content.goals.isEmpty {
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 8) {
                     heading(String(localized: "track.summary.goals", defaultValue: "Your goals"))
                     ForEach(content.goals) { goal in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Image(systemName: "target").font(.system(size: 11, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
                                 .accessibilityHidden(true)
-                            Text(goal.label).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                            Text(goal.label).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -113,21 +103,21 @@ private struct TrackSummaryBody: View {
             }
         }
         if !content.weekTwoActions.isEmpty {
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 12) {
                     heading(String(localized: "track.summary.weekTwo", defaultValue: "Your week-2 actions"))
                     ForEach(days, id: \.self) { day in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(String(localized: "track.questionnaire.day", defaultValue: "Day \(day)").uppercased())
-                                .font(FATypography.sans(10, .bold, relativeTo: .caption2)).tracking(0.9).foregroundStyle(FAColor.inkSecondary)
+                                .font(FATypography.sans(10, .bold, relativeTo: .caption2)).tracking(0.9).foregroundStyle(HomeTheme.day.muted)
                                 .accessibilityAddTraits(.isHeader)
                             ForEach(content.weekTwoActions.filter { $0.day == day }) { action in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(action.title).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                                    Text(action.title).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                     if let moment = action.moment {
-                                        Text(momentLabel(moment)).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                                        Text(momentLabel(moment)).font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
                                     }
                                 }
                             }
@@ -137,16 +127,16 @@ private struct TrackSummaryBody: View {
             }
         }
         if content.energyKcal != nil || content.proteinG != nil {
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 8) {
                     heading(String(localized: "track.summary.ranges", defaultValue: "Your daily ranges"))
                     if let r = content.energyKcal, let kcal = TrackLogic.range(r.low, r.high) {
                         Label(String(localized: "track.range.kcal", defaultValue: "~\(kcal.0)–\(kcal.1) kcal"), systemImage: "flame")
-                            .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                            .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                     }
                     if let r = content.proteinG, let protein = TrackLogic.range(r.low, r.high) {
                         Label(String(localized: "track.range.protein", defaultValue: "~\(protein.0)–\(protein.1) g protein"), systemImage: "fork.knife")
-                            .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                            .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                     }
                 }
             }
@@ -156,8 +146,7 @@ private struct TrackSummaryBody: View {
     private var days: [Int] { Array(Set(content.weekTwoActions.map(\.day))).sorted() }
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(FATypography.display(19, relativeTo: .title3)).foregroundStyle(FAColor.ink)
-            .accessibilityAddTraits(.isHeader)
+        FuelHeading(text)
     }
 
     /// CLINICAL's section titles (`SECTION_TITLES`), in the app's language.

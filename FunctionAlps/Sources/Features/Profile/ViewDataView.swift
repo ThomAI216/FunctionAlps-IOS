@@ -120,31 +120,21 @@ struct LegalDocumentView: View {
     }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                BackLink(title: document?.title ?? fallbackTitle)
-                if let document {
-                    ReadingSurface {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(String(localized: "legal.version", defaultValue: "Version \(document.version)"))
-                                .font(FATypography.sans(11, .semibold, relativeTo: .caption2)).foregroundStyle(ProfilePalette.muted).padding(.bottom, 10)
-                            LegalMarkdownView(markdown: document.bodyMd)
-                        }
-                    }
-                } else if loading {
-                    ProgressView().tint(FAColor.forestSoft).frame(maxWidth: .infinity).padding(.top, 60)
-                } else {
-                    ReadingSurface {
-                        Text(String(localized: "legal.unavailable", defaultValue: "This document couldn't be loaded right now. Check your connection and try again, or write to thomas@functionalps.ch."))
-                            .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(5)
-                    }
-                }
+        QuietPage {
+            QuietTop(title: document?.title ?? fallbackTitle)
+            if let document {
+                Text(String(localized: "legal.version", defaultValue: "Version \(document.version)"))
+                    .font(FATypography.sans(12, .semibold, relativeTo: .caption2)).foregroundStyle(HomeTheme.day.muted)
+                    .padding(.top, 14).padding(.bottom, 10)
+                LegalMarkdownView(markdown: document.bodyMd)
+            } else if loading {
+                ProgressView().tint(HomeTheme.day.green).frame(maxWidth: .infinity).padding(.top, 60)
+            } else {
+                Text(String(localized: "legal.unavailable", defaultValue: "This document couldn't be loaded right now. Check your connection and try again, or write to thomas@functionalps.ch."))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).lineSpacing(5)
+                    .padding(.top, 20)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task {
             document = try? await dependencies.account.legalDocument(key: key)
             loading = false

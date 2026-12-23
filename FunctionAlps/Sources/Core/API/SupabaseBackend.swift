@@ -2048,6 +2048,17 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return try await storage.signedURL(bucket: bucket, path: path, expiresIn: DocumentsLogic.signedURLSeconds)
     }
 
+    private struct ResourceFileRow: Decodable, Sendable { let storagePath: String? }
+
+    func memberResourceHTML(resourceId: String) async throws -> String? {
+        let rows: [ResourceFileRow] = try await rest.select("clinic_resources", query: [
+            PG.select("storage_path"), PG.eq("id", resourceId), PG.eq("status", "published"),
+        ])
+        guard let path = rows.first?.storagePath, path.lowercased().hasSuffix(".html") else { return nil }
+        let data = try await storage.download(bucket: "member-resources", path: path)
+        return String(data: data, encoding: .utf8)
+    }
+
     func markDocumentSeen(releaseId: String) async throws {
         _ = try await rest.rpcRaw("member_mark_document_seen", body: ReleaseBody(pReleaseId: releaseId))
     }

@@ -4,7 +4,7 @@ import SafariServices
 /// "Documents": everything the care team released to the member, newest first, filtered by kind. Each row has a
 /// small sheet of paper in the kind's colour; the kind's NAME and a "New" label carry the meaning, never
 /// the colour alone (rule 10). A file opens as a signed URL, a link on the members site, the plan on its own page,
-/// all in the in-app browser; the first open is recorded.
+/// all in the app where the app can show it, else in the in-app browser; the first open is recorded.
 struct DocumentsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -120,6 +120,12 @@ private struct DocumentPresentations: ViewModifier {
         content
             .sheet(item: Binding(get: { model?.page }, set: { model?.page = $0 })) { page in
                 DocumentSafariView(url: page.url).ignoresSafeArea()
+            }
+            .sheet(item: Binding(get: { model?.htmlPage }, set: { model?.htmlPage = $0 })) { page in
+                DocumentHTMLSheet(title: page.title, html: page.html)
+            }
+            .onChange(of: model?.articleToShow) { _, slug in
+                if let slug { model?.articleToShow = nil; router.push(.read(slug)) }
             }
             .onChange(of: model?.showPlan ?? false) { _, show in
                 if show { model?.showPlan = false; router.push(.carePlan) }

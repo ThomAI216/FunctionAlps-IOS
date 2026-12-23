@@ -8,6 +8,8 @@ struct PaperScene<Art: View, Words: View, Sheet: View>: View {
     var minHeight: CGFloat = 300
     /// True: the words stand at the foot of the colour, under the drawing.
     var wordsAtFoot = false
+    /// True: the page is left with a cross at the top right instead of the chevron.
+    var closes = false
     @ViewBuilder let art: Art
     @ViewBuilder let words: Words
     @ViewBuilder let sheet: Sheet
@@ -30,7 +32,7 @@ struct PaperScene<Art: View, Words: View, Sheet: View>: View {
 
     private var top: some View {
         VStack(alignment: .leading, spacing: 8) {
-            PaperBack(label: backLabel)
+            if closes { PaperClose() } else { PaperBack(label: backLabel) }
             if wordsAtFoot { Spacer(minLength: 80) }
             words
         }
@@ -79,6 +81,22 @@ struct PaperBack: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
+    }
+}
+
+/// The cross that leaves a page.
+struct PaperClose: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button { dismiss() } label: {
+            Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
+                .frame(width: 44, height: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityLabel(String(localized: "action.close", defaultValue: "Close"))
     }
 }
 
