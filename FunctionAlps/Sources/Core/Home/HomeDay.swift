@@ -105,26 +105,25 @@ enum HomeDay {
         rows.filter { $0.done || $0.part.rank >= now.rank }
     }
 
-    /// The lines of the card, in the order of the day: one that is done (so it can be taken back), the open ones that come
-    /// first, then more done ones if there is room. `held` = ticked a moment ago, all of them stay for that moment; `last` = the
-    /// latest one ticked, which stays after it.
-    static func shown(_ rows: [HomeActionRow], now: HabitSlot, held: Set<String> = [], last: String? = nil) -> [HomeActionRow] {
-        let all = current(rows, now: now)
-        guard all.count > limit else { return all }
-        let kept = all.filter { held.contains($0.id) }
-        let others = all.filter { !held.contains($0.id) }
-        var done = Array(others.filter(\.done).reversed())
-        if let at = done.firstIndex(where: { $0.id == last }) { done.insert(done.remove(at: at), at: 0) }
-        let first = kept.isEmpty ? done.prefix(1) : []
-        let ranked = kept + first + others.filter { !$0.done } + done.dropFirst(first.count)
-        let chosen = Set(ranked.prefix(limit).map(\.id))
-        return all.filter { chosen.contains($0.id) }
+    /// The lines of the card, in the order of the day: what is still to do. A done one leaves and the next comes in (owner, 2026-12-23);
+    /// `held` = ticked a moment ago, it stays for that moment so it can be taken back. Everything done is on the page behind the card.
+    static func shown(_ rows: [HomeActionRow], now: HabitSlot, held: Set<String> = []) -> [HomeActionRow] {
+        Array(current(rows, now: now).filter { !$0.done || held.contains($0.id) }.prefix(limit))
     }
 
-    /// What comes next first, what is done after it (owner, 2026-12-23). A row ticked a moment ago waits before it moves down.
-    static func listed(_ shown: [HomeActionRow], held: Set<String> = []) -> [HomeActionRow] {
-        func open(_ row: HomeActionRow) -> Bool { !row.done || held.contains(row.id) }
-        return shown.filter(open) + shown.filter { !open($0) }
+    /// How many are done in each part of the day, of how many. A part without actions is not counted.
+    struct Count: Equatable, Identifiable {
+        let part: HabitSlot
+        let done: Int
+        let total: Int
+        var id: HabitSlot { part }
+    }
+
+    static func counts(_ rows: [HomeActionRow]) -> [Count] {
+        HabitSlot.order.compactMap { part in
+            let all = rows.filter { $0.part == part }
+            return all.isEmpty ? nil : Count(part: part, done: all.filter(\.done).count, total: all.count)
+        }
     }
 
     static func left(_ rows: [HomeActionRow], now: HabitSlot) -> Int { current(rows, now: now).filter { !$0.done }.count }

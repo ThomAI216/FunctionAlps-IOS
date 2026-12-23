@@ -14,41 +14,33 @@ struct HomeDayTests {
         [row("light", .morning, done: true), row("walk", .midday), row("snack", .midday), row("breath", .midday), row("journal", .evening), row("moon", .evening)]
     }
 
-    @Test func fourLinesTheDoneOneAndTheNextOnes() {
-        #expect(ids(HomeDay.shown(six, now: .morning)) == ["light", "walk", "snack", "breath"])
+    @Test func onlyWhatIsStillToDoFourLinesAtMost() {
+        #expect(ids(HomeDay.shown(six, now: .morning)) == ["walk", "snack", "breath", "journal"])
         #expect(HomeDay.left(six, now: .morning) == 5)
-        #expect(ids(HomeDay.shown(Array(six.prefix(3)), now: .morning)) == ["light", "walk", "snack"])
+        #expect(ids(HomeDay.shown(Array(six.prefix(3)), now: .morning)) == ["walk", "snack"])
     }
 
-    @Test func aTickedRowStaysAndTheNextOneComesIn() {
+    @Test func aTickedRowStaysForAMomentThenLeavesAndTheNextComesIn() {
         var rows = six
         rows[2] = row("snack", .midday, done: true)
-        #expect(ids(HomeDay.shown(rows, now: .midday, held: ["snack"], last: "snack")) == ["walk", "snack", "breath", "journal"])
-        // A moment later nothing moves: the latest one ticked keeps its line, so it can be taken back.
-        #expect(ids(HomeDay.shown(rows, now: .midday, last: "snack")) == ["walk", "snack", "breath", "journal"])
+        #expect(ids(HomeDay.shown(rows, now: .midday, held: ["snack"])) == ["walk", "snack", "breath", "journal"])
+        #expect(ids(HomeDay.shown(rows, now: .midday)) == ["walk", "breath", "journal", "moon"])
         // Taken back: it is one of the next ones again.
-        #expect(ids(HomeDay.shown(six, now: .midday, last: "snack")) == ["light", "walk", "snack", "breath"])
+        #expect(ids(HomeDay.shown(six, now: .midday)) == ["walk", "snack", "breath", "journal"])
     }
 
-    @Test func twoTicksInARowBothStayForTheirMoment() {
+    @Test func everythingDoneLeavesNoLine() {
+        let rows = six.map { row($0.id, $0.slot, done: true) }
+        #expect(HomeDay.shown(rows, now: .evening).isEmpty)
+        #expect(HomeDay.left(rows, now: .evening) == 0)
+    }
+
+    @Test func eachPartOfTheDayCountsItsOwn() {
         var rows = six
-        rows[1] = row("walk", .midday, done: true)
-        rows[3] = row("breath", .midday, done: true)
-        #expect(ids(HomeDay.shown(rows, now: .midday, held: ["walk", "breath"], last: "breath")) == ["walk", "snack", "breath", "journal"])
-    }
-
-    @Test func theEveningShowsWhatIsDoneAndWhatIsLeft() {
-        var rows = six
-        for i in 1...4 { rows[i] = row(rows[i].id, rows[i].slot, done: true) }
-        #expect(ids(HomeDay.shown(rows, now: .evening)) == ["snack", "breath", "journal", "moon"])
-        #expect(HomeDay.left(rows, now: .evening) == 1)
-    }
-
-    @Test func whatIsNextStandsAboveWhatIsDone() {
-        let shown = HomeDay.shown(six, now: .morning)
-        #expect(ids(HomeDay.listed(shown)) == ["walk", "snack", "breath", "light"])
-        // Ticked a moment ago: it keeps its place, then goes down.
-        #expect(ids(HomeDay.listed(shown, held: ["light"])) == ["light", "walk", "snack", "breath"])
+        rows[4] = row("journal", .evening, done: true)
+        #expect(HomeDay.counts(rows) == [HomeDay.Count(part: .morning, done: 1, total: 1), HomeDay.Count(part: .midday, done: 0, total: 3), HomeDay.Count(part: .evening, done: 1, total: 2)])
+        // Its own time decides the part; a part without actions is not there.
+        #expect(HomeDay.counts([row("strength", .midday, clock: 18 * 60)]) == [HomeDay.Count(part: .evening, done: 0, total: 1)])
     }
 
     @Test func aFinishedPartHandsOverToTheNextWithSomethingLeft() {

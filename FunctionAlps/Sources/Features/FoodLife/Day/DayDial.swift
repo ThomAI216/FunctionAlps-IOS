@@ -245,7 +245,20 @@ struct DayDial: View {
             let width = CGFloat(max(1.1, mark.width * scale))
             context.stroke(path, with: .color(mark.color(shape.alpha)), style: StrokeStyle(lineWidth: width, lineCap: .round))
         }
+        if marked, supplement == nil { drawHours(in: &context, middle: middle) }
         if look != .still { DialDots.draw(actions, alpha: lit.isEmpty && focus == nil ? 1 : 0.4, center: middle, radius: radius, time: time, in: &context) }
+    }
+
+    /// A small dot inside the ring at every hour, a larger one at midnight, 6, noon and 18: somewhere to find one's way, never named
+    /// (owner, 2026-12-23).
+    private func drawHours(in context: inout GraphicsContext, middle: CGPoint) {
+        for hour in 0..<24 {
+            let quarter = hour % 6 == 0
+            let place = DialMath.point(Double(hour * 60), center: middle, radius: radius * 0.66)
+            let half: CGFloat = quarter ? 1.9 : 1.05
+            let spot = CGRect(x: place.x - half, y: place.y - half, width: 2 * half, height: 2 * half)
+            context.fill(Path(ellipseIn: spot), with: .color(Color.white.opacity(quarter ? 0.85 : 0.5)))
+        }
     }
 
     private var icons: some View {
