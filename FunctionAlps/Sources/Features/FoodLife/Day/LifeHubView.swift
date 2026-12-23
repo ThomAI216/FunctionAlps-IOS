@@ -19,7 +19,7 @@ struct LifeHubView: View {
         let now = DayNow.pick(day: day, minute: HomeClock.minuteOfDay(), rows: rows)
         FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: now.look) {
             if model.phase == .ready {
-                HubHero(day: day, now: now, rows: rows, minute: HomeClock.minuteOfDay(), picked: $picked, onTalk: { router.push(.foodLife(.talk)) }, onMove: move) { row in
+                HubHero(day: day, now: now, rows: rows, minute: HomeClock.minuteOfDay(), picked: $picked, onTalk: { router.push(.foodLife(.talk)) }, onMove: { move() }) { row in
                     HomeRows.toggle(row, dependencies)
                 }
             }
