@@ -6,7 +6,7 @@ struct LifeHubView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @State private var model = LifeEditModel(parts: [.training, .moments], previews: true)
-    @State private var picked: Int? = nil
+    @State private var picked: DialStop? = nil
 
     private var life: FoodLife { model.draft }
     /// The server's today. Nil until it answered.
@@ -19,7 +19,7 @@ struct LifeHubView: View {
         let now = DayNow.pick(day: day, minute: HomeClock.minuteOfDay(), rows: rows)
         FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: now.look) {
             if model.phase == .ready {
-                HubHero(day: day, now: now, rows: rows, picked: $picked, onTalk: { router.push(.foodLife(.talk)) }, onMove: move) { row in
+                HubHero(day: day, now: now, rows: rows, minute: HomeClock.minuteOfDay(), picked: $picked, onTalk: { router.push(.foodLife(.talk)) }, onMove: move) { row in
                     HomeRows.toggle(row, dependencies)
                 }
             }
@@ -40,6 +40,8 @@ struct LifeHubView: View {
             }
         }
         .task(id: dependencies.foodLife.version) { await model.load(dependencies) }
+        // What was tapped may not be there any more after a save.
+        .onChange(of: model.saves) { picked = nil }
     }
 
     // MARK: Today

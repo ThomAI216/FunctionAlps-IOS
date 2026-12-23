@@ -5,8 +5,8 @@ import SwiftUI
 struct HomeDayTop: View {
     let now: DayNow
     let dial: DialDay
-    /// What comes next, where the circle's pointer stands.
-    let point: DialStop?
+    /// The time now, where the circle's pointer stands.
+    let minute: Int
     let date: Date
     /// The Foundation Track's day (1…14); nil off the track.
     let trackDay: Int?
@@ -80,13 +80,10 @@ struct HomeDayTop: View {
 
     private var circle: some View {
         NavigationLink(value: Route.foodLife(.hub)) {
-            ZStack {
-                DayDial(day: dial, size: size, look: .large, center: .none, point: point)
-                    .allowsHitTesting(false)
-                DayMiddle(art: now.art, size: size)
-            }
-            .frame(width: size, height: size)
-            .contentShape(Circle())
+            DayDial(day: dial, size: size, look: .large, now: minute)
+                .allowsHitTesting(false)
+                .overlay { DayMiddle(art: now.art, size: DayDial.innerDiameter(size: size)) }
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -138,7 +135,7 @@ struct HomeDayTop: View {
     }
 }
 
-/// What stands in the middle of the circle: the drawing of the moment, or Orbi when nothing is due.
+/// What stands in the middle of the circle: the drawing of the moment, or Orbi when nothing is due. `size`: the circle's free middle.
 struct DayMiddle: View {
     let art: FineArtKind?
     let size: CGFloat
@@ -146,9 +143,9 @@ struct DayMiddle: View {
     var body: some View {
         if let art {
             // The night's and the digestion's drawings lie flat.
-            FineArt(art).frame(width: size * 0.5, height: size * (art == .sleep || art == .digest ? 0.26 : 0.46))
+            FineArt(art).frame(width: size * 0.72, height: size * (art == .sleep || art == .digest ? 0.38 : 0.66))
         } else {
-            FAOrbMark(size: size * 0.4, tone: .white).allowsHitTesting(false)
+            FAOrbMark(size: size * 0.6, tone: .white).allowsHitTesting(false)
         }
     }
 }

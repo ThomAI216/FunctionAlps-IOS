@@ -75,12 +75,14 @@ struct DayHubTests {
         #expect(lines.first { $0.kind == .movement }?.share == 0)
     }
 
-    @Test func aTapOnTheCircleFindsTheThingAndItsHours() {
+    @Test func aTapOnTheCircleSaysTheThingAndItsHours() {
         let day = DialDay(old)
-        let lunch = DayDetail.at(12 * 60 + 40, day: day, rows: [])
-        #expect(lunch.kind == .meal)
-        #expect(lunch.hours == "12:30")
-        #expect(lunch.actionId == nil)
-        #expect(DayDetail.at(2 * 60, day: day, rows: []).kind == .sleep)
+        let lunch = day.selection(at: 12 * 60 + 40).map { DayDetail.of($0, rows: []) }
+        #expect(lunch?.hours == "12:30")
+        #expect(lunch?.actionId == nil)
+        let night = day.selection(at: 2 * 60).map { DayDetail.of($0, rows: []) }
+        #expect(night?.hours.contains("23:00") == true)
+        // Free time is nothing to choose.
+        #expect(day.selection(at: 21 * 60) == nil)
     }
 }

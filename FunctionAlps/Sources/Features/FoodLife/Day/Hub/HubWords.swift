@@ -26,11 +26,11 @@ extension DayPreset {
 
     var tint: Color {
         switch self {
-        case .walk: Color(hex: 0xFF8E46)
-        case .snack: Color(hex: 0xFFBA60)
-        case .breath: Color(hex: 0x6EF0E2)
+        case .walk: DialTint.color(.training)
+        case .snack: Color(hex: 0xFFA860)
+        case .breath: DialTint.color(.calm)
         case .quiet: Color(hex: 0xBE96FF)
-        case .journal: Color(hex: 0xFF9EC9)
+        case .journal: DialTint.color(.writing)
         case .sport: Color(hex: 0xFF6E40)
         }
     }
@@ -50,12 +50,12 @@ extension DayShare.Kind {
 
     var tint: Color {
         switch self {
-        case .sleep: Color(hex: 0xC3A6FF)
-        case .meals: Color(hex: 0xFFCE60)
+        case .sleep: DialTint.color(.sleep)
+        case .meals: DialTint.color(.meal)
         case .digesting: Color(hex: 0xFFB260)
-        case .work: Color(hex: 0x96B6FF)
-        case .movement: Color(hex: 0xFF8E46)
-        case .forYou: Color(hex: 0x6EF0E2)
+        case .work: DialTint.color(.work)
+        case .movement: DialTint.color(.training)
+        case .forYou: DialTint.color(.calm)
         }
     }
 }

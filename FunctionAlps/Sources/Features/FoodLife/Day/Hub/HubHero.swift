@@ -6,15 +6,17 @@ struct HubHero: View {
     let now: DayNow
     /// The day's actions, with their own times where they have one.
     let rows: [HomeActionRow]
-    /// The minute last tapped on the ring.
-    @Binding var picked: Int?
+    /// The time now, where the circle's pointer stands.
+    let minute: Int
+    /// What was last tapped on the ring.
+    @Binding var picked: DialStop?
     let onTalk: () -> Void
     let onMove: () -> Void
     let onToggle: (HomeActionRow) -> Void
 
     @State private var width: CGFloat = 340
 
-    private var detail: DayDetail? { picked.map { DayDetail.at($0, day: day, rows: rows) } }
+    private var detail: DayDetail? { picked.map { DayDetail.of($0, rows: rows) } }
     private var size: CGFloat { min(360, max(250, width)) }
 
     var body: some View {
@@ -42,18 +44,19 @@ struct HubHero: View {
     }
 
     private var circle: some View {
-        let detail = self.detail
-        let lit: Set<DialKind> = detail.map { $0.kind == .awake ? [] : [$0.kind] } ?? []
-        let point = detail.map { DialStop(minute: $0.minute, aim: Double($0.minute), name: $0.title) }
-        return ZStack {
-            DayDial(day: day, size: size, look: .large, lit: lit, center: .none, point: point, onPick: { picked = $0 })
-            Button(action: onTalk) {
-                FAOrbMark(size: size * 0.4, tone: .white).contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "life.talk.talk", defaultValue: "Talk to Orbi"))
+        DayDial(day: day, size: size, look: .large, now: minute, selection: $picked)
+            .overlay { orb }
+            .frame(maxWidth: .infinity)
+    }
+
+    /// Small enough to leave the ring its taps.
+    private var orb: some View {
+        let width = DayDial.innerDiameter(size: size) * 0.78
+        return Button(action: onTalk) {
+            FAOrbMark(size: width, tone: .white).contentShape(Circle())
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "life.talk.talk", defaultValue: "Talk to Orbi"))
     }
 
     private func line(_ detail: DayDetail) -> some View {

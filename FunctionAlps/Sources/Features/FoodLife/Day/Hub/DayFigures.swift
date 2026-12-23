@@ -30,26 +30,22 @@ struct DayShare: Identifiable, Equatable, Sendable {
     }
 }
 
-/// What a tap on the circle found.
+/// What a tap on the circle chose, in words.
 struct DayDetail: Equatable, Sendable {
     let title: String
     let hours: String
-    let kind: DialKind
-    let minute: Int
     /// The day's action this is, when it is one: it can be ticked here.
     let actionId: String?
 
-    static func at(_ minute: Int, day: DialDay, rows: [HomeActionRow]) -> DayDetail {
-        if let thing = day.moment(at: minute) {
-            let time = DialClock.text(thing.start)
-            let hours = thing.kind == .meal ? time : time + ", " + DialWords.duration(thing.minutes ?? thing.length)
-            return DayDetail(title: thing.title ?? DialWords.name(thing), hours: hours, kind: thing.kind, minute: thing.start, actionId: action(for: thing, rows: rows)?.id)
+    static func of(_ stop: DialStop, rows: [HomeActionRow]) -> DayDetail {
+        let time = DialClock.text(stop.minute)
+        var hours = time
+        switch stop.kind {
+        case .sleep?, .work?: hours = span(stop.minute, DialClock.wrap(stop.minute + stop.length))
+        case .training?, .calm?, .writing?: hours = time + ", " + DialWords.duration(stop.length)
+        case .meal?, .awake?, .digesting?, nil: break
         }
-        let kind = day.kind(at: minute)
-        var hours = DialClock.text(minute / DialClock.step * DialClock.step)
-        if kind == .sleep, let bed = day.bed, let wake = day.wake { hours = span(bed, wake) }
-        if kind == .work, let start = day.workStart, let end = day.workEnd { hours = span(start, end) }
-        return DayDetail(title: DialWords.kind(kind), hours: hours, kind: kind, minute: minute, actionId: nil)
+        return DayDetail(title: stop.name, hours: hours, actionId: action(for: stop, rows: rows)?.id)
     }
 
     private static func span(_ from: Int, _ to: Int) -> String {
@@ -57,18 +53,18 @@ struct DayDetail: Equatable, Sendable {
     }
 
     /// An action of the same sort whose own time is that of the thing.
-    static func action(for thing: DialDay.Moment, rows: [HomeActionRow]) -> HomeActionRow? {
+    static func action(for stop: DialStop, rows: [HomeActionRow]) -> HomeActionRow? {
         let looks: [HomeActionLook]
-        switch thing.kind {
-        case .meal: looks = [.food]
-        case .training: looks = [.movement, .strength]
-        case .calm: looks = [.breath, .mind]
-        case .writing: looks = [.writing]
-        case .sleep, .awake, .work, .digesting: return nil
+        switch stop.kind {
+        case .meal?: looks = [.food]
+        case .training?: looks = [.movement, .strength]
+        case .calm?: looks = [.breath, .mind]
+        case .writing?: looks = [.writing]
+        case .sleep?, .awake?, .work?, .digesting?, nil: return nil
         }
         return rows.first { row in
             guard looks.contains(row.look), let clock = row.clock else { return false }
-            return DialClock.distance(clock, thing.start) <= DialClock.step
+            return DialClock.distance(clock, stop.minute) <= DialClock.step
         }
     }
 }

@@ -41,7 +41,7 @@ struct HomePage: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    HomeDayTop(now: dayNow, dial: dial, point: told ? dial.next(after: minuteOfDay) : nil, date: now, trackDay: trackDay,
+                    HomeDayTop(now: dayNow, dial: dial, minute: minuteOfDay, date: now, trackDay: trackDay,
                                values: values, safeTop: safeTop) { router.openCheckin(listening: true) }
                     sheet(cards, told: told, workout: workout, rows: rows)
                 }
