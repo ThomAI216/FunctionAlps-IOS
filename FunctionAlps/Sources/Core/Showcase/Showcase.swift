@@ -79,7 +79,7 @@ enum Showcase {
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
         // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
         case foodBottom = "food-bottom", foodSupplements = "food-supplements", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
-        case macros, macrosBottom = "macros-bottom", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
+        case macros, macrosBottom = "macros-bottom", macrosNutrients = "macros-nutrients", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
         case micros, microsBottom = "micros-bottom", microVitamins = "micro-vitamins", microMinerals = "micro-minerals", microVitaminD = "micro-vitamin-d", microMagnesium = "micro-magnesium", microOmega = "micro-omega"
         case coach
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
@@ -108,6 +108,12 @@ enum Showcase {
     }
 
     static let nutritionPage: String? = argument("-FAPage")
+
+    /// The family that opens by itself in the nutrients card (`-FAPage amino_acid`), on the pages whose scene does not name a page of its own.
+    static var nutrientFamily: NutrientFamily? {
+        guard screen == .mealNutrients || screen == .macrosNutrients || screen == .micros else { return nil }
+        return nutritionPage.flatMap(NutrientFamily.init(pageKey:))
+    }
 
     /// The minute of the day the widgets pretend it is, for the shots of the simulator's own Home Screen.
     static let widgetMinute: Int? = argument("-FAWidgetMinute").flatMap(Int.init)
@@ -227,7 +233,7 @@ enum Showcase {
         case .food, .foodBottom, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
         case .mealDrawn, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"
         case .mealFelt: "functionalps://meal/\(ShowcaseData.drawnMealId)?rate=1"
-        case .macros, .macrosBottom: "functionalps://nutrition/macros"
+        case .macros, .macrosBottom, .macrosNutrients: "functionalps://nutrition/macros"
         case .macroProtein, .macroProteinBottom: "functionalps://nutrition/macro/protein"
         case .nutritionTargets, .nutritionTargetsBottom: "functionalps://nutrition/targets"
         case .micros, .microsBottom: "functionalps://nutrition/micros"

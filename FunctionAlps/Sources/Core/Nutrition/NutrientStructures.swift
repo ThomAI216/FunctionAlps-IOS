@@ -26,59 +26,17 @@ enum NutrientMark: String, Sendable, Equatable, CaseIterable {
     case notDrawn
 }
 
-/// A skeletal structure: the bonds as path data, the atom letters placed on it, in the drawing's own units.
-struct NutrientSkeleton: Sendable, Equatable {
-    struct Letter: Sendable, Equatable {
-        let point: CGPoint
-        let text: String
-    }
-
-    /// The stroked bonds.
-    let bonds: String
-    /// The filled wedge bonds; empty when the structure has none.
-    let wedges: String
-    let letters: [Letter]
-    let box: CGRect
-    /// Line width and letter size, in the same units as `box`.
-    let lineWidth: CGFloat
-    let letterSize: CGFloat
-
-    /// Reads one row of `NutrientSkeletonData`: "x y w h | line | letters | bonds | wedges | letters placed".
-    init?(row: String) {
-        let parts = row.components(separatedBy: "|")
-        guard parts.count == 6 else { return nil }
-        let box = parts[0].split(separator: " ").compactMap { Double($0) }
-        guard box.count == 4 else { return nil }
-        self.box = CGRect(x: box[0], y: box[1], width: box[2], height: box[3])
-        lineWidth = CGFloat(Double(parts[1]) ?? 4)
-        letterSize = CGFloat(Double(parts[2]) ?? 26)
-        bonds = parts[3]
-        wedges = parts[4]
-        letters = parts[5].split(separator: ";").compactMap { piece in
-            let bits = piece.split(separator: ",", maxSplits: 2, omittingEmptySubsequences: false)
-            guard bits.count == 3, let x = Double(bits[0]), let y = Double(bits[1]) else { return nil }
-            return Letter(point: CGPoint(x: x, y: y), text: String(bits[2]))
-        }
-    }
-}
-
 /// Which drawing belongs to which nutrient key. The keys are the database's own (`nb_nutrients.key`).
 enum NutrientStructures {
-    static let skeletons: [String: NutrientSkeleton] = {
-        var made: [String: NutrientSkeleton] = [:]
-        for (key, row) in NutrientSkeletonData.rows {
-            if let skeleton = NutrientSkeleton(row: row) { made[key] = skeleton }
-        }
-        return made
-    }()
+    static let skeletons: [String: NutrientSkeleton] = NutrientSkeletonData.rows.compactMapValues { NutrientSkeleton(row: $0) }
 
-    /// The nutrients already drawn in `molecules.json`, by the name the file uses.
+    /// The nutrients already drawn in `molecules.json`, by the name the file uses. The totals of vitamins A and D and of folate are drawn
+    /// as their own pages draw them, by their main form.
     static let bundled: [String: String] = [
-        "retinol_mcg": "vitamin_a",
-        "vitamin_c_mg": "vitamin_c", "vitamin_d3_mcg": "vitamin_d3", "b12_mcg": "vitamin_b12",
-        "folate_dfe_mcg": "folate", "food_folate_mcg": "folate", "folic_acid_mcg": "folate",
-        "biotin_mcg": "biotin", "vitamin_e_mg": "vitamin_e", "vitamin_k2_mcg": "vitamin_k2",
-        "choline_mg": "choline", "ala_g": "ala", "epa_g": "epa", "dha_g": "dha",
+        "vitamin_a_mcg": "vitamin_a", "vitamin_a_re_mcg": "vitamin_a", "vitamin_d_mcg": "vitamin_d3", "vitamin_d3_mcg": "vitamin_d3",
+        "folate_mcg": "folate", "folate_dfe_mcg": "folate", "food_folate_mcg": "folate", "folic_acid_mcg": "folate",
+        "vitamin_c_mg": "vitamin_c", "b12_mcg": "vitamin_b12", "biotin_mcg": "biotin", "vitamin_e_mg": "vitamin_e",
+        "vitamin_k2_mcg": "vitamin_k2", "choline_mg": "choline",
     ]
 
     /// The minerals: an element has no molecule, it has a symbol and an atomic number.
@@ -99,10 +57,10 @@ enum NutrientStructures {
         "saturated_fat_g": .family, "mufa_g": .family, "pufa_g": .family, "trans_fat_g": .family,
         "phytosterols_mg": .family, "sugar_g": .family, "polyols_g": .family, "organic_acids_g": .family,
         "fiber_g": .family, "fiber_soluble_g": .family, "fiber_insoluble_g": .family,
-        "folate_mcg": .family, "vitamin_a_mcg": .family, "vitamin_a_re_mcg": .family, "vitamin_d_mcg": .family,
         "omega3_total_g": .family, "omega6_total_g": .family, "epa_dha_mg": .family, "epa_dha_dpa_mg": .family,
         // 18:3 undifferentiated is whichever 18:3 isomers the food table did not separate, so it is a family, not one acid.
-        "lutein_zeaxanthin_mcg": .family, "fa_18_3_g": .family,
+        // The same for the conjugated and the trans fats: several molecules counted together.
+        "lutein_zeaxanthin_mcg": .family, "fa_18_3_g": .family, "cla_g": .family, "tfa_18_1_g": .family,
     ]
 
     static func drawing(for key: String) -> NutrientDrawing {

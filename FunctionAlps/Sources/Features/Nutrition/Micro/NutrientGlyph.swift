@@ -48,7 +48,8 @@ struct NutrientGlyphDrawn: View {
     }
 }
 
-/// A skeletal structure: bonds, wedge bonds, and the atom letters placed on them.
+/// A skeletal structure in its frame: bonds that can draw themselves in, then the wedges and the letters. Too small for its letters, it is
+/// the bare bones.
 struct NutrientSkeletonView: View {
     let skeleton: NutrientSkeleton
     var color: Color = .white
@@ -57,40 +58,57 @@ struct NutrientSkeletonView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let scale = MoleculeView.scale(skeleton.box, in: geo.size)
+            let fit = NutrientSkeletonFit(skeleton, in: CGRect(origin: .zero, size: geo.size))
+            let late = Double(max(0, drawn * 2 - 1))
             ZStack {
-                MoleculeShape(d: skeleton.bonds, bounds: skeleton.box)
-                    .trim(from: 0, to: drawn)
-                    .stroke(color, style: StrokeStyle(lineWidth: width(scale), lineCap: .round, lineJoin: .round))
-                if !skeleton.wedges.isEmpty {
-                    MoleculeShape(d: skeleton.wedges, bounds: skeleton.box)
-                        .fill(color)
-                        .opacity(Double(max(0, drawn * 2 - 1)))
+                fit.lines.trimmedPath(from: 0, to: drawn)
+                    .stroke(color, style: StrokeStyle(lineWidth: fit.lineWidth * lineScale, lineCap: .round, lineJoin: .round))
+                fit.wedges.fill(color).opacity(late)
+                if fit.letters {
+                    ForEach(Array(skeleton.signs.enumerated()), id: \.offset) { _, sign in
+                        Text(verbatim: sign.text).font(.system(size: fit.letterSize)).foregroundStyle(color).fixedSize()
+                            .position(fit.at(sign.point))
+                    }
+                    .opacity(late)
                 }
-                letters(scale: scale, size: geo.size)
             }
         }
     }
+}
 
-    private func width(_ scale: CGFloat) -> CGFloat {
-        max(0.7, skeleton.lineWidth * scale * lineScale)
-    }
+/// A structure fitted and centred in a frame.
+struct NutrientSkeletonFit {
+    let lines: Path
+    let wedges: Path
+    let letters: Bool
+    let letterSize: CGFloat
+    let lineWidth: CGFloat
+    private let scale: CGFloat
+    private let shift: CGPoint
 
-    /// The letters are set in the drawing's own units; below a few points they would only smudge the bonds, so they go.
-    @ViewBuilder private func letters(scale: CGFloat, size: CGSize) -> some View {
-        let letterPoints = skeleton.letterSize * scale
-        if letterPoints >= 5.5 {
-            let dx = size.width / 2 - skeleton.box.midX * scale
-            let dy = size.height / 2 - skeleton.box.midY * scale
-            ForEach(Array(skeleton.letters.enumerated()), id: \.offset) { _, letter in
-                Text(letter.text)
-                    .font(.system(size: letterPoints, weight: .regular))
-                    .foregroundStyle(color)
-                    .opacity(Double(max(0, drawn * 2 - 1)))
-                    .position(x: letter.point.x * scale + dx, y: letter.point.y * scale + dy)
-            }
+    init(_ skeleton: NutrientSkeleton, in rect: CGRect) {
+        let scale = MoleculeView.scale(skeleton.box, in: rect.size)
+        let shift = CGPoint(x: rect.midX - skeleton.box.midX * scale, y: rect.midY - skeleton.box.midY * scale)
+        self.scale = scale
+        self.shift = shift
+        letterSize = NutrientSkeleton.letterSize * scale
+        letters = letterSize >= 6
+        lineWidth = min(2.2, max(0.8, NutrientSkeleton.lineWidth * scale))
+        func at(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * scale + shift.x, y: p.y * scale + shift.y) }
+        var lines = Path(), wedges = Path()
+        for line in skeleton.lines(letters: letters) {
+            lines.move(to: at(line.from))
+            lines.addLine(to: at(line.to))
         }
+        for wedge in skeleton.wedges(letters: letters) {
+            wedges.addLines(wedge.map(at))
+            wedges.closeSubpath()
+        }
+        self.lines = lines
+        self.wedges = wedges
     }
+
+    func at(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x * scale + shift.x, y: point.y * scale + shift.y) }
 }
 
 /// A mineral is an element, not a molecule: its symbol in a thin rounded square, with its atomic number when there is room.

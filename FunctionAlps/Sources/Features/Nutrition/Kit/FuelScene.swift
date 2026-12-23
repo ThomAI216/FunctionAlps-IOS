@@ -156,6 +156,7 @@ struct FuelScene<Hero: View, Sheet: View>: View {
                     .padding(.top, -36)
                 }
                 .steadyWidth()
+                .environment(\.pageScroll, proxy)
             }
             .scrollDismissesKeyboard(.interactively)
             .ignoresSafeArea(edges: .top)

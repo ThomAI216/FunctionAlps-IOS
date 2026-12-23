@@ -18,10 +18,12 @@ struct MacrosDetailsView: View {
             }
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: FuelSceneAnchor.bottom, on: .macrosBottom, anchor: .bottom) }
+            .task { await Showcase.scroll(proxy, to: "macros.nutrients", on: .macrosNutrients, anchor: UnitPoint(x: 0.5, y: 0.12)) }
             #endif
         }
         .navigationDestination(isPresented: $qualityOpen) { FoodQualityView(meals: model.todayMeals) }
         .task { await model.load(dependencies) }
+        .task { await model.loadNutrients(dependencies) }
     }
 
     @ViewBuilder
@@ -34,7 +36,7 @@ struct MacrosDetailsView: View {
             ExplainSpot(.today)
             TodayMacroCards(profile: model.profile, meals: model.todayMeals)
             TodayQualitySection(scores: MacroPageMath.quality(model.todayMeals)) { qualityOpen = true }
-            TodayMicrosSection(meals: model.todayMeals, sex: model.sex)
+            TodayMicrosSection(load: model.dayNutrients) { await model.loadNutrients(dependencies) }
             TodayMealsSection(meals: model.todayMeals, sex: model.sex)
             CoachLink(topic: nil)
             TodaySummarySection(summary: NutritionMath.todaySummary(checkin: model.checkin, mealsCount: model.todayMeals.count))

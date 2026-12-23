@@ -236,7 +236,7 @@ final class AppRouter {
     }
     /// The page is still somewhere on a stack: covered by another one, or behind another tab.
     func holds(_ route: Route) -> Bool { [homePath, trendsPath, foodPath, libraryPath, profilePath].contains { $0.contains(route) } }
-    private var currentPath: [Route] {
+    var currentPath: [Route] {
         switch tab {
         case .home: homePath
         case .trends: trendsPath

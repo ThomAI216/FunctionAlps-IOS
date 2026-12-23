@@ -110,12 +110,10 @@ struct NutrientPayload: Decodable, Sendable {
     let omega: Omega?
     let groups: [Group]
 
-    /// Every line of every group, in the payload's own order.
-    var allLines: [Line] { groups.flatMap(\.nutrients) }
-
-    func line(_ key: String) -> Line? { allLines.first { $0.key == key } }
-
-    func group(code: String) -> Group? { groups.first { $0.code == code } }
+    func line(_ key: String) -> Line? {
+        for group in groups { if let line = group.nutrients.first(where: { $0.key == key }) { return line } }
+        return nil
+    }
 }
 
 /// The names, the one plain sentence and the clinician's own text — static per locale, so the app fetches it once.
@@ -131,10 +129,16 @@ struct NutrientTextCatalogue: Decodable, Sendable {
     }
 
     struct Library: Decodable, Sendable, Equatable {
+        struct Food: Decodable, Sendable, Equatable {
+            let food: String
+            let amount: String?
+        }
+
         let name: String?
         let summary: String?
         let why: String?
-        let sources: String?
+        /// The foods the clinician lists, each with its amount in words ("1.5mg per 100g").
+        let sources: [Food]?
         let tips: [String]?
         let absorption: String?
         let references: [String]?
@@ -162,14 +166,4 @@ struct NutrientTextCatalogue: Decodable, Sendable {
     let nutrients: [Entry]
 
     func entry(_ key: String) -> Entry? { nutrients.first { $0.key == key } }
-
-    func group(code: String) -> Group? { groups.first { $0.code == code } }
-
-    static let empty = NutrientTextCatalogue(locale: "en", groups: [], nutrients: [])
-
-    init(locale: String, groups: [Group], nutrients: [Entry]) {
-        self.locale = locale
-        self.groups = groups
-        self.nutrients = nutrients
-    }
 }

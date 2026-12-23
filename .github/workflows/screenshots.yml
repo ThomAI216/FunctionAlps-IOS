@@ -195,6 +195,20 @@ jobs:
             # The top of these pages draws itself in for five seconds.
             shoot f12-micros micros 14
             shoot f14-vitamins micro-vitamins 14
+            # The one big nutrients card (2026-12-23): on the Today page, open on a family, and under a meal; the new families and one nutrient of each.
+            shoot f20-nutrients-today macros-nutrients 13
+            PAGE=amino_acid shoot f21-nutrients-today-amino macros-nutrients 13
+            PAGE=vitamins shoot f22-nutrients-meal-vitamins meal-nutrients 14
+            shoot f23-nutrients-meal meal-nutrients 14
+            shootfr f23-nutrients-meal-fr meal-nutrients 14
+            PAGE=group/amino_acid shoot f24-amino-acids nutrition-page 14
+            PAGE=group/carotenoid shoot f25-carotenoids nutrition-page 14
+            PAGE=group/other shoot f26-compounds nutrition-page 14
+            PAGE=group/amino_acid shootfr f24-amino-acids-fr nutrition-page 14
+            PAGE=nutrient/leucine_g shoot f27-leucine nutrition-page 13
+            PAGE=nutrient/beta_carotene_mcg shoot f28-beta-carotene nutrition-page 13
+            PAGE=nutrient/caffeine_mg shootfr f29-caffeine-fr nutrition-page 13
+            PAGE=group/vitamins BOTTOM=1 shoot m-group-vitamins nutrition-page 13
             shoot f15-minerals micro-minerals 14
             shoot f16-vitamin-d micro-vitamin-d 12
             shoot f17-magnesium micro-magnesium 12

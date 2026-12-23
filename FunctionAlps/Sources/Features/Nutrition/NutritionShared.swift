@@ -8,11 +8,9 @@ final class NutritionScreenModel {
     private(set) var member: Member?
     private(set) var meals: [MealLog] = []
     private(set) var checkin: DailyCheckin?
-    /// The nutrient dictionary + reference intakes for the full list; nil until read (`.empty` when unreadable).
-    private(set) var catalogue: NutrientCatalogue?
-    /// Today's 141 nutrients as `member_nutrients` sends them, and the words that go with them; nil until read, and nil
-    /// when the function is not reachable — the pages then show what the meal rows carry, never a made-up number.
-    private(set) var dayNutrients: NutrientPayload?
+    /// Today's nutrients as `member_nutrients` sends them, read apart (`loadNutrients`) by the pages that show them, so no other page waits
+    /// for them; and the words that go with them.
+    private(set) var dayNutrients: NutrientLoad = .loading
     private(set) var nutrientText: NutrientTextCatalogue?
     private(set) var loaded = false
     private(set) var errorMessage: String?
@@ -31,11 +29,6 @@ final class NutritionScreenModel {
             async let day: DailyCheckin? = { try? await backend.dailyCheckin(patientId: patientId, day: today) }()
             meals = try await recent
             checkin = await day
-            catalogue = await mealService.nutrientCatalogue()
-            async let payload = mealService.nutrients(day: today)
-            async let words = mealService.nutrientText()
-            dayNutrients = await payload
-            nutrientText = await words
             errorMessage = nil
         } catch let error as AppError {
             errorMessage = error.userMessage
@@ -43,6 +36,16 @@ final class NutritionScreenModel {
             errorMessage = String(localized: "food.error.title", defaultValue: "Couldn't load your meals")
         }
         loaded = true
+    }
+
+    func loadNutrients(_ dependencies: AppDependencies, words: Bool = false) async {
+        let service = dependencies.meals
+        async let day = service.nutrients(day: ISO8601.dayString(Date(), calendar: calendar))
+        if words, nutrientText == nil { nutrientText = await service.nutrientText() }
+        let payload = await day
+        // Leaving the page stops the reading: that is not a failure.
+        guard !Task.isCancelled else { return }
+        dayNutrients = NutrientLoad(payload)
     }
 
     /// Re-read the profile row after the targets page saved.
@@ -68,27 +71,26 @@ final class NutritionScreenModel {
     /// Nutrient keys that have a value today; the others are "no data", not a shortfall.
     var availableNutrientKeys: Set<String> { Set(todayStatuses.filter { $0.value.hasValue }.keys) }
 
-    /// Today's analysed meals across the full nutrient catalogue; nil until the dictionary is read or with no analysed meal.
-    var dayBreakdown: NutrientBreakdown? {
-        let meals = todayMeals
-        guard let catalogue, meals.contains(where: \.isAnalysed) else { return nil }
-        return .day(meals, catalogue: catalogue, sex: sex)
-    }
-
-    /// "N of 34 measured" over today's meals; nil when no meal carries a value.
-    var microSummary: MicroPresence.Summary? { MicroPresence.summary(meals: todayMeals) }
-
     /// One value per day for a nutrient, the last `days` days, oldest first. Nil = no analysed meal that day has a value
     /// for it (not zero).
     func dailySeries(nutrientKey: String, days: Int) -> [(day: Date, value: Double?)] {
+        // A key the catalogue does not know is the food data's own ("leucine_g").
         let field = MicroCoverage.field(for: nutrientKey)
-        guard MicroCoverage.nutrients.contains(where: { $0.key == nutrientKey }) else { return [] }
         return (0..<days).reversed().compactMap { back in
             guard let day = calendar.date(byAdding: .day, value: -back, to: Date()) else { return nil }
             let withValue = meals.filter { calendar.isDate($0.loggedAt, inSameDayAs: day) && $0.isAnalysed }.compactMap { $0.micros[field] }
             return (day: calendar.startOfDay(for: day), value: withValue.isEmpty ? nil : withValue.reduce(0, +))
         }
     }
+}
+
+/// Read, on its way, or not to be had just now. A day without a meal is read: every nutrient then says "No data".
+enum NutrientLoad: Sendable {
+    case loading, ready(NutrientPayload), failed
+
+    init(_ payload: NutrientPayload?) { self = payload.map(NutrientLoad.ready) ?? .failed }
+
+    var payload: NutrientPayload? { if case .ready(let payload) = self { payload } else { nil } }
 }
 
 // MARK: - Shared pieces

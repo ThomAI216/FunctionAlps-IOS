@@ -31,6 +31,7 @@ struct MealResultPage: View {
                         .reportsUnderClock()
                         .padding(.top, -34)
                 }
+                .steadyWidth().environment(\.pageScroll, proxy)
             }
             .ignoresSafeArea(edges: .top)
         }

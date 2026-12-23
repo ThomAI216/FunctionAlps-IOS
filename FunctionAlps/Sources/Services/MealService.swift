@@ -78,12 +78,12 @@ struct MealService: Sendable {
     /// (`member_nutrients`, docs/NUTRIENTS.md). Never throws: nil reads as "not available yet", and the pages fall back
     /// to what the meal row itself carries. Exactly one of `mealId` / `day`.
     func nutrients(mealId: String? = nil, day: String? = nil, locale: String? = nil) async -> NutrientPayload? {
-        try? await backend.nutrients(mealId: mealId, day: day, locale: locale)
+        try? await backend.nutrients(mealId: mealId, day: day, locale: locale ?? TodayFocus.locale())
     }
 
-    /// The names, the one plain sentence and the clinician's text, in one locale. Static: read once and kept.
+    /// The names, the one plain sentence and the clinician's text, in the language the app is drawn in.
     func nutrientText(locale: String? = nil) async -> NutrientTextCatalogue? {
-        try? await backend.nutrientText(locale: locale)
+        try? await backend.nutrientText(locale: locale ?? TodayFocus.locale())
     }
 
     /// How the meal felt afterwards, when the member rated it (`nb_meal_reactions`).

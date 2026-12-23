@@ -177,7 +177,7 @@ enum MicroKeys {
         "epa_g": "epa", "dha_g": "dha", "omega3_total_g": "omega3",
     ]
 
-    /// Nil for a nutrient the app has no page for (amino acids, sugars, copper).
+    /// Nil for a nutrient outside the catalogue (amino acids, sugars, copper): its page is `NutrientDetailView`.
     static func nutrientKey(field: String) -> String? {
         aliases[field] ?? MicroCoverage.nutrients.first { $0.field == field }?.key
     }
@@ -188,7 +188,7 @@ enum MicroBack {
     static func label(path: [Route], nutrientKey: String) -> String? {
         guard let index = path.lastIndex(of: .microNutrient(nutrientKey)), index > 0 else { return nil }
         switch path[index - 1] {
-        case .microGroup(let raw): return NutrientCatalog.GroupKey(rawValue: raw)?.title
+        case .microGroup(let raw): return NutrientCatalog.GroupKey(rawValue: raw)?.title ?? NutrientFamily(pageKey: raw)?.title
         case .micronutrients: return MicroWords.hubTitle
         default: return nil
         }

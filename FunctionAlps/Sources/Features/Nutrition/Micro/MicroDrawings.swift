@@ -139,6 +139,7 @@ private struct MicroLiquidShape: Shape {
 /// The white line on a coloured tile.
 struct MicroWhiteBar: View {
     let fraction: Double
+    var height: CGFloat = 6
     @State private var shown: Double = 0
 
     var body: some View {
@@ -146,11 +147,11 @@ struct MicroWhiteBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.24))
                 if fraction > 0 {
-                    Capsule().fill(Color.white).frame(width: max(6, geo.size.width * CGFloat(min(1, fraction) * shown)))
+                    Capsule().fill(Color.white).frame(width: max(height, geo.size.width * CGFloat(min(1, fraction) * shown)))
                 }
             }
         }
-        .frame(height: 6)
+        .frame(height: height)
         .mountFill($shown, duration: 1.4)
         .accessibilityHidden(true)
     }
