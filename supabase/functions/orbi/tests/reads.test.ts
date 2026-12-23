@@ -46,6 +46,16 @@ Deno.test("time, guests, tomorrow and a food just named reach the picking; a rea
   assert.deepEqual([none.body.acts, none.body.say], [[], "Je n'ai pas trouvé de recette qui aille avec tout cela. Un peu plus de temps, ou un autre aliment ?"])
 })
 
+Deno.test("what they have, said or typed, finds the same recipes as a photo would, and Orbi's consent never stands in for the kitchen's", async () => {
+  const { body, sent, log } = await run({ text: "J'ai des œufs, des courgettes et de la feta.", locale: "fr" }, [{ say: "Voici une idée.", acts: [{ type: "kitchen", slot: "dinner", have: [{ name: "œufs", en: "eggs" }, { name: "courgettes", en: "zucchini" }, { name: "feta", en: "feta" }] }] }])
+  const omelette = body.acts[0].recipes.find((r: { id: string }) => r.id === "r-zuc")
+  assert.deepEqual([omelette.missing, omelette.at_home, sent.length], [[], 5, 1])
+  // Their own book is asked with what is at home first: member_recipes does the ranking, Orbi adds the money, the day and what was just said.
+  assert.ok(log.includes("member_recipes"))
+  const source = await Deno.readTextFile(new URL("../photo.ts", import.meta.url))
+  assert.ok(!/kitchen_photo|openai/i.test(source))
+})
+
 Deno.test("two rounds of reading at most, each counted; then he answers with what he has", async () => {
   const text = "Is this a good evening for the cinema?"
   const twice = await run({ text }, [{ needs: ["day"] }, { needs: ["day", "drinks"] }, { needs: ["pantry"], say: "Yes, enjoy it.", acts: [] }])

@@ -27,6 +27,7 @@ export const SENTENCES: Expected[] = [
   { locale: "fr", text: "Qu'est-ce que je peux faire ce soir avec ça ?", acts: [{ type: "kitchen", slot: "dinner" }] },
   { locale: "en", text: "What can I cook tonight in 20 minutes with what I have at home?", acts: [{ type: "kitchen", slot: "dinner", max_minutes: 20 }], reads: ["recipes", "day", "workouts"] },
   { locale: "fr", text: "Il me reste du poulet et des courgettes, une idée de recette pour demain midi ?", acts: [{ type: "kitchen", slot: "lunch", have: ["chicken", "zucchini"] }], reads: ["recipes"] },
+  { locale: "en", text: "I have eggs, spinach and rice.", acts: [{ type: "kitchen", have: ["eggs", "spinach", "rice"] }], also: ["pantry"], never: ["meal"], reads: [] },
   { locale: "en", text: "Something cheap for dinner, we're four tonight.", acts: [{ type: "kitchen", slot: "dinner", people: 4 }], reads: ["budget"] },
   { locale: "fr", text: "J'ai des invités samedi soir, on sera six, qu'est-ce que je prépare ?", acts: [{ type: "day_change", kind: "guests", people: 6 }, { type: "kitchen", slot: "dinner", people: 6 }], reads: ["recipes", "week"] },
   { locale: "en", text: "I train tonight at seven, what should I eat for dinner after?", acts: [{ type: "kitchen", slot: "dinner" }], also: ["plan", "answer"], reads: ["recipes"] },
