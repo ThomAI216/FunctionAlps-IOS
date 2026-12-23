@@ -92,13 +92,13 @@ enum DrinkLogic {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en")).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Both languages and the group's word are searched; `group` nil = all of them.
+    /// Both languages, the other words for it and the group's word are searched; `group` nil = all of them.
     static func search(_ catalogue: [DrinkKind], text: String, group: DrinkGroup?, groupName: (DrinkGroup) -> String) -> [DrinkKind] {
         let words = plain(text).split(separator: " ").map(String.init)
         return catalogue.filter { kind in
             // Words look through the whole list, whichever group is open.
             guard !words.isEmpty else { return group == nil || kind.group == group }
-            let hay = plain(kind.nameEn + " " + kind.nameFr + " " + groupName(kind.group))
+            let hay = plain(([kind.nameEn, kind.nameFr, groupName(kind.group)] + (kind.aliases ?? [])).joined(separator: " "))
             return words.allSatisfy { hay.contains($0) }
         }
     }
@@ -106,11 +106,32 @@ enum DrinkLogic {
     /// The sizes offered for a drink the list does not know.
     static let ownSizes = [DrinkSize(key: "glass", ml: 250), DrinkSize(key: "cup", ml: 200), DrinkSize(key: "bottle", ml: 500)]
 
-    /// Plus and minus: 10 ml for a small cup, 50 for the rest; on the round numbers.
+    /// Plus and minus: 20 ml up to a cup of 200, 50 for the rest; on the round numbers.
     static func step(_ ml: Int, up: Bool) -> Int {
-        let by = ml < 100 || (ml == 100 && !up) ? 10 : 50
+        let by = ml < 200 || (ml == 200 && !up) ? 20 : 50
         let next = up ? (ml / by + 1) * by : ((ml + by - 1) / by - 1) * by
         return min(3000, max(10, next))
+    }
+
+    /// What the wheel turns through: finer for a cup, coarser for a bottle, and always the amount it opens on.
+    static func wheel(with ml: Int) -> [Int] {
+        var steps = Set(stride(from: 10, through: 500, by: 5))
+        steps.formUnion(stride(from: 510, through: 1000, by: 10))
+        steps.formUnion(stride(from: 1050, through: 3000, by: 50))
+        steps.insert(ml)
+        return steps.sorted()
+    }
+
+    // MARK: Several at once
+
+    /// The most the server takes in one go.
+    static let most = 12
+
+    /// One more of the same: two and a half hours before the first of them, not before six in the morning. A guess to be corrected.
+    static func oneMore(_ times: [Date], calendar: Calendar = .current) -> [Date] {
+        guard let first = times.first, times.count < most else { return times }
+        let six = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: first) ?? first
+        return [min(first, max(six, first.addingTimeInterval(-9000)))] + times
     }
 
     /// A clock time on a day, never later than now.

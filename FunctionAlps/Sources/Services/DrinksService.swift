@@ -12,8 +12,8 @@ final class DrinksService {
     private(set) var catalogue: [DrinkKind] = []
     private(set) var favourites: [DrinkFavourite] = []
     private(set) var days: [String: DrinkDay] = [:]
-    /// The one just added, so it can be taken back with one tap.
-    private(set) var justAdded: Drink?
+    /// What was just added, one or several, so it can be taken back with one tap.
+    private(set) var justAdded: [Drink] = []
     /// What is being added right now; a second tap waits.
     private(set) var adding: DrinkFavourite?
     private(set) var message: String?
@@ -40,7 +40,7 @@ final class DrinksService {
 
     func reset() {
         phase = .idle; catalogue = []; favourites = []; days = [:]
-        justAdded = nil; adding = nil; message = nil
+        justAdded = []; adding = nil; message = nil
     }
 
     // MARK: Reading
@@ -80,27 +80,28 @@ final class DrinksService {
     // MARK: Writing. Each answers true when it was saved.
 
     func add(_ usual: DrinkFavourite, via: DrinkDraft.Via = .app) async {
-        await add(DrinkDraft(key: usual.key, label: usual.label, ml: usual.ml, via: via), day: todayKey)
+        await add([DrinkDraft(key: usual.key, label: usual.label, ml: usual.ml, servings: usual.servings, via: via)], day: todayKey)
     }
 
     @discardableResult
-    func add(_ draft: DrinkDraft, day: String) async -> Bool {
-        guard adding == nil else { return false }
-        adding = DrinkFavourite(key: draft.key, label: draft.label, ml: draft.ml)
+    func add(_ drafts: [DrinkDraft], day: String) async -> Bool {
+        guard adding == nil, let first = drafts.first else { return false }
+        adding = DrinkFavourite(key: first.key, label: first.label, ml: first.ml, servings: first.servings)
         defer { adding = nil }
-        let before = Set(days[day]?.drinks.map(\.id) ?? [])
+        // A day not read yet: nobody can tell the new ones from the old, so there is nothing to take back.
+        let before = days[day].map { Set($0.drinks.map(\.id)) }
         return await write("drinks.add") {
-            let fresh = try await self.backend.addDrink(draft, day: day)
-            self.justAdded = fresh.drinks.last { !before.contains($0.id) && $0.key == draft.key }
+            let fresh = try await self.backend.addDrinks(drafts, day: day)
+            self.justAdded = before.map { known in Array(fresh.drinks.filter { !known.contains($0.id) && $0.key == first.key }.suffix(drafts.count)) } ?? []
             return fresh
         }
     }
 
     /// `day` is where it stood: moved to another day, it leaves that one.
-    func update(_ drink: Drink, ml: Int, at: Date, day: String, to newDay: String) async -> Bool {
+    func update(_ drink: Drink, ml: Int, servings: Double? = nil, at: Date, day: String, to newDay: String) async -> Bool {
         let moved = DrinkLogic.minute(of: at) != DrinkLogic.minute(of: drink.takenAt) || newDay != day
         let saved = await write("drinks.update") {
-            try await self.backend.updateDrink(id: drink.id, ml: ml == drink.ml ? nil : ml, at: moved ? at : nil, day: moved ? newDay : nil)
+            try await self.backend.updateDrink(id: drink.id, ml: ml == drink.ml ? nil : ml, servings: servings, at: moved ? at : nil, day: moved ? newDay : nil)
         }
         if saved, newDay != day { await loadDay(day) }
         return saved
@@ -112,12 +113,14 @@ final class DrinksService {
     }
 
     func undo() async {
-        guard let drink = justAdded else { return }
-        if await remove(drink) { justAdded = nil }
+        for drink in justAdded.reversed() {
+            guard await remove(drink) else { return }
+            justAdded.removeAll { $0.id == drink.id }
+        }
     }
 
     /// "Added" has been read.
-    func forgetAdded(_ id: String) { if justAdded?.id == id { justAdded = nil } }
+    func forgetAdded(_ ids: [String]) { if justAdded.map(\.id) == ids { justAdded = [] } }
 
     private func write(_ what: StaticString, _ work: () async throws -> DrinkDay) async -> Bool {
         message = nil
@@ -133,7 +136,8 @@ final class DrinksService {
 
     private func keep(_ day: DrinkDay) {
         days[day.day] = day
-        if let id = justAdded?.id, !days.values.contains(where: { $0.drinks.contains { $0.id == id } }) { justAdded = nil }
+        let there = Set(days.values.flatMap { $0.drinks.map(\.id) })
+        justAdded.removeAll { !there.contains($0.id) }
     }
 
     private func handle(_ error: any Error, _ what: StaticString) async -> AppError {

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Which films the member has watched or put away, on this phone. A film's large card shows until then.
+/// Which films the member has watched or put away, on this phone. A film's card shows until then.
 @MainActor @Observable
 final class ExplainSeen {
     static let shared = ExplainSeen()
@@ -22,9 +22,9 @@ final class ExplainSeen {
         store.set(done.sorted(), forKey: Self.key)
     }
 
-    /// One large card on a page, for the first film not seen; the others wait as small entries.
+    /// One card on a page, for the first film not seen; the others wait as lines. How a page works is told once: seen, it leaves the page.
     func split(_ films: [ExplainFilm]) -> (card: ExplainFilm?, entries: [ExplainFilm]) {
         let card = films.first { !isDone($0) }
-        return (card, films.filter { $0 != card })
+        return (card, films.filter { $0 != card && !($0.leavesItsPage && isDone($0)) })
     }
 }

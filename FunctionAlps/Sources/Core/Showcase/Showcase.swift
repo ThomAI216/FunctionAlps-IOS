@@ -237,7 +237,7 @@ enum Showcase {
         case .microMagnesium: "functionalps://nutrition/nutrient/magnesium"
         case .microOmega: "functionalps://nutrition/nutrient/dha"
         case .coach: "functionalps://nutrition/coach/protein"
-        case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
+        case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true || nutritionPage == "guide" ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
         case .foodFilm:
             switch film {
             case .foodDay: "functionalps://food"

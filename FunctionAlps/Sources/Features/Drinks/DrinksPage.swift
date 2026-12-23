@@ -79,7 +79,7 @@ struct DrinksPage: View {
     }
 }
 
-/// "07:30 · Cappuccino", its amount and about how much caffeine.
+/// "07:30 · Cappuccino", its amount and its espressos.
 private struct DrinkRow: View {
     let drink: Drink
     let onOpen: () -> Void
@@ -114,6 +114,7 @@ private struct DrinkFigures: View {
 
     private var lines: [Line] {
         var out: [Line] = []
+        if let shots = day.espressos, shots > 0 { out.append(Line(id: String(localized: "drinks.espressos.day", defaultValue: "Espressos"), value: DrinkWords.number(shots))) }
         if day.caffeineMg >= 1 { out.append(Line(id: String(localized: "drinks.caffeine", defaultValue: "Caffeine"), value: DrinkWords.aboutMg(day.caffeineMg))) }
         if day.sugarG >= 0.5 { out.append(Line(id: String(localized: "drinks.sugar", defaultValue: "Sugar"), value: DrinkWords.aboutG(day.sugarG))) }
         if day.alcoholG >= 0.5 { out.append(Line(id: String(localized: "pill.alcohol", defaultValue: "Alcohol"), value: DrinkWords.aboutG(day.alcoholG))) }
@@ -135,7 +136,7 @@ private struct DrinkFigures: View {
                     .accessibilityElement(children: .combine)
                 }
                 if day.caffeineUnknown > 0 { KitchenNote(DrinkWords.unknown(day.caffeineUnknown)) }
-                Text(String(localized: "drinks.sources", defaultValue: "Average figures from EFSA, the BfR, the USDA, CIQUAL and the Swiss food composition database. Your cup may hold more or less."))
+                Text(String(localized: "drinks.sources.studies", defaultValue: "Average figures from EFSA, the BfR, the USDA, CIQUAL and the Swiss food composition database; for maté, matcha and cold brew, from published studies. Your cup may hold more or less."))
                     .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -1,5 +1,26 @@
 import SwiftUI
 
+/// The system's rolling wheel, the one hours turn on, for a list of amounts. Used on its own and inside `WheelPickerSheet`.
+struct RollingWheel: View {
+    let title: String
+    let values: [Double]
+    var height: CGFloat = 180
+    let label: (Double) -> String
+    @Binding var selection: Double
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            ForEach(values, id: \.self) { v in
+                Text(label(v)).font(FATypography.sans(17, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink).tag(v)
+            }
+        }
+        .pickerStyle(.wheel)
+        .labelsHidden()
+        .frame(height: height)
+        .clipped()
+    }
+}
+
 /// The Expo `WheelPickerSheet`: a single wheel over a stepped range, confirm or cancel. Always light: the wheel took the phone's own
 /// text colour, so in dark mode its values were white on this cream sheet and it looked empty (owner, 2026-12-22).
 struct WheelPickerSheet: View {
@@ -38,13 +59,7 @@ struct WheelPickerSheet: View {
         VStack(spacing: 8) {
             Capsule().fill(MacroPageStyle.hairline).frame(width: 40, height: 4).padding(.top, 10)
             Text(title).font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink).padding(.top, 6)
-            Picker(title, selection: $selection) {
-                ForEach(Self.values(range, step: step), id: \.self) { v in
-                    Text(label(v)).font(FATypography.sans(17, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink).tag(v)
-                }
-            }
-            .pickerStyle(.wheel)
-            .frame(height: 180)
+            RollingWheel(title: title, values: Self.values(range, step: step), label: label, selection: $selection)
             HStack(spacing: 10) {
                 Button { dismiss() } label: {
                     Text(String(localized: "common.cancel", defaultValue: "Cancel")).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
