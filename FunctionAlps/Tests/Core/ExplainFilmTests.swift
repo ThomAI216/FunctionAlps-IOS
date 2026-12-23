@@ -144,6 +144,14 @@ struct ExplainSeenTests {
         #expect(seen.split([.fats]).card == .fats)
     }
 
+    @Test func howAPageWorksLeavesItOnceSeen() {
+        let seen = ExplainSeen(store: store())
+        #expect(seen.split([.foodDay]).card == .foodDay)
+        seen.finish(.foodDay)
+        #expect(seen.split([.foodDay]).card == nil && seen.split([.foodDay]).entries.isEmpty)
+        #expect(ExplainFilm.allCases.filter(\.leavesItsPage) == [.foodDay])
+    }
+
     @Test func itIsRememberedOnThePhone() {
         let kept = store()
         ExplainSeen(store: kept).finish(.fibre)

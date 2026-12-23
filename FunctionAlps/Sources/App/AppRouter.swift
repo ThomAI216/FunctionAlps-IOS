@@ -408,6 +408,7 @@ final class AppRouter {
                 #endif
             }
         case "profile": tab = .profile; profilePath = []
+        case "guide": tab = .profile; profilePath = [.guide]
         case "messages": tab = .profile; profilePath = [.messages]
         case "careplan": tab = .profile; profilePath = [.carePlan]
         case "documents":

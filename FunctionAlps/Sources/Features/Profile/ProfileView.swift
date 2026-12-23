@@ -435,7 +435,7 @@ private struct ProfileScreen: View {
         VStack(spacing: 0) {
             ProfileRow(
                 title: String(localized: "profile.learn.title", defaultValue: "How this app works"),
-                sub: String(localized: "profile.learn.sub", defaultValue: "Every screen explained, in plain language")
+                sub: String(localized: "profile.learn.sub.films", defaultValue: "Every screen explained, and the short films to see again")
             ) { router.profilePath.append(.guide) }
             ProfileRow(
                 title: String(localized: "profile.feedback.title", defaultValue: "Tell us about the app"),

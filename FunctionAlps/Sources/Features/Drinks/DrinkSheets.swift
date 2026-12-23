@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Any drink: searched or found in its group, then its size and its time. A name the list does not know is kept as their own.
+/// Any drink: searched or found in its group, then its size, how many of them and when. A name the list does not know is kept as their own.
 struct DrinkAddSheet: View {
     let service: DrinksService
     /// Where it goes unless they choose the other day.
@@ -21,14 +21,17 @@ struct DrinkAddSheet: View {
             }
             .padding(24)
             .padding(.top, 12)
+            .steadyWidth()
         }
+        // The list and the amount are two pages: each opens at its top.
+        .id(chosen == nil)
         .scrollDismissesKeyboard(.interactively)
         .background(HomeTheme.day.sheetTop.ignoresSafeArea())
         .preferredColorScheme(.light)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         #if DEBUG
-        .task { if ShowcaseDrinks.opensAmount { chosen = service.kind("cappuccino").map(Choice.kind) } }
+        .task { if let key = ShowcaseDrinks.opens { chosen = service.kind(key).map(Choice.kind) } }
         #endif
     }
 
@@ -39,6 +42,7 @@ struct DrinkAddSheet: View {
     @ViewBuilder
     private var list: some View {
         let found = DrinkLogic.search(service.catalogue, text: text, group: group, groupName: DrinkWords.group)
+        DrinkAddedLine(service: service)
         Text(String(localized: "drinks.add", defaultValue: "Add a drink")).font(FATypography.display(30, relativeTo: .title)).foregroundStyle(HomeTheme.day.ink)
             .accessibilityAddTraits(.isHeader)
         field
@@ -70,9 +74,15 @@ struct DrinkAddSheet: View {
     private var groups: some View {
         FuelFlow {
             ForEach(DrinkGroup.allCases, id: \.self) { option in
-                FuelChip(title: DrinkWords.group(option), on: group == option) { group = group == option ? nil : option }
+                FuelChip(title: DrinkWords.group(option), on: group == option) { pick(option) }
             }
         }
+    }
+
+    /// A family of one opens at once: maté is one tap away.
+    private func pick(_ option: DrinkGroup) {
+        let kinds = service.catalogue.filter { $0.group == option }
+        if kinds.count == 1, let only = kinds.first { chosen = .kind(only) } else { group = group == option ? nil : option }
     }
 
     private func row(_ name: String, detail: String?, action: @escaping () -> Void) -> some View {
@@ -94,23 +104,39 @@ struct DrinkAddSheet: View {
     private func amount(_ choice: Choice) -> some View {
         let kind: DrinkKind? = if case .kind(let kind) = choice { kind } else { nil }
         let own: String? = if case .own(let name) = choice { name } else { nil }
-        return DrinkForm(
-            title: own ?? kind?.name(french: Kitchen.french) ?? "", sizes: kind?.sizes ?? DrinkLogic.ownSizes, ml: kind?.usualMl ?? 250,
-            time: service.now(), day: day, service: service, action: String(localized: "action.add", defaultValue: "Add")
-        ) { ml, at, onDay in
-            // Now, untouched: the server's clock says when.
-            let same = onDay == service.todayKey && abs(at.timeIntervalSince(service.now())) < 120
-            let draft = DrinkDraft(key: kind?.key, label: own, ml: ml, at: same ? nil : at, via: via)
-            if await service.add(draft, day: onDay) { dismiss() }
-        } other: {
+        let start = DrinkAmount(ml: kind?.usualMl ?? 250, servings: kind?.servings(kind?.sizes.first))
+        return VStack(alignment: .leading, spacing: 18) {
             Button { chosen = nil } label: {
-                Text(String(localized: "drinks.another", defaultValue: "Choose another drink")).font(FATypography.sans(16, .medium, relativeTo: .body))
-                    .foregroundStyle(HomeTheme.day.green)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
+                    Text(String(localized: "drinks.all", defaultValue: "All drinks")).font(FATypography.sans(16, .medium, relativeTo: .body))
+                }
+                .foregroundStyle(HomeTheme.day.green)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            DrinkForm(title: own ?? kind?.name(french: Kitchen.french) ?? "", kind: kind, start: start, time: service.now(), day: day, service: service, several: true,
+                      action: String(localized: "action.add", defaultValue: "Add")) { amount, times, onDay in
+                if await save(amount, times, onDay, key: kind?.key, label: own) { dismiss() }
+            } other: { amount, times, onDay in
+                DrinkQuietButton(title: String(localized: "drinks.addAnother", defaultValue: "Add, then another drink")) {
+                    guard await save(amount, times, onDay, key: kind?.key, label: own) else { return }
+                    text = ""
+                    group = nil
+                    chosen = nil
+                }
+            }
         }
+    }
+
+    private func save(_ amount: DrinkAmount, _ times: [Date], _ onDay: String, key: String?, label: String?) async -> Bool {
+        let drafts = times.map { at in
+            // Now, untouched: the server's clock says when.
+            let same = onDay == service.todayKey && abs(at.timeIntervalSince(service.now())) < 120
+            return DrinkDraft(key: key, label: label, ml: amount.ml, servings: amount.servings, at: same ? nil : at, via: via)
+        }
+        return await service.add(drafts, day: onDay)
     }
 }
 
@@ -123,121 +149,21 @@ struct DrinkEditSheet: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            DrinkForm(
-                title: drink.name(french: Kitchen.french), sizes: service.kind(drink.key)?.sizes ?? DrinkLogic.ownSizes, ml: drink.ml,
-                time: drink.takenAt, day: day, service: service, action: String(localized: "action.save", defaultValue: "Save")
-            ) { ml, at, onDay in
-                if await service.update(drink, ml: ml, at: at, day: day, to: onDay) { dismiss() }
-            } other: {
-                Button { Task { if await service.remove(drink) { dismiss() } } } label: {
-                    Text(String(localized: "rhythm.meals.remove", defaultValue: "Remove")).font(FATypography.sans(16, .medium, relativeTo: .body))
-                        .foregroundStyle(HomeTheme.day.ink)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+            DrinkForm(title: drink.name(french: Kitchen.french), kind: service.kind(drink.key), start: DrinkAmount(ml: drink.ml, servings: drink.servings),
+                      time: drink.takenAt, day: day, service: service, several: false, action: String(localized: "action.save", defaultValue: "Save")) { amount, times, onDay in
+                guard let at = times.last else { return }
+                let servings = amount.servings == drink.servings && amount.ml == drink.ml ? nil : amount.servings
+                if await service.update(drink, ml: amount.ml, servings: servings, at: at, day: day, to: onDay) { dismiss() }
+            } other: { _, _, _ in
+                DrinkQuietButton(title: String(localized: "rhythm.meals.remove", defaultValue: "Remove")) { if await service.remove(drink) { dismiss() } }
             }
             .padding(24)
             .padding(.top, 12)
+            .steadyWidth()
         }
         .background(HomeTheme.day.sheetTop.ignoresSafeArea())
         .preferredColorScheme(.light)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-    }
-}
-
-/// The size in words with its ml, the exact amount, the time, and one button.
-struct DrinkForm<Other: View>: View {
-    let title: String
-    let sizes: [DrinkSize]
-    let service: DrinksService
-    let action: String
-    let onSave: (Int, Date, String) async -> Void
-    let other: Other
-    @State private var ml: Int
-    @State private var time: Date
-    @State private var day: String
-    @State private var saving = false
-
-    init(title: String, sizes: [DrinkSize], ml: Int, time: Date, day: String, service: DrinksService, action: String,
-         onSave: @escaping (Int, Date, String) async -> Void, @ViewBuilder other: () -> Other) {
-        self.title = title
-        self.sizes = sizes
-        self.service = service
-        self.action = action
-        self.onSave = onSave
-        self.other = other()
-        _ml = State(initialValue: ml)
-        // The picker works on today's date; the chosen day is put back when it is saved.
-        _time = State(initialValue: DrinkClock.onToday(time, now: service.now()))
-        _day = State(initialValue: day)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            Text(title).font(FATypography.display(30, relativeTo: .title)).foregroundStyle(HomeTheme.day.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            size
-            when
-            if let message = service.message { PlanWarning(text: message) }
-            VStack(spacing: 6) {
-                FuelButton(title: action, busy: saving) { save() }
-                other
-            }
-            .disabled(saving)
-        }
-    }
-
-    private var size: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            FuelHeading(String(localized: "drinks.howMuch", defaultValue: "How much"))
-            FuelFlow {
-                ForEach(sizes, id: \.self) { option in
-                    FuelChip(title: DrinkWords.size(option), on: ml == option.ml) { ml = option.ml }
-                }
-            }
-            FuelStepper(label: String(localized: "drinks.howMuch", defaultValue: "How much"), value: DrinkWords.ml(ml), canLess: ml > 10, canMore: ml < 3000,
-                        less: { ml = DrinkLogic.step(ml, up: false) }, more: { ml = DrinkLogic.step(ml, up: true) })
-        }
-    }
-
-    private var when: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            FuelHeading(String(localized: "drinks.when", defaultValue: "When"))
-            FuelFlow {
-                FuelChip(title: String(localized: "day.today", defaultValue: "Today"), on: day == service.todayKey) { day = service.todayKey }
-                FuelChip(title: String(localized: "day.yesterday", defaultValue: "Yesterday"), on: day == service.yesterdayKey) { day = service.yesterdayKey }
-                DatePicker(String(localized: "track.time.label", defaultValue: "Time"), selection: $time,
-                           in: DrinkClock.range(today: day == service.todayKey, now: service.now()), displayedComponents: .hourAndMinute)
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .tint(HomeTheme.day.green)
-                    .frame(minHeight: 44)
-            }
-        }
-    }
-
-    private func save() {
-        guard !saving else { return }
-        saving = true
-        Task {
-            await onSave(ml, DrinkLogic.date(day: day, time: time, now: service.now()), day)
-            saving = false
-        }
-    }
-}
-
-private enum DrinkClock {
-    static func onToday(_ time: Date, now: Date) -> Date {
-        let c = Calendar.current.dateComponents([.hour, .minute], from: time)
-        return Calendar.current.date(bySettingHour: c.hour ?? 12, minute: c.minute ?? 0, second: 0, of: now) ?? now
-    }
-
-    /// Today ends now; any other day is whole.
-    static func range(today: Bool, now: Date) -> ClosedRange<Date> {
-        let start = Calendar.current.startOfDay(for: now)
-        return start...(today ? now : start.addingTimeInterval(86_340))
     }
 }

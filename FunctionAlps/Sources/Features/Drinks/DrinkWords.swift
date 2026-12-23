@@ -8,6 +8,7 @@ enum DrinkWords {
         switch group {
         case .water: String(localized: "drinks.group.water", defaultValue: "Water")
         case .coffee: String(localized: "pill.coffee", defaultValue: "Coffee")
+        case .mate: String(localized: "drinks.group.mate", defaultValue: "Maté")
         case .tea: String(localized: "drinks.group.tea", defaultValue: "Tea")
         case .energy: String(localized: "drinks.group.energy", defaultValue: "Energy drinks")
         case .soft: String(localized: "drinks.group.soft", defaultValue: "Soft drinks")
@@ -32,6 +33,8 @@ enum DrinkWords {
         case "bottle": String(localized: "drinks.size.bottle", defaultValue: "Bottle")
         case "double": String(localized: "drinks.size.double", defaultValue: "Double")
         case "pint": String(localized: "drinks.size.pint", defaultValue: "Half a litre")
+        case "gourd": String(localized: "drinks.size.gourd", defaultValue: "Gourd")
+        case "thermos": String(localized: "drinks.size.thermos", defaultValue: "Thermos")
         default: nil
         }
     }
@@ -74,8 +77,29 @@ enum DrinkWords {
         return String(localized: "drinks.about.g", defaultValue: "about \(amount) g")
     }
 
-    /// "250 ml · about 80 mg of caffeine"
+    static func number(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1))) }
+
+    static func espressos(_ count: Double) -> String {
+        let amount = number(count)
+        return count < 2
+            ? String(localized: "drinks.espresso.one", defaultValue: "\(amount) espresso")
+            : String(localized: "drinks.espresso.many", defaultValue: "\(amount) espressos")
+    }
+
+    /// The day's late caffeine in one plain sentence, or nothing. The clock's fact first; no amount, no advice.
+    static func late(_ day: DrinkDay, calendar: Calendar = .current) -> String? {
+        guard let late = day.late, let drink = day.drinks.first(where: { $0.id == late.id }) else { return nil }
+        let name = drink.name(french: Kitchen.french), time = DialClock.text(DrinkLogic.minute(of: drink.takenAt, calendar: calendar)), bed = late.bedtime
+        guard late.beforeBedMin >= 45 else {
+            return String(localized: "drinks.late.close", defaultValue: "\(name) at \(time), around your usual bedtime (\(bed)): some people take longer to fall asleep after it.")
+        }
+        let hours = Int((Double(late.beforeBedMin) / 60).rounded())
+        return String(localized: "drinks.late", defaultValue: "\(name) at \(time), about \(hours) h before your usual bedtime: some people still feel it then.")
+    }
+
+    /// "160 ml · 2 espressos" for a coffee, "250 ml · about 50 mg of caffeine" for the rest.
     static func line(_ drink: Drink) -> String {
+        if let shots = drink.espressos, shots > 0 { return ml(drink.ml) + " · " + espressos(shots) }
         guard let mg = drink.caffeineMg, mg >= 1 else { return ml(drink.ml) }
         return ml(drink.ml) + " · " + caffeine(mg)
     }
@@ -91,8 +115,7 @@ enum DrinkWords {
         guard let day, !day.drinks.isEmpty else { return empty }
         let total = amount(day.totalMl)
         let sum = total.value + " " + total.unit
-        guard day.caffeineMg >= 1 else { return sum }
-        return sum + ", " + caffeine(day.caffeineMg)
+        return late(day).map { sum + ". " + $0 } ?? sum
     }
 
     static var empty: String { String(localized: "drinks.empty", defaultValue: "Nothing yet today") }

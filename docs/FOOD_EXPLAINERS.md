@@ -9,6 +9,9 @@ The rings of the three score films are drawn with the weights of `supabase/funct
 meal. The film's last sentence is the approved "describes" line, and "About this score" (`ScoreLegal`) is one tap away in the player.
 If a weight changes, change `ExplainScoreRing` too.
 
+A film waits on its page as a slim card; seen or put away, as one thin line. "How your food page works" then leaves its page. All of them are
+in the Profile, "How this app works" (`ExplainShelf`).
+
 ## How your food page works
 
 Comment marche votre page Repas

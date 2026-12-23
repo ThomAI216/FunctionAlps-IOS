@@ -22,6 +22,9 @@ enum ExplainFilm: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Told once, then only found again in the Profile (owner, 2026-12-23).
+    var leavesItsPage: Bool { self == .foodDay }
+
     /// The height on the stage that a wide poster shows the middle of.
     var posterMiddle: Double { self == .today ? 124 : 180 }
 

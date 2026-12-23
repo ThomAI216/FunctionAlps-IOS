@@ -222,6 +222,8 @@ jobs:
             PAGE=life/drinks shoot l19-drinks nutrition-page 12
             PAGE=life/drinks/add shoot l20-drinks-add nutrition-page 13
             PAGE=life/drinks/size shoot l21-drinks-size nutrition-page 13
+            PAGE=life/drinks/several shoot l21-drinks-several nutrition-page 13
+            PAGE=life/drinks/mate shootfr l21-drinks-mate-fr nutrition-page 13
             PAGE=life/drinks BOTTOM=1 shoot m-life-drinks nutrition-page 13
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
             # The supplements card, the page once its pill has opened, and the search.
@@ -254,6 +256,8 @@ jobs:
             PAGE=protein shoot x01-film-protein food-film 13
             PAGE=foodDay shoot x02-film-food-day food-film 13
             PAGE=fats shootfr x03-film-fats-fr food-film 13
+            # All the films, found again in the Profile: "How this app works".
+            PAGE=guide shootfr x04-films-shelf-fr nutrition-page 12
             PAGE=targets/kcal shoot n05-targets-kcal nutrition-page 13
             PAGE=targets/fibre shoot n06-targets-fibre nutrition-page 13
             PAGE=life/day shootfr l02-day-fr nutrition-page 11
