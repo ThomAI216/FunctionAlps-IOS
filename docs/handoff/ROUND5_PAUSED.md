@@ -1,4 +1,6 @@
-# Food round 5: paused on 23 December 2026
+# Food round 5: the second lot
+
+The first lot (supplements, wheel, films, drinks, food day, Home card, meal pages) was merged on 23 December. What follows is the note from the pause.
 
 Paused by the owner to keep his session budget. Nothing below is applied to the database, deployed, on `main` or on TestFlight.
 **Go given by the owner (23 December):** send what is finished to TestFlight, internal testers, after the other conversation's build
