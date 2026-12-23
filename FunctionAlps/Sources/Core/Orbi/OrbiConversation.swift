@@ -1,0 +1,179 @@
+import Foundation
+
+/// A change of the day or of the usual week that waits for the member's yes.
+struct OrbiPlan: Sendable, Equatable {
+    let usual: Bool
+    /// Today's date for a change of today; nil for the usual week.
+    let date: String?
+    let before: LifeDay
+    let after: LifeDay
+    /// What changed, in words.
+    let lines: [String]
+    /// The week to store (usual only), and the one it replaces.
+    var life: FoodLife?
+    var previousLife: FoodLife?
+    /// Today's own change before this one.
+    var previousChange: DayChange?
+}
+
+/// What a card holds once its act is under way.
+enum OrbiResult: Sendable, Equatable {
+    case none
+    case meal(id: String, row: MealLog?)
+    case drinks(name: String, ml: Int, count: Int)
+    case entry(OrbiDayEntry)
+    case checkin(day: String, cards: [SignalKind])
+    case ticked(names: [String], already: [String])
+    case plan(OrbiPlan)
+    case answer(CoachReply)
+}
+
+struct OrbiCard: Sendable, Equatable, Identifiable {
+    enum State: Sendable, Equatable {
+        case working, done
+        /// A plan waiting for yes or no.
+        case asks
+        case declined, undone
+        case failed(String)
+    }
+
+    let ref: String
+    var act: OrbiAct
+    var state: State = .working
+    var result: OrbiResult = .none
+    var id: String { ref }
+}
+
+enum OrbiItem: Sendable, Equatable, Identifiable {
+    /// `stopped`: a barrier caught it, so it is never sent again.
+    case member(number: Int, text: String, stopped: Bool)
+    case orbi(number: Int, say: String?, ask: String?, effort: Bool)
+    case fixed(number: Int, reply: CoachReply)
+    case card(OrbiCard)
+
+    var id: String {
+        switch self {
+        case .member(let n, _, _), .orbi(let n, _, _, _), .fixed(let n, _): "t\(n)"
+        case .card(let card): card.ref
+        }
+    }
+}
+
+/// One card to carry out: a new one, or one completed by what was just said.
+struct OrbiWork: Sendable, Equatable {
+    let ref: String
+    let isUpdate: Bool
+    /// What the member just said about it.
+    let change: OrbiAct
+}
+
+/// The thread, apart from the microphone, the network and the services.
+struct OrbiConversation: Sendable, Equatable {
+    private(set) var items: [OrbiItem] = []
+    private var number = 0
+    private var cards = 0
+
+    static let historyTurns = 8
+    static let recentActs = 10
+
+    var isEmpty: Bool { items.isEmpty }
+
+    private mutating func next() -> Int { number += 1; return number }
+
+    mutating func said(_ text: String, stopped: Bool = false) {
+        // Once the member speaks again, the quick answers of the last question are gone.
+        for i in items.indices {
+            if case .orbi(let n, let say, let ask, true) = items[i] { items[i] = .orbi(number: n, say: say, ask: ask, effort: false) }
+        }
+        items.append(.member(number: next(), text: text, stopped: stopped))
+    }
+
+    mutating func fixed(_ reply: CoachReply) { items.append(.fixed(number: next(), reply: reply)) }
+
+    /// A reply: its words, then one card per new act. An act with a known ref changes its card where it stands.
+    mutating func received(_ reply: OrbiReply) -> [OrbiWork] {
+        if let fixedReply = reply.fixed {
+            fixed(CoachReply(answer: fixedReply.answer, suggestions: [], kind: fixedReply.kind == "emergency" ? .emergency : .referral))
+            return []
+        }
+        var work: [OrbiWork] = []
+        var new: [OrbiItem] = []
+        var workout = false
+        for act in reply.acts {
+            if let ref = act.ref {
+                guard let i = index(ref), case .card(var card) = items[i], card.act.type == act.type, card.state != .undone else { continue }
+                card.act = card.act.merging(act)
+                card.state = .working
+                items[i] = .card(card)
+                work.append(OrbiWork(ref: ref, isUpdate: true, change: act))
+            } else {
+                cards += 1
+                let ref = "c\(cards)"
+                new.append(.card(OrbiCard(ref: ref, act: act)))
+                work.append(OrbiWork(ref: ref, isUpdate: false, change: act))
+                if act.type == .workout, act.effort == nil { workout = true }
+            }
+        }
+        items += new
+        if reply.say != nil || reply.ask != nil {
+            items.append(.orbi(number: next(), say: reply.say, ask: reply.ask, effort: workout && reply.ask != nil))
+        }
+        return work
+    }
+
+    private func index(_ ref: String) -> Int? {
+        items.firstIndex { if case .card(let card) = $0 { card.ref == ref } else { false } }
+    }
+
+    func card(_ ref: String) -> OrbiCard? {
+        guard let i = index(ref), case .card(let card) = items[i] else { return nil }
+        return card
+    }
+
+    var allCards: [OrbiCard] { items.compactMap { if case .card(let card) = $0 { card } else { nil } } }
+
+    mutating func set(_ ref: String, state: OrbiCard.State? = nil, result: OrbiResult? = nil) {
+        guard let i = index(ref), case .card(var card) = items[i] else { return }
+        if let state { card.state = state }
+        if let result { card.result = result }
+        items[i] = .card(card)
+    }
+
+    /// What the server is told was already done, so "it was hard" completes it instead of adding another.
+    var recent: [OrbiRecent] {
+        allCards.filter { $0.state == .done || $0.state == .working || $0.state == .asks }
+            .suffix(Self.recentActs)
+            .map { OrbiRecent(ref: $0.ref, type: $0.act.type.rawValue, about: Self.about($0.act)) }
+    }
+
+    static func about(_ act: OrbiAct) -> String {
+        let parts: [String?] = [act.words, act.name, act.kind, act.id, act.slot, act.at, act.minutes.map { "\($0) min" }, act.effort, act.page]
+        return String(parts.compactMap { $0 }.joined(separator: ", ").prefix(120))
+    }
+
+    /// The turns before what the member says now.
+    var history: [OrbiTurn] {
+        var turns: [OrbiTurn] = []
+        for item in items {
+            switch item {
+            case .member(_, let text, false): turns.append(OrbiTurn(role: "member", text: String(text.prefix(600))))
+            case .orbi(_, let say, let ask, _): turns.append(OrbiTurn(role: "orbi", text: [say, ask].compactMap { $0 }.joined(separator: " ")))
+            case .member, .fixed, .card: break
+            }
+        }
+        if case .member(_, _, false) = items.last, !turns.isEmpty { turns.removeLast() }
+        return Array(turns.suffix(Self.historyTurns))
+    }
+
+    /// The questions already answered, then this one: what the coach is asked.
+    func coachHistory(_ question: String) -> [CoachMessage] {
+        var messages: [CoachMessage] = []
+        for card in allCards where card.act.type == .question {
+            guard case .answer(let reply) = card.result, reply.kind == .answer, let asked = card.act.words else { continue }
+            messages.append(CoachMessage(role: .user, text: String(asked.prefix(CoachLogic.maxCharacters))))
+            messages.append(CoachMessage(role: .assistant, text: String(reply.answer.prefix(CoachLogic.maxCharacters))))
+        }
+        messages.append(CoachMessage(role: .user, text: String(question.prefix(CoachLogic.maxCharacters))))
+        return Array(messages.suffix(CoachLogic.maxMessages))
+    }
+}
