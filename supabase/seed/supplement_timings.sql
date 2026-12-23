@@ -16,7 +16,7 @@ insert into public.supplement_timings
 values
 ('caffeine', 'Caffeine', 'Caféine',
   array['caffeine', 'caféine', 'koffein', 'caffeina', 'guarana', 'caffeine anhydrous', 'caféine anhydre', 'green coffee extract']::text[],
-  'felt', null, 100, 360, false, true, 180, 258, array['morning', 'before_training']::text[], null, 9,
+  'felt', null, 100, 360, true, 180, 258, array['morning', 'before_training']::text[], null, 9,
   'Caffeine is strongest in the blood an hour and a half to two hours after a capsule, and faster from a gum. It can still disturb sleep six hours later, so the earlier part of the day suits it best.',
   'La caféine atteint son maximum dans le sang une heure et demie à deux heures après une capsule, plus vite avec un chewing-gum. Elle peut encore gêner le sommeil six heures plus tard : la première partie de la journée lui convient le mieux.',
   '[
