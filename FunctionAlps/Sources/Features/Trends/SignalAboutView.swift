@@ -10,7 +10,6 @@ struct SignalAboutView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @State private var related: [LibraryArticle] = []
-    @State private var covers: [String: URL] = [:]
 
     private var about: SignalAboutKey? { SignalAboutKey(rawValue: key) }
 
@@ -75,6 +74,8 @@ struct SignalAboutView: View {
             }
             .ignoresSafeArea(edges: .top)
             #if DEBUG
+            .task { await Showcase.scroll(proxy, to: "about.six", on: .signalAboutScoreSix, anchor: UnitPoint(x: 0.5, y: 0.08)) }
+            .task { await Showcase.scroll(proxy, to: "about.reading", on: .signalAboutReading, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "about.plate", on: .signalAboutEnergyBottom, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "about.influences", on: .signalAboutEnergyMiddle, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "about.connects", on: .signalAboutStressMiddle, anchor: UnitPoint(x: 0.5, y: 0.08)) }
@@ -86,6 +87,7 @@ struct SignalAboutView: View {
 
     private func sheet(_ content: SignalExplanation.Content, about: SignalAboutKey) -> some View {
         VStack(alignment: .leading, spacing: 40) {
+            if about == .score { six.id("about.six") }
             if !content.feelsHigh.isEmpty || !content.feelsLow.isEmpty {
                 section(String(localized: "signal.about.feels", defaultValue: "What it feels like")) { SignalFeels(about: about, content: content) }
             }
@@ -95,13 +97,26 @@ struct SignalAboutView: View {
                 section(String(localized: "signal.about.plate.yours", defaultValue: "On your plate")) { SignalPlate(content: content) }.id("about.plate")
             }
             if !content.actions.isEmpty { actions(content) }
-            if !related.isEmpty { reading(about) }
+            if !related.isEmpty { reading.id("about.reading") }
             if !content.sources.isEmpty { SignalSources(sources: content.sources) }
             if let line = content.safetyLine {
                 Text(line).font(FATypography.sans(14, relativeTo: .footnote)).lineSpacing(2).foregroundStyle(HomeTheme.day.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if about != .score { SignalOthersRow(about: about, published: published) { router.push($0) } }
         }
+    }
+
+    // MARK: The other pages
+
+    private var six: some View {
+        section(String(localized: "signal.about.six", defaultValue: "Your six signals")) {
+            SignalSixGrid(page: dependencies.trends.page, published: published) { router.push($0) }
+        }
+    }
+
+    private var published: Set<TrendSignal> {
+        Set(TrendSignal.allCases.filter { dependencies.signals.content(for: $0.rawValue) != nil })
     }
 
     private func section<Part: View>(_ title: String, @ViewBuilder content: () -> Part) -> some View {
@@ -156,13 +171,12 @@ struct SignalAboutView: View {
 
     // MARK: Related reading
 
-    private func reading(_ about: SignalAboutKey) -> some View {
+    private var reading: some View {
         section(String(localized: "signal.about.related", defaultValue: "Related reading")) {
             VStack(spacing: 12) {
-                ForEach(related) { article in
+                ForEach(Array(zip(related, RelatedCover.covers(for: related))), id: \.0.id) { article, cover in
                     NavigationLink(value: Route.read(article.slug)) {
-                        SignalRelatedCard(article: article, cover: LibraryLogic.resolveCover(explicit: nil, own: nil, pillar: article.topicKey, covers: covers),
-                                          theme: SignalTheme(about))
+                        SignalRelatedCard(article: article, cover: cover)
                     }
                     .buttonStyle(.plain)
                 }
@@ -178,6 +192,5 @@ struct SignalAboutView: View {
               let member = try? await dependencies.members.currentMember(),
               let list = await dependencies.library.articles(patientId: member.patientId) else { return }
         related = SignalRelated.articles(for: about, in: list)
-        covers = await dependencies.library.topicCovers()
     }
 }

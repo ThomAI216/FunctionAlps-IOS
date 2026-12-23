@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// "Your day" on Home (owner, 2026-12-23): the day as a circle across the whole card, with what comes next in its middle, and under it
-/// the day's actions, the next ones first. Each action is also a dot on the circle, and ticking it fills the dot. The circle opens the
-/// member's day, the line at the bottom opens the whole list. Which lines show, and where the dots stand, is `HomeDay`.
+/// "Your day" on Home (owner, 2026-12-23): how much of the morning, the day and the evening is done, then the day as a circle across the
+/// whole card with the drawing of the moment in its middle (Orbi when nothing is due), on the colour of that moment, and under it the
+/// actions still to do: a done one leaves and the next comes in. Each action is also a dot on the circle, and ticking it fills the dot.
+/// The circle opens the member's day, the line at the bottom opens the whole list. Which lines show, and where the dots stand, is `HomeDay`.
 struct HomeDayCard: View {
     /// The member's today, "yyyy-MM-dd".
     let today: String
@@ -22,7 +23,6 @@ struct HomeDayCard: View {
     @Environment(AppDependencies.self) private var dependencies
     /// Ticked a moment ago: these rows keep their place, and their days in a row light up.
     @State private var held: Set<String> = []
-    @State private var last: String?
     @State private var runs: [String: Int] = [:]
 
     private var life: FoodLifeService { dependencies.foodLife }
@@ -33,16 +33,18 @@ struct HomeDayCard: View {
         let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today)).adding(dependencies.walks.walks)
         let told = YourDay.told(life.read)
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
+        let moment = DayNow.pick(day: day, minute: minuteOfDay, rows: all)
         VStack(spacing: 4) {
             if !whole { title.padding(.horizontal, 20) }
-            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
+            if !noneYet, !failed { tally(HomeDay.counts(all)) }
+            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed), art: moment.art)
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
                 if let note {
                     Text(note).font(FATypography.sans(15, relativeTo: .callout)).fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
                 }
                 // Whole: the order of the day, and nothing moves when it is ticked.
-                list(whole ? all : HomeDay.listed(HomeDay.shown(all, now: now, held: held, last: last), held: held))
+                list(whole ? all : HomeDay.shown(all, now: now, held: held))
                 walked
                 footer(left: HomeDay.left(all, now: now))
             }
@@ -51,7 +53,7 @@ struct HomeDayCard: View {
         .foregroundStyle(Color.white)
         .padding(.top, 14).padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { FuelGround(.green) }
+        .background { FuelGround(moment.look) }
         .clipShape(shape)
         .contentShape(shape)
         .task(id: life.version) { await YourDay.load(life, date: today) }
@@ -73,15 +75,46 @@ struct HomeDayCard: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    // MARK: What is done
+
+    /// "2/3" for the morning, the day and the evening, side by side.
+    private func tally(_ counts: [HomeDay.Count]) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ForEach(counts) { count in
+                VStack(spacing: 1) {
+                    Text(verbatim: "\(count.done)/\(count.total)").font(FATypography.sans(22, .semibold, relativeTo: .title3)).monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(Self.name(count.part)).font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.85)
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .opacity(count.part.rank < now.rank ? 0.7 : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "home.day.count", defaultValue: "\(Self.name(count.part)): \(count.done) of \(count.total) done"))
+            }
+        }
+        .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 6)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .animation(.easeInOut(duration: 0.3), value: counts)
+    }
+
+    private static func name(_ part: HabitSlot) -> String {
+        switch part {
+        case .morning: HabitSlot.morning.label
+        case .midday: String(localized: "home.day.during", defaultValue: "In the day")
+        case .evening: HabitSlot.evening.label
+        }
+    }
+
     // MARK: The circle
 
     /// As wide as the card, on every phone.
-    private func circle(_ day: DialDay, next: DialStop?, dots: [DialAction]) -> some View {
+    private func circle(_ day: DialDay, next: DialStop?, dots: [DialAction], art: FineArtKind?) -> some View {
         NavigationLink(value: Route.foodLife(.hub)) {
             ViewThatFits(in: .horizontal) {
-                dial(day, next: next, dots: dots, size: 344)
-                dial(day, next: next, dots: dots, size: 328)
-                dial(day, next: next, dots: dots, size: 284)
+                dial(day, dots: dots, art: art, size: 344)
+                dial(day, dots: dots, art: art, size: 328)
+                dial(day, dots: dots, art: art, size: 284)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -92,8 +125,9 @@ struct HomeDayCard: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private func dial(_ day: DialDay, next: DialStop?, dots: [DialAction], size: CGFloat) -> some View {
-        DayDial(day: day, size: size, look: .large, point: next.map(YourDay.centred), actions: dots)
+    private func dial(_ day: DialDay, dots: [DialAction], art: FineArtKind?, size: CGFloat) -> some View {
+        DayDial(day: day, size: size, look: .large, actions: dots, now: minuteOfDay)
+            .overlay { DayMiddle(art: art, size: DayDial.innerDiameter(size: size, actions: !dots.isEmpty)) }
             .allowsHitTesting(false)
             .padding(.horizontal, 6)
     }
@@ -167,7 +201,7 @@ struct HomeDayCard: View {
                 HStack(spacing: HomeDayRow.gap) {
                     Image(systemName: WalkWords.symbol(walk.kind)).font(.system(size: 16, weight: .semibold))
                         .frame(width: HomeDayRow.mark, height: HomeDayRow.mark)
-                        .background(DialTint.color(.training).opacity(0.85), in: Circle())
+                        .background(Color.white.opacity(0.22), in: Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(WalkWords.name(walk)).font(FATypography.sans(17, relativeTo: .body))
@@ -246,7 +280,6 @@ struct HomeDayCard: View {
             onToggle(row)
             return
         }
-        last = id
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { _ = held.insert(id) }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         onToggle(row)
@@ -375,11 +408,12 @@ struct HomeDayRow: View {
     private var icon: some View {
         ZStack {
             if done {
-                Circle().fill(row.look.color)
+                Circle().fill(Color.white)
                 Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hex: 0x12302A))
             } else {
-                Circle().strokeBorder(row.look.color, lineWidth: 1.6)
-                Image(systemName: row.look.symbol).font(.system(size: 17)).foregroundStyle(row.look.color)
+                // White: the card takes the colour of the moment, and a coloured sign would sink into its own.
+                Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.6)
+                Image(systemName: row.look.symbol).font(.system(size: 17)).foregroundStyle(Color.white)
             }
         }
         .frame(width: Self.mark, height: Self.mark)

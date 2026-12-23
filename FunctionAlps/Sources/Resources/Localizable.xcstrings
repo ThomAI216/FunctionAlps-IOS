@@ -16381,7 +16381,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Score fonctionnel %@"
+            "value": "Score Fonctionnel %@"
           }
         }
       }
@@ -39213,7 +39213,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En savoir plus sur votre score fonctionnel"
+            "value": "En savoir plus sur votre Score Fonctionnel"
           }
         }
       }
@@ -39294,6 +39294,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pour aller plus loin"
+          }
+        }
+      }
+    },
+    "signal.about.others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The other signals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les autres signaux"
+          }
+        }
+      }
+    },
+    "signal.about.six": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your six signals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos six signaux"
           }
         }
       }
@@ -57122,70 +57154,6 @@
         }
       }
     },
-    "home.pill.of": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld of %2$lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld sur %2$lld"
-          }
-        }
-      }
-    },
-    "home.pill.new": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld new"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld à lire"
-          }
-        }
-      }
-    },
-    "home.pill.sleepTime": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lldh %2$lldm"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld h %2$lld"
-          }
-        }
-      }
-    },
-    "home.pill.actions": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actions"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actions"
-          }
-        }
-      }
-    },
     "home.routine.allDone": {
       "localizations": {
         "en": {
@@ -73159,13 +73127,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Functional score"
+            "value": "Functional Score"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Score fonctionnel"
+            "value": "Score Fonctionnel"
           }
         }
       }
@@ -73181,7 +73149,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revenir à votre score fonctionnel"
+            "value": "Revenir à votre Score Fonctionnel"
           }
         }
       }
@@ -76717,7 +76685,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre score fonctionnel, 14 derniers jours"
+            "value": "Votre Score Fonctionnel, 14 derniers jours"
           }
         }
       }
@@ -85534,6 +85502,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Équilibre oméga"
+          }
+        }
+      }
+    },
+    "home.day.count": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld of %3$lld done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ : %2$lld sur %3$lld faites"
           }
         }
       }

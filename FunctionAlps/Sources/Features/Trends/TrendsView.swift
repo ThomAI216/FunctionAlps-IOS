@@ -50,7 +50,7 @@ struct TrendsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional score"))
+                    Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional Score"))
                         .font(FATypography.display(34, relativeTo: .largeTitle))
                         .contentTransition(.opacity)
                         .fixedSize(horizontal: false, vertical: true)

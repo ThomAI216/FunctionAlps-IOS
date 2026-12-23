@@ -173,35 +173,43 @@ struct SignalActionRow: View {
     }
 }
 
-/// A read of the library on its own photo.
+/// A read of the library on its own cover (owner, 2026-12-23): the coloured ground of what it is about, a soft light and one
+/// of the app's fine drawings, then its title and reading time.
 struct SignalRelatedCard: View {
     let article: LibraryArticle
-    let cover: URL?
-    let theme: SignalTheme
+    let cover: RelatedCover
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
         VStack(alignment: .leading, spacing: 4) {
-            Spacer(minLength: 90)
+            FineArt(cover.art)
+                .frame(maxWidth: .infinity)
+                .frame(height: 112)
+                .padding(.bottom, 8)
             Text(article.title).font(FATypography.display(22, relativeTo: .title2))
-            Text(String(localized: "signal.about.fromLibrary", defaultValue: "From your library")).font(FATypography.sans(14, relativeTo: .footnote))
+            Text(meta).font(FATypography.sans(14, relativeTo: .footnote))
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(Color.white)
         .padding(20)
-        .frame(maxWidth: .infinity, minHeight: 196, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                AboutGround(theme: theme)
-                CachedCoverImage(url: cover)
-                LinearGradient(colors: [Color.black.opacity(0.05), Color.black.opacity(0.74)], startPoint: .top, endPoint: .bottom)
+                AboutGround(theme: cover.theme)
+                RadialGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0)], center: UnitPoint(x: 0.72, y: 0.08), startRadius: 0, endRadius: 190)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .clipShape(shape)
+        .contentShape(shape)
         .accessibilityElement(children: .combine)
+    }
+
+    private var meta: String {
+        let minutes = article.minutes.map { String(localized: "library.minutes", defaultValue: "\($0) min") }
+        return [String(localized: "signal.about.fromLibrary", defaultValue: "From your library"), minutes].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
