@@ -18,6 +18,8 @@ struct CheckinPageView: View {
     @State private var revealed = false
     @State private var finishing = false
     @State private var finished = false
+    /// Done and saved: one sentence and the way Home, nothing of the day under it (owner, 2026-12-23).
+    @State private var savedShown = false
     /// The signal this page was opened from, and whether Orbi was asked to listen.
     @State private var card: SignalKind?
     @State private var listens = false
@@ -36,7 +38,9 @@ struct CheckinPageView: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            if let model {
+            if savedShown {
+                CheckinSavedView(theme: theme, onHome: goHome).transition(.opacity)
+            } else if let model {
                 switch model.phase {
                 case .ready:
                     ZStack {
@@ -299,10 +303,17 @@ struct CheckinPageView: View {
             closed(model)
             let notifications = dependencies.notifications
             Task { await notifications.askIfNeeded() }
-            // The day is read again from these answers before the next page shows it.
-            if model.kind == .morning { await dependencies.focus.load(recompute: true) }
-            router.replaceCheckin(with: .todayFocus)
+            speech?.leave()
+            withAnimation(.easeInOut(duration: 0.3)) { savedShown = true }
+            // The day is read again from these answers behind the sentence.
+            if model.kind == .morning { let focus = dependencies.focus; Task { await focus.load(recompute: true) } }
         }
+    }
+
+    private func goHome() {
+        router.pop()
+        router.tab = .home
+        router.homePath = []
     }
 
     /// Left without Done: what was moved is still kept.
@@ -334,6 +345,27 @@ struct CheckinPageView: View {
         guard model.checkedIn else { return }
         let notifications = dependencies.notifications
         notifications.momentDone(model.kind == .morning ? .morning : .evening, day: model.day)
+    }
+}
+
+/// The end of a check-in, a first one or one that was changed.
+private struct CheckinSavedView: View {
+    let theme: HomeTheme
+    let onHome: () -> Void
+
+    var body: some View {
+        VStack(spacing: 26) {
+            Spacer()
+            FAOrbMark(size: 150, tone: theme.dark ? .white : .brand).accessibilityHidden(true)
+            Text(String(localized: "checkin.saved.title", defaultValue: "Your check-in is saved."))
+                .font(FATypography.display(35, relativeTo: .largeTitle)).foregroundStyle(theme.ink)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            TalkButton(title: String(localized: "checkin.saved.home", defaultValue: "Back to Home"), theme: theme, main: true, action: onHome)
+        }
+        .padding(.horizontal, 24).padding(.bottom, 24)
+        .sensoryFeedback(.success, trigger: true)
     }
 }
 
