@@ -439,3 +439,23 @@ values
    {"title": "Effects of Maca (Lepidium meyenii Walp.) on Physical Performance in Animals and Humans: A Systematic Review and Meta-Analysis", "year": 2024, "pmid": "39796542", "doi": "10.3390/nu17010107", "url": "https://doi.org/10.3390/nu17010107", "supports": "Review of physical performance; no comparison of moments in the abstract"},
    {"title": "Maca (Lepidium meyenii Walp.) on semen quality parameters: A systematic review and meta-analysis", "year": 2022, "pmid": "36110519", "doi": "10.3389/fphar.2022.934740", "url": "https://doi.org/10.3389/fphar.2022.934740", "supports": "Review: effects unclear"}]'::jsonb, 'ai_draft')
 on conflict (key) do nothing;
+
+-- Better on an empty stomach, not only "no need for food" (iron: MedlinePlus; lipoic acid: Linus Pauling Institute). Decided rows are left alone.
+update public.supplement_timings set empty_stomach = true where key in ('iron', 'alpha_lipoic_acid') and status = 'ai_draft' and with_food is not true;
+
+-- Cautions, as drafts: only those a source of the row itself supports. See doubt 2 of docs/SUPPLEMENTS_TIMINGS.md for those left out.
+update public.supplement_timings t set caution_en = c.en, caution_fr = c.fr from (values
+  ('vitamin_k2', 'If you take blood thinners, ask your practitioner first.', 'Si vous prenez des anticoagulants, demandez d’abord à votre praticien.'),
+  ('vitamin_e', 'If you take blood thinners, ask your practitioner first.', 'Si vous prenez des anticoagulants, demandez d’abord à votre praticien.'),
+  ('omega_3', 'If you take blood thinners, ask your practitioner first.', 'Si vous prenez des anticoagulants, demandez d’abord à votre praticien.'),
+  ('curcumin', 'If you take blood thinners, ask your practitioner first.', 'Si vous prenez des anticoagulants, demandez d’abord à votre praticien.'),
+  ('coq10', 'If you take blood thinners, ask your practitioner first.', 'Si vous prenez des anticoagulants, demandez d’abord à votre praticien.'),
+  ('iron', 'If you take thyroid tablets, ask your practitioner first.', 'Si vous prenez des comprimés pour la thyroïde, demandez d’abord à votre praticien.'),
+  ('calcium', 'If you take thyroid tablets, ask your practitioner first.', 'Si vous prenez des comprimés pour la thyroïde, demandez d’abord à votre praticien.'),
+  ('vitamin_a', 'If you are pregnant or could be, ask your practitioner first.', 'Si vous êtes enceinte ou pourriez l’être, demandez d’abord à votre praticien.'),
+  ('ashwagandha', 'If you are pregnant, or have a liver or thyroid condition, ask your practitioner first.', 'En cas de grossesse, ou de maladie du foie ou de la thyroïde, demandez d’abord à votre praticien.'),
+  ('berberine', 'If you take ciclosporin, ask your practitioner first.', 'Si vous prenez de la ciclosporine, demandez d’abord à votre praticien.'),
+  ('alpha_lipoic_acid', 'If you take medicines for diabetes, ask your practitioner first.', 'Si vous prenez des médicaments contre le diabète, demandez d’abord à votre praticien.'),
+  ('valerian', 'Do not drive after taking it, and do not combine it with alcohol or sedatives.', 'Ne conduisez pas après l’avoir prise, et ne l’associez pas à l’alcool ni à des sédatifs.'),
+  ('probiotics', 'If your immune system is weakened, ask your practitioner first.', 'Si votre système immunitaire est affaibli, demandez d’abord à votre praticien.')) c(key, en, fr)
+ where t.key = c.key and t.status = 'ai_draft' and t.caution_en is null and t.caution_fr is null;

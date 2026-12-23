@@ -29,8 +29,8 @@ it shows inside the wheel of the day when they take it and how long it acts." Bu
 `supplement-research` POST `{query?, brand?, barcode?, locale}` → 202 `{id, status}`; 403 `no_member|consent_required|ai_off`, 429 `daily_limit`, 503 `unavailable`.
 `SupplementLookup` `{id, status: "queued"|"searching"|"reading"|"done"|"not_found"|"failed", product?: SupplementProduct}`.
 `SupplementDay` `{day, taken: [{id, name, moment, at: "HH:mm", ticked: bool, effect?: SupplementEffect}]}`; `at` = the tick's time, else the usual time of that moment in the member's week.
-`SupplementEffect` `{kind: "felt"|"builds"|"steady", starts?, peaks?, ends?` (minutes after taking)`, label, words}`, the main active compound of the product; only from an approved timing.
-`SupplementTip` `{kind: "moment"|"food"|"effect"|"learned", text, sources: [{title, url}]}`; only approved.
+`SupplementEffect` `{kind: "felt"|"builds"|"steady", starts?, peaks?, ends?` (minutes after taking; each may be missing, then no source gives it and no arc is drawn)`, label, words, empty_stomach?: true, caution?}`, the main active compound of the product; only from an approved timing.
+`SupplementTip` `{kind: "moment"|"food"|"effect"|"caution"|"learned", text, empty_stomach?: true` (on `food`)`, sources: [{title, url}]}`; only approved.
 `OwnSupplementDraft` gains optional `entity_id`, `lookup_id`, `purpose`: `sleep|recovery|training|focus|energy|digestion|immunity|skin_hair|bones_joints|general|practitioner|other` ("What do you take it for?", always skippable).
 
 ## Database (`20261223120000_supplement_engine.sql`, additive)
@@ -38,7 +38,7 @@ it shows inside the wheel of the day when they take it and how long it acts." Bu
 |---|---|
 | `supplement_lookups` | id, `key` (folded brand + name, or barcode; one open lookup per key), query, brand, barcode, locale, status, entity_id, product jsonb, sources jsonb, asked (count), spent jsonb (searches, tokens), error, times. **No person.** Members read through the RPC only |
 | `supplement_use_profiles` | one per product entity: the `SupplementUse` fields, best_moments, with_food, sources, status `ai_draft|approved|rejected`, approved_by, approved_at |
-| `supplement_timings` | one per compound `key`: names en/fr, aliases, kind, starts/peaks/ends, half-life low/high (minutes), best_moments, with_food, hours_before_bed, why en/fr, sources (title, doi, pmid), status, approved_by, approved_at. Seed: `supabase/seed/supplement_timings.sql`, all `ai_draft` |
+| `supplement_timings` | one per compound `key`: names en/fr, aliases, kind, starts/peaks/ends, half-life low/high (minutes), best_moments, with_food (false = no need for food), `empty_stomach` (better without), `caution_en`/`caution_fr`, hours_before_bed, why en/fr, sources (title, doi, pmid), status, approved_by, approved_at. Seed: `supabase/seed/supplement_timings.sql`, all `ai_draft` |
 | `supplement_learned` | compound key, purpose, moment, group (`everyone|trains_morning|trains_evening|no_training`), people, share, computed_at; rows under 10 people are never written |
 | `supplement_insights` | a sentence en/fr drafted from a `supplement_learned` row, status, approved_by |
 `member_supplement_items` gains `entity_id`, `lookup_id`, `purpose`. `member_ai_take` gains `supplement_web` 5, `kitchen` 6, `recipe` 6.
@@ -67,3 +67,14 @@ Web search $10 per 1,000 searches, plus tokens. One new product ≈ 3 to 5 searc
 - `supplement_lookup_step(p_id uuid, p_status text)`; an open lookup older than 10 minutes counts as `failed` for everyone who reads it.
 - `supplement_lookup_finish(p_id uuid, p_status text, p_product jsonb, p_sources jsonb, p_spent jsonb, p_error text)` → `{entity_id, is_new, waiting}`. In one transaction: product, brand, ingredients, pictures and use profile into the bank as `draft` / `ai_draft`, the lookup closed, the `member_supplement_items` with this `lookup_id` completed (never one the member corrected by hand).
 - `p_product` = `SupplementProduct` plus `use`, `best_moments: ["morning"|"noon"|"evening"|"bedtime"|"before_training"|"after_training"]`, `with_food: true|false|null`, `images: [{kind: "front"|"label", storage_path, source_url}]`. An existing entity (same folded brand + name, or same barcode) is completed, never overwritten once `verified` / `approved`.
+
+## Decisions of the migration
+- **Caution**: two columns, `caution_en` and `caution_fr`, like the other sentences; the app gets one `caution` in the member's language. The effect carries the main compound's; the tips carry one for every approved compound of the product, also on a prescription. Both languages, or none, to approve.
+- **Prescription wins**: no `moment` or `food` tip and no `empty_stomach` for a prescribed one.
+- **A `felt` timing** is approved with its peak, or with its start and end. A missing time stays missing.
+- **"Around training"** in `use.rhythm` is a moment: given only once the use profile is approved.
+- **Pictures**: `product_images.bucket` says where a picture is (`substance-images` = the dashboard's, `product-images` = the engine's).
+- **Also added**: `barcodes` and `other_ingredients` on the use profile, `product_ingredients.nutrient_key`, and `supplement_decisions` (who decided what, when, refusals too).
+- **Refusing a product** makes it `deprecated`: gone for every member, and never searched again.
+- **`p_id`** of `staff_supplement_decide` is text: a uuid, or the key of a timing. Corrections made while approving a product reach the members who hold what the machine had read, never what they read or wrote themselves.
+- **Learning** counts active own supplements ticked at that moment in the last 28 days, without the demo clinic.
