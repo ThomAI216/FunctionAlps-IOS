@@ -141,8 +141,11 @@ jobs:
             shoot 54-about-stress signal-about-stress 12
             shoot 54b-about-stress-middle signal-about-stress-middle 13
             shoot 55-about-score signal-about-score 12
+            shoot 55b-about-score-six signal-about-score-six 13
+            shoot 56-about-reading signal-about-reading 13
             shootfr 50-about-energy-fr signal-about-energy 12
             shootfr 50b-about-energy-middle-fr signal-about-energy-middle 13
+            shootfr 55b-about-score-six-fr signal-about-score-six 13
           }
           if [ "$ONLY_WIDGETS" = "1" ]; then
             for page in small medium medium-2 large large-2 large-3 lock; do PAGE=$page shootfr "w-$page-fr" widgets 9; done

@@ -40,6 +40,8 @@ enum Showcase {
         case signalAboutEnergyMiddle = "signal-about-energy-middle", signalAboutStressMiddle = "signal-about-stress-middle"
         case signalAboutSleep = "signal-about-sleep", signalAboutDigestion = "signal-about-digestion"
         case signalAboutStress = "signal-about-stress", signalAboutScore = "signal-about-score"
+        /// The score's six signals, and an explanation's related reading (2026-12-23).
+        case signalAboutScoreSix = "signal-about-score-six", signalAboutReading = "signal-about-reading"
         /// The new Library (2026-11-10): the soft-lock sheet, search results, a read with Practice it, a video in the app's player.
         /// (`library` itself is its home.)
         case libraryLocked = "library-locked", librarySearch = "library-search", libraryRead = "library-read", libraryWatch = "library-watch"
@@ -200,7 +202,8 @@ enum Showcase {
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
              .trendsMeals, .scorePage, .scoreScience,
              .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion,
-             .signalAboutEnergyMiddle, .signalAboutStress, .signalAboutStressMiddle, .signalAboutScore: true
+             .signalAboutEnergyMiddle, .signalAboutStress, .signalAboutStressMiddle, .signalAboutScore,
+             .signalAboutScoreSix, .signalAboutReading: true
         default: false
         }
     }
@@ -279,7 +282,8 @@ enum Showcase {
         case .signalAboutSleep: "functionalps://trends/about/sleep"
         case .signalAboutDigestion: "functionalps://trends/about/digestion"
         case .signalAboutStress, .signalAboutStressMiddle: "functionalps://trends/about/stress"
-        case .signalAboutScore: "functionalps://trends/about/score"
+        case .signalAboutScore, .signalAboutScoreSix: "functionalps://trends/about/score"
+        case .signalAboutReading: "functionalps://trends/about/energy"
         case .careplan, .careplanMiddle, .careplanBottom: "functionalps://careplan"
         case .action: "functionalps://action/\(ShowcaseData.actionHabitId)"
         case .card, .cardMiddle, .cardBottom: "functionalps://action/\(ShowcaseData.anatomyHabitId)"
