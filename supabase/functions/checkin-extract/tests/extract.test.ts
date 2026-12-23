@@ -1,5 +1,6 @@
 // checkin-extract: what is sent to Infomaniak, and that only what the menu offers comes back.
 // The module reads its env at load, so each case imports a fresh instance (distinct query string).
+import { JSON_OBJECT_FORMAT } from "../../_shared/json-format.ts"
 import { assert, assertEquals } from "jsr:@std/assert@1"
 
 type Captured = { url: string; body: Record<string, unknown> }
@@ -39,7 +40,7 @@ Deno.test("sovereign: Qwen 3.8 on Infomaniak, thinking off, one JSON object, the
   assert(calls[0].url.startsWith("https://api.infomaniak.com/2/ai/108797/openai/v1/"))
   assertEquals(calls[0].body.model, "Qwen/Qwen3.8-27B-FP8")
   assertEquals(calls[0].body.reasoning_effort, "none")
-  assertEquals(calls[0].body.response_format, { type: "json_object" })
+  assertEquals(calls[0].body.response_format, JSON_OBJECT_FORMAT)
   const user = String((calls[0].body.messages as { content: string }[])[1].content)
   assert(user.includes("energy.body · Energy: 0=Drained"))
   assert(user.includes("gut.comfort.timing · When? (one answer)"))

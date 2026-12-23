@@ -30,6 +30,8 @@ final class CheckinPageModel {
     /// The night before this one, offered until the member moves the slider or says "Same as yesterday".
     private(set) var yesterdayNight: (bed: String, wake: String)?
     private var lastNights: [(bed: Int, wake: Int)] = []
+    /// What the member usually answers: their own pills come first.
+    private(set) var history = PickHistory()
     /// Yesterday's daily check-in is missing: the morning offers to catch it up.
     private(set) var missedYesterday = false
     private(set) var name = ""
@@ -96,6 +98,7 @@ final class CheckinPageModel {
             phase = .ready
             await loadEntries(id)
             await loadNights(id, startedAt: member.profile?.createdAt)
+            await loadUsualFeelings(id)
             // The practice sees last night this morning, whether or not it fills the card.
             if let wearables, wearables.isConnected { Task { await wearables.sync() } }
             if let wearables, let night = await wearables.lastNightAnySource(patientId: id) { use(night) }
@@ -163,11 +166,15 @@ final class CheckinPageModel {
     private func loadNights(_ id: String, startedAt: Date?) async {
         let calendar = Calendar.current
         guard let previous = CheckinDayLabel.previousDay(of: day, calendar: calendar) else { return }
-        var since = day
-        for _ in 0..<6 { since = CheckinDayLabel.previousDay(of: since, calendar: calendar) ?? since }
+        var since = day, week = day
+        for back in 1...PickHistory.days {
+            since = CheckinDayLabel.previousDay(of: since, calendar: calendar) ?? since
+            if back == 6 { week = since }
+        }
         guard let days = try? await checkins.momentsRange(patientId: id, since: since) else { return }
+        for (key, moments) in days where key < day { for moment in moments { history.add(moment: moment.pills) } }
         var clocks: [String: (bed: String, wake: String)] = [:]
-        for (key, moments) in days where key < day {
+        for (key, moments) in days where key < day && key >= week {
             if let m = moments.first(where: { $0.sleepBedTime != nil && $0.sleepWakeTime != nil }), let bed = m.sleepBedTime, let wake = m.sleepWakeTime {
                 clocks[key] = (bed, wake)
             }
@@ -180,6 +187,13 @@ final class CheckinPageModel {
         if kind == .morning, Self.yesterdayApplies(startedAt: startedAt, today: day) {
             missedYesterday = !CheckinEngine.slotIsDone(days[previous] ?? [], .evening)
         }
+    }
+
+    /// The morning's "why" and "what helped" live on their own table. Without them the questions keep their own order.
+    private func loadUsualFeelings(_ id: String) async {
+        guard kind == .morning, let since = Calendar.current.date(byAdding: .day, value: -PickHistory.days, to: checkins.moment) else { return }
+        guard let feelings = try? await checkins.dayFeelings(patientId: id, since: ISO8601.dayString(since)) else { return }
+        for feeling in feelings where feeling.day < day { history.add(feeling: feeling.pills) }
     }
 
     /// False for a member whose profile started today (local day) or later: there is no yesterday to catch up on.

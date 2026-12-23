@@ -1,4 +1,5 @@
 // food-life-extract: how spoken times and days are read, how a patch is merged, the gates, and what is never kept.
+import { JSON_OBJECT_FORMAT } from "../../_shared/json-format.ts"
 import assert from "node:assert/strict"
 import { AI_ON, fakeDb, fakeModel, life, training, withEnv, type World, world } from "../../food-day/tests/fixtures.ts"
 import { validLife } from "../../food-day/life.ts"
@@ -128,7 +129,7 @@ Deno.test("the whole turn: Infomaniak only, JSON mode, no thinking; the answer i
   assert.deepEqual([body.changed, body.weekdays, body.ask], [["work"], [1, 2, 3, 4, 5], "sleep"])
   assert.equal(sent.length, 1)
   assert.equal(sent[0].url, "https://api.infomaniak.com/2/ai/108797/openai/v1/chat/completions")
-  assert.deepEqual([sent[0].body.model, sent[0].body.reasoning_effort, sent[0].body.response_format], ["Qwen/Qwen3.8-27B-FP8", "none", { type: "json_object" }])
+  assert.deepEqual([sent[0].body.model, sent[0].body.reasoning_effort, sent[0].body.response_format], ["Qwen/Qwen3.8-27B-FP8", "none", JSON_OBJECT_FORMAT])
   const messages = sent[0].body.messages as { role: string; content: string }[]
   assert.equal(messages[0].content, SYSTEM_PROMPT)
   assert.ok(messages[1].content.includes("I start at 8:30 on weekdays"))

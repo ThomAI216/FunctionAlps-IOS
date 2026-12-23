@@ -874,6 +874,17 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return row?.model
     }
 
+    func dayFeelings(patientId: String, since: String) async throws -> [DayFeeling] {
+        let rows: [DayFeelingRow] = try await rest.select("patient_day_feelings", query: [
+            PG.select("day,mood,energy,motivation,pills,end_rule"),
+            PG.eq("patient_id", patientId),
+            PG.gte("day", since),
+            PG.order("day"),
+            PG.limit(60),
+        ])
+        return rows.map(\.model)
+    }
+
     func saveDayFeeling(patientId: String, feeling f: DayFeeling) async throws {
         let row: ColumnPatch = [
             "patient_id": .string(patientId),

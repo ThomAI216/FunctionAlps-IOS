@@ -8,7 +8,7 @@ struct CheckinItemView: View {
 
     var body: some View {
         switch item {
-        case .question(let question): pills(question)
+        case .question(let question): CheckinPillsView(model: model, question: question, ink: ink)
         case .slider(let path, let spec): slider(path, spec)
         case .stool: CheckinStoolView(model: model, ink: ink)
         case .flags:
@@ -16,18 +16,6 @@ struct CheckinItemView: View {
                 .background(FAColor.cream, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .environment(\.colorScheme, .light)
                 .id("showcase.flags")
-        }
-    }
-
-    private func pills(_ question: CheckinQuestion) -> some View {
-        let picked = Set(model.sheet.picked(question.path))
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(question.title).font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ink.soft)
-            FlowLayout(spacing: 8) {
-                ForEach(question.options) { option in
-                    CheckinPill(label: option.label, on: picked.contains(option.key), ink: ink) { model.edit { $0.toggle(question, option.key) } }
-                }
-            }
         }
     }
 
@@ -44,6 +32,53 @@ struct CheckinItemView: View {
                 model.edit { $0.setSlider(path, Double(FeelingValues.stored(next))) }
             }
         }
+    }
+}
+
+/// A question's answers: the member's usual ones first, the others behind "Show more". The order is taken once, when the question
+/// appears, so no pill moves under the finger; a picked one is never hidden.
+private struct CheckinPillsView: View {
+    let model: CheckinPageModel
+    let question: CheckinQuestion
+    let ink: CheckinCardInk
+    @State private var order: [PillOption]?
+    @State private var front: Set<String> = []
+    @State private var all = false
+
+    var body: some View {
+        let picked = Set(model.sheet.picked(question.path))
+        // "How did it show up?" changes its options with the mood: only what the question offers now is drawn.
+        let offered = Set(question.options.map(\.key))
+        let options = (order ?? question.options).filter { offered.contains($0.key) }
+        let shown = all ? options : options.filter { front.contains($0.key) || picked.contains($0.key) }
+        let left = options.count - shown.count
+        VStack(alignment: .leading, spacing: 10) {
+            Text(question.title).font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ink.soft)
+            FlowLayout(spacing: 8) {
+                ForEach(shown) { option in
+                    CheckinPill(label: option.label, on: picked.contains(option.key), ink: ink) {
+                        front.insert(option.key)
+                        model.edit { $0.toggle(question, option.key) }
+                    }
+                }
+                if left > 0 {
+                    Button { withAnimation(.easeInOut(duration: 0.25)) { all = true } } label: {
+                        Text(String(localized: "checkin.pills.more", defaultValue: "Show \(left) more"))
+                            .font(FATypography.sans(14, .semibold, relativeTo: .callout)).underline().foregroundStyle(ink.main)
+                            .padding(.horizontal, 10).frame(minHeight: 38).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .onAppear { if order == nil { arrange() } }
+        .onChange(of: question.options.map(\.key)) { arrange() }
+    }
+
+    private func arrange() {
+        let arranged = model.history.arranged(question)
+        order = arranged.options
+        front = Set(arranged.options.prefix(arranged.front).map(\.key))
     }
 }
 

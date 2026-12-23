@@ -7,6 +7,7 @@
 //
 // SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract). Never OpenAI.
 // Neither the question nor the answer is ever logged or stored.
+import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
 import { type Card, type CardSource, dayFacts, fillCards, RECIPE_TAGS, readOnce, validRequests } from "./cards.ts"
 import { contextText, LIMITS, type MealRow, NUTRIENT_FIELDS, type Targets } from "./food.ts"
 import { fixedAnswer, type Lang, postcheckHit, precheck } from "./guard.ts"
@@ -202,7 +203,7 @@ export async function runCoach(raw: unknown, store: CoachStore, options: Options
       max_tokens: 500,
       stream: false,
       reasoning_effort: "none",
-      response_format: { type: "json_object" },
+      response_format: JSON_OBJECT_FORMAT,
     }),
   })
   if (!resp.ok) {

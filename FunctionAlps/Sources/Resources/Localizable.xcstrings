@@ -5010,6 +5010,22 @@
         }
       }
     },
+    "checkin.pills.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %lld more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir %lld de plus"
+          }
+        }
+      }
+    },
     "checkin.priority": {
       "localizations": {
         "en": {
@@ -31778,6 +31794,22 @@
         }
       }
     },
+    "pill.good_company": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good company, a long talk"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bon moment entre amis, longue discussion"
+          }
+        }
+      }
+    },
     "pill.good_sleep": {
       "localizations": {
         "en": {
@@ -32034,6 +32066,22 @@
         }
       }
     },
+    "pill.late_work": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working late"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travail tardif"
+          }
+        }
+      }
+    },
     "pill.light": {
       "localizations": {
         "en": {
@@ -32238,6 +32286,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuit"
+          }
+        }
+      }
+    },
+    "pill.night_out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A night out, a party"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortie, fête"
           }
         }
       }

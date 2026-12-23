@@ -68,6 +68,7 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
 
     /// How the member said they feel as this day starts; nil when none was saved. Not a check-in moment.
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling?
+    func dayFeelings(patientId: String, since: String) async throws -> [DayFeeling]
     /// One row per (patient, day); saving again edits it.
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws
     /// After a hard morning, the daily check-in's "how was the rest of your day?" — the two `evening_*` columns of the day's
@@ -546,6 +547,7 @@ extension FunctionAlpsBackend {
     func scheduledWorkouts(from: String, to: String) async throws -> [ScheduledWorkout] { [] }
     func completeCalendarEntry(entryId: String, runId: String) async throws -> Bool { false }
     func dayFeeling(patientId: String, day: String) async throws -> DayFeeling? { nil }
+    func dayFeelings(patientId: String, since: String) async throws -> [DayFeeling] { [] }
     func saveDayFeeling(patientId: String, feeling: DayFeeling) async throws {}
     func eveningFollowup(patientId: String, day: String) async throws -> EveningFollowup? { nil }
     func kickoffRun(patientId: String, day: String) async throws -> KickoffRun? { nil }
