@@ -99,11 +99,13 @@ struct DayDial: View {
         }
         .onChange(of: change) { old, _ in
             let now = Date()
+            // Read before `settled` falls: it says whether the old day had arrived.
             origin = marks(goal(old.day, old.lit), at: now)
             growing = false
+            settled = false
             changedAt = now
         }
-        // A small dial rests once it has arrived: seven of them must not run seven clocks.
+        // Every dial has arrived by then; a small one also rests, for seven of them must not run seven clocks.
         .task(id: change) {
             settled = false
             try? await Task.sleep(for: .seconds(2.2))
@@ -163,7 +165,8 @@ struct DayDial: View {
     private static let stillTime = 1.75
 
     private func marks(_ goal: [DialMark], at date: Date) -> [DialMark] {
-        if still { return goal }
+        // Once settled the day stands, whatever the timeline says: one that never ticks (seen on a pushed page) left the ring empty.
+        if still || settled { return goal }
         guard let origin else { return DialMark.blank }
         let time = date.timeIntervalSince(changedAt)
         let whole = Self.glide + (growing ? Self.sweep : 0)
