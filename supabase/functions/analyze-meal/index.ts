@@ -30,7 +30,7 @@
 //
 // De-identified: only the image/description leaves; never a name.
 // North-star: a good ESTIMATE to mirror how the body reacts — not clinical precision.
-import { onAnthropic } from "../_shared/orbi-anthropic.ts"
+import { claudeFor } from "../_shared/orbi-anthropic.ts"
 import { createServiceRoleClient, createUserScopedClient } from "../_shared/meals/supabase.ts"
 import {
   completionPatch,
@@ -216,7 +216,10 @@ Deno.serve(async (req: Request) => {
     statedItems,
   }
   // Asked only once OpenAI has refused: who is signed in, as the auth server says, never the body.
-  const ident = await identifyMeal(identifyInput, async () => onAnthropic((await createUserScopedClient(req).auth.getUser()).data.user?.id))
+  const ident = await identifyMeal(identifyInput, async () => {
+    const me = createUserScopedClient(req)
+    return claudeFor(me, (await me.auth.getUser()).data.user?.id)
+  })
 
   // ── 6. IDENTIFICATION FAILED ──────────────────────────────────────────────
   if (!ident.ok) {

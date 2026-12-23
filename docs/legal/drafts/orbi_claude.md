@@ -1,4 +1,4 @@
-# DRAFT, not approved, not shown to anybody: consent `orbi_claude`
+# DRAFT in the database (review_status draft_pending_legal_review), not approved, not shown to anybody: consent `orbi_claude`
 
 Optional, separate, off by default, withdrawable at any time in the consents page. Without it Orbi works with Infomaniak only. To be read by
 the lawyer before `consent_definitions` gets it (review_status `draft` until Thomas approves). The texts `ai_analysis` (sections 4 and 5),
@@ -13,6 +13,7 @@ the lawyer before `consent_definitions` gets it (review_status `draft` until Tho
 **Ce qui n'est pas joint.** Votre nom, votre adresse électronique, votre date de naissance et votre numéro de dossier. Vos propres mots ou une photo peuvent quand même vous
 identifier : ces données ne sont donc pas anonymes. Évitez d'y mettre des noms.
 **Où, et combien de temps.** Chez Anthropic, aux États-Unis, conservées jusqu'à 30 jours, puis supprimées. Elles ne servent pas à entraîner ses modèles.
+**Une exception que vous décidez.** Sans votre accord, vos données de santé ne vont pas chez Anthropic, comme l'explique « Comment l'IA est utilisée ».
 **Si vous refusez.** Orbi fonctionne avec Infomaniak, en Suisse. Rien d'autre ne change.
 **Orbi n'est pas un professionnel de santé.** Il ne pose pas de diagnostic et ne propose pas de traitement.
 Bouton : J'accepte · Non, garder Orbi en Suisse
@@ -26,6 +27,7 @@ photos of menus or meals you give him. This is health data.
 **What is not attached.** Your name, email address, date of birth and file number. Your own words or a photo can still identify you, so this data is not anonymous. Please
 leave names out.
 **Where, and for how long.** With Anthropic, in the United States, kept for up to 30 days, then deleted. It is not used to train its models.
+**An exception you decide.** Without your agreement your health data does not go to Anthropic, as “How AI is used” explains.
 **If you say no.** Orbi works with Infomaniak, in Switzerland. Nothing else changes.
 **Orbi is not a health professional.** He makes no diagnosis and suggests no treatment.
 Buttons: I agree · No, keep Orbi in Switzerland

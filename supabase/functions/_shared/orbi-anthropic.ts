@@ -19,6 +19,26 @@ export function onAnthropic(userId: string | null | undefined): boolean {
   return (Deno.env.get("ORBI_ANTHROPIC_USER_IDS") ?? "").split(",").map((id) => id.trim().toLowerCase()).filter(Boolean).includes(userId.toLowerCase())
 }
 
+/** Orbi is open to every member (secret ORBI_OPEN=true). Who said no to Claude, or has not chosen, is answered by Infomaniak. */
+export const orbiOpen = (): boolean => Deno.env.get("ORBI_OPEN") === "true"
+
+type Rpc = { rpc(fn: string): PromiseLike<{ data: unknown; error: unknown }> }
+/**
+ * May THIS member's words go to Anthropic? The owner's list, or their own yes to the current approved text of the consent `orbi_claude`,
+ * read under their session on every request: a withdrawal counts at once. Anything unclear is a no.
+ */
+export async function claudeFor(db: unknown, userId: string | null | undefined): Promise<boolean> {
+  if (!userId || !Deno.env.get("ANTHROPIC_API_KEY")) return false
+  if (onAnthropic(userId)) return true
+  if (!orbiOpen()) return false
+  try {
+    const { data, error } = await (db as Rpc).rpc("member_has_orbi_claude_consent")
+    return !error && data === true
+  } catch {
+    return false
+  }
+}
+
 export type Turn = { role: "user" | "assistant"; content: string }
 export type OrbiAsk = { name: string; system: string; messages: Turn[]; /** Read with the last message: a JPEG in base64, or an https address. */ images?: string[]; fetch?: typeof fetch; budgetMs?: number }
 

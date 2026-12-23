@@ -14,7 +14,7 @@
 // so the questions are never copied here. It is bounded and every answer read back is checked against it:
 // a key the menu does not offer is dropped, never passed on.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
-import { askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
+import { askAnthropic } from "../_shared/orbi-anthropic.ts"
 
 const PRODUCT = Deno.env.get("INFOMANIAK_AI_PRODUCT_ID") ?? Deno.env.get("INFOMANIAK_PRODUCT_ID") ?? "108797"
 const API_KEY = Deno.env.get("INFOMANIAK_AI_API_KEY")
@@ -114,8 +114,8 @@ function filterToMenu(raw: unknown, menu: Menu): { sliders: Record<string, numbe
   return out
 }
 
-/** `userId`: the signed-in account, as auth.getUser() verified it. */
-export async function extractFromNote(input: ExtractInput, userId?: string): Promise<ExtractResult> {
+/** `claude`: what claudeFor() answered for the signed-in member. */
+export async function extractFromNote(input: ExtractInput, claude = false): Promise<ExtractResult> {
   if (!API_KEY) return { status: 500, body: { error: "INFOMANIAK_AI_API_KEY not configured in Supabase secrets" } }
   const note = typeof input.note === "string" ? input.note.trim() : ""
   if (note.length < 3) return { status: 400, body: { error: "The note is too short or empty" } }
@@ -124,7 +124,7 @@ export async function extractFromNote(input: ExtractInput, userId?: string): Pro
   if (!menu) return { status: 400, body: { error: "The menu is missing or malformed" } }
 
   const userMessage = `MENU\n${menuText(menu)}\n\nWHAT THE MEMBER SAID ABOUT THEIR DAY:\n"""\n${note}\n"""`
-  if (onAnthropic(userId)) {
+  if (claude) {
     const text = await askAnthropic({ name: "checkin-extract", system: SYSTEM_PROMPT, messages: [{ role: "user", content: userMessage }] })
     try {
       if (text) return { status: 200, body: filterAnswers(JSON.parse(stripFences(text)), menu) }
