@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "Your day" on Home (owner, 2026-12-23): how much of the morning, the day and the evening is done, then the day as a circle across the
-/// whole card with the drawing of the moment in its middle (Orbi when nothing is due), on the colour of that moment, and under it the
+/// "Your day" on Home (owner, 2026-12-23): the day as a circle across the whole card with the drawing of the moment in its middle (Orbi
+/// when nothing is due), on the colour of that moment; under it how much of the morning, the day and the evening is done, and the
 /// actions still to do: a done one leaves and the next comes in. Each action is also a dot on the circle, and ticking it fills the dot.
 /// The circle opens the member's day, the line at the bottom opens the whole list. Which lines show, and where the dots stand, is `HomeDay`.
 struct HomeDayCard: View {
@@ -36,13 +36,13 @@ struct HomeDayCard: View {
         let moment = DayNow.pick(day: day, minute: minuteOfDay, rows: all)
         VStack(spacing: 4) {
             if !whole { title.padding(.horizontal, 20) }
-            if !noneYet, !failed { tally(HomeDay.counts(all)) }
             circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed), art: moment.art)
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
                 if let note {
                     Text(note).font(FATypography.sans(15, relativeTo: .callout)).fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
                 }
+                if !noneYet, !failed { tally(HomeDay.counts(all)) }
                 // Whole: the order of the day, and nothing moves when it is ticked.
                 list(whole ? all : HomeDay.shown(all, now: now, held: held))
                 walked
@@ -93,7 +93,7 @@ struct HomeDayCard: View {
                 .accessibilityLabel(String(localized: "home.day.count", defaultValue: "\(Self.name(count.part)): \(count.done) of \(count.total) done"))
             }
         }
-        .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 6)
+        .padding(.top, 2).padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .animation(.easeInOut(duration: 0.3), value: counts)
     }

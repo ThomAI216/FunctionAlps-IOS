@@ -7,6 +7,7 @@ import SwiftUI
 struct TrendsMealQualityBlock: View {
     let page: TrendsEngine.Page
     @State private var explaining: MealScoreKind?
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         let history = ScoreHistory.build(food: page.food, days: page.days)
@@ -16,8 +17,9 @@ struct TrendsMealQualityBlock: View {
                 VStack(alignment: .leading, spacing: 4) {
                     FuelHeading(String(localized: "trends.meals.title", defaultValue: "Your meals"))
                     Text(String(localized: "trends.meals.note", defaultValue: "Your average over \(page.days.count) days, out of 100."))
-                        .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+                        .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ground.muted)
                         .fixedSize(horizontal: false, vertical: true)
+                        .groundShade().padding(.horizontal, ground.inset)
                 }
                 VStack(spacing: 12) {
                     ForEach(kinds) { kind in
@@ -28,8 +30,10 @@ struct TrendsMealQualityBlock: View {
                 }
                 .fuelClock()
                 ScoreLegalNote(withCarbs: kinds.contains(.glycemic))
+                    .padding(16)
+                    .groundPane(radius: 24)
             }
-            .sheet(item: $explaining) { ScoreExplainerView(kind: $0) }
+            .sheet(item: $explaining) { ScoreExplainerView(kind: $0).offGround() }
             #if DEBUG
             .onAppear { if let kind = Showcase.scoreKind { explaining = kind } }
             #endif

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Orbi and the question of the moment, always first on Home's sheet (owner, 2026-12-23). A tap opens the check-in, already listening.
+/// Orbi and the question of the moment, first under the mountain, on the page's own ground (owner, 2026-12-23). A tap opens the check-in, already listening.
 struct HomeOrbiAsk: View {
     let ask: HomeAsk
-    let theme: HomeTheme
+    let page: LivingPage
     let onTell: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -11,7 +11,7 @@ struct HomeOrbiAsk: View {
         let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 14))
         Button(action: onTell) {
             layout {
-                FAOrbMark(size: 112, tone: theme.dark ? .white : .brand).allowsHitTesting(false)
+                FAOrbMark(size: 112, tone: page.dark ? .white : .brand).allowsHitTesting(false)
                 words
             }
             .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
@@ -26,11 +26,11 @@ struct HomeOrbiAsk: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(ask.text)
                 .font(FATypography.display(26, relativeTo: .title))
-                .foregroundStyle(theme.ink)
+                .foregroundStyle(page.ink)
                 .contentTransition(.opacity)
             Text(String(localized: "home.orbi.tell", defaultValue: "Tell me, I'll note it all."))
                 .font(FATypography.sans(15, relativeTo: .callout))
-                .foregroundStyle(theme.muted)
+                .foregroundStyle(page.muted)
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)

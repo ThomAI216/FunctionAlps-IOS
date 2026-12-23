@@ -102,14 +102,18 @@ struct GroceryExtrasList: View {
     let extras: [GroceryExtra]
     let leaving: String?
     let takeOut: (GroceryExtra) -> Void
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 12) {
             FuelHeading(String(localized: "grocery.extras", defaultValue: "Recipes you added"))
-            ForEach(extras) { extra in
-                row(extra)
-                if extra.id != extras.last?.id { PlanHairline() }
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(extras) { extra in
+                    row(extra)
+                    if extra.id != extras.last?.id { PlanHairline() }
+                }
             }
+            .modifier(FoodRowsPane())
         }
     }
 
@@ -117,8 +121,8 @@ struct GroceryExtrasList: View {
         HStack(spacing: 8) {
             NavigationLink(value: Route.recipe(extra.recipeId)) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(extra.title).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-                    Text(BasketWords.line(extra)).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    Text(extra.title).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(ground.ink)
+                    Text(BasketWords.line(extra)).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ground.muted)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
@@ -128,9 +132,9 @@ struct GroceryExtrasList: View {
             Button { takeOut(extra) } label: {
                 ZStack {
                     if leaving == extra.id {
-                        ProgressView().tint(HomeTheme.day.ink)
+                        ProgressView().tint(ground.ink)
                     } else {
-                        Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTheme.day.green)
+                        Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(ground.way)
                     }
                 }
                 .frame(width: 44, height: 44)

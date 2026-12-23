@@ -264,7 +264,8 @@ enum LibraryLogic {
                         locked: row?.isLocked ?? false,
                         done: doneSet.contains("\(t.id):\(l.contentSlug)"),
                         publishedAt: row?.publishedAt,
-                        coverURL: coverURL(row?.coverUrl)
+                        coverURL: coverURL(row?.coverUrl),
+                        minutes: row.flatMap { LibraryArticle(row: $0).minutes }
                     )
                 }
             let done = doneBySlug[t.slug] ?? 0
@@ -341,7 +342,8 @@ enum LibraryLogic {
                 lockReason: gated ? .programme : lockReason(locked: locked, stage: bundle?.stage),
                 supplement: false,
                 track: ReaderResult.TrackRef(slug: track.slug, title: track.title, index: index, total: track.lessons.count),
-                pair: pair
+                pair: pair,
+                cover: LibraryCovers.lessons(of: track)[index]
             )
         }
         guard let row else { return nil }

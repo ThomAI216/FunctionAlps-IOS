@@ -1,13 +1,21 @@
 import SwiftUI
 
-/// The colours a check-in card writes with: white on its own colour, ink on the grey of a card that waits.
+/// The colours a check-in card writes with: white on its own colour; on a card that waits, the ink of the page or of the grey.
 struct CheckinCardInk: Equatable {
     let kind: SignalKind
     let waiting: Bool
     let dark: Bool
+    var paint: CheckinPaint? = nil
 
-    var main: Color { waiting && !dark ? Color(hex: 0x2A3B34) : waiting ? Color(hex: 0xDCE3DD) : .white }
-    var soft: Color { main.opacity(waiting ? 0.78 : 0.88) }
+    var main: Color {
+        guard waiting else { return .white }
+        if let paint { return paint.ink }
+        return dark ? Color(hex: 0xDCE3DD) : Color(hex: 0x2A3B34)
+    }
+    var soft: Color {
+        if waiting, let paint { return paint.soft }
+        return main.opacity(waiting ? 0.78 : 0.88)
+    }
     var track: Color { waiting ? (dark ? Color(hex: 0xC4DECC) : Color(hex: 0x2E5438)).opacity(0.2) : Color.white.opacity(0.3) }
     var fill: Color { .white }
     /// `value` is the number on the slider. The slider's orb and line: the brand's green (white at night) until there is an answer, then the score's own colour.
@@ -15,7 +23,7 @@ struct CheckinCardInk: Equatable {
         guard let value else { return waiting && !dark ? SignalRGB(hex: 0x2E5438) : SignalRGB(r: 1, g: 1, b: 1) }
         return SignalPalette.shine(kind, score: Double(kind.shown(value)), lift: 0.3)
     }
-    var pill: Color { waiting ? main.opacity(0.1) : Color.white.opacity(0.18) }
+    var pill: Color { waiting ? main.opacity(paint == nil ? 0.1 : CheckinTone.pill(dark: dark)) : Color.white.opacity(0.18) }
     var pillOn: Color { waiting && !dark ? Color(hex: 0x2E5438) : .white }
     var pillOnText: Color { waiting && !dark ? .white : Color(hex: 0x1A1A16) }
 }

@@ -42,9 +42,9 @@ struct LibrarySearchResultsView: View {
     private var articles: some View {
         VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "library.search.articles", defaultValue: "Articles"), note: "\(results.articles.count)")
-            ForEach(results.articles) { article in
+            ForEach(Array(zip(results.articles, LibraryCovers.covers(for: results.articles))), id: \.0.id) { article, cover in
                 let day = FoundationLibraryLogic.opensOn(article, today: today)
-                LibraryArtRow(topic: article.topicKey, title: article.title, subtitle: line(article, lockedDay: day),
+                LibraryArtRow(cover: cover, title: article.title, subtitle: line(article, lockedDay: day),
                               end: day == nil ? .chevron : .locked) { onArticle(article) }
             }
         }
@@ -54,10 +54,10 @@ struct LibrarySearchResultsView: View {
     private var habits: some View {
         VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "library.search.habits", defaultValue: "Habits"), note: "\(results.habits.count)")
-            ForEach(results.habits) { habit in
+            ForEach(Array(zip(results.habits, LibraryCovers.covers(named: results.habits.map { (slug: "", title: $0.title) }))), id: \.0.id) { habit, cover in
                 let line = [habit.moment?.label, String(localized: "library.practice.inActions", defaultValue: "in your actions")]
                     .compactMap { $0 }.joined(separator: " · ")
-                LibraryArtRow(title: habit.title, subtitle: line) { onHabit(habit) }
+                LibraryArtRow(cover: cover, title: habit.title, subtitle: line) { onHabit(habit) }
             }
         }
         .padding(.bottom, 24)
@@ -66,8 +66,8 @@ struct LibrarySearchResultsView: View {
     private var videos: some View {
         VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "library.search.videos", defaultValue: "Videos"), note: "\(results.videos.count)")
-            ForEach(results.videos) { video in
-                LibraryArtRow(title: video.title, subtitle: LibraryVideoCopy.source(video)) { onVideo(video) }
+            ForEach(Array(zip(results.videos, LibraryCovers.covers(for: results.videos))), id: \.0.id) { video, cover in
+                LibraryArtRow(cover: cover, title: video.title, subtitle: LibraryVideoCopy.source(video)) { onVideo(video) }
             }
         }
     }

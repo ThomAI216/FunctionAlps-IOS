@@ -7,7 +7,8 @@ extension ActionCardView {
     func cardBody(_ content: ActionCardContent, face shown: HabitFace) -> some View {
         let detail = shown == .easy ? (content.easyDescription ?? content.description)
             : shown == .progression ? (content.furtherDescription ?? content.description) : content.description
-        if let url = content.imageURL {
+        // A photo shows a person doing it; the other actions have their drawing at the top of the page.
+        if content.kind == .movement, let url = content.imageURL {
             CachedCoverImage(url: url)
                 .frame(height: 180).frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -120,10 +121,20 @@ extension ActionCardView {
     }
 
     private func articleRow(_ article: (slug: String, title: String?)) -> some View {
-        linkRow(title: String(localized: "action.read", defaultValue: "Read in the library"),
-                note: article.title ?? String(localized: "action.read.fallback", defaultValue: "The article for this action"),
-                symbol: "chevron.right") { router.push(.read(article.slug)) }
-            .padding(.top, 14)
+        let title = article.title ?? String(localized: "action.read.fallback", defaultValue: "The article for this action")
+        return Button { router.push(.read(article.slug)) } label: {
+            CoverCard(cover: LibraryCovers.cover(slug: article.slug, title: article.title ?? ""), place: CoverPlace(x: 0.64, y: 0.36, reach: 76), minHeight: 200) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(String(localized: "action.read", defaultValue: "Read in the library")).font(FATypography.sans(14, relativeTo: .footnote))
+                    Text(title).font(FATypography.display(24, relativeTo: .title2))
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 92)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .padding(.top, 26)
     }
 
     // MARK: Evolution (the ladder)

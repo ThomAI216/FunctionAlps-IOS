@@ -4,6 +4,7 @@ import SwiftUI
 struct TrendsFoodBlock: View {
     let page: TrendsEngine.Page
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(\.groundInk) private var ground
     /// The targets the signs and the instruments are read against. The member is kept by the app: no read of its own.
     @State private var profile: MemberProfile?
     @State private var showAll = false
@@ -18,7 +19,8 @@ struct TrendsFoodBlock: View {
             FuelHeading(String(localized: "trends.food.title", defaultValue: "What you ate, and how you felt"))
             if meals.isEmpty {
                 Text(String(localized: "trends.food.empty", defaultValue: "No meals logged in this period yet."))
-                    .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+                    .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ground.muted)
+                    .groundShade().padding(.horizontal, ground.inset)
             }
             MealCardList(meals: showAll ? meals : Array(meals.prefix(Self.firstMeals)), profile: profile, today: page.today, felt: { felt[$0.id] })
             if meals.count > Self.firstMeals { earlier }
@@ -36,6 +38,7 @@ struct TrendsFoodBlock: View {
         TrendTextLink(title: showAll
             ? String(localized: "trends.food.fewerMeals", defaultValue: "Show fewer meals")
             : String(localized: "trends.food.moreMeals", defaultValue: "Show earlier meals"), chevron: false) { showAll.toggle() }
+            .groundShade().padding(.horizontal, ground.inset)
     }
 }
 

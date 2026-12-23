@@ -6,6 +6,8 @@ import SwiftUI
 struct LibrarySoftLock: Identifiable, Equatable {
     let day: Int
     let titles: [String]
+    /// The cover the member tapped, pale here as there.
+    var cover: LibraryCover? = nil
     var id: Int { day }
 }
 
@@ -18,11 +20,10 @@ struct LibrarySoftLockSheet: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
-                FineArt(.breath)
-                    .padding(24)
-                    .frame(height: 250)
+                CoverArt(kind: cover.art, place: CoverPlace(x: 0.5, y: 0.5, reach: 82), tint: Color(hex: cover.theme.ink))
+                    .frame(height: 260)
                     .frame(maxWidth: .infinity)
-                    .background(LinearGradient(colors: [Color(hex: 0xCBD8D0), Color(hex: 0xAFC2B8)], startPoint: .top, endPoint: .bottom))
+                    .background { Color(hex: 0xFAF8F5).overlay { Color(hex: cover.theme.ink, opacity: 0.12) } }
                 words
                     .padding(.horizontal, 24).padding(.top, 30).padding(.bottom, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,6 +36,8 @@ struct LibrarySoftLockSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(HomeTheme.day.sheetTop)
     }
+
+    private var cover: LibraryCover { lock.cover ?? LibraryCovers.cover(slug: "", title: lock.titles.first ?? "") }
 
     private var words: some View {
         let eyebrow = [String(localized: "library.day.n", defaultValue: "Day \(lock.day)"), dayTitle].compactMap { $0 }.joined(separator: " · ")

@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// Home's two looks (approved mockup, 2026-12-22): cream and sage by day, near-black in the evening.
+/// Home's two looks: light by day, dark from 17:24 until 5:30. When they change is the living ground's to say (`LivingPage.dark`).
 struct HomeTheme: Equatable, Sendable {
     let dark: Bool
 
     static let day = HomeTheme(dark: false)
     static let night = HomeTheme(dark: true)
+
+    static func on(_ page: LivingPage) -> HomeTheme { page.dark ? .night : .day }
+    /// The look of this moment.
+    static var now: HomeTheme { on(HomeClock.page()) }
 
     var ink: Color { dark ? Color(hex: 0xF6F4EE) : Color(hex: 0x1A1A16) }
     var ink2: Color { dark ? Color(hex: 0xDCE3DD) : Color(hex: 0x2A3B34) }

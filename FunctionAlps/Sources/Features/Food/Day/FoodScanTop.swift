@@ -1,19 +1,7 @@
 import Foundation
 
-/// What stands at the top of Food, above "Scan your lunch". The photo is the default; the drawing is the other idea the owner is weighing,
-/// one word away.
+/// What the top of Food says and offers at this hour: the scan's button, how many meals the day holds, and the meal the plan has for now.
 enum FoodScanTop {
-    enum Style: Sendable { case photo, drawing }
-    static let style: Style = .photo
-
-    enum Picture: Equatable, Sendable {
-        /// The recipe planned for this meal.
-        case planned(path: String, title: String)
-        /// The member's own latest picture of a meal.
-        case own(path: String)
-        case drawing
-    }
-
     /// The meal this hour is for: the same words as Home's scan.
     static func meal(at hour: Int) -> MealLog.MealType {
         switch hour {
@@ -24,18 +12,37 @@ enum FoodScanTop {
         }
     }
 
+    /// The colour of the day's card, by the meal this hour is for: brown, green, teal, indigo, as on the meals under it.
+    static func ground(at hour: Int) -> MealGround {
+        switch meal(at: hour) {
+        case .breakfast: .breakfast
+        case .lunch: .lunch
+        case .snack: .snack
+        case .dinner, .other: .dinner
+        }
+    }
+
+    static func scan(at hour: Int) -> String {
+        switch meal(at: hour) {
+        case .breakfast: String(localized: "home.scan.breakfast", defaultValue: "Scan breakfast")
+        case .lunch: String(localized: "home.scan.lunch", defaultValue: "Scan lunch")
+        case .snack: String(localized: "home.scan.snack", defaultValue: "Scan a snack")
+        case .dinner, .other: String(localized: "home.scan.dinner", defaultValue: "Scan dinner")
+        }
+    }
+
+    /// "Two meals today", in figures from two on.
+    static func count(_ meals: Int) -> String {
+        switch meals {
+        case ...0: String(localized: "food.day.a11y.none", defaultValue: "Nothing logged yet.")
+        case 1: String(localized: "food.day.count.one", defaultValue: "One meal today")
+        default: String(localized: "food.day.count.many", defaultValue: "\(meals) meals today")
+        }
+    }
+
     /// The meal the plan has for this hour, still to eat.
     static func planned(_ day: PlanDay?, hour: Int) -> PlannedMeal? {
         let type = meal(at: hour)
         return day?.meals.first { $0.mealType == type && !$0.isLogged && !$0.excluded }
-    }
-
-    /// Real food only: the planned recipe's picture, else the member's own last photo, else the drawing. `canShow` = the app can read it.
-    static func picture(style: Style = style, plan day: PlanDay?, meals: [MealLog], hour: Int, canShow: (String) -> Bool) -> Picture {
-        guard style == .photo else { return .drawing }
-        if let planned = Self.planned(day, hour: hour), let path = planned.recipe.imagePath, canShow(path) { return .planned(path: path, title: planned.recipe.title) }
-        let photographed = meals.filter { $0.photoPath != nil }
-        if let path = photographed.max(by: { $0.loggedAt < $1.loggedAt })?.photoPath { return .own(path: path) }
-        return .drawing
     }
 }

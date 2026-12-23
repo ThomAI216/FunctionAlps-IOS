@@ -139,6 +139,8 @@ private struct CheckinStoolView: View {
             BristolChartSheet(selected: specials.bristol, accent: Color(hex: GutSchema.stool.accentHex)) { type in
                 model.edit { $0.gut[.stool, default: .empty].specials.bristol = type }
             }
+            // The chart is a light page, also in the evening.
+            .preferredColorScheme(.light)
         }
         #if DEBUG
         .task {

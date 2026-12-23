@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Trends tab (approved mockup, 2026-12-22): Home's ring and Home's signal cards on a cream that turns green, no cards inside cards.
+/// The Trends tab (approved pictures, 2026-12-23): Home's ring and Home's signal cards on the page's own ground, navy that turns light.
 /// Top to bottom: the functional score with its curve (its name is the page's title, owner, 2026-12-23), the way to its explanation, the six signals (a tap opens one in place), the plan, what they ate and how
 /// they felt, the member's day, and the ways on. Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
 /// the one sentence per signal comes from a fixed, owner-approved set (`TrendSentence`). Nothing here scores or diagnoses.
@@ -19,8 +19,9 @@ struct TrendsView: View {
         let trends = dependencies.trends
         ZStack { content(trends) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { TrendsGround().ignoresSafeArea() }
-            .foregroundStyle(HomeTheme.day.ink)
+            .background { Color(hex: LivingPage.trends.deepTone).ignoresSafeArea() }
+            .foregroundStyle(LivingPage.trends.ink)
+            .stands(on: .trends)
             .toolbar(.hidden, for: .navigationBar)
             .task { await trends.loadIfNeeded() }
             .task { await dependencies.signals.loadIfNeeded() }
@@ -37,15 +38,17 @@ struct TrendsView: View {
     private func content(_ trends: TrendsService) -> some View {
         switch trends.phase {
         case .idle, .loading:
-            FALoadingState()
+            FALoadingState().livingGround(.trends)
         case .failed(let message):
             FAErrorState(title: String(localized: "trends.error.load", defaultValue: "Couldn't load your trends"), message: message) {
                 Task { await trends.load() }
             }
+            .livingGround(.trends)
         case .empty:
             FAErrorState(title: String(localized: "trends.error.load", defaultValue: "Couldn't load your trends"),
                          message: String(localized: "home.notRegistered.message", defaultValue: "This account isn't linked to a FunctionAlps client profile yet. Finish onboarding on the FunctionAlps web app, then come back."),
                          retryTitle: nil, retry: nil)
+                .livingGround(.trends)
         case .loaded:
             if let page = trends.page { loaded(page, trends: trends) }
         }
@@ -55,12 +58,7 @@ struct TrendsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional Score"))
-                        .font(FATypography.display(34, relativeTo: .largeTitle))
-                        .contentTransition(.opacity)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.trailing, 56)   // the profile orb
-                        .accessibilityAddTraits(.isHeader)
+                    title(page)
                     if page.hasAnyLog {
                         sections(page)
                     } else {
@@ -68,18 +66,20 @@ struct TrendsView: View {
                         YourDayCard(style: .tall, actions: HomeRows.dots(dependencies)).padding(.top, 40)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 12)
                 .padding(.top, 10)
                 .padding(.bottom, FASpacing.navBarClearance)
                 .reportsUnderClock()
                 .steadyWidth().environment(\.pageScroll, proxy)
+                .livingGround(.trends)
             }
-            .clockVeil()
+            .clockVeil(on: .trends)
             .refreshable { await trends.load(refresh: true) }
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: "trends.signals", on: .trendsMiddle) }
             .task { await Showcase.scroll(proxy, to: "trends.plan", on: .trendsSupplements) }
             .task { await Showcase.scroll(proxy, to: "trends.food", on: .trendsBottom) }
+            .task { await Showcase.scroll(proxy, to: "trends.ways", on: .trendsEnd, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "trends.row.stress", on: .trendsStressOpen) }
             .task { await Showcase.scroll(proxy, to: "trends.signals", on: .trendsEnergyOpen) }
             #endif
@@ -89,6 +89,23 @@ struct TrendsView: View {
             hasOpened = true
             open = Self.shown ?? TrendsEngine.fallen(page.seriesBySignal)
         }
+    }
+
+    /// What the ring shows, and its average in a line: white on the darkest part of the page.
+    private func title(_ page: TrendsEngine.Page) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional Score"))
+                .font(FATypography.display(36, relativeTo: .largeTitle))
+                .contentTransition(.opacity)
+                .padding(.trailing, 56)   // the profile orb
+                .accessibilityAddTraits(.isHeader)
+            if page.hasAnyLog {
+                Text(page.line(picked.flatMap(TrendSignal.init)).averageLine)
+                    .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(LivingPage.trends.muted)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 8)
     }
 
     /// The showcase pictures of an open signal start with it open (there is no finger in the simulator).
@@ -105,9 +122,8 @@ struct TrendsView: View {
     }
 
     private func sections(_ page: TrendsEngine.Page) -> some View {
-        VStack(alignment: .leading, spacing: 48) {
+        VStack(alignment: .leading, spacing: 44) {
             TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) }, onLearn: learn)
-                .padding(.top, 6)
             VStack(alignment: .leading, spacing: 14) {
                 FuelHeading(String(localized: "trends.signals.title", defaultValue: "Your signals"))
                 TrendsSignalsBlock(page: page, open: $open, onDays: { router.push(.trendSignal($0)) }, onLearn: learn) { router.openCheckin(card: $0) }
@@ -117,7 +133,7 @@ struct TrendsView: View {
             TrendsMealQualityBlock(page: page).id("trends.meals")
             TrendsFoodBlock(page: page).id("trends.food")
             YourDayCard(style: .tall, actions: HomeRows.dots(dependencies)).id("trends.day")
-            TrendsWays(page: page)
+            TrendsWays(page: page).id("trends.ways")
         }
     }
 
@@ -131,58 +147,12 @@ struct TrendsView: View {
         VStack(alignment: .leading, spacing: 14) {
             FuelHeading(String(localized: "trends.empty.title", defaultValue: "Your trends start with a check-in"))
             Text(String(localized: "trends.empty.message", defaultValue: "Log how you feel and what you eat, and your days appear here."))
-                .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
+                .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(LivingPage.trends.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            FuelButton(title: String(localized: "trends.empty.cta", defaultValue: "Start today's check-in")) { router.openCheckin() }
+                .padding(.horizontal, 8)
+            FuelButton(title: String(localized: "trends.empty.cta", defaultValue: "Start today's check-in"), onDeep: true) { router.openCheckin() }
         }
         .padding(.top, 40)
-    }
-}
-
-/// Home's cream melting into sage, with slow green glows (owner, 2026-12-22). Always light enough for the page's dark words.
-struct TrendsGround: View {
-    private struct Glow { let color: UInt32; let alpha: Double; let x: Double; let y: Double; let size: Double }
-
-    private static let glows: [Glow] = [
-        Glow(color: 0x8FCFA0, alpha: 0.42, x: 0.92, y: 0.2, size: 1.15),
-        Glow(color: 0x6FC0A8, alpha: 0.38, x: 0.04, y: 0.52, size: 1.2),
-        Glow(color: 0xB9D98A, alpha: 0.42, x: 0.86, y: 0.88, size: 1.25),
-    ]
-    private static let base: [Gradient.Stop] = [
-        .init(color: HomeTheme.day.sheetTop, location: 0),
-        .init(color: Color(hex: 0xEEF3E6), location: 0.22),
-        .init(color: Color(hex: 0xDDEBDA), location: 0.6),
-        .init(color: Color(hex: 0xD0E4D2), location: 1),
-    ]
-
-    @State private var drift = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        LinearGradient(stops: Self.base, startPoint: .top, endPoint: .bottom)
-            .overlay {
-                GeometryReader { geo in
-                    ForEach(Self.glows.indices, id: \.self) { index in spot(index, in: geo.size) }
-                }
-            }
-            .clipped()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true }
-            }
-    }
-
-    private func spot(_ index: Int, in size: CGSize) -> some View {
-        let glow = Self.glows[index]
-        let way: CGFloat = index == 1 ? -1 : 1
-        let move: CGFloat = (drift ? 0.06 : -0.05) * way
-        let side: CGFloat = size.width * CGFloat(glow.size)
-        return RadialGradient(colors: [Color(hex: glow.color, opacity: glow.alpha), Color(hex: glow.color, opacity: 0)], center: .center, startRadius: 0, endRadius: side / 2)
-            .frame(width: side, height: side)
-            .scaleEffect(drift ? 1.1 : 1)
-            .position(x: size.width * (CGFloat(glow.x) + move), y: size.height * (CGFloat(glow.y) - move * 0.6))
     }
 }
 

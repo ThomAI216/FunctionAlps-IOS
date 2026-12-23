@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// The kitchen on the food tab as one big card, and the recipes under it. The member's day stands on top of the page (`YourDayCard`).
+/// The kitchen on the food tab as one big card, and the recipes under it in a glass pane. The member's day stands on top of the page (`YourDayCard`).
 struct FoodLifeSection: View {
     let life: FoodLifeService
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             FuelHeading(String(localized: "food.kitchen.title", defaultValue: "In your kitchen"))
             KitchenCard(line: pantryLine)
             KitchenLink(title: String(localized: "recipes.title", defaultValue: "Recipes"), line: recipesLine, route: .foodLife(.recipes))
+                .padding(.horizontal, 18).padding(.vertical, 6)
+                .groundPane()
         }
         .task { await life.learnPhotos() }
     }

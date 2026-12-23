@@ -195,10 +195,11 @@ final class FoodLifeService {
     func learnPhotos() async {
         guard photosOn == nil else { return }
         let asking = askingPhotos ?? Task { [backend] in
-            guard let on = try? await backend.kitchenPhotosOn() else { return nil }
-            guard on else { return (false, nil) }
-            guard let consent = try? await backend.kitchenPhotoConsent(locale: ConsentLogic.locale()) else { return nil }
-            return (true, consent)
+            // Not `try?`: it would fold "no text published", which is an answer, into "no answer".
+            do {
+                guard try await backend.kitchenPhotosOn() else { return (false, nil) }
+                return (true, try await backend.kitchenPhotoConsent(locale: ConsentLogic.locale()))
+            } catch { return nil }
         }
         askingPhotos = asking
         let answer = await asking.value

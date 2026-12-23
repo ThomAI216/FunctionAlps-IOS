@@ -79,17 +79,15 @@ struct PersonalTrackView: View {
     @State private var teamFirstName: String?
 
     var body: some View {
-        LibraryScene(look: .protein, backLabel: String(localized: "library.title", defaultValue: "Library"), heroHeight: 360) {
-            LibraryHeroArt(kind: .mind, width: 270, height: 270)
-        } head: {
+        CoverPage(cover: page.map { LibraryCovers.track($0.track) }, style: .sheet, backLabel: String(localized: "library.title", defaultValue: "Library"), height: 440) {
             if let page {
                 let progress = PersonalTrackLogic.progress(page.track, openedSlugs: page.openedSlugs, planCardIds: PlanAccess.cardIds(in: dependencies.habits.plan))
                 let empty = page.track.items.isEmpty
                 PersonalTrackHero(title: page.track.title, sentAt: page.track.createdAt, done: empty ? 0 : progress.done, total: empty ? 0 : progress.total)
             } else {
-                LibraryHeroTitle(title: PathwayCopy.title)
+                CoverPageTitle(title: PathwayCopy.title)
             }
-        } sheet: {
+        } content: {
             content
         }
         .navigationTitle(PathwayCopy.title)

@@ -11,10 +11,18 @@ enum HomeClock {
 
     static func minuteOfDay(at date: Date = Date()) -> Int {
         #if DEBUG
-        if let hour = Showcase.homeHour { return hour * 60 }
+        if let clock = Showcase.homeClock { return Int(clock * 60) }
         #endif
         let c = Calendar.current.dateComponents([.hour, .minute], from: date)
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+
+    /// The ground Home stands on now.
+    static func page(at date: Date = Date()) -> LivingPage {
+        #if DEBUG
+        if let clock = Showcase.homeClock { return .home(hour: clock) }
+        #endif
+        return .home(at: date)
     }
 }
 

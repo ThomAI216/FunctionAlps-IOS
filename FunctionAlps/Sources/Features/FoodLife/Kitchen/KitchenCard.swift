@@ -4,8 +4,6 @@ import SwiftUI
 struct KitchenCard: View {
     let line: String
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 36, style: .continuous) }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             NavigationLink(value: Route.foodLife(.pantry)) { kitchen }
@@ -17,8 +15,7 @@ struct KitchenCard: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { KitchenGround() }
-        .clipShape(shape)
-        .contentShape(shape)
+        .modifier(DeepCardRim(radius: 34))
     }
 
     private var kitchen: some View {

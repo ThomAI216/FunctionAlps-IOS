@@ -131,17 +131,22 @@ struct FuelRing<Center: View>: View {
     }
 }
 
-/// The light pane under the deep card: Home's white glass.
+/// The light pane under the deep card: Home's white glass; on a page's own ground, the ground's glass.
 struct FuelPane: ViewModifier {
     var radius: CGFloat = 26
     var padding: CGFloat = 20
+    @Environment(\.livingPage) private var page
 
     func body(content: Content) -> some View {
-        content
+        let padded = content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(HomeGlass(theme: .day, radius: radius))
-            .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if page == nil {
+            padded.modifier(HomeGlass(theme: .day, radius: radius)).contentShape(shape)
+        } else {
+            padded.groundPane(radius: radius).contentShape(shape)
+        }
     }
 }
 

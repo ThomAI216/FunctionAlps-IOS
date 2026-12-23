@@ -239,12 +239,15 @@ enum FuelSceneAnchor { static let bottom = "fuel-scene-bottom" }
 /// A section's heading on the sheet, in the serif of the mockups.
 struct FuelHeading: View {
     let text: String
+    @Environment(\.groundInk) private var ground
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+        Text(text).font(FATypography.display(ground.onDark ? 27 : 25, relativeTo: .title2)).foregroundStyle(ground.ink)
+            .groundShade()
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, ground.inset)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -272,17 +275,20 @@ struct FuelButton: View {
     /// White on a colour ground, green on the sheet.
     var onDeep = false
     let action: () -> Void
+    @Environment(\.groundInk) private var ground
+
+    private var white: Bool { onDeep || ground.onDark }
 
     var body: some View {
         Button(action: action) {
             ZStack {
                 Text(title).font(FATypography.sans(17, .semibold, relativeTo: .headline)).opacity(busy ? 0 : 1).multilineTextAlignment(.center)
-                if busy { ProgressView().tint(onDeep ? HomeTheme.day.ink : Color.white) }
+                if busy { ProgressView().tint(white ? HomeTheme.day.ink : Color.white) }
             }
-            .foregroundStyle(onDeep ? HomeTheme.day.ink : Color.white)
+            .foregroundStyle(white ? HomeTheme.day.ink : Color.white)
             .padding(.horizontal, 20).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(onDeep ? Color.white : HomeTheme.day.button, in: Capsule())
+            .background(white ? Color.white : HomeTheme.day.button, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -327,6 +333,9 @@ struct FuelStepper: View {
     var canMore = true
     let less: () -> Void
     let more: () -> Void
+    @Environment(\.groundInk) private var ground
+
+    private var deep: Bool { onDeep || ground.onDark }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -334,7 +343,7 @@ struct FuelStepper: View {
             Text(value).font(.system(size: 24, weight: .light)).monospacedDigit().lineLimit(1).fixedSize().frame(minWidth: 62).contentTransition(.numericText())
             button("plus", enabled: canMore, action: more)
         }
-        .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink)
+        .foregroundStyle(deep ? Color.white : HomeTheme.day.ink)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value)
@@ -351,7 +360,7 @@ struct FuelStepper: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
                 .frame(width: 44, height: 44)
-                .background(onDeep ? Color.white.opacity(0.16) : Color.white.opacity(0.85), in: Circle())
+                .background(Color.white.opacity(deep ? 0.16 : 0.85), in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
