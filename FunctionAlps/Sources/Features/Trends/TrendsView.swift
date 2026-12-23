@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// The Trends tab (approved mockup, 2026-12-22): Home's ring and Home's signal cards on a cream that turns green, no cards inside cards.
-/// Top to bottom: the functional score with its curve, the six signals (a tap opens one in place), the plan, what they ate and how
+/// Top to bottom: the functional score with its curve (its name is the page's title, owner, 2026-12-23), the way to its explanation, the six signals (a tap opens one in place), the plan, what they ate and how
 /// they felt, the member's day, and the ways on. Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
 /// the one sentence per signal comes from a fixed, owner-approved set (`TrendSentence`). Nothing here scores or diagnoses.
 struct TrendsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @State private var open: TrendSignal?
+    /// The signal in the ring; nil = the functional score. The title of the page says which.
+    @State private var picked: SignalKind?
     /// The page has chosen what to open once; after that only the member does.
     @State private var hasOpened = false
 
@@ -48,14 +50,12 @@ struct TrendsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(String(localized: "trends.title", defaultValue: "Trends"))
+                    Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional score"))
                         .font(FATypography.display(34, relativeTo: .largeTitle))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(String(localized: "trends.subtitle", defaultValue: "Your data, as you logged it."))
-                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                        .contentTransition(.opacity)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.trailing, 56)   // the profile orb
-                        .padding(.bottom, 8)
-                    TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
+                        .accessibilityAddTraits(.isHeader)
                     if page.hasAnyLog {
                         sections(page)
                     } else {
@@ -101,9 +101,8 @@ struct TrendsView: View {
 
     private func sections(_ page: TrendsEngine.Page) -> some View {
         VStack(alignment: .leading, spacing: 48) {
-            TrendsRing(page: page, onLearn: learn)
-                .padding(.top, 10)
-                .padding(.bottom, -14)
+            TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) }, onLearn: learn)
+                .padding(.top, 6)
             VStack(alignment: .leading, spacing: 14) {
                 FuelHeading(String(localized: "trends.signals.title", defaultValue: "Your signals"))
                 TrendsSignalsBlock(page: page, open: $open, onDays: { router.push(.trendSignal($0)) }, onLearn: learn) { router.openCheckin(card: $0) }

@@ -1,29 +1,37 @@
 import SwiftUI
 
-/// The top of Trends: Home's ring, large, with the functional score in it, each signal named around it, and the curve under it.
-/// A tap on a name puts that signal in the ring and in the curve; a tap in the middle brings the score back.
+/// The top of Trends: Home's ring, large, with the number alone in it, each signal named around it; under it the days to look at, the
+/// curve, and a long thin card to the explanation. A tap on a name puts that signal in the ring, in the curve and in the page's title;
+/// a tap in the middle brings the score back.
 struct TrendsRing: View {
     let page: TrendsEngine.Page
+    let window: TrendWindow
+    @Binding var picked: SignalKind?
+    let onWindow: (TrendWindow) -> Void
     let onLearn: (SignalAboutKey) -> (() -> Void)?
-    @State private var picked: SignalKind?
 
     private var values: FeelingValues { page.ringValues }
     private var signal: TrendSignal? { picked.flatMap(TrendSignal.init) }
 
     var body: some View {
         let line = page.line(signal)
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             GeometryReader { geo in ring(width: geo.size.width) }
                 .frame(height: 310)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            TrendWindowPicker(selection: window, onSelect: onWindow)
+                .padding(.leading, 20)
             Text(line.averageLine)
                 .font(FATypography.sans(14, relativeTo: .callout))
                 .foregroundStyle(HomeTheme.day.muted)
-                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 20)
             TrendLineChart(line: line, kind: picked, height: 132, top: 30)
             let key: SignalAboutKey = signal.flatMap { SignalAboutKey(rawValue: $0.rawValue) } ?? .score
-            if let learn = onLearn(key) { TrendTextLink(title: key.linkTitle, action: learn) }
+            if let learn = onLearn(key) {
+                TrendsLearnCard(title: key.linkTitle, kind: picked, action: learn)
+                    .padding(.horizontal, 12).padding(.top, 18)
+            }
         }
         .padding(.horizontal, -20)
     }
@@ -45,28 +53,27 @@ struct TrendsRing: View {
         .frame(width: width, height: 310)
     }
 
+    /// The number alone: its name is the page's title, the words stand around the ring (owner, 2026-12-23).
     private var middle: some View {
         let score = page.score
-        let value: String, word: String, unit: String, title: String
+        let value: String, unit: String, title: String
+        var day: String?
         if let kind = picked, let signal {
             title = SignalText.title(kind)
             value = values[kind].map { TrendsFormat.whole(TrendsEngine.reading(signal, marker: Double(FeelingValues.stored($0)))) } ?? "–"
-            word = values[kind].map { SignalText.word(kind, $0) } ?? ""
             unit = kind == .digestion ? Self.hundred : String(localized: "trends.score.outOfTen", defaultValue: "out of 10")
         } else {
-            title = Self.scoreTitle
+            title = String(localized: "trends.score.name", defaultValue: "Functional score")
             value = score.value.map(String.init) ?? "–"
-            word = score.value.map { SignalText.feeling(Double($0) / 10) } ?? ""
+            unit = Self.hundred
             // The score belongs to the newest day with an answer: said when that is not today.
-            unit = score.day.map { $0 == page.today ? Self.hundred : TrendsFormat.relativeDay($0, today: page.today) } ?? Self.hundred
+            day = score.day.flatMap { $0 == page.today ? nil : TrendsFormat.relativeDay($0, today: page.today) }
         }
         return Button { pick(nil) } label: {
             VStack(spacing: 0) {
-                Text(title).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
-                Text(value).font(.system(size: 66, weight: .light)).tracking(-3).monospacedDigit().frame(height: 66)
+                Text(value).font(.system(size: 76, weight: .light)).tracking(-3).monospacedDigit().frame(height: 76)
                     .contentTransition(.numericText())
-                Text(word).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
-                Text(unit).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                if let day { Text(day).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted) }
             }
             .foregroundStyle(HomeTheme.day.ink)
             .lineLimit(1).minimumScaleFactor(0.7)
@@ -76,12 +83,11 @@ struct TrendsRing: View {
         .buttonStyle(.plain)
         .allowsHitTesting(picked != nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value) \(unit), \(word)")
+        .accessibilityLabel([title, "\(value) \(unit)", day ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityHint(picked == nil ? "" : String(localized: "trends.ring.back", defaultValue: "Back to your functional score"))
     }
 
     private static var hundred: String { String(localized: "trends.score.outOf", defaultValue: "out of 100") }
-    private static var scoreTitle: String { String(localized: "trends.score.name", defaultValue: "Functional score") }
 
     private func name(_ kind: SignalKind) -> some View {
         let place = Self.place(kind)
@@ -120,5 +126,37 @@ struct TrendsRing: View {
 
     private func pick(_ kind: SignalKind?) {
         withAnimation(.easeOut(duration: 0.3)) { picked = kind }
+    }
+}
+
+/// "Learn about your functional score": long and thin, in the colours of the page it opens.
+private struct TrendsLearnCard: View {
+    let title: String
+    /// The signal in the ring; nil = the functional score.
+    let kind: SignalKind?
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Text(title).font(FATypography.display(20, relativeTo: .title3)).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
+            }
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 20).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background { ground }
+            .clipShape(shape)
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var ground: some View {
+        if let kind { AboutSignalGround(kind: kind, score: 7) } else { AboutGround(theme: .other) }
     }
 }
