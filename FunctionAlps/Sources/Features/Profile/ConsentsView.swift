@@ -43,14 +43,7 @@ struct ConsentsView: View {
         }
         .task { await load() }
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
-        .sheet(isPresented: $showOrbi) {
-            if let orbi {
-                OrbiConsentView(row: orbi, busy: orbiBusy, problem: orbiProblem, onClose: { showOrbi = false }) { granted in
-                    Task { await chooseOrbi(orbi, granted: granted) }
-                }
-                .preferredColorScheme(.light)
-            }
-        }
+        .sheet(isPresented: $showOrbi) { orbiSheet }
         .confirmationDialog(
             String(localized: "consents.confirm.title", defaultValue: "Withdraw this consent?"),
             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
@@ -95,6 +88,16 @@ struct ConsentsView: View {
             if let orbi { orbiRow(orbi) }
             if !bundle.notices.isEmpty { label(String(localized: "consents.notices", defaultValue: "For information — nothing to agree to")) }
             ForEach(bundle.notices) { n in noticeRow(n) }
+        }
+    }
+
+    @ViewBuilder
+    private var orbiSheet: some View {
+        if let orbi {
+            OrbiConsentView(row: orbi, busy: orbiBusy, problem: orbiProblem, onClose: { showOrbi = false }) { granted in
+                Task { await chooseOrbi(orbi, granted: granted) }
+            }
+            .preferredColorScheme(.light)
         }
     }
 

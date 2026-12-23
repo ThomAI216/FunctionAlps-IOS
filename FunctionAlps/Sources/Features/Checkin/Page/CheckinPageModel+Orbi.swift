@@ -23,8 +23,9 @@ extension CheckinPageModel {
         for path in byHand { said.sliders[path] = nil; said.pills[path] = nil }
         let before = sheet
         var next = sheet
-        let again = (Array(said.sliders.keys) + said.pills.filter { !$0.value.isEmpty }.map(\.key))
-            .filter { next.slider($0) != nil || !next.picked($0).isEmpty }
+        let chosen: [String] = said.pills.filter { !$0.value.isEmpty }.map(\.key)
+        let spoken: [String] = Array(said.sliders.keys) + chosen
+        let again = spoken.filter { next.slider($0) != nil || !next.picked($0).isEmpty }
         next.clear(again)
         let filled = next.fill(from: said)
         // What could not be filled again keeps the answer it had.

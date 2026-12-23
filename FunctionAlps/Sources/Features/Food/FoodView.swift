@@ -71,12 +71,17 @@ private struct FoodScreen: View {
     @State private var showDescribe = false
     @State private var cameraOff = false
 
-    var body: some View {
+    /// Orbi may ask for the grocery list. Apart from `body`, whose chain is long enough for the type-checker.
+    private var asked: some View {
         content
             .mealCaptureHost(capture) { model.captureFinished() }
             .onChange(of: router.pendingGroceries, initial: true) { _, wanted in
                 if wanted { router.pendingGroceries = false; section = .groceries }
             }
+    }
+
+    var body: some View {
+        asked
             .onAppear {
                 cameraOff = CameraAccess.current == .denied
                 guard router.pendingCapture else { return }
