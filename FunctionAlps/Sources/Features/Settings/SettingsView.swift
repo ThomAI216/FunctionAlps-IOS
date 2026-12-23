@@ -1,17 +1,18 @@
 import SwiftUI
-import UIKit
 
 /// The Expo `profile-settings.tsx`: Language · Account rows · Sign out · Delete account.
-/// Language is the phone's own per-app setting (iOS owns it).
+/// The language is chosen here and applies at the next opening (`AppLanguage`).
 /// Plain lines on the cream sheet, no icon tiles.
 struct SettingsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @State private var confirmSignOut = false
     @State private var showDelete = false
     @State private var signingOut = false
+    @State private var language = AppLanguage.chosen()
+    @State private var pickLanguage = false
+    @State private var sayReopen = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -27,6 +28,11 @@ struct SettingsView: View {
         .background { FloatGround().ignoresSafeArea() }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
+        .alert(String(localized: "settings.language.row", defaultValue: "App language"), isPresented: $sayReopen) {
+            Button(String(localized: "action.ok", defaultValue: "OK"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "settings.language.reopen", defaultValue: "Close FunctionAlps and open it again for everything to change."))
+        }
     }
 
     private var header: some View {
@@ -52,14 +58,17 @@ struct SettingsView: View {
 
     private var preferences: some View {
         VStack(spacing: 0) {
-            // Language — iOS keeps the per-app choice in Settings; this is the way there.
             ProfileRow(
                 title: String(localized: "settings.language.row", defaultValue: "App language"),
-                sub: String(localized: "settings.language.sub", defaultValue: "English or French · set in your phone's Settings"),
-                value: CareTeamLogic.appIsFrench ? "Français" : "English",
+                sub: String(localized: "settings.language.sub", defaultValue: "English or French"),
+                value: language.name,
                 chevron: false
-            ) {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            ) { pickLanguage = true }
+            .confirmationDialog(String(localized: "settings.language.row", defaultValue: "App language"), isPresented: $pickLanguage, titleVisibility: .visible) {
+                ForEach(AppLanguage.allCases, id: \.self) { option in
+                    Button(option.name) { choose(option) }
+                }
+                Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
             }
             // Notifications — the member owns every reminder.
             ProfileRow(
@@ -74,6 +83,13 @@ struct SettingsView: View {
             ) { router.profilePath.append(.wearables) }
         }
         .padding(.top, 22)
+    }
+
+    private func choose(_ option: AppLanguage) {
+        guard option != language else { return }
+        option.choose()
+        language = option
+        sayReopen = option != AppLanguage.running
     }
 
     private var account: some View {

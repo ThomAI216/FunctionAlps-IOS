@@ -37719,13 +37719,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "English or French · set in your phone's Settings"
+            "value": "English or French"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Français ou anglais · se règle dans les Réglages du téléphone"
+            "value": "Anglais ou français"
           }
         }
       }
@@ -81870,6 +81870,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Une longue marche aujourd’hui. Bravo"
+          }
+        }
+      }
+    },
+    "settings.language.reopen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close FunctionAlps and open it again for everything to change."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermez FunctionAlps puis rouvrez-la pour que tout change."
           }
         }
       }
