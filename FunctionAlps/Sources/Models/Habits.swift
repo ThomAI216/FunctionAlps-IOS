@@ -533,10 +533,12 @@ enum HabitEngine {
         return (done + (morningCheckinDone ? 1 : 0), routine.actions.count + 1)
     }
 
-    static func routineNow(_ plan: HabitPlan, hour: Int, band: ReadinessBand? = nil, locale: String = TodayFocus.locale()) -> RoutineNow {
+    /// `whole`: past the routine's cap too, for the page that shows all of the day's actions.
+    static func routineNow(_ plan: HabitPlan, hour: Int, band: ReadinessBand? = nil, whole: Bool = false, locale: String = TodayFocus.locale()) -> RoutineNow {
         let now = HabitSlot.current(hour: hour)
+        let cap = whole ? Int.max : now.cap
         let inRoutine = todayActions(plan, hour: hour, band: band, locale: locale).filter { ($0.slot ?? .midday) == now }
-        return RoutineNow(slot: now, actions: Array(inRoutine.prefix(now.cap)), more: max(0, inRoutine.count - now.cap))
+        return RoutineNow(slot: now, actions: Array(inRoutine.prefix(cap)), more: whole ? 0 : max(0, inRoutine.count - cap))
     }
 
     // MARK: The line above the habits (the Expo `plan-headline.ts`)

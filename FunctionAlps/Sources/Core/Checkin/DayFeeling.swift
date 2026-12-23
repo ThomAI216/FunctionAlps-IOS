@@ -26,8 +26,8 @@ enum DayFeelingSchema {
     }
 
     /// Which pill list a slider's value asks: low (< 40) "Why might it be low?", good (>= 60) "What helped?", else none.
-    enum Ask: String, Sendable, Equatable {
-        case why, helped
+    enum Ask: String, CaseIterable, Sendable, Equatable {
+        case helped, why
     }
 
     static let lowBelow = 40.0

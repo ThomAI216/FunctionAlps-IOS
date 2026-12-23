@@ -66,7 +66,7 @@ struct FoundationTrackCard: View {
 /// Days 1…14 on Home (Thomas, 2026-11-06): a short card that opens the day as its own page (`TrackDayPage`).
 /// Day 1, before its questionnaire: "Welcome to your space", tap to start, and nothing else. After it (and on the
 /// other days): the day's title and today's questionnaire done or waiting. The actions have their own card, by moment
-/// (`TrackActionsCard`, Thomas 2026-11-07).
+/// (`HomeDayCard`, Thomas 2026-12-23).
 private struct TrackHomeCard: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router

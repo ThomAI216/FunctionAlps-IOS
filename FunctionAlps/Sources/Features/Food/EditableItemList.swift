@@ -1,7 +1,7 @@
 import SwiftUI
 
 // The DETECTED ITEMS list (the Expo `EditableItemList`): editable rows (name · − grams + · ×), "Add item", the
-// amber clarification chips, and the gram wheel. ONE LIST, several bindings — the describe card, the capture
+// yellow clarification chips, and the gram wheel. ONE LIST, several bindings — the describe card, the capture
 // screen's "tell us what you ate" card, the photo review and the post-analysis editor all render THIS, never a
 // lookalike. A row that must look different gets a prop here, not a copy of this file.
 
@@ -16,7 +16,7 @@ struct EditableRow: Identifiable, Equatable {
     var flagged = false
 }
 
-/// One amber question about one row. `label` is what the member reads; `value` is what the handler receives.
+/// One question about one row. `label` is what the member reads; `value` is what the handler receives.
 struct RowQuestion: Identifiable {
     struct Option: Identifiable { let label: String; let value: String; var id: String { value } }
     let id: String
@@ -55,16 +55,20 @@ struct EditableItemList<UnderRow: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(items) { item in
                 VStack(alignment: .leading, spacing: 0) {
+                    if item.id != items.first?.id { Rectangle().fill(HomeTheme.day.ink.opacity(0.1)).frame(height: 0.7) }
                     row(item)
                     underRow(item.id)
                 }
             }
-            if onAdd != nil { addRow }
+            if onAdd != nil {
+                Rectangle().fill(HomeTheme.day.ink.opacity(0.1)).frame(height: 0.7)
+                addRow
+            }
             if !questions.isEmpty {
-                VStack(spacing: 8) { ForEach(questions) { questionCard($0) } }.padding(.top, 4)
+                VStack(spacing: 10) { ForEach(questions) { questionCard($0) } }.padding(.top, 8)
             }
         }
         .sheet(item: Binding(get: { wheel.map(WheelTarget.init) }, set: { wheel = $0?.index })) { target in
@@ -76,48 +80,58 @@ struct EditableItemList<UnderRow: View>: View {
 
     private struct WheelTarget: Identifiable { let index: Int; var id: Int { index } }
 
+    /// The food's name on its own line, its amount under it: both can be read and touched without aiming.
     private func row(_ item: EditableRow) -> some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                if item.flagged {
+                    Circle().fill(FuelTint.fat.main).frame(width: 8, height: 8).padding(.trailing, 4).accessibilityHidden(true)
+                }
                 TextField(String(localized: "food.item.placeholder", defaultValue: "Food"), text: Binding(get: { Self.capFirst(item.name) }, set: { onRename(item.id, $0) }))
-                    .font(FATypography.sans(12.5, .semibold, relativeTo: .caption))
-                    .foregroundStyle(FAColor.ink)
+                    .font(FATypography.sans(17, .medium, relativeTo: .body))
+                    .foregroundStyle(HomeTheme.day.ink)
                     .textInputAutocapitalization(.sentences)
                     .autocorrectionDisabled()
-                if let note = item.note {
-                    Text(note).font(FATypography.sans(9.5, relativeTo: .caption2)).foregroundStyle(FoodPalette.muted).lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 7) {
-                nudge("minus") { onGrams(item.id, MealEdit.nudged(item.grams, direction: -1)) }
-                Button { wheel = item.id } label: {
-                    (Text("\(Int(item.grams.rounded()))").font(FATypography.sans(12.5, .bold, relativeTo: .caption)).foregroundColor(FAColor.ink)
-                        + Text(" g").font(FATypography.sans(10, relativeTo: .caption2)).foregroundColor(FoodPalette.muted))
-                        .frame(minWidth: 42)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "food.item.grams.a11y", defaultValue: "\(Int(item.grams.rounded())) grams, tap to change"))
-                nudge("plus") { onGrams(item.id, MealEdit.nudged(item.grams, direction: 1)) }
+                    .frame(minHeight: 40)
                 Button { onRemove(item.id) } label: {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(FoodPalette.muted).frame(width: 22, height: 22)
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(HomeTheme.day.muted)
+                        .frame(width: 44, height: 40).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "food.item.remove", defaultValue: "Remove \(item.name)"))
             }
+            HStack(spacing: 4) {
+                Text(item.note ?? "").font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                    .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                nudge("minus", String(localized: "food.item.less", defaultValue: "Less")) { onGrams(item.id, MealEdit.nudged(item.grams, direction: -1)) }
+                Button { wheel = item.id } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(verbatim: "\(Int(item.grams.rounded()))").font(.system(size: 22, weight: .light)).monospacedDigit()
+                        Text(verbatim: "g").font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                    }
+                    .foregroundStyle(HomeTheme.day.ink)
+                    .lineLimit(1).fixedSize()
+                    .frame(minWidth: 66, minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "food.item.grams.a11y", defaultValue: "\(Int(item.grams.rounded())) grams, tap to change"))
+                nudge("plus", String(localized: "food.item.more", defaultValue: "More")) { onGrams(item.id, MealEdit.nudged(item.grams, direction: 1)) }
+            }
         }
-        .padding(.vertical, 6).padding(.leading, 10).padding(.trailing, 8)
-        .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(item.flagged ? FAColor.goldSoft.opacity(0.7) : FoodPalette.hairline, lineWidth: 1) }
+        .padding(.vertical, 10)
     }
 
-    private func nudge(_ symbol: String, action: @escaping () -> Void) -> some View {
+    private func nudge(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(FAColor.forestSoft)
-                .frame(width: 22, height: 22)
-                .background(FoodPalette.surfaceSoft, in: Circle())
+            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTheme.day.green)
+                .frame(width: 36, height: 36)
+                .background(HomeTheme.day.green.opacity(0.1), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     @ViewBuilder
@@ -125,25 +139,31 @@ struct EditableItemList<UnderRow: View>: View {
         if adding {
             HStack(spacing: 8) {
                 TextField(String(localized: "food.item.addPlaceholder", defaultValue: "Food item…"), text: $newName)
-                    .font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.ink)
+                    .font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                     .focused($addFocused)
                     .onSubmit(commitAdd)
-                    .overlay(alignment: .bottom) { Rectangle().fill(FAColor.forestSoft).frame(height: 1).offset(y: 4) }
-                Button(String(localized: "action.add", defaultValue: "Add"), action: commitAdd)
-                    .font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(FAColor.forestSoft).buttonStyle(.plain)
-                Button { adding = false; newName = "" } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(FoodPalette.muted) }
-                    .buttonStyle(.plain)
+                Button(action: commitAdd) {
+                    Text(String(localized: "action.add", defaultValue: "Add")).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.green)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Button { adding = false; newName = "" } label: {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(HomeTheme.day.muted)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "action.cancel", defaultValue: "Cancel"))
             }
-            .padding(.horizontal, 4).padding(.top, 2)
             .onAppear { addFocused = true }
         } else {
             Button { adding = true } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "plus").font(.system(size: 10, weight: .bold))
-                    Text(addLabel ?? String(localized: "food.item.add", defaultValue: "Add item")).font(FATypography.sans(11.5, .semibold, relativeTo: .caption))
+                HStack(spacing: 8) {
+                    Image(systemName: "plus").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
+                    Text(addLabel ?? String(localized: "food.item.add", defaultValue: "Add item")).font(FATypography.sans(16, .medium, relativeTo: .body))
                 }
-                .foregroundStyle(FAColor.forestSoft)
-                .padding(.vertical, 3).padding(.horizontal, 4)
+                .foregroundStyle(HomeTheme.day.green)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
@@ -158,41 +178,27 @@ struct EditableItemList<UnderRow: View>: View {
     }
 
     private func questionCard(_ q: RowQuestion) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "exclamationmark.circle").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.forestSoft).padding(.top, 1)
-                VStack(alignment: .leading, spacing: 3) {
-                    if let target = items.first(where: { $0.id == q.itemIndex }) {
-                        Text(String(localized: "food.clarify.about", defaultValue: "About “\(target.name)”").uppercased())
-                            .font(FATypography.sans(10, .bold, relativeTo: .caption2)).tracking(0.5).foregroundStyle(Color(hex: 0xB8860B))
-                    }
-                    Text(q.question).font(FATypography.sans(11.5, .bold, relativeTo: .caption)).foregroundStyle(FAColor.ink)
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                if let target = items.first(where: { $0.id == q.itemIndex }) {
+                    Text(String(localized: "food.clarify.about", defaultValue: "About “\(target.name)”"))
+                        .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(FuelTint.fat.deep)
                 }
-                Spacer(minLength: 4)
-                Button(action: q.onDismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(FoodPalette.muted) }
-                    .buttonStyle(.plain)
+                Text(q.question).font(FATypography.sans(17, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            FlowLayout(spacing: 6) {
-                ForEach(q.options) { opt in
-                    Button { q.onPick(opt.value) } label: {
-                        Text(opt.label).font(FATypography.sans(11.5, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.ink)
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(Color.white.opacity(0.7), in: Capsule())
-                            .overlay { Capsule().strokeBorder(FAColor.goldSoft.opacity(0.5), lineWidth: 1) }
-                    }
-                    .buttonStyle(.plain)
-                }
+            FuelFlow(spacing: 8) {
+                ForEach(q.options) { opt in FuelChip(title: opt.label) { q.onPick(opt.value) } }
                 Button(action: q.onDismiss) {
-                    Text(String(localized: "food.clarify.keep", defaultValue: "Keep as is")).font(FATypography.sans(11.5, .semibold, relativeTo: .caption)).foregroundStyle(FoodPalette.muted)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .overlay { Capsule().strokeBorder(FoodPalette.hairline, lineWidth: 1) }
+                    Text(String(localized: "food.clarify.keep", defaultValue: "Keep as is")).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                        .padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(10)
-        .background(FAColor.goldSoft.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(FAColor.goldSoft.opacity(0.45), lineWidth: 1) }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(FuelTint.fat.main.opacity(0.14), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     /// Item names come back lowercase; the first letter is capitalised for display.

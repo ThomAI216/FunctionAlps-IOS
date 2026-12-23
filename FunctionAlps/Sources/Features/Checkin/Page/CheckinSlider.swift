@@ -20,19 +20,6 @@ struct CheckinCardInk: Equatable {
     var pillOnText: Color { waiting && !dark ? .white : Color(hex: 0x1A1A16) }
 }
 
-/// One drag, and whether it set off across the slider or along the page.
-private struct SliderDrag: Equatable {
-    let start: CGPoint
-    let across: Bool
-
-    /// `handles`: where the orbs are. A drag that starts on one means the slider, so it may lean a good deal more.
-    init(_ drag: DragGesture.Value, handles: [CGFloat]) {
-        start = drag.startLocation
-        let onHandle = handles.contains { abs($0 - drag.startLocation.x) <= 40 }
-        across = abs(drag.translation.width) * (onHandle ? 2 : 1) > abs(drag.translation.height)
-    }
-}
-
 /// One to ten under the finger. Any touch is an answer, also one that lands where the knob already rests.
 struct CheckinSlider: View {
     let label: String
@@ -46,18 +33,15 @@ struct CheckinSlider: View {
     private static let knob: CGFloat = 36
     /// How tall the area is that takes the finger.
     private static let reach: CGFloat = 60
-    /// Decided once, as a drag starts: a scroll that begins on a slider never changes the answer.
-    @State private var drag: SliderDrag?
-    /// These two let go by themselves, also when the page takes the touch over.
-    @GestureState private var going: SliderDrag? = nil
-    @GestureState private var pressed = false
+    /// How far past the slider's ends and above it the finger is still taken.
+    private static let margin: CGFloat = 16
+    @State private var held = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width - Self.knob
             let x = CGFloat((value ?? 5) - 1) / 9 * width
-            let held = pressed || going?.across == true
             let middle = x + Self.knob / 2
             // The line stops at the orb: nothing shows through its dots.
             let gap: CGFloat = held ? AnswerOrb.grown + 4 : AnswerOrb.rest + 4
@@ -69,16 +53,10 @@ struct CheckinSlider: View {
             }
             .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: held)
             .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 8).updating($going) { move, going, _ in
-                if going == nil { going = SliderDrag(move, handles: [middle]) }
-            }.onChanged { move in
-                if drag?.start != move.startLocation { drag = SliderDrag(move, handles: [middle]) }
-                if drag?.across == true { set(move.location.x, width) }
-            })
-            .simultaneousGesture(SpatialTapGesture().onEnded { set($0.location.x, width) })
-            // The orb grows as soon as it is touched; past eight points the drag, or the page, takes over.
-            .simultaneousGesture(LongPressGesture(minimumDuration: 60, maximumDistance: 8).updating($pressed) { down, pressed, _ in pressed = down })
+            .overlay {
+                SliderTouch(handles: [middle], margin: Self.margin) { held = $0 != nil } onMove: { _, x in set(x, width) }
+                    .padding(.horizontal, -Self.margin).padding(.top, -12)
+            }
         }
         .frame(height: Self.reach)
         .accessibilityElement()
@@ -126,8 +104,8 @@ struct NightSlider: View {
     private static let knob: CGFloat = 36
     /// How tall the area is that takes the finger.
     private static let reach: CGFloat = 60
+    private static let margin: CGFloat = 16
     @State private var held: NightRange.Handle?
-    @State private var going: SliderDrag? = nil
 
     private var bedAt: Int { NightRange.position(bed) ?? 150 }
     private var wakeAt: Int { NightRange.position(wake) ?? 630 }
@@ -144,24 +122,16 @@ struct NightSlider: View {
                 handle(.sun, .wake).offset(x: right)
             }
             .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 6)
-                    .onChanged { drag in
-                        if going?.start != drag.startLocation { going = SliderDrag(drag, handles: [left + Self.knob / 2, right + Self.knob / 2]); held = nil }
-                        guard going?.across == true else { return }
-                        let start = drag.startLocation.x - Self.knob / 2
-                        let handle = held ?? (abs(start - left) <= abs(start - right) ? .bed : .wake)
-                        held = handle
-                        move(handle, Double((drag.location.x - Self.knob / 2) / max(1, width)) * Double(NightRange.span))
-                    }
-                    .onEnded { _ in held = nil }
-            )
-            // A tap brings the nearest handle there; on a handle it says "yes, that is my night".
-            .simultaneousGesture(SpatialTapGesture().onEnded { tap in
-                let at = tap.location.x - Self.knob / 2
-                move(abs(at - left) <= abs(at - right) ? .bed : .wake, Double(at / max(1, width)) * Double(NightRange.span))
-            })
+            .overlay {
+                // A tap brings the nearest handle there; on a handle it says "yes, that is my night".
+                SliderTouch(handles: [left + Self.knob / 2, right + Self.knob / 2], margin: Self.margin) { orb in
+                    held = orb.map { $0 == 0 ? .bed : .wake }
+                } onMove: { orb, x in
+                    move(orb == 0 ? .bed : .wake, Double((x - Self.knob / 2) / max(1, width)) * Double(NightRange.span))
+                }
+                .padding(.horizontal, -Self.margin).padding(.top, -12)
+                .accessibilityHidden(true)
+            }
         }
         .frame(height: Self.reach)
     }

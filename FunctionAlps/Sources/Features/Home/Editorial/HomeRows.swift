@@ -22,7 +22,7 @@ enum HomeClock {
 /// It gathers only; what is due, done and in a row is decided where it always was (`HabitEngine`, `KickoffRowLogic`, `TrackHabits`).
 @MainActor
 enum HomeRows {
-    static func build(_ dependencies: AppDependencies, today: TodaySnapshot, hour: Int, showsTrack: Bool, showsRoutine: Bool) -> [HomeActionRow] {
+    static func build(_ dependencies: AppDependencies, today: TodaySnapshot, hour: Int, showsTrack: Bool, showsRoutine: Bool, whole: Bool = false) -> [HomeActionRow] {
         let now = HabitSlot.current(hour: hour)
         let checkinDone = today.isDone(.morning)
         var rows: [HomeActionRow] = []
@@ -38,17 +38,17 @@ enum HomeRows {
                                           slot: now, streak: 0, done: kickoff.done, kind: .kickoff, look: .light))
             }
         }
-        return rows + own(dependencies, hour: hour, showsTrack: showsTrack, showsRoutine: showsRoutine)
+        return rows + own(dependencies, hour: hour, showsTrack: showsTrack, showsRoutine: showsRoutine, whole: whole)
     }
 
-    /// The member's own actions: the plan's habits and the track's.
-    static func own(_ dependencies: AppDependencies, hour: Int, showsTrack: Bool, showsRoutine: Bool) -> [HomeActionRow] {
+    /// The member's own actions: the plan's habits and the track's. `whole` = every one of them, not only each routine's first ones.
+    static func own(_ dependencies: AppDependencies, hour: Int, showsTrack: Bool, showsRoutine: Bool, whole: Bool = false) -> [HomeActionRow] {
         var rows: [HomeActionRow] = []
         if showsRoutine, case .loaded(let plan) = dependencies.habits.phase {
             let band = dependencies.focus.focus?.readiness?.bandValue
             let workouts = dependencies.schedule.entries.filter { $0.scheduledOn == plan.day }
             for slot in HabitSlot.order {
-                for action in HabitEngine.routineNow(plan, hour: HomeRoutine.hour(of: slot, now: hour), band: band).actions {
+                for action in HabitEngine.routineNow(plan, hour: HomeRoutine.hour(of: slot, now: hour), band: band, whole: whole).actions {
                     let habit = plan.habits.first { $0.id == action.id }
                     let session = habit?.linkedTrainingSessionId?.lowercased()
                     let look = HomeActionLook(card: action.cardKind, pillar: habit?.pillar, slot: slot, workout: session != nil)
@@ -84,6 +84,27 @@ enum HomeRows {
         let day = YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
         let rows = own(dependencies, hour: hour, showsTrack: trackDay != nil, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay))
         return HomeDay.dots(HomeDay.clocked(rows, day: day), now: HabitSlot.current(hour: hour), wake: day.wake, bed: day.bed)
+    }
+
+    /// The plan is still being read.
+    static func isWaiting(_ dependencies: AppDependencies) -> Bool {
+        switch dependencies.habits.phase {
+        case .idle, .loading: true
+        default: false
+        }
+    }
+
+    static func failedToRead(_ dependencies: AppDependencies, showsTrack: Bool) -> Bool {
+        if case .failed = dependencies.habits.phase { return true }
+        return showsTrack && dependencies.track.today == nil && dependencies.track.contentError != nil
+    }
+
+    static func retry(_ dependencies: AppDependencies) {
+        let habits = dependencies.habits, track = dependencies.track
+        Task {
+            if case .failed = habits.phase { await habits.retry() }
+            if track.contentError != nil { await track.retry() }
+        }
     }
 
     /// Ticks (or unticks) a row where it lives. The check-in and the kickoff are pages, not ticks.

@@ -47,12 +47,14 @@ struct CPProgressBar: View {
     var height: CGFloat = 5
     /// An accent for the bar (the supplements' observance band); nil = the plan's green.
     var tint: Color? = nil
+    /// White on a deep colour field.
+    var onDeep = false
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(tint.map { $0.opacity(0.18) } ?? FAColor.forestMist.opacity(0.7))
-                Capsule().fill(tint ?? FAColor.accent).frame(width: max(height, geo.size.width * min(max(fraction, 0), 1)))
+                Capsule().fill(onDeep ? Color.white.opacity(0.25) : tint.map { $0.opacity(0.18) } ?? FAColor.forestMist.opacity(0.7))
+                Capsule().fill(onDeep ? Color.white : tint ?? FAColor.accent).frame(width: max(height, geo.size.width * min(max(fraction, 0), 1)))
             }
         }
         .frame(height: height)
@@ -63,15 +65,26 @@ struct CPProgressBar: View {
 /// "Managed / Being taken care of / Not yet managed": symbol + words, small.
 struct CPStatusPill: View {
     let status: ClientCarePlanLogic.ComplaintStatus
+    var onDeep = false
 
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: status.symbol).font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
             Text(status.label).font(FATypography.sans(11, .semibold, relativeTo: .caption))
         }
-        .foregroundStyle(status == .notYet ? FAColor.inkSecondary : FAColor.forestDark)
+        .foregroundStyle(ink)
         .padding(.horizontal, 8).padding(.vertical, 3)
-        .background((status == .notYet ? FAColor.inkMuted : FAColor.forestSoft).opacity(0.16), in: Capsule())
+        .background(ground, in: Capsule())
+    }
+
+    private var ink: Color {
+        if onDeep { return Color.white }
+        return status == .notYet ? HomeTheme.day.muted : FAColor.forestDark
+    }
+
+    private var ground: Color {
+        if onDeep { return Color.white.opacity(0.16) }
+        return (status == .notYet ? FAColor.inkMuted : FAColor.forestSoft).opacity(0.16)
     }
 }
 
@@ -79,6 +92,9 @@ struct CPStatusPill: View {
 /// line carries the meaning — so VoiceOver skips it.
 struct MiniCurve: View {
     let values: [Double]
+    /// nil = as wide as the room it is given.
+    var width: CGFloat? = 64
+    var height: CGFloat = 22
 
     var body: some View {
         GeometryReader { geo in
@@ -93,7 +109,7 @@ struct MiniCurve: View {
                 Circle().fill(FAColor.accent).frame(width: 5, height: 5).position(last)
             }
         }
-        .frame(width: 64, height: 22)
+        .frame(width: width, height: height)
         .accessibilityHidden(true)
     }
 
@@ -111,38 +127,8 @@ struct MiniCurve: View {
     }
 }
 
-/// The card's chevron row: a title and an optional detail that opens a screen. 44 pt tall at least.
-struct CPLinkRow: View {
-    let symbol: String
-    let title: String
-    var detail: String? = nil
-    let route: Route
-
-    var body: some View {
-        NavigationLink(value: route) {
-            HStack(spacing: 10) {
-                Image(systemName: symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(FAColor.accent)
-                    .frame(width: 28, height: 28).background(FAColor.accent.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                    if let detail, !detail.isEmpty {
-                        Text(detail).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary).lineLimit(2)
-                    }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(FAColor.inkMuted)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// The three-state wrapper the care-plan sub-screens share: loading → FALoadingState, failed → FAErrorState with a retry,
-/// empty → FAEmptyState, loaded → the content. (Rule 5.)
+/// empty → FAEmptyState, loaded → the content, which draws its own scene (`FuelScene`, with back). (Rule 5.)
 struct ClientPlanScaffold<Content: View>: View {
     @Environment(AppDependencies.self) private var dependencies
     let title: String
@@ -150,30 +136,39 @@ struct ClientPlanScaffold<Content: View>: View {
 
     var body: some View {
         let service = dependencies.clientPlan
-        VStack(spacing: 0) {
-            CenteredHeader(title: title, hairline: true)
+        Group {
             switch service.state {
             case .loading:
-                FALoadingState(message: String(localized: "careplan.loading", defaultValue: "Loading your plan…"))
+                waiting {
+                    FALoadingState(message: String(localized: "careplan.loading", defaultValue: "Loading your plan…"))
+                }
             case .failed(let error):
-                FAErrorState(title: String(localized: "plan.error.title", defaultValue: "Couldn't load your plan"), message: error.userMessage) {
-                    Task { await service.load(force: true) }
+                waiting {
+                    FAErrorState(title: String(localized: "plan.error.title", defaultValue: "Couldn't load your plan"), message: error.userMessage) {
+                        Task { await service.load(force: true) }
+                    }
                 }
             case .empty:
-                FAEmptyState(title: String(localized: "careplan.empty.title", defaultValue: "Nothing shared yet"),
-                             message: String(localized: "careplan.empty.message", defaultValue: "Your practitioner will share your plan here."))
-                    .frame(maxHeight: .infinity)
-            case .loaded(let raw):
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 14) { content(raw) }
-                        .padding(16)
-                        .padding(.bottom, FASpacing.navBarClearance)
+                waiting {
+                    FAEmptyState(title: String(localized: "careplan.empty.title", defaultValue: "Nothing shared yet"),
+                                 message: String(localized: "careplan.empty.message", defaultValue: "Your practitioner will share your plan here."))
+                        .frame(maxHeight: .infinity)
                 }
-                .refreshable { await service.load(force: true) }
+            case .loaded(let raw):
+                content(raw)
+                    .refreshable { await service.load(force: true) }
             }
         }
-        .faWall()
+        .fuelSheet()
         .toolbar(.hidden, for: .navigationBar)
         .task { await service.load() }
+    }
+
+    private func waiting<Inner: View>(@ViewBuilder _ state: () -> Inner) -> some View {
+        VStack(spacing: 0) {
+            CenteredHeader(title: title, hairline: true)
+            state()
+            Spacer(minLength: 0)
+        }
     }
 }

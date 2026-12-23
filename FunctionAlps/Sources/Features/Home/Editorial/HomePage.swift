@@ -186,8 +186,8 @@ struct HomePage: View {
                 // The track's first day has no actions yet: no "Choose an action" either.
                 YourDayCard(style: .tall, today: content.today.day)
             } else {
-                HomeDayCard(today: content.today.day, minuteOfDay: minuteOfDay, rows: rows, waiting: isWaiting, failed: failedToRead,
-                            onRetry: retry) { HomeRows.toggle($0, dependencies) }
+                HomeDayCard(today: content.today.day, minuteOfDay: minuteOfDay, rows: rows, waiting: HomeRows.isWaiting(dependencies),
+                            failed: HomeRows.failedToRead(dependencies, showsTrack: showsTrackActions), onRetry: { HomeRows.retry(dependencies) }) { HomeRows.toggle($0, dependencies) }
                     .id("showcase.homeDay")
             }
         case .fuel:
@@ -269,26 +269,6 @@ struct HomePage: View {
     // MARK: Actions
 
     /// The habits have not been read yet: the block keeps quiet instead of saying "nothing today".
-    private var isWaiting: Bool {
-        switch dependencies.habits.phase {
-        case .idle, .loading: true
-        default: false
-        }
-    }
-
-    private var failedToRead: Bool {
-        if case .failed = dependencies.habits.phase { return true }
-        return showsTrackActions && dependencies.track.today == nil && dependencies.track.contentError != nil
-    }
-
-    private func retry() {
-        let habits = dependencies.habits, track = dependencies.track
-        Task {
-            if case .failed = habits.phase { await habits.retry() }
-            if track.contentError != nil { await track.retry() }
-        }
-    }
-
     /// The kickoff row is on Home: the day gets its row in the routine runs (offered, due), as the actions card does.
     private func offerKickoff(_ rows: [HomeActionRow]) async {
         guard rows.contains(where: { $0.id == "kickoff" }) else { return }

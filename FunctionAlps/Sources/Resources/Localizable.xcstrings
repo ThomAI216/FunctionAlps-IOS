@@ -8247,13 +8247,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analyse with AI"
+            "value": "Analyse"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analyser avec l’IA"
+            "value": "Analyser"
           }
         }
       }
@@ -49261,7 +49261,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Improved"
+            "value": "En amélioration"
           }
         }
       }
@@ -49309,7 +49309,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your practitioner will share your plan here."
+            "value": "Votre praticien partagera votre plan ici."
           }
         }
       }
@@ -49325,7 +49325,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing shared yet"
+            "value": "Rien n’est encore partagé"
           }
         }
       }
@@ -49469,7 +49469,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Achieved"
+            "value": "Atteint"
           }
         }
       }
@@ -49485,7 +49485,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "My actions"
+            "value": "Mes actions"
           }
         }
       }
@@ -49501,7 +49501,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Collapse"
+            "value": "Réduire"
           }
         }
       }
@@ -49517,7 +49517,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Expand"
+            "value": "Développer"
           }
         }
       }
@@ -49533,7 +49533,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "This week's focus"
+            "value": "Votre priorité de la semaine"
           }
         }
       }
@@ -49565,7 +49565,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join"
+            "value": "Rejoindre"
           }
         }
       }
@@ -49581,7 +49581,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "My journey"
+            "value": "Mon parcours"
           }
         }
       }
@@ -49597,7 +49597,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "All your programmes and wins"
+            "value": "Tous vos programmes et vos réussites"
           }
         }
       }
@@ -49613,7 +49613,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your journey will appear here"
+            "value": "Votre parcours apparaîtra ici"
           }
         }
       }
@@ -49629,7 +49629,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your practitioner shares your programmes and wins here."
+            "value": "Votre praticien partage ici vos programmes et vos réussites."
           }
         }
       }
@@ -49645,7 +49645,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "My programmes"
+            "value": "Mes programmes"
           }
         }
       }
@@ -49661,7 +49661,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next milestone check %@"
+            "value": "Prochain point d’étape le %@"
           }
         }
       }
@@ -49677,7 +49677,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next consultation"
+            "value": "Prochaine consultation"
           }
         }
       }
@@ -49725,7 +49725,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check %@"
+            "value": "Point le %@"
           }
         }
       }
@@ -49741,7 +49741,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goal"
+            "value": "Objectif"
           }
         }
       }
@@ -49757,7 +49757,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "This goal is no longer in your plan"
+            "value": "Cet objectif ne fait plus partie de votre plan"
           }
         }
       }
@@ -49773,7 +49773,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go back to your plan to see what is current."
+            "value": "Revenez à votre plan pour voir ce qui est en cours."
           }
         }
       }
@@ -49789,7 +49789,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "In my words"
+            "value": "Avec mes mots"
           }
         }
       }
@@ -49805,7 +49805,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goal %1$lld of %2$lld"
+            "value": "Objectif %1$lld sur %2$lld"
           }
         }
       }
@@ -49821,7 +49821,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "What it means for me"
+            "value": "Ce que cela signifie pour moi"
           }
         }
       }
@@ -49837,7 +49837,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld of %2$lld reached"
+            "value": "%1$lld sur %2$lld atteints"
           }
         }
       }
@@ -49853,7 +49853,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Milestones"
+            "value": "Étapes"
           }
         }
       }
@@ -49869,7 +49869,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Progress"
+            "value": "Progression"
           }
         }
       }
@@ -49885,7 +49885,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Target %@"
+            "value": "Objectif visé le %@"
           }
         }
       }
@@ -49901,7 +49901,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goal"
+            "value": "Objectif"
           }
         }
       }
@@ -49917,7 +49917,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phase %1$lld of %2$lld"
+            "value": "Phase %1$lld sur %2$lld"
           }
         }
       }
@@ -49933,7 +49933,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Active now"
+            "value": "En cours"
           }
         }
       }
@@ -49949,7 +49949,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Completed"
+            "value": "Terminé"
           }
         }
       }
@@ -49965,7 +49965,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planned"
+            "value": "Prévu"
           }
         }
       }
@@ -49981,7 +49981,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Expected to start around %@"
+            "value": "Début prévu vers %@"
           }
         }
       }
@@ -49997,7 +49997,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld weeks"
+            "value": "%lld semaines"
           }
         }
       }
@@ -50013,7 +50013,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your situation & evolution"
+            "value": "Votre situation et son évolution"
           }
         }
       }
@@ -50029,7 +50029,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your complaints and symptoms"
+            "value": "Vos plaintes et symptômes"
           }
         }
       }
@@ -50061,7 +50061,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing shared here yet"
+            "value": "Rien n’est encore partagé ici"
           }
         }
       }
@@ -50077,7 +50077,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your practitioner will share where you started and how it is changing."
+            "value": "Votre praticien partagera votre point de départ et son évolution."
           }
         }
       }
@@ -50093,7 +50093,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing more to show here yet."
+            "value": "Rien d’autre à afficher pour l’instant."
           }
         }
       }
@@ -50109,7 +50109,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Since %@"
+            "value": "Depuis %@"
           }
         }
       }
@@ -50125,7 +50125,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where you started"
+            "value": "Votre point de départ"
           }
         }
       }
@@ -50141,7 +50141,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "What helped"
+            "value": "Ce qui a aidé"
           }
         }
       }
@@ -50157,7 +50157,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld-day streak"
+            "value": "Série de %lld jours"
           }
         }
       }
@@ -50173,7 +50173,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your plan"
+            "value": "Votre plan"
           }
         }
       }
@@ -50189,7 +50189,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Why we're doing this"
+            "value": "Pourquoi nous faisons cela"
           }
         }
       }
@@ -50205,7 +50205,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "From %@"
+            "value": "De la part de %@"
           }
         }
       }
@@ -50237,7 +50237,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing shared here yet"
+            "value": "Rien n’est encore partagé ici"
           }
         }
       }
@@ -50253,7 +50253,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your practitioner will explain the reasoning behind your plan here."
+            "value": "Votre praticien vous expliquera ici le raisonnement derrière votre plan."
           }
         }
       }
@@ -50269,7 +50269,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "How we know"
+            "value": "Comment nous le savons"
           }
         }
       }
@@ -50285,7 +50285,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "To read"
+            "value": "À lire"
           }
         }
       }
@@ -50365,7 +50365,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "You are here ▾"
+            "value": "Vous êtes ici ▾"
           }
         }
       }
@@ -75854,6 +75854,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "C’est le moment"
+          }
+        }
+      }
+    },
+    "clientplan.goals.heading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where we’re going"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où nous allons"
+          }
+        }
+      }
+    },
+    "clientplan.journey.wins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your wins"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos réussites"
+          }
+        }
+      }
+    },
+    "clientplan.why.intro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What we think is going on, and how we know."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que nous pensons qu’il se passe, et comment nous le savons."
+          }
+        }
+      }
+    },
+    "checkin.influence.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What influenced all of this?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qu’est-ce qui a influencé tout ça ?"
+          }
+        }
+      }
+    },
+    "checkin.influence.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What got in the way?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qu’est-ce qui a pesé ?"
+          }
+        }
+      }
+    },
+    "food.item.less": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moins"
+          }
+        }
+      }
+    },
+    "food.item.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus"
+          }
+        }
+      }
+    },
+    "food.describe.clear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer"
           }
         }
       }

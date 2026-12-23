@@ -401,7 +401,7 @@ final class CheckinPageModel {
     }
 
     /// The cards the words filled ("Heard you").
-    var heard: Set<SignalKind> { Set(filled.map(CheckinSheet.card(of:))) }
+    var heard: Set<SignalKind> { Set(filled.filter { DayFeelingSchema.Ask(influencePath: $0) == nil }.map(CheckinSheet.card(of:))) }
 
     func hear(_ words: String) async {
         let more = words.trimmingCharacters(in: .whitespacesAndNewlines)

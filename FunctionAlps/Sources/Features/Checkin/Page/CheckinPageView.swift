@@ -155,6 +155,7 @@ struct CheckinPageView: View {
             }
             card(model, kind)
         }
+        if model.kind == .morning { CheckinInfluenceCard(model: model, theme: theme) }
     }
 
     @ViewBuilder

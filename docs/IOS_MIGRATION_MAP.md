@@ -242,6 +242,14 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **`YourDayCard`**: today's dial and "Next: dinner at 19:30", first on the food tab, on Trends under the scores and the food (`.tall`, the next thing in the middle of the dial) and first on each signal's page, lit for that signal's hours. It loads itself and makes no claim.
 - **Trends** stands on a cream that turns green (`TrendsGround`).
 
+## The check-in asks once, sliders that take the finger again, and four pages in the new look (2026-12-23, owner's feedback on build 84)
+
+- **"What influenced all of this?"** (`DayInfluence`, `CheckinInfluenceCard`): in the morning motivation, mood and energy are sliders only; one card after them asks what helped (the good ones) and what got in the way (the low ones). Stored as before, under each feeling the reason belongs to (`mood_helped`, `energy_why`, ...), so the day's focus and the clinic read the same data. A reason two lists name differently is offered once (`twins`).
+- **Sliders** (`SliderTouch`): a UIKit recogniser instead of SwiftUI drags. It is asked before the page's scroll and the swipe back, takes the orb within 44 points, does not make it jump, and a tap still moves it. The rule is `SliderTouchRule`, tested.
+- **All of the day** (`TodayActionsView`, behind "X more actions"): the big circle with every action beside it, in `HomeDayCard(whole: true)`: the icon ticks, the name opens the how-to. Then supplements, the week, the care plan. `PlanTodayCard`, `TrackActionsCard` and `TintedFACard` are gone.
+- **The plan** (`Features/Plan`, `CarePlanView`): colour fields and the cream sheet (`FuelScene`, `PlanLook`). Same data, same words of the practice.
+- **Describing and reading a meal**: "On the plate" with 44 point targets and "Analyse"; `AnalysingView` (green field, the plate in a ring of light, the two real steps, no percentage); `MealResultPage` (the plate, energy and macros, the foods, the three scores). The states, the questions and the learning are unchanged.
+
 ## Home starts with the member's day (2026-12-23, the owner's approved mockup of 2026-12-22; new in iOS, no Expo counterpart)
 
 - **The picture** (`HomeHero`, `HomeOrbiAsk`): date, greeting, the track's day, then Orbi, large, with a question. `HomeAsk` picks it: last night until sleep is answered, then what is still open; once a part of the day has been told, the next open signal, and "Anything else to tell me?" when all is told. A tap opens the check-in, listening.
