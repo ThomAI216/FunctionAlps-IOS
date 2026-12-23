@@ -23,6 +23,29 @@ enum HomeFood: Equatable {
         }
     }
 
+    /// When the food may take the lead, in minutes after midnight. `at` = the meal's own time in the member's day; without one, the
+    /// usual hour. Breakfast never leads: the morning starts with the day. Without a planned meal the scan waits for lunch and dinner,
+    /// unless something was logged around then (`logged`, minutes after midnight).
+    func leadMinute(at clock: String?, logged: [Int], minuteOfDay: Int) -> Int? {
+        switch self {
+        case .recipe(let meal, _):
+            if meal.mealType == .breakfast { return nil }
+            return HomeLayout.minutes(of: clock) ?? Self.usual(meal.mealType)
+        case .scan:
+            guard let hour = Self.usual(minuteOfDay < 16 * 60 ? .lunch : .dinner) else { return nil }
+            return logged.contains { $0 >= hour - 120 } ? nil : hour
+        }
+    }
+
+    private static func usual(_ type: MealLog.MealType) -> Int? {
+        switch type {
+        case .lunch: 12 * 60 + 30
+        case .snack: 16 * 60 + 30
+        case .dinner: 19 * 60 + 30
+        case .breakfast, .other: nil
+        }
+    }
+
     enum Grams: Equatable {
         case carbsFat(Int, Int)
         case proteinCarbs(Int, Int)

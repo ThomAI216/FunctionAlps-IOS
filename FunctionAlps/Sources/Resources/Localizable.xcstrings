@@ -57938,22 +57938,6 @@
         }
       }
     },
-    "home.orbi.touch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch me and tell me"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez-moi et racontez"
-          }
-        }
-      }
-    },
     "checkin.stool.less": {
       "localizations": {
         "en": {
@@ -75742,6 +75726,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld g de protéines, %lld g de glucides"
+          }
+        }
+      }
+    },
+    "home.hero.workout": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout at %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement à %@"
+          }
+        }
+      }
+    },
+    "home.hero.slept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min of sleep"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min de sommeil"
+          }
+        }
+      }
+    },
+    "home.workout.in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %lld minutes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans %lld minutes"
+          }
+        }
+      }
+    },
+    "home.workout.now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's time"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est le moment"
           }
         }
       }

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FunctionAlps
 
-/// The day card of Home: which actions stand beside the circle, where their dots are, how many are left (owner's mockup, 2026-12-22).
+/// The day card of Home: which actions stand under the circle, where their dots are, how many are left (owner's mockup, 2026-12-22).
 struct HomeDayTests {
     private func row(_ id: String, _ slot: HabitSlot, done: Bool = false, look: HomeActionLook = .other, clock: Int? = nil) -> HomeActionRow {
         HomeActionRow(id: id, title: id, slot: slot, streak: 0, done: done, kind: .kickoff, look: look, clock: clock)
@@ -42,6 +42,13 @@ struct HomeDayTests {
         for i in 1...4 { rows[i] = row(rows[i].id, rows[i].slot, done: true) }
         #expect(ids(HomeDay.shown(rows, now: .evening)) == ["snack", "breath", "journal", "moon"])
         #expect(HomeDay.left(rows, now: .evening) == 1)
+    }
+
+    @Test func whatIsNextStandsAboveWhatIsDone() {
+        let shown = HomeDay.shown(six, now: .morning)
+        #expect(ids(HomeDay.listed(shown)) == ["walk", "snack", "breath", "light"])
+        // Ticked a moment ago: it keeps its place, then goes down.
+        #expect(ids(HomeDay.listed(shown, held: ["light"])) == ["light", "walk", "snack", "breath"])
     }
 
     @Test func aFinishedPartHandsOverToTheNextWithSomethingLeft() {

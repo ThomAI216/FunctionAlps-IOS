@@ -58,6 +58,8 @@ enum Showcase {
         case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
         /// Home at its food: the next planned meal at midday and in the evening, and the scan for a member without a plan.
         case homeRecipe = "home-recipe", homeRecipeEvening = "home-recipe-evening", homeScan = "home-scan"
+        /// Home at its day card in the morning, the whole card in view.
+        case homeDay = "home-day"
         /// Home's end before any answer: the squares wait in grey, by day and in the evening.
         case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
@@ -116,6 +118,7 @@ enum Showcase {
     /// The hour the editorial Home is drawn for; nil = the phone's.
     static var homeHour: Int? {
         switch screen {
+        case .homeDay: 8
         case .homeMidday, .homeRecipe, .homeScan: 12
         case .homeTraining: 17
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
@@ -126,7 +129,7 @@ enum Showcase {
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
         switch screen {
-        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .feel, .feelEvening, .todayBottom: true
+        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .feel, .feelEvening, .todayBottom: true
         default: false
         }
     }
@@ -185,7 +188,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeWaiting, .homeWaitingEvening: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening: "functionalps://home"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
         case .focusKickoff, .focusKickoffDone: "functionalps://focus/kickoff"
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The top of Home: the moment's picture with the date, the greeting, the track's day, then Orbi and his question.
+/// The top of Home: the moment's mountain, kept clear, with the date, the greeting, one line, and opposite them the member's own score
+/// of the day with an arc per answer. Orbi stands under it, on the sheet (owner, 2026-12-23).
 struct HomeHero: View {
     let moment: HomeMoment
     let greeting: String
@@ -8,8 +9,10 @@ struct HomeHero: View {
     let date: Date
     /// The Foundation Track's day (1…14); nil off the track.
     let trackDay: Int?
-    let ask: HomeAsk
-    let onTell: () -> Void
+    /// A plain fact of the day, off the track: last night's hours, today's workout.
+    let line: String?
+    let values: FeelingValues
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var photo: String {
         switch moment {
@@ -20,14 +23,15 @@ struct HomeHero: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            words
-            HomeOrbiAsk(ask: ask, onTell: onTell).padding(.top, 10)
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        layout {
+            words.frame(maxWidth: .infinity, alignment: .leading)
+            ring
         }
-        .padding(.horizontal, 20)
+        .padding(.leading, 20).padding(.trailing, 14)
         .padding(.top, 66)
-        .padding(.bottom, 50)   // the sheet covers the last 28
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 116)   // the picture shows here; the sheet covers the last 28
+        .frame(maxWidth: .infinity, minHeight: 340, alignment: .topLeading)
         .background { backdrop }
     }
 
@@ -45,34 +49,62 @@ struct HomeHero: View {
             .accessibilityHidden(true)
     }
 
-    /// White words stand on the whole picture: snow and sun need more shade than the mist of the morning.
+    /// Only behind the words; the mountain stays clear under them.
     private var shade: [Gradient.Stop] {
         let tone: UInt32 = moment == .evening ? 0x061014 : 0x0E2228
-        let middle: Double
-        switch moment {
-        case .morning: middle = 0.32
-        case .midday, .training: middle = 0.5
-        case .evening: middle = 0.52
-        }
         return [
-            .init(color: Color(hex: tone, opacity: 0.42), location: 0),
-            .init(color: Color(hex: tone, opacity: middle), location: 0.4),
-            .init(color: Color(hex: tone, opacity: 0.74), location: 1),
+            .init(color: Color(hex: tone, opacity: 0.52), location: 0),
+            .init(color: Color(hex: tone, opacity: 0.4), location: 0.5),
+            .init(color: Color(hex: tone, opacity: 0.1), location: 0.76),
+            .init(color: Color(hex: tone, opacity: 0.24), location: 1),
         ]
     }
 
     private var words: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 5) {
             Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .font(FATypography.sans(15, relativeTo: .subheadline))
-            Text(verbatim: name.isEmpty ? greeting : "\(greeting), \(name)")
-                .font(FATypography.sans(20, .medium, relativeTo: .title3))
+            Text(verbatim: name.isEmpty ? greeting : "\(greeting),\n\(name)")
+                .font(FATypography.display(35, relativeTo: .largeTitle))
+                .lineLimit(name.isEmpty ? 2 : 3).minimumScaleFactor(0.75)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            if let trackDay { track(trackDay) }
+            if let trackDay {
+                track(trackDay)
+            } else if let line {
+                Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.top, 4)
+            }
         }
         .foregroundStyle(Color.white)
         .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 6, y: 1)
+    }
+
+    /// Today's answers as arcs, their average in the middle; before any answer, the question. A tap opens the quick check-in.
+    private var ring: some View {
+        NavigationLink(value: Route.feel) {
+            ZStack {
+                FeelingRing(values: values, theme: .night, onPhoto: true, size: 126)
+                if let average = values.average {
+                    VStack(spacing: 0) {
+                        Text(SignalText.average(average)).font(FATypography.sans(37, relativeTo: .largeTitle)).monospacedDigit().tracking(-1)
+                        Text(SignalText.feeling(average)).font(FATypography.sans(14, .semibold, relativeTo: .footnote))
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7).frame(width: 86)
+                } else {
+                    Text(String(localized: "feel.title", defaultValue: "How do you feel?"))
+                        .font(FATypography.sans(15, .semibold, relativeTo: .footnote))
+                        .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(width: 84)
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .foregroundStyle(Color.white)
+            .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 6, y: 1)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(values.spoken)
+        .accessibilityAddTraits(.isButton)
     }
 
     private func track(_ day: Int) -> some View {

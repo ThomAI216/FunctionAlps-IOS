@@ -79,9 +79,7 @@ struct YourDayCard: View {
     }
 
     private func large(_ day: DialDay, _ next: DialStop, size: CGFloat) -> some View {
-        var point = next
-        point.name = String(localized: "yourDay.nextName", defaultValue: "Next, \(YourDay.inSentence(next))")
-        return DayDial(day: day, size: size, lit: lit.intersection(day.kinds), point: point, actions: actions)
+        DayDial(day: day, size: size, lit: lit.intersection(day.kinds), point: YourDay.centred(next), actions: actions)
             .allowsHitTesting(false)
     }
 
@@ -159,6 +157,13 @@ enum YourDay {
     /// Small first letter, unless somebody gave it its name.
     static func inSentence(_ stop: DialStop) -> String {
         stop.plain ? stop.name.prefix(1).lowercased() + String(stop.name.dropFirst()) : stop.name
+    }
+
+    /// The next thing as the middle of a large dial says it: "Next, dinner".
+    static func centred(_ stop: DialStop) -> DialStop {
+        var point = stop
+        point.name = String(localized: "yourDay.nextName", defaultValue: "Next, \(inSentence(stop))")
+        return point
     }
 
     static func nextLine(_ stop: DialStop) -> String {

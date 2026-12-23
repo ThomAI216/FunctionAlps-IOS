@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Today's workout, from an hour before its time until it is done.
+/// Today's workout on one line, when another card leads. `HomeWorkoutCard` is the large one.
 struct HomeWorkoutBlock: View {
     let entry: ScheduledWorkout
 

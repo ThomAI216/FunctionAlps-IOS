@@ -144,11 +144,14 @@ jobs:
             # Home with "Your day" first: morning, before a workout, evening, their lower halves, in French, and with large words.
             shoot h01-home-morning today 13
             shoot h02-home-training home-training 13
+            shootfr h02-home-training-fr home-training 13
             shoot h03-home-evening home-evening 13
             shoot h04-home-bottom today-bottom 14
             shoot h05-home-evening-bottom home-evening-bottom 14
             shootfr h01-home-morning-fr today 13
             shootfr h03-home-evening-fr home-evening 13
+            shoot h11-home-day home-day 14
+            shootfr h11-home-day-fr home-day 14
             shoot h07-home-recipe home-recipe 14
             shoot h08-home-recipe-evening home-recipe-evening 14
             shootfr h07-home-recipe-fr home-recipe 14
@@ -246,6 +249,8 @@ jobs:
           shootfr 00a-home-morning-fr today 13
           shootfr 00d-home-evening-fr home-evening 13
           shoot 00b-home-midday home-midday 13
+          shoot 00a2-home-day home-day 14
+          shootfr 00a2-home-day-fr home-day 14
           shoot 00b2-home-recipe home-recipe 14
           shoot 00b3-home-scan home-scan 14
           shoot 00c-home-training home-training 13

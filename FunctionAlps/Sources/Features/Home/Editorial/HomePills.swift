@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "How you feel", over the signal cards: the ring of today's answers and their average. A tap opens the check-in.
+/// "How you feel", over the signal cards, with the day's average; the ring itself stands at the top of the page. A tap opens the check-in.
 struct HomeFeelHeading: View {
     let values: FeelingValues
     let theme: HomeTheme
@@ -19,18 +19,22 @@ struct HomeFeelHeading: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                FeelingRing(values: values, theme: theme, size: 72)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.muted)
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        .accessibilityLabel(values.spoken)
         .accessibilityAddTraits([.isButton, .isHeader])
     }
+}
 
-    private var label: String {
-        guard let average = values.average else { return String(localized: "feel.a11y.open", defaultValue: "How do you feel? Opens the check-in") }
+extension FeelingValues {
+    /// The day's score for VoiceOver.
+    var spoken: String {
+        guard let average else { return String(localized: "feel.a11y.open", defaultValue: "How do you feel? Opens the check-in") }
         let word = SignalText.feeling(average), number = SignalText.average(average)
         return String(localized: "feel.a11y.score", defaultValue: "You feel \(word), \(number) out of 10. Opens the check-in")
     }

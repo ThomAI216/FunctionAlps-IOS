@@ -19,9 +19,9 @@ enum MoleculeDriftLayout {
 
         var opacity: Double {
             switch self {
-            case .near: 0.6
-            case .mid: 0.46
-            case .far: 0.32
+            case .near: 0.72
+            case .mid: 0.58
+            case .far: 0.44
             }
         }
 
@@ -67,7 +67,7 @@ enum MoleculeDriftLayout {
     /// The gap kept between two of them on top of what both wander.
     static let gap: Double = 5
     /// Beside the words nothing is brighter than this: with large text they can grow over it.
-    static let faint: Double = 0.3
+    static let faint: Double = 0.36
 
     static func arrange(_ items: [Item], in field: Field, seed: UInt64 = 7) -> [Spot] {
         guard !items.isEmpty, field.size.width > 60, field.clear.height > 40 else { return [] }

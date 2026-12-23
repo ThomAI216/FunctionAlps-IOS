@@ -200,12 +200,14 @@ enum TrainingLogic {
         return String(localized: "training.reps", defaultValue: "\(block.reps ?? 10) reps")
     }
 
+    /// "3 × 30 s": the sets and the work.
+    static func dose(_ block: TrainingBlock) -> String {
+        block.sets > 1 ? String(localized: "training.setsOf", defaultValue: "\(block.sets) × \(work(block))") : work(block)
+    }
+
     /// "3 × 30 s · rest 1:30" — sets, the work, and the rest when there is one.
     static func summary(_ block: TrainingBlock) -> String {
-        var parts: [String] = []
-        parts.append(block.sets > 1
-                     ? String(localized: "training.setsOf", defaultValue: "\(block.sets) × \(work(block))")
-                     : work(block))
+        var parts: [String] = [dose(block)]
         if block.restSec > 0 {
             parts.append(String(localized: "training.rest.after", defaultValue: "rest \(clock(block.restSec))"))
         }

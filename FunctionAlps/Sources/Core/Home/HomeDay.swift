@@ -58,7 +58,7 @@ enum HomeActionLook: Sendable, Equatable {
 
 /// The day card's rules, apart from the view: when each action stands in the day, which ones show, and how many are left.
 enum HomeDay {
-    /// The most lines beside the circle; the others are behind the line under them.
+    /// The most lines under the circle; the others are behind the line below them.
     static let limit = 4
 
     /// Breathing and writing take the time the member gave them in their day, when it is in the action's own part of it.
@@ -105,7 +105,7 @@ enum HomeDay {
         rows.filter { $0.done || $0.part.rank >= now.rank }
     }
 
-    /// The lines beside the circle, in the order of the day: one that is done (so it can be taken back), the open ones that come
+    /// The lines of the card, in the order of the day: one that is done (so it can be taken back), the open ones that come
     /// first, then more done ones if there is room. `held` = ticked a moment ago, all of them stay for that moment; `last` = the
     /// latest one ticked, which stays after it.
     static func shown(_ rows: [HomeActionRow], now: HabitSlot, held: Set<String> = [], last: String? = nil) -> [HomeActionRow] {
@@ -121,6 +121,12 @@ enum HomeDay {
         return all.filter { chosen.contains($0.id) }
     }
 
+    /// What comes next first, what is done after it (owner, 2026-12-23). A row ticked a moment ago waits before it moves down.
+    static func listed(_ shown: [HomeActionRow], held: Set<String> = []) -> [HomeActionRow] {
+        func open(_ row: HomeActionRow) -> Bool { !row.done || held.contains(row.id) }
+        return shown.filter(open) + shown.filter { !open($0) }
+    }
+
     static func left(_ rows: [HomeActionRow], now: HabitSlot) -> Int { current(rows, now: now).filter { !$0.done }.count }
 
     /// The same actions as dots around the circle.
@@ -131,7 +137,7 @@ enum HomeDay {
         }
     }
 
-    /// "Mindful eating: no phone, chew, breathe" is "Mindful eating" beside the circle; VoiceOver keeps the whole title.
+    /// "Mindful eating: no phone, chew, breathe" is "Mindful eating" on the card; VoiceOver keeps the whole title.
     static func shortName(_ title: String) -> String {
         let cuts = [": ", " · "].compactMap { title.range(of: $0)?.lowerBound }
         guard let cut = cuts.min() else { return title }

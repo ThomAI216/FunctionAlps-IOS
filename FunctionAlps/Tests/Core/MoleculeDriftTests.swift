@@ -42,7 +42,7 @@ struct MoleculeDriftTests {
             }
         }
         #expect(spots.filter { $0.depth == .near }.allSatisfy { field.clear.contains($0.center) })
-        #expect(spots.allSatisfy { $0.opacity >= 0.25 && $0.opacity <= 0.6 })
+        #expect(spots.allSatisfy { $0.opacity >= 0.25 && $0.opacity <= 0.72 })
     }
 
     @Test("The same field gives the same places")

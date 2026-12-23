@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// "Your day", first on Home (owner's mockup, 2026-12-22): the day as a circle on the left, no number and no words in it, and the day's
-/// actions on the right. Each action is also a dot on the circle, and ticking it fills the dot. The circle opens the member's day, the
-/// line at the bottom opens the whole list. Which lines show, and where the dots stand, is `HomeDay`.
+/// "Your day" on Home (owner, 2026-12-23): the day as a circle across the whole card, with what comes next in its middle, and under it
+/// the day's actions, the next ones first. Each action is also a dot on the circle, and ticking it fills the dot. The circle opens the
+/// member's day, the line at the bottom opens the whole list. Which lines show, and where the dots stand, is `HomeDay`.
 struct HomeDayCard: View {
     /// The member's today, "yyyy-MM-dd".
     let today: String
@@ -16,7 +16,6 @@ struct HomeDayCard: View {
     let onToggle: (HomeActionRow) -> Void
 
     @Environment(AppDependencies.self) private var dependencies
-    @Environment(\.dynamicTypeSize) private var typeSize
     /// Ticked a moment ago: these rows keep their place, and their days in a row light up.
     @State private var held: Set<String> = []
     @State private var last: String?
@@ -30,20 +29,18 @@ struct HomeDayCard: View {
         let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today))
         let told = YourDay.told(life.read)
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
-        // Large words need the whole width: the circle goes above them.
-        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(spacing: 10))
-        VStack(alignment: .leading, spacing: 6) {
-            title
-            layout {
-                circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
-                list(HomeDay.shown(all, now: now, held: held, last: last))
+        VStack(spacing: 4) {
+            title.padding(.horizontal, 20)
+            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
+            VStack(alignment: .leading, spacing: 4) {
+                if life.read != nil, !told { invitation }
+                list(HomeDay.listed(HomeDay.shown(all, now: now, held: held, last: last), held: held))
+                footer(left: HomeDay.left(all, now: now))
             }
-            if life.read != nil, !told { invitation }
-            footer(left: HomeDay.left(all, now: now))
+            .padding(.horizontal, 20).padding(.top, 8)
         }
         .foregroundStyle(Color.white)
-        .padding(.leading, 18).padding(.trailing, 14)
-        .padding(.top, 12).padding(.bottom, 8)
+        .padding(.top, 14).padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { FuelGround(.green) }
         .clipShape(shape)
@@ -69,24 +66,27 @@ struct HomeDayCard: View {
 
     // MARK: The circle
 
-    private static let dial: CGFloat = 184
-
+    /// As wide as the card, on every phone.
     private func circle(_ day: DialDay, next: DialStop?, dots: [DialAction]) -> some View {
         NavigationLink(value: Route.foodLife(.hub)) {
-            // The dial keeps a margin of its own for the triangle; the card takes most of it back for the words beside it.
-            Color.clear
-                .frame(width: Self.dial - 18, height: Self.dial - 8)
-                .overlay {
-                    DayDial(day: day, size: Self.dial, look: .compact, point: next, actions: dots)
-                        .allowsHitTesting(false)
-                }
-                .contentShape(Rectangle())
+            ViewThatFits(in: .horizontal) {
+                dial(day, next: next, dots: dots, size: 344)
+                dial(day, next: next, dots: dots, size: 328)
+                dial(day, next: next, dots: dots, size: 284)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: typeSize >= .xxLarge ? .infinity : nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(day, next: next, dots: dots))
         .accessibilityAddTraits(.isButton)
+    }
+
+    private func dial(_ day: DialDay, next: DialStop?, dots: [DialAction], size: CGFloat) -> some View {
+        DayDial(day: day, size: size, look: .large, point: next.map(YourDay.centred), actions: dots)
+            .allowsHitTesting(false)
+            .padding(.horizontal, 6)
     }
 
     private func spoken(_ day: DialDay, next: DialStop?, dots: [DialAction]) -> String {
@@ -114,9 +114,14 @@ struct HomeDayCard: View {
     private var noneYet: Bool { !failed && !waiting && rows.allSatisfy { $0.id == "checkin" } }
 
     private func list(_ shown: [HomeActionRow]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(shown) { row in
                 HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id)) { tap(row) }
+                    .overlay(alignment: .top) {
+                        if row.id != shown.first?.id {
+                            Rectangle().fill(Color.white.opacity(0.16)).frame(height: 0.7).padding(.leading, HomeDayRow.mark + HomeDayRow.gap)
+                        }
+                    }
                     .transition(.opacity)
             }
             if noneYet { choose }
@@ -127,17 +132,17 @@ struct HomeDayCard: View {
 
     private var choose: some View {
         NavigationLink(value: Route.actionBank) {
-            HStack(spacing: 9) {
-                Image(systemName: "plus").font(.system(size: 14, weight: .semibold))
+            HStack(spacing: HomeDayRow.gap) {
+                Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
                     .frame(width: HomeDayRow.mark, height: HomeDayRow.mark)
                     .overlay { Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.6) }
                     .accessibilityHidden(true)
                 Text(String(localized: "bank.open", defaultValue: "Choose an action"))
-                    .font(FATypography.sans(15, relativeTo: .callout))
+                    .font(FATypography.sans(17, relativeTo: .body))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -209,9 +214,10 @@ struct HomeDayCard: View {
     }
 }
 
-/// One action beside the circle: its icon is also its tick, then its name, when it is for and its days in a row.
+/// One action under the circle, across the card: its icon is also its tick, then its name, its days in a row and when it is for.
 struct HomeDayRow: View {
-    static let mark: CGFloat = 32
+    static let mark: CGFloat = 40
+    static let gap: CGFloat = 13
 
     let row: HomeActionRow
     let done: Bool
@@ -221,6 +227,7 @@ struct HomeDayRow: View {
 
     @Environment(AppRouter.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         switch row.kind {
@@ -259,26 +266,27 @@ struct HomeDayRow: View {
     private var doneLabel: String { String(localized: "plan.a11y.done", defaultValue: "Done: \(row.title)") }
 
     private var label: some View {
-        HStack(spacing: 9) {
+        // Large words: the time goes under the name.
+        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        return HStack(spacing: Self.gap) {
             icon
-            VStack(alignment: .leading, spacing: 1) {
+            layout {
                 Text(HomeDay.shortName(row.title))
-                    .font(FATypography.sans(15, relativeTo: .callout))
+                    .font(FATypography.sans(17, relativeTo: .body))
                     .lineLimit(3)
-                HStack(spacing: 6) {
-                    Text(when).font(FATypography.sans(13, row.opensPage && !done ? .semibold : .regular, relativeTo: .footnote)).monospacedDigit()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) {
                     if row.streak > 0 { flame }
+                    Text(when).font(FATypography.sans(15, row.opensPage && !done ? .semibold : .regular, relativeTo: .subheadline)).monospacedDigit()
                 }
-                .opacity(row.opensPage && !done ? 1 : 0.85)
-                .lineLimit(1).minimumScaleFactor(0.8)
+                .lineLimit(1).fixedSize()
             }
-            .opacity(done && !justDone ? 0.72 : 1)
+            .opacity(done && !justDone ? 0.7 : 1)
             .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(Color.white)
-        .padding(.vertical, 5)
-        .frame(minHeight: 48)
+        .padding(.vertical, 8)
+        .frame(minHeight: 58)
         .contentShape(Rectangle())
     }
 
@@ -286,10 +294,10 @@ struct HomeDayRow: View {
         ZStack {
             if done {
                 Circle().fill(row.look.color)
-                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x12302A))
+                Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hex: 0x12302A))
             } else {
                 Circle().strokeBorder(row.look.color, lineWidth: 1.6)
-                Image(systemName: row.look.symbol).font(.system(size: 14)).foregroundStyle(row.look.color)
+                Image(systemName: row.look.symbol).font(.system(size: 17)).foregroundStyle(row.look.color)
             }
         }
         .frame(width: Self.mark, height: Self.mark)

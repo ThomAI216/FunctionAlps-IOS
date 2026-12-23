@@ -7,7 +7,7 @@ enum HomeMoment: String, Sendable, CaseIterable {
 
 /// One block of Home's sheet.
 enum HomeBlock: String, Sendable, CaseIterable, Identifiable {
-    case day, workout, fuel, tell, pills, signals
+    case day, workout, fuel, signals
     var id: String { rawValue }
 }
 
@@ -47,11 +47,22 @@ enum HomeLayout {
         return hour < middayHour ? .morning : .midday
     }
 
-    /// The member's day is always first (owner, 2026-12-22), then today's workout when it is near. What the moment changes is inside
-    /// the cards: Orbi's question, the meal to scan, the actions.
-    static func cards(workout: Bool) -> [HomeCard] {
-        let order: [HomeBlock] = [.day] + (workout ? [.workout] : []) + [.fuel, .tell, .pills, .signals]
-        return order.map { HomeCard(block: $0) }
+    /// The large card under Orbi (owner, 2026-12-23): the workout from an hour before it until it should be over, the meal around its
+    /// time, otherwise the day. `meal` and `workoutStart` are minutes after midnight, nil when there is nothing to lead with.
+    static func lead(meal: Int?, workoutStart: Int?, workoutMinutes: Int?, minuteOfDay: Int) -> HomeBlock {
+        if let start = workoutStart {
+            let end = start + max(30, workoutMinutes ?? 45) + 30
+            if (start - workoutLeadMinutes..<end).contains(minuteOfDay) { return .workout }
+        }
+        if let meal, (meal - 45...meal + 90).contains(minuteOfDay) { return .fuel }
+        return .day
+    }
+
+    /// The leading card, then the day, today's workout when it is near, the food and the signals.
+    static func cards(lead: HomeBlock = .day, workout: Bool) -> [HomeCard] {
+        let order: [HomeBlock] = [.day] + (workout ? [.workout] : []) + [.fuel, .signals]
+        let sorted = order.filter { $0 == lead } + order.filter { $0 != lead }
+        return sorted.map { HomeCard(block: $0, size: $0 == .workout && $0 != lead ? .compact : .regular) }
     }
 }
 

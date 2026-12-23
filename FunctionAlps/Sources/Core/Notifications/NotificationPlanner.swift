@@ -134,13 +134,13 @@ enum NotificationPlanner {
                     add(.lunchNotLogged, at(lunch.at),
                         String(localized: "notif.lunch.title", defaultValue: "No lunch photo yet?"),
                         String(localized: "notif.lunch.body", defaultValue: "A quick snap now keeps today's picture whole."),
-                        "functionalps://food")
+                        "functionalps://home")   // the meal is the large card there
                 }
                 if !logged(from: dinner.from, to: dinner.at) {
                     add(.dinnerNotLogged, at(dinner.at),
                         String(localized: "notif.dinner.title", defaultValue: "Dinner not logged"),
                         String(localized: "notif.dinner.body", defaultValue: "Photograph or describe it — 20 seconds."),
-                        "functionalps://food")
+                        "functionalps://home")   // the meal is the large card there
                 }
             }
 
