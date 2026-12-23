@@ -129,17 +129,6 @@ struct BristolChartTests {
     }
 }
 
-@Suite("Glass — frost by wall")
-struct GlassFrostTests {
-    @Test("The light walls get the see-through glass; the photos keep the owner's 60 %")
-    func frostByWall() {
-        #expect(FAGlassSurface.frost(for: .gradient(.sageFog)) < FAGlassSurface.frost)
-        if let photo = FAWalls.all.first(where: { if case .photo = $0 { true } else { false } }) {
-            #expect(FAGlassSurface.frost(for: photo) == 0.60)
-        }
-    }
-}
-
 @Suite("Bon appétit — the phrase after a validated meal")
 struct BonAppetitTests {
     @Test("Never the same phrase twice in a row, whatever the dice")

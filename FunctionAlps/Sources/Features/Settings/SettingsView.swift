@@ -1,15 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// The Expo `profile-settings.tsx`: Language · Appearance · Account rows · Sign out · Delete account.
-/// Language is the phone's own per-app setting (iOS owns it); Appearance offers the walls (Sage Fog, the photos).
+/// The Expo `profile-settings.tsx`: Language · Account rows · Sign out · Delete account.
+/// Language is the phone's own per-app setting (iOS owns it).
 /// Plain lines on the cream sheet, no icon tiles.
 struct SettingsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(FAWalls.storageKey) private var wallKey: String = FAWalls.defaultKey
     @State private var confirmSignOut = false
     @State private var showDelete = false
     @State private var signingOut = false
@@ -18,7 +17,6 @@ struct SettingsView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                look
                 preferences
                 account
                 leaving
@@ -26,19 +24,9 @@ struct SettingsView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, FASpacing.navBarClearance)
         }
-        .background { ground.ignoresSafeArea() }
+        .background { FloatGround().ignoresSafeArea() }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
-    }
-
-    /// The cream sheet; a member who picked a photo sees it here, so the choice shows at once.
-    @ViewBuilder
-    private var ground: some View {
-        if FAWalls.resolved(wallKey) == FAWalls.resolved(FAWalls.defaultKey) {
-            FloatGround()
-        } else {
-            SpotlightWallView()
-        }
     }
 
     private var header: some View {
@@ -60,20 +48,6 @@ struct SettingsView: View {
         }
         .foregroundStyle(HomeTheme.day.ink)
         .padding(.top, 6)
-    }
-
-    // Appearance — Sage Fog, then the owner's photo walls.
-    private var look: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            FuelHeading(String(localized: "settings.appearance", defaultValue: "Appearance"))
-            HStack(spacing: 0) {
-                ForEach(Array(FAWalls.all.enumerated()), id: \.element.key) { i, wall in
-                    if i > 0 { Spacer(minLength: 4) }
-                    WallSwatch(wall: wall, selection: $wallKey)
-                }
-            }
-        }
-        .padding(.top, 24)
     }
 
     private var preferences: some View {
@@ -153,43 +127,5 @@ struct SettingsView: View {
                 .onLongPressGesture(minimumDuration: 1.2) { router.profilePath.append(.motionLab) }
         }
         .padding(.top, 32)
-    }
-}
-
-/// One Appearance choice: a large round preview with a white rim, a tick when selected.
-private struct WallSwatch: View {
-    let wall: Wall
-    @Binding var selection: String
-
-    var body: some View {
-        let active: Bool = FAWalls.resolved(selection) == wall
-        Button { selection = wall.key } label: {
-            Group {
-                switch wall {
-                case .gradient(let gradient):
-                    GradientWallView(wall: gradient)
-                case .photo(let photo):
-                    if let thumb = PhotoWallImages.thumbnail(photo) {
-                        Image(uiImage: thumb).resizable().scaledToFill()
-                    } else {
-                        Color(hex: photo.tint)
-                    }
-                }
-            }
-            .frame(width: 58, height: 58)
-            .clipShape(Circle())
-            .overlay { Circle().strokeBorder(Color.white, lineWidth: 3) }
-            .overlay {
-                if active {
-                    Image(systemName: "checkmark").font(.system(size: 17, weight: .bold)).foregroundStyle(HomeTheme.day.green)
-                        .padding(6).background(Color.white.opacity(0.85), in: Circle())
-                }
-            }
-            .shadow(color: Color(hex: 0x16301F, opacity: 0.25), radius: 8, y: 6)
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(wall.label)
-        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }

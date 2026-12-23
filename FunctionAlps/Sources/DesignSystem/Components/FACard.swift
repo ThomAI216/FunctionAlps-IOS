@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Every card in the app is this surface, and this surface is always the see-through glass:
-/// on iOS 26 it is Apple's clear Liquid Glass (the photo wall shows through, the pane refracts
+/// on iOS 26 it is Apple's clear Liquid Glass (the wall shows through, the pane refracts
 /// what is behind it) with a white frost on top; before iOS 26 it is the web `GlassCard`
 /// "seethrough" recipe (a white veil + shine bevel), never an opaque material. There is deliberately
 /// no opaque or tinted variant — the owner's rule (2026-09-03) is that all cards on every screen,
@@ -27,45 +27,31 @@ struct FAGlassSurface: ViewModifier {
     /// `glassEffect` inside a card renders as a milky slab, which is exactly what the owner saw (2026-09-14).
     var inset = false
 
-    /// The wall behind the card decides how much frost it needs (see `frost(for:)`).
-    @AppStorage(FAWalls.storageKey) private var wallKey: String = FAWalls.defaultKey
-
     init(cornerRadius: CGFloat, inset: Bool = false) {
         self.cornerRadius = cornerRadius
         self.inset = inset
     }
 
-    /// White frost laid over the glass, under the card's content, so text on cards reads over the PHOTO
-    /// walls. The owner's call (2026-09-30): 20 %, then 20 % more, then 20 % more again.
-    static let frost = 0.60
-    /// On the light gradient walls (Sage Fog, the default since 2026-11-06) 60 % frost turned every card into a
-    /// flat white slab. Owner, 2026-11-10: "more glass effect, even with the new background, all the cards
-    /// through all the app". The wall is already light, so text reads at far less frost; the rim light, the
-    /// sheen and the shadow carry the glass.
-    static let lightWallFrost = 0.34
-
-    /// Frost for a wall: the photos keep the owner's 60 %, the light walls get the see-through glass.
-    static func frost(for wall: Wall) -> Double {
-        if case .photo = wall { return frost }
-        return lightWallFrost
-    }
+    /// White frost laid over the glass, under the card's content. Owner, 2026-11-10: "more glass effect, even with
+    /// the new background, all the cards through all the app". The wall is light, so text reads at little frost; the
+    /// rim light, the sheen and the shadow carry the glass.
+    static let frost = 0.34
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let frost = Self.frost(for: FAWalls.resolved(wallKey))
         if inset {
             content
                 .background(Color.white.opacity(0.12), in: shape)
                 .overlay { Self.hairline(shape) }
         } else if #available(iOS 26.0, *) {
             content
-                .background { Self.veil(shape, frost: frost) }
+                .background { Self.veil(shape, frost: Self.frost) }
                 .glassEffect(.clear, in: shape)
                 .overlay { Self.rim(shape) }
                 .shadow(color: .black.opacity(0.08), radius: 18, y: 10)
         } else {
             content
-                .background { Self.veil(shape, frost: frost + 0.10) }
+                .background { Self.veil(shape, frost: Self.frost + 0.10) }
                 .overlay { Self.rim(shape) }
                 .shadow(color: .black.opacity(0.12), radius: 18, y: 10)
         }
@@ -94,7 +80,7 @@ struct FAGlassSurface: ViewModifier {
 }
 
 extension View {
-    /// The card glass behind a loose line that would otherwise sit straight on the photo wall — a back link,
+    /// The card glass behind a loose line that would otherwise sit straight on the wall — a back link,
     /// a section label, a text button, a hint. Same frost as the cards (owner, 2026-10-02: "otherwise we
     /// can't read"). For a block of content, use `FACard` instead.
     func faFrost(cornerRadius: CGFloat = 12, horizontal: CGFloat = 12, vertical: CGFloat = 6) -> some View {
