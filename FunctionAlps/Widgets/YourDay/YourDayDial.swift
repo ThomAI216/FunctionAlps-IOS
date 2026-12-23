@@ -80,19 +80,12 @@ struct YourDayDial: View {
         return Color(.sRGB, red: (184 - 104 * along) / 255, green: (240 - 18 * along) / 255, blue: (120 + 58 * along) / 255, opacity: 1)
     }
 
-    /// The hours inside the ring; midnight, 6, noon and 18 are written.
+    /// One small dot an hour against the ring; midnight, 6, noon and 18 are a little stronger. Nothing else stands inside.
     private func tick(_ hour: Int, _ context: inout GraphicsContext, _ center: Double, _ radius: Double) {
-        // The hand passes over the hours: the one it stands on makes room.
-        guard abs(YourDayNow.span(hour * 60, minute + 720) - 720) >= 45 else { return }
-        let place = point(angle(Double(hour * 60)), radius * 0.615, center)
-        if hour % 6 == 0, radius > 50 {
-            let number = Text(verbatim: "\(hour)").font(.system(size: max(9.5, radius * 0.125), weight: .semibold)).foregroundColor(.white)
-            context.draw(number, at: place)
-            return
-        }
-        let main = hour % 3 == 0
-        let half: Double = radius * (main ? 0.014 : 0.0085)
-        context.fill(Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2)), with: .color(.white.opacity(main ? 0.9 : 0.45)))
+        let main = hour % 6 == 0
+        let half: Double = radius * (main ? 0.015 : 0.0085)
+        let place = point(angle(Double(hour * 60)), radius * 0.665, center)
+        context.fill(Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2)), with: .color(.white.opacity(main ? 0.95 : 0.5)))
     }
 
     private func color(_ kind: YourDaySnapshot.Kind) -> UInt32 {

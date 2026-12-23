@@ -67,6 +67,7 @@ struct TrendsView: View {
                 .padding(.top, 10)
                 .padding(.bottom, FASpacing.navBarClearance)
                 .reportsUnderClock()
+                .steadyWidth()
             }
             .clockVeil()
             .refreshable { await trends.load(refresh: true) }

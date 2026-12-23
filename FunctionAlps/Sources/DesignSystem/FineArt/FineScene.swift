@@ -4,6 +4,8 @@ import SwiftUI
 enum FineArtKind: Hashable, Sendable {
     case contour, ridge, sleep, breath, molecule, move, mind, sun
     case range(Double)
+    /// A lab line: how far from the range the light circles (`LabLook.out`).
+    case standing(Double)
     case heart, sheets, bloom, talk, meet, linked, cube, voice
 
     /// Seconds between two frames: the two full fields are the heaviest to draw.
@@ -28,6 +30,7 @@ enum FineScene {
         case .mind: mind(brush)
         case .sun: sun(brush)
         case .range(let value): range(brush, value: value)
+        case .standing(let out): standing(brush, out: out)
         case .talk: talk(brush)
         case .voice: voice(brush)
         case .bloom: bloom(brush)

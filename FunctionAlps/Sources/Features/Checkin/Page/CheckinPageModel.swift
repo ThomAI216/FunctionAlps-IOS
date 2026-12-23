@@ -29,6 +29,8 @@ final class CheckinPageModel {
     private var nightConfirmed = true
     /// The night before this one, offered until the member moves the slider or says "Same as yesterday".
     private(set) var yesterdayNight: (bed: String, wake: String)?
+    /// The latest night of the week, for a yesterday without one.
+    private var latestNight: (bed: String, wake: String)?
     private var lastNights: [(bed: Int, wake: Int)] = []
     /// What the member usually answers: their own pills come first.
     private(set) var history = PickHistory()
@@ -198,6 +200,7 @@ final class CheckinPageModel {
             }
         }
         yesterdayNight = clocks[previous]
+        latestNight = clocks.keys.max().flatMap { clocks[$0] }
         lastNights = clocks.values.compactMap { night in
             guard let bed = NightRange.position(night.bed), let wake = NightRange.position(night.wake) else { return nil }
             return (bed, wake)
@@ -274,10 +277,10 @@ final class CheckinPageModel {
     func showcaseTalk(_ cards: [SignalKind], filled paths: [String]) { talkCards = cards; filled = paths }
     #endif
 
-    /// The night on the slider: the member's own, else yesterday's as a proposal.
+    /// The night on the slider: the member's own, else yesterday's (or the latest one) as a proposal.
     var shownNight: (bed: String, wake: String) {
         if let bed = sheet.bed, let wake = sheet.wake { return (bed, wake) }
-        return yesterdayNight ?? ("22:30", "06:30")
+        return yesterdayNight ?? latestNight ?? ("22:30", "06:30")
     }
     var nightIsTold: Bool { sheet.bed != nil && sheet.wake != nil }
     var isSameAsYesterday: Bool {

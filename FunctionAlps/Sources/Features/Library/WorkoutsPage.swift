@@ -22,7 +22,7 @@ struct WorkoutsPage: View {
                 .padding(.bottom, FASpacing.navBarClearance)
             }
             .background {
-                LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+                FloatGround().ignoresSafeArea()
             }
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await load(force: true) }

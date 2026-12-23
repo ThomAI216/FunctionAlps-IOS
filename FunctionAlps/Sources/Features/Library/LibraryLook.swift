@@ -10,7 +10,7 @@ extension LibraryTopicArt {
         case "nutrition": .fattyAcids
         case "stress": .minerals
         case "mouvement": .energy
-        case "energie": .fat
+        case "energie": .sun
         case "hormones": .protein
         case "inflammation": .night
         default: .green
@@ -44,10 +44,11 @@ struct LibraryScene<Art: View, Head: View, Sheet: View>: View {
                     .padding(.top, 26)
                     .padding(.bottom, bottom)
                     .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
-                    .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
+                    .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)) }
                     .reportsUnderClock()
                     .padding(.top, -30)
                 }
+                .steadyWidth()
             }
             .ignoresSafeArea(edges: .top)
             #if DEBUG
@@ -81,6 +82,7 @@ struct LibraryScene<Art: View, Head: View, Sheet: View>: View {
             }
             .clipped()
             .allowsHitTesting(false)
+            .stretchesOnPull()
         }
     }
 }

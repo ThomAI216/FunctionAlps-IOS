@@ -40,16 +40,14 @@ struct LibrarySearchField: View {
 
 // MARK: - The Foundation Track's row of days
 
-/// The open day is wide and in the middle, the others narrow beside it; a tap on a narrow one opens it in the row,
-/// a tap on the wide one opens the day (a day still to come only says when it opens).
+/// Every day is a whole card, side by side; today's comes to the middle first, and a tap opens the day (a day still to come only
+/// says when it opens).
 struct LibraryDayRail: View {
     let groups: [LibraryDayGroup]
     let today: Int?
     let onOpen: (LibraryDayGroup) -> Void
 
-    @State private var openDay: Int?
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 276
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Today on the track; off it, the first open day with something left to read.
     private var currentDay: Int? {
@@ -61,42 +59,29 @@ struct LibraryDayRail: View {
     var body: some View {
         ScrollViewReader { rail in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 8) {
+                HStack(alignment: .top, spacing: 12) {
                     ForEach(groups) { group in
-                        LibraryDayPanel(group: group, open: group.day == openDay, height: height,
-                                        onTap: { tap(group, rail: rail) }, onOpen: { onOpen(group) })
+                        LibraryDayPanel(group: group, height: height) { onOpen(group) }
                             .id(group.day)
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.vertical, 2)
             }
-            .contentMargins(.horizontal, 80, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .contentMargins(.horizontal, 20, for: .scrollContent)
             .task(id: today) {
                 let day = currentDay
-                openDay = day
                 try? await Task.sleep(for: .milliseconds(60))
                 if let day { rail.scrollTo(day, anchor: .center) }
             }
-        }
-    }
-
-    private func tap(_ group: LibraryDayGroup, rail: ScrollViewProxy) {
-        guard group.day != openDay else {
-            onOpen(group)
-            return
-        }
-        withAnimation(reduceMotion ? nil : .timingCurve(0.2, 1, 0.3, 1, duration: 0.6)) {
-            openDay = group.day
-            rail.scrollTo(group.day, anchor: .center)
         }
     }
 }
 
 private struct LibraryDayPanel: View {
     let group: LibraryDayGroup
-    let open: Bool
     let height: CGFloat
-    let onTap: () -> Void
     let onOpen: () -> Void
 
     private var locked: Bool { !group.isOpenable }
@@ -104,13 +89,11 @@ private struct LibraryDayPanel: View {
     private var ink: Color { locked ? HomeTheme.day.ink2 : .white }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: open ? 34 : 23, style: .continuous)
-        Button(action: onTap) {
-            Group {
-                if open { wide } else { narrow }
-            }
+        let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
+        Button(action: onOpen) {
+            words
             .foregroundStyle(ink)
-            .frame(width: open ? 222 : 46, alignment: .leading)
+            .frame(width: 222, alignment: .leading)
             .frame(minHeight: height, alignment: .bottomLeading)
             .background { ground }
             .clipShape(shape)
@@ -123,8 +106,6 @@ private struct LibraryDayPanel: View {
                            ? String(localized: "library.day.hint", defaultValue: "Opens this day's reads")
                            : String(localized: "library.day.hintLocked", defaultValue: "Shows when this day opens"))
         .accessibilityAddTraits(.isButton)
-        // VoiceOver opens the day at once: the widening is for the eye.
-        .accessibilityAction { onOpen() }
     }
 
     @ViewBuilder
@@ -136,15 +117,7 @@ private struct LibraryDayPanel: View {
         }
     }
 
-    private var narrow: some View {
-        Text(verbatim: "\(group.day)")
-            .font(FATypography.sans(17, group.phase == .today ? .bold : .medium, relativeTo: .body))
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .frame(width: 46)
-            .padding(.bottom, 16)
-    }
-
-    private var wide: some View {
+    private var words: some View {
         VStack(alignment: .leading, spacing: 6) {
             FineArt(LibraryTopicArt.art(for: topic).kind, tint: locked ? HomeTheme.day.green : .white)
                 .frame(maxWidth: .infinity)

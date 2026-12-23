@@ -5,7 +5,8 @@ import SwiftUI
 /// the plan does about it, and the same marker in earlier released results.
 ///
 /// Not rendered on purpose: a range band. The member contract carries no ranges, and drawing one
-/// here would mean computing a clinical position on the phone — the release says it in words.
+/// here would mean computing a clinical position on the phone — the release says it in words, and
+/// the drawing (`FineArtKind.standing`) shows that word only: in the band, just outside, far from it.
 struct LabMarkerView: View {
     let releaseId: String
     let markerId: String
@@ -16,7 +17,11 @@ struct LabMarkerView: View {
         let result = labs.result(releaseId)
         let marker = result?.markers.first { $0.id == markerId }
         PaperScene(backLabel: String(localized: "labs.title", defaultValue: "Lab results"), look: LabLook.of(marker?.status), minHeight: 280) {
-            EmptyView()
+            if let marker {
+                FineArt(.standing(LabLook.out(marker.status))).frame(width: 230, height: 230)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .offset(x: 56, y: -34)
+            }
         } words: {
             if let result, let marker {
                 headline(result, marker)

@@ -310,3 +310,11 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 ## The moving drawings (`DesignSystem/FineArt`, 2026-12-23)
 
 `FineArt(.ridge)` and its kinds are the one place for the white drawings on the colour fields; `.linked` and `.cube` are the website's orbs 2 and 3. The drawings (`FineScene`) know nothing of the app.
+
+### Page frame, one behaviour everywhere (owner, 2026-12-23)
+- `steadyWidth()` on the content of a vertical page: it is exactly as wide as the screen and cannot slide sideways (Trends did, with four weeks of supplements).
+- `stretchesOnPull()` on a coloured top: pulling down makes it grow, its edge never shows. `clockVeil()` is clear glass that melts into the page, never a white band; Home has it too.
+- `FloatGround`: the cream with slow pale colours behind every page and sheet.
+- Lab line: `FineArtKind.standing` shows the released status only (in the band, just outside, far from it). A true position needs ranges in the release contract (CLINICAL).
+- Library: the track's days are whole cards; energy has its own bright yellow (`FuelGround.Look.sun`).
+- "Your day" widget: nothing written in the circle, one small dot an hour.

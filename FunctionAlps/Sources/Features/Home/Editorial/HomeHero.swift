@@ -32,7 +32,7 @@ struct HomeHero: View {
         .padding(.top, 118)   // under the profile orb
         .padding(.bottom, 104)   // the picture shows here; the sheet covers the last 28
         .frame(maxWidth: .infinity, minHeight: 372, alignment: .topLeading)
-        .background { backdrop }
+        .background { backdrop.stretchesOnPull() }
     }
 
     private var backdrop: some View {

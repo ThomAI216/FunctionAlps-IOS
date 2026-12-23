@@ -18,6 +18,7 @@ struct PaperScene<Art: View, Words: View, Sheet: View>: View {
                 top
                 paper
             }
+            .steadyWidth()
         }
         .ignoresSafeArea(edges: .top)
         .clockVeil()
@@ -38,7 +39,7 @@ struct PaperScene<Art: View, Words: View, Sheet: View>: View {
         .padding(.top, 56)
         .padding(.bottom, 54)
         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-        .background { ground }
+        .background { ground.stretchesOnPull() }
     }
 
     private var ground: some View {
@@ -56,7 +57,7 @@ struct PaperScene<Art: View, Words: View, Sheet: View>: View {
         .padding(.top, 26)
         .padding(.bottom, FASpacing.navBarClearance)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
+        .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)) }
         .reportsUnderClock()
         .padding(.top, -30)
     }

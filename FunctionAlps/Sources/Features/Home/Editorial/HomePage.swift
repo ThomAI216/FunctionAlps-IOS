@@ -40,6 +40,7 @@ struct HomePage: View {
                         .background(alignment: .bottom) { Color(hex: 0x16301F).frame(height: 1200) }   // pulling down shows the picture's own green
                     sheet(cards, ask: ask(moment), workout: workout, rows: rows)
                 }
+                .steadyWidth()
                 #if DEBUG
                 .background(alignment: .top) { ShowcasePageMarks() }
                 #endif
@@ -68,6 +69,7 @@ struct HomePage: View {
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaitingEvening, anchor: .bottom) }
             #endif
         }
+        .clockVeil(dark: theme.dark)
         .background { theme.sheetBottom.ignoresSafeArea() }
         .onChange(of: theme.dark, initial: true) { _, dark in router.homeIsDark = dark }
         .onChange(of: widgetDay(rows), initial: true) { _, day in dependencies.widgets.take(day) }
@@ -181,6 +183,7 @@ struct HomePage: View {
                 .fill(LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom))
                 .shadow(color: Color(hex: 0x16301F, opacity: 0.35), radius: 15, y: -10)
         }
+        .reportsUnderClock()
         .padding(.top, -28)
     }
 

@@ -65,7 +65,7 @@ private struct ProfileScreen: View {
                     .padding(.top, 24)
                     .padding(.bottom, FASpacing.navBarClearance)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
+                    .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)) }
                     .reportsUnderClock()
                     .padding(.top, -30)
             }
@@ -130,6 +130,7 @@ private struct ProfileScreen: View {
                     .allowsHitTesting(false)
             }
             .clipped()
+            .stretchesOnPull()
         }
     }
 

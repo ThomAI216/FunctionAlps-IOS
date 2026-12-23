@@ -36,7 +36,7 @@ struct MealResultPage: View {
                 .padding(.top, 20)
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity)
-                .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+                .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous)) }
                 .reportsUnderClock()
                 .padding(.top, -36)
             }
@@ -144,10 +144,15 @@ private struct MealPlateTop: View {
         Color.clear
             .frame(height: 360)
             .frame(maxWidth: .infinity)
-            .background { picture }
-            .overlay {
-                LinearGradient(stops: [.init(color: .black.opacity(0.28), location: 0), .init(color: .clear, location: 0.35), .init(color: .black.opacity(0.66), location: 1)],
+            .background {
+                // The picture fills more than its place: it is cut to it here.
+                Color.clear.overlay { picture }.overlay {
+                    LinearGradient(stops: [.init(color: .black.opacity(0.28), location: 0), .init(color: .clear, location: 0.35), .init(color: .black.opacity(0.66), location: 1)],
                                startPoint: .top, endPoint: .bottom)
+                }
+                .clipped()
+                .stretchesOnPull()
+                .allowsHitTesting(false)
             }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -163,7 +168,6 @@ private struct MealPlateTop: View {
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 20).padding(.bottom, 54)
             }
-            .clipped()
     }
 
     @ViewBuilder private var picture: some View {

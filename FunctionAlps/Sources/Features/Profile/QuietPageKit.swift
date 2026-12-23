@@ -19,6 +19,7 @@ struct QuietPage<Content: View>: View {
                 .padding(.bottom, FASpacing.navBarClearance)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .reportsUnderClock()
+                .steadyWidth()
         }
         .scrollDismissesKeyboard(.interactively)
         .clockVeil()

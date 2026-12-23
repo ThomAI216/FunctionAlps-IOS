@@ -35,7 +35,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var ground: some View {
         if FAWalls.resolved(wallKey) == FAWalls.resolved(FAWalls.defaultKey) {
-            LinearGradient(colors: [HomeTheme.day.sheetTop, HomeTheme.day.sheetBottom], startPoint: .top, endPoint: .bottom)
+            FloatGround()
         } else {
             SpotlightWallView()
         }

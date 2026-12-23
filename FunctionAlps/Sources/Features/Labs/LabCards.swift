@@ -16,6 +16,15 @@ enum LabLook {
         case nil: .night
         }
     }
+
+    /// Where the light circles in the marker's drawing: in the band, just outside it, far from it.
+    static func out(_ status: LabMarkerStatus) -> Double {
+        switch status {
+        case .inRange: 0.54
+        case .watch: 0.7
+        case .outOfRange: 0.94
+        }
+    }
 }
 
 /// Status is ALWAYS an icon plus a label — never colour alone (rule 10 / WCAG 1.4.1).
