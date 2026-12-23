@@ -135,11 +135,13 @@ final class LiveSpeech {
             failed = true
         }
         let cutShort = live
+        rest(false)
+        limit?.cancel()
+        // Whatever ended the words, the microphone is closed before Orbi stops showing that he listens, and before a recording opens it again.
+        await listener?.stop()
         live = false
         finishing = false
         listener = nil
-        rest(false)
-        limit?.cancel()
         // The phone could not after all, and nothing was lost yet: the recording takes over.
         if failed, cutShort, text.all.isEmpty { record(); return }
         if text.all.isEmpty { problem = String(localized: "food.voice.empty", defaultValue: "No speech detected · try again.") }

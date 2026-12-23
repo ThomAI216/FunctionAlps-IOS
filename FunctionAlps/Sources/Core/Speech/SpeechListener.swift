@@ -4,6 +4,7 @@ import Speech
 
 /// Turns the member's voice into words while they talk, ON THE PHONE: no listener may send the sound anywhere.
 /// The stream ends when the last words have arrived, whether `stop()` was called or something else took the microphone.
+/// When it fails the microphone may still be open: whoever reads it calls `stop()` in every case.
 protocol SpeechListener: Sendable {
     func listen() async throws -> AsyncThrowingStream<Heard, any Error>
     func stop() async
@@ -224,10 +225,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         case .wait: break
         case .again: words.yield(.turn); begin()
         case .end: words.yield(.turn); words.finish()
-        case .fail(let error):
-            words.finish(throwing: error)
-            let microphone = lock.withLock { stopped = true; return self.microphone }
-            Task { await microphone?.stop() }
+        case .fail(let error): words.finish(throwing: error)
         }
     }
 }

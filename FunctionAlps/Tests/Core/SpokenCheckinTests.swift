@@ -103,7 +103,10 @@ private final class FakeListener: SpeechListener, @unchecked Sendable {
         return stream
     }
     func say(_ heard: Heard) { _ = lock.withLock { words }?.yield(heard) }
-    func stop() async { lock.withLock { words }?.finish() }
+    func breakDown() { lock.withLock { words }?.finish(throwing: MicSource.Failure.didNotStart) }
+    var closed: Bool { lock.withLock { stops > 0 } }
+    private var stops = 0
+    func stop() async { lock.withLock { stops += 1; return words }?.finish() }
 }
 
 @Suite("LiveSpeech: when Orbi listens, pauses and stops")
@@ -169,5 +172,18 @@ struct LiveSpeechTests {
         #expect(!speech.listening)
         await wait { diary.final != nil }
         #expect(diary.final == "je suis fatigué")
+    }
+
+    @Test("When the phone's recognition breaks down, the microphone is closed and the words are kept")
+    func breaksDown() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener, breath: .seconds(60))
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("j'ai mal dormi"))
+        await wait { !diary.words.isEmpty }
+        listener.breakDown()
+        await wait { diary.final != nil }
+        #expect(listener.closed && !speech.listening && diary.final == "j'ai mal dormi")
     }
 }
