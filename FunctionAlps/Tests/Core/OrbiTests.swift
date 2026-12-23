@@ -176,6 +176,29 @@ struct OrbiAcheTests {
         #expect(lines[3].hasSuffix(OrbiAche.Sign.tingling.title + ", " + OrbiAche.Sign.fever.title))
     }
 
+    @Test("The mobility block is the same whatever is answered")
+    func same() {
+        let published = [
+            TrainingExercise(id: "a", name: "Neck turns", pattern: "mobility", primaryMuscles: ["neck"]),
+            TrainingExercise(id: "b", name: "Shrugs", pattern: "pull", primaryMuscles: ["traps"]),
+            TrainingExercise(id: "c", name: "Ankle circles", pattern: "mobility", primaryMuscles: ["calves"]),
+        ]
+        let expected = OrbiMobility(area: .neck, published: published)
+        #expect(expected.exercises.map(\.id) == ["a"])
+        for since in OrbiAche.Since.allCases.map(Optional.some) + [nil] {
+            for start in OrbiAche.Start.allCases.map(Optional.some) + [nil] {
+                for sign in OrbiAche.Sign.allCases.map(Optional.some) + [nil] {
+                    var answered = OrbiAche(area: .neck)
+                    answered.since = since
+                    answered.start = start
+                    if let sign { answered.toggle(sign) }
+                    #expect(OrbiMobility(area: answered.area, published: published) == expected)
+                }
+            }
+        }
+        #expect(OrbiMobility(area: .other, published: published).exercises.isEmpty)
+    }
+
     @Test("The answers never go back to the server")
     func private_() {
         var talk = OrbiConversation()
@@ -186,5 +209,40 @@ struct OrbiAcheTests {
         #expect(talk.recent.isEmpty)
         #expect(talk.history.map(\.text) == ["my neck hurts", "Noted."])
         #expect(talk.coachHistory("what did I eat?").map(\.text) == ["what did I eat?"])
+    }
+}
+
+@Suite("Orbi with Claude: the choice")
+struct OrbiChoiceTests {
+    private func row(version: String = "1", accepted: Bool, decided: Bool) -> OrbiConsent {
+        OrbiConsent(consentKey: OrbiConsent.key, version: version, locale: "en", title: "t", summary: nil, bodyMd: "b", contentHash: nil,
+                    accepted: accepted, decided: decided)
+    }
+
+    @Test("No row, undecided, yes, no, a new version")
+    func choice() {
+        #expect(OrbiChoice(nil) == .notOpen)
+        #expect(OrbiChoice(row(accepted: false, decided: false)) == .ask)
+        #expect(OrbiChoice(row(accepted: true, decided: true)) == .accepted)
+        #expect(OrbiChoice(row(accepted: false, decided: true)) == .notNow)
+        // A new version is undecided again, whatever was said to the last one.
+        #expect(OrbiChoice(row(version: "2", accepted: false, decided: false)) == .ask)
+    }
+
+    @Test("The way in shows the page only when Orbi is offered and not answered")
+    func door() {
+        let undecided = row(accepted: false, decided: false)
+        #expect(CoachDoor(open: false, choice: true).offers(undecided))
+        #expect(!CoachDoor(open: false, choice: true).offers(row(accepted: false, decided: true)))
+        #expect(!CoachDoor(open: false, choice: true).offers(nil))
+        #expect(!CoachDoor(open: false).offers(undecided))
+        #expect(!CoachDoor(open: true, choice: true).offers(undecided))
+    }
+
+    @Test("The server's row is read")
+    func decoding() throws {
+        let json = #"[{"consent_key":"orbi_claude","version":"1","locale":"fr","title":"T","summary":"S","body_md":"B","content_hash":"h","accepted":false,"decided":true}]"#
+        let rows = try JSON.decode([OrbiConsent].self, from: Data(json.utf8))
+        #expect(rows.first?.bodyMd == "B" && OrbiChoice(rows.first) == .notNow)
     }
 }

@@ -12,10 +12,18 @@ extension SupabaseBackend {
             switch (try? JSON.decode(OrbiRefusal.self, from: reply.body))?.error {
             case "consent_required": throw OrbiError.consentRequired
             case "ai_off": throw OrbiError.aiOff
+            case "choice_required": throw OrbiError.choiceRequired
             default: throw AppError.fromStatus(403, body: reply.body)
             }
         }
         return try JSON.decode(OrbiReply.self, from: reply.body)
+    }
+
+    private struct OrbiConsentBody: Encodable, Sendable { let pLocale: String }
+
+    func orbiConsent(locale: String) async throws -> OrbiConsent? {
+        let rows: [OrbiConsent] = try await rest.rpc("member_orbi_consent", body: OrbiConsentBody(pLocale: locale))
+        return rows.first
     }
 
     private static let exerciseColumns = "id,name,name_fr,pattern,equipment,primary_muscles,secondary_muscles,how_md,how_md_fr,safety_md,safety_md_fr,video_url,youtube_url,thumb_url"

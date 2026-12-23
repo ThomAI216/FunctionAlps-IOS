@@ -10,6 +10,14 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
 
     func currentPatientId() async throws -> String? { ShowcaseData.patientId }
     func memberProfile(patientId: String) async throws -> MemberProfile? { ShowcaseData.profile(onboarded: screen != .onboarding) }
+    /// Sample words for one screenshot only; the real ones come from the server.
+    func orbiConsent(locale: String) async throws -> OrbiConsent? {
+        guard screen == .orbiChoice else { return nil }
+        return OrbiConsent(consentKey: OrbiConsent.key, version: "sample", locale: locale, title: "Orbi with Claude (sample)",
+                           summary: "A sample summary of the choice.", bodyMd: "## Sample\n\nSample text for the screenshot.\n\n- One\n\n- Two",
+                           contentHash: nil, accepted: false, decided: false)
+    }
+
     func meals(patientId: String, since: Date) async throws -> [MealLog] { ShowcaseData.meals(since: since) }
     func dailyCheckin(patientId: String, day: String) async throws -> DailyCheckin? {
         // The morning shots catch up a MISSED yesterday: its day row must not exist.

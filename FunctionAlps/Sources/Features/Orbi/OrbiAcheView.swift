@@ -15,6 +15,9 @@ struct OrbiAcheView: View {
             Text(form.area.title).font(FATypography.display(30, relativeTo: .title)).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
             words(OrbiAche.first, strong: true)
             words(OrbiAche.notice, strong: false)
+            mobility
+            Text(String(localized: "orbi.ache.tell", defaultValue: "Tell your team about it"))
+                .font(FATypography.display(23, relativeTo: .title2)).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
             if editable || form.sending == .sending {
                 question(OrbiAche.sinceQuestion) {
                     ForEach(OrbiAche.Since.allCases, id: \.self) { value in
@@ -47,6 +50,17 @@ struct OrbiAcheView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .modifier(HomeGlass(theme: theme, radius: 26))
+    }
+
+    /// The same for everybody, there before the first question.
+    @ViewBuilder
+    private var mobility: some View {
+        let block = OrbiMobility(area: form.area, published: model.exercises ?? [])
+        if !block.exercises.isEmpty {
+            Text(OrbiMobility.title).font(FATypography.display(23, relativeTo: .title2)).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
+            words(OrbiMobility.line, strong: false)
+            OrbiExercises(model: model, ref: ref, key: ref + "|routine", items: block.exercises, area: form.area.title, theme: theme)
+        }
     }
 
     private func words(_ text: String, strong: Bool) -> some View {

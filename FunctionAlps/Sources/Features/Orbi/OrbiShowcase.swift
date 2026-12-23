@@ -35,6 +35,7 @@ extension OrbiModel {
                                                                                 lines: OrbiPlanWords.lines(before, after))))
             }
         case .orbiAche:
+            exercises = [TrainingExercise(id: "showcase-neck", name: "Slow neck turns", nameFr: "Rotations lentes de la nuque", pattern: "mobility", primaryMuscles: ["neck"])]
             said("My neck hurts a bit.", "J'ai un peu mal à la nuque.")
             let work = reply("I've noted it.", "C'est noté.", [OrbiAct(type: .discomfort, area: "neck")])
             var form = OrbiAche(area: .neck)

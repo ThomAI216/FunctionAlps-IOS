@@ -2,7 +2,7 @@ import Foundation
 
 /// The fixed form about an ache (docs/orbi.md, "An ache"). No model asks, reads or weighs the answers: the phone asks three
 /// questions and sends them to the FunctionAlps team as an ordinary message when the member taps. It concludes nothing: whatever is
-/// answered, everybody reads the same words, and exercises come from a person of the team (owner, 2026-12-23: "le but, c'est pas de trier").
+/// answered, everybody reads the same words and sees the same exercises (`OrbiMobility`, which takes the area alone).
 struct OrbiAche: Sendable, Equatable {
     enum Area: String, CaseIterable, Sendable {
         case neck, shoulder, upperBack = "upper_back", lowerBack = "lower_back", hip, knee, ankle, wristHand = "wrist_hand", elbow, other

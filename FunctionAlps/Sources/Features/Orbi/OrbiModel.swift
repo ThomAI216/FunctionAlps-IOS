@@ -45,6 +45,10 @@ final class OrbiModel {
     var lastUsed = Date()
     /// The page Orbi was called from, by the server's names.
     var page = "home"
+    /// The choice about Claude has been read (and made, or there is none to make).
+    @ObservationIgnored var choiceSettled = false
+    /// Bumped when the server asks for the choice first: the page shows, the words wait.
+    private(set) var choiceAsked = 0
 
     let dependencies: AppDependencies
     @ObservationIgnored weak var router: AppRouter?
@@ -107,6 +111,12 @@ final class OrbiModel {
             let work = conversation.received(reply)
             focus = work.first?.ref ?? conversation.items.last?.id
             if !work.isEmpty { run(work) }
+        } catch OrbiError.choiceRequired {
+            choiceSettled = false
+            CoachFeature.isOpenForMember = false
+            CoachFeature.offersOrbi = true
+            problem = Self.words(.choiceRequired)
+            choiceAsked += 1
         } catch let error as OrbiError {
             problem = Self.words(error)
         } catch {
@@ -311,6 +321,7 @@ final class OrbiModel {
     static func words(_ error: OrbiError) -> String {
         switch error {
         case .consentRequired: String(localized: "coach.consent", defaultValue: "To answer, I need your agreement to the processing of your health data. You can give it in your consents.")
+        case .choiceRequired: String(localized: "orbi.error.choice", defaultValue: "Orbi needs your agreement first.")
         case .aiOff: String(localized: "coach.aiOff", defaultValue: "AI is turned off for your account, so I can't answer. Your practitioner can help you turn it back on.")
         case .unreadable: String(localized: "orbi.error.unreadable", defaultValue: "I didn't catch that. Say it another way?")
         case .unavailable: String(localized: "orbi.error.unavailable", defaultValue: "I can't answer just now. Try again in a moment.")
