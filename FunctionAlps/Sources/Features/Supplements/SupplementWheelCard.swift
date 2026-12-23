@@ -56,7 +56,7 @@ struct SupplementWheelCard: View {
     private func wheel(_ layer: DialSupplements?) -> some View {
         let size: CGFloat = min(330, max(220, width))
         let shown = shown(layer)
-        return DayDial(day: dial, size: size, center: shown == nil ? .sleep : .none, supplements: layer ?? .empty, supplement: shown, quiet: true)
+        return DayDial(day: dial, size: size, supplements: layer ?? .empty, supplement: shown, quiet: true)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .overlay { middle(shown: shown, size: size) }
@@ -98,7 +98,7 @@ struct SupplementWheelCard: View {
 
     // MARK: The middle
 
-    /// Nothing chosen: the dial keeps its own number.
+    /// Nothing chosen: the middle stays empty.
     private func middle(shown: String?, size: CGFloat) -> some View {
         VStack(spacing: 2) {
             if let item = taken.first(where: { $0.id == shown }) {

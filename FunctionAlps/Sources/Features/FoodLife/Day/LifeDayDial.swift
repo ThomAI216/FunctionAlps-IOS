@@ -42,11 +42,22 @@ struct LifeDayDial: View {
 
     private var handle: DialHandle? {
         guard let part, let minute = LifeDayEdit.minute(of: part, in: day) else { return nil }
-        return DialHandle(minute: minute, name: LifeDayNames.name(part, in: day))
+        return DialHandle(minute: minute, name: LifeDayNames.name(part, in: day), focus: focus(part, minute: minute))
+    }
+
+    /// The hours the chosen part takes on the ring; an end is the bar just before it.
+    private func focus(_ part: LifeDayPart, minute: Int) -> DialFocus {
+        switch part {
+        case .bed, .workStart: return DialFocus(start: minute, length: DialClock.step)
+        case .wake, .workEnd: return DialFocus(start: DialClock.wrap(minute - DialClock.step), length: DialClock.step)
+        case .meal, .training, .moment:
+            let length = LifeDayNames.stop(part, in: day).map { Int(($0.aim - Double($0.minute)) * 2) } ?? DialClock.step
+            return DialFocus(start: minute, length: max(DialClock.step, length))
+        }
     }
 
     private var dial: some View {
-        DayDial(day: DialDay(day), size: min(340, max(220, width)), selected: selected, handle: handle, point: pointed?.stop, tours: true, onMove: { minute in
+        DayDial(day: DialDay(day), size: min(340, max(220, width)), selected: selected, handle: handle, point: pointed?.stop, onMove: { minute in
             guard let part else { return }
             day = LifeDayEdit.move(part, to: minute, in: day)
         }, onPick: { minute in

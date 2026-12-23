@@ -3,9 +3,6 @@ import SwiftUI
 /// One bar as it is drawn. Two of them mix, so a changed day glides instead of jumping. Each thing has its own movement:
 /// sleep is a wave that travels, breathing swells and settles, writing goes up and down like a hand on paper.
 struct DialMark: Equatable, Sendable {
-    /// What stands inside the ring at the start of a thing.
-    enum Sign: Equatable, Sendable { case meal, calm, writing }
-
     var red: Double
     var green: Double
     var blue: Double
@@ -22,20 +19,34 @@ struct DialMark: Equatable, Sendable {
     var script: Double = 0
     /// The bar's place in its night: the wave runs on over midnight.
     var place: Double = 0
-    /// The sign inside the ring, 0 to 1, and where it stands.
-    var dot: Double
-    var sign: Sign = .meal
-    var signMinute: Double = 0
+    /// How far a chosen bar has grown outward, 0 to 1.
+    var lift: Double = 0
 
     func color(_ opacity: Double) -> Color { Color(.sRGB, red: red, green: green, blue: blue, opacity: opacity) }
 
-    static let blank: [DialMark] = Array(repeating: DialMark(red: 1, green: 1, blue: 1, alpha: 0, length: 0, width: 1.8, breath: 0, dot: 0), count: DialMath.count)
+    static let blank: [DialMark] = Array(repeating: DialMark(red: 1, green: 1, blue: 1, alpha: 0, length: 0, width: 1.8, breath: 0), count: DialMath.count)
 
-    /// `lit`: only these kinds keep their light. Empty = all of them.
-    static func all(_ day: DialDay, lit: Set<DialKind> = [], room: Double = signRoom) -> [DialMark] {
-        var marks = day.bars.indices.map { mark(day, at: $0, lit: lit) }
-        for moment in day.moments { place(moment, on: day, room: room, in: &marks) }
-        return marks
+    /// How much light is left on everything else while one thing is chosen.
+    static let dimmed = 0.35
+    /// The length of a bar of free time that has passed.
+    static let pastLength = 0.065
+
+    /// `lit`: only these kinds keep their light (empty = all). `focus`: the chosen thing, which grows while the rest steps back.
+    /// `now`: the time today, so free time behind it goes pale; nil = nothing has passed.
+    static func all(_ day: DialDay, lit: Set<DialKind> = [], focus: DialFocus? = nil, now: Int? = nil) -> [DialMark] {
+        let passed: Int? = now.map { DialMath.passed(now: $0, wake: day.wake, bed: day.bed) }
+        return day.bars.indices.map { i in
+            var next = mark(day, at: i, lit: lit, passed: passed)
+            if let focus {
+                if DialMath.lights(focus, bar: i) {
+                    next.alpha = 1
+                    next.lift = 1
+                } else {
+                    next.alpha *= dimmed
+                }
+            }
+            return next
+        }
     }
 
     // MARK: Moving
@@ -66,19 +77,33 @@ struct DialMark: Equatable, Sendable {
     private static let nightLine = 0.108
     private static let nightHalf = 0.02
 
-    private static func mark(_ day: DialDay, at i: Int, lit: Set<DialKind>) -> DialMark {
-        let bar = day.bars[i]
-        var tone = DialTint.rgb(bar.kind)
-        if bar.kind == .digesting {
-            // Digestion fades into what lies under it.
-            let under = DialTint.rgb(bar.working ? .work : .awake)
-            let share = 0.25 + 0.75 * bar.digestion
-            let full = tone
-            tone.r = under.r + (full.r - under.r) * share
-            tone.g = under.g + (full.g - under.g) * share
-            tone.b = under.b + (full.b - under.b) * share
+    private static func middle(_ i: Int) -> Int { i * DialClock.step + DialClock.step / 2 }
+
+    /// Where a bar stands between waking and bed, 0 to 1: the green of free time.
+    private static func along(_ day: DialDay, at i: Int) -> Double {
+        var start = 7 * 60, awake = 16 * 60
+        if let wake = day.wake, let bed = day.bed, wake != bed {
+            start = wake
+            awake = DialClock.span(from: wake, to: bed)
         }
-        var next = DialMark(red: tone.r, green: tone.g, blue: tone.b, alpha: 1, length: DialMath.length(bar), width: 1.9, breath: 0.05, dot: 0)
+        return Double(DialClock.span(from: start, to: middle(i))) / Double(max(1, awake))
+    }
+
+    private static func mark(_ day: DialDay, at i: Int, lit: Set<DialKind>, passed: Int?) -> DialMark {
+        var bar = day.bars[i]
+        // Digestion is not drawn: those hours are the member's own.
+        if bar.kind == .digesting { bar.kind = bar.working ? .work : .awake }
+        var tone = DialTint.rgb(bar.kind)
+        var gone = false
+        if bar.kind == .awake {
+            tone = DialTint.free(along(day, at: i))
+            if let passed, DialClock.span(from: day.wake ?? 0, to: middle(i)) < passed {
+                tone = DialTint.past
+                gone = true
+            }
+        }
+        if bar.kind == .training, bar.light { tone = DialTint.snack }
+        var next = DialMark(red: tone.r, green: tone.g, blue: tone.b, alpha: 1, length: DialMath.length(bar), width: 1.9, breath: 0.05)
         switch bar.kind {
         case .sleep:
             next.breath = 0
@@ -87,9 +112,14 @@ struct DialMark: Equatable, Sendable {
             next.length = nightHalf * 2
             next.wave = nightEdge(day, at: i)
             next.place = nightPlace(day, at: i)
-        case .awake: next.alpha = 0.66
+        case .awake:
+            next.alpha = gone ? 0.4 : 0.95
+            if gone {
+                next.length = pastLength
+                next.breath = 0
+            }
         case .work: next.alpha = 0.92
-        case .digesting: next.alpha = 0.72 + 0.26 * bar.digestion
+        case .digesting: break
         case .meal: next.width = 2.5
         case .training:
             next.width = 3
@@ -130,80 +160,16 @@ struct DialMark: Equatable, Sendable {
         return min(1, max(0, edge))
     }
 
-    /// Room between a meal's dot and another sign, in minutes on the ring.
-    static let signRoom = 50.0
-
-    /// The meal's dot, the breath's rings, the writing's line. A sign that would lie on a meal's dot steps aside.
-    private static func place(_ moment: DialDay.Moment, on day: DialDay, room: Double, in marks: inout [DialMark]) {
-        let sign: Sign
-        switch moment.kind {
-        case .meal: sign = .meal
-        case .calm: sign = .calm
-        case .writing: sign = .writing
-        default: return
-        }
-        let covered = marks.indices.filter { DialMath.covers(moment, bar: $0) }
-        let own = covered.filter { day.bars[$0].kind == moment.kind }
-        let start = DialMath.bar(of: moment.start + DialClock.step / 2)
-        guard let first = own.min(by: { DialMath.barsBetween(start, $0) < DialMath.barsBetween(start, $1) }) else { return }
-        var minute: Double = (Double(first) + 0.5) * Double(DialClock.step)
-        if sign != .meal {
-            minute += Double(DialClock.step) / 2
-            for meal in day.moments where meal.kind == .meal {
-                let away: Double = DialMath.way(from: Double(meal.start) + Double(DialClock.step) / 2, to: minute)
-                if abs(away) < room { minute += (away < 0 ? -1 : 1) * (room - abs(away)) }
-            }
-        }
-        marks[first].dot = 1
-        marks[first].sign = sign
-        marks[first].signMinute = minute
-    }
-
     static func mix(_ a: DialMark, _ b: DialMark, _ share: Double) -> DialMark {
         func m(_ x: Double, _ y: Double) -> Double { x + (y - x) * share }
         var next = DialMark(red: m(a.red, b.red), green: m(a.green, b.green), blue: m(a.blue, b.blue), alpha: m(a.alpha, b.alpha),
-                            length: m(a.length, b.length), width: m(a.width, b.width), breath: m(a.breath, b.breath), dot: m(a.dot, b.dot))
+                            length: m(a.length, b.length), width: m(a.width, b.width), breath: m(a.breath, b.breath))
         next.from = m(a.from, b.from)
         next.wave = m(a.wave, b.wave)
         next.swell = m(a.swell, b.swell)
         next.script = m(a.script, b.script)
+        next.lift = m(a.lift, b.lift)
         next.place = b.wave > 0 ? b.place : a.place
-        let shown = b.dot > 0 ? b : a
-        next.sign = shown.sign
-        next.signMinute = shown.signMinute
         return next
-    }
-}
-
-/// The signs inside the ring.
-enum DialSigns {
-    static func draw(_ mark: DialMark, index: Int, center: CGPoint, radius: CGFloat, scale: Double, time: Double, in context: inout GraphicsContext) {
-        let strong: Double = min(1, mark.alpha * mark.dot)
-        let grown: Double = mark.dot * scale
-        let inside: CGFloat = mark.sign == .meal ? 0.68 : 0.66
-        let place = DialMath.point(mark.signMinute, center: center, radius: radius * inside)
-        switch mark.sign {
-        case .meal:
-            let size = CGFloat((4.4 + 0.5 * sin(time * 1.3 + Double(index))) * grown)
-            context.fill(circle(place, size), with: .color(mark.color(strong)))
-            context.stroke(circle(place, size + CGFloat(4 * scale)), with: .color(mark.color(strong * 0.45)), lineWidth: 1.1)
-        case .calm:
-            let breath = DialMark.breathing(time)
-            context.stroke(circle(place, CGFloat((3 + 5 * breath) * grown)), with: .color(mark.color(strong)), lineWidth: 1.4)
-            context.stroke(circle(place, CGFloat((6 + 7 * breath) * grown)), with: .color(mark.color(strong * 0.45)), lineWidth: 1.4)
-        case .writing:
-            var line = Path()
-            for step in 0...20 {
-                let j = Double(step)
-                let height: Double = 3 * sin(j * 0.95 - time * 2) * grown
-                let point = CGPoint(x: place.x + CGFloat((j * 0.9 - 9) * scale), y: place.y + CGFloat(height))
-                if step == 0 { line.move(to: point) } else { line.addLine(to: point) }
-            }
-            context.stroke(line, with: .color(mark.color(strong)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-        }
-    }
-
-    private static func circle(_ center: CGPoint, _ radius: CGFloat) -> Path {
-        Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
     }
 }
