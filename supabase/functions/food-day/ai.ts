@@ -26,6 +26,25 @@ const refuse = (status: number, error: string): { refusal: Result } => ({ refusa
 /** Our switch for the food pages, and the key they need. */
 const foodOpen = (): boolean => Deno.env.get("FOOD_LIFE_AI_ENABLED") === "true" && !!Deno.env.get("INFOMANIAK_AI_API_KEY")
 
+/** Signed-in member → consent → "AI off". */
+async function member(db: Db, locale: string): Promise<{ patient: string; profile: Profile | null } | { refusal: Result }> {
+  const patient = await patientId(db)
+  if (!patient) return refuse(403, "no_member")
+  const consents = (await must(db.rpc("member_pending_consents", { p_locale: locale, p_include_drafts: false }))) as
+    | { consent_key: string; accepted: boolean }[]
+    | null
+  if (!(consents ?? []).some((c) => c.consent_key === "health_data_processing" && c.accepted === true)) return refuse(403, "consent_required")
+  const profile = await readProfile(db, patient)
+  if (profile?.ai_processing_opted_out_at) return refuse(403, "ai_off")
+  return { patient, profile }
+}
+
+/** The same three questions, for a feature with its own list of accounts and no daily count. Null = they may. */
+export async function memberMayUseAi(db: Db, locale: string): Promise<Result | null> {
+  const who = await member(db, locale)
+  return "refusal" in who ? who.refusal : null
+}
+
 /**
  * Signed-in member → consent → "AI off" → our own switch → `last` (whatever else the function must know before it may
  * answer; it may refuse) → the day's limit. The limit comes last, so that a refused member never loses a turn.
@@ -35,14 +54,9 @@ export async function passGates(
   db: Db, feature: "talk" | "menu" | "supplement_web", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
   open: () => boolean = foodOpen,
 ): Promise<Gate> {
-  const patient = await patientId(db)
-  if (!patient) return refuse(403, "no_member")
-  const consents = (await must(db.rpc("member_pending_consents", { p_locale: locale, p_include_drafts: false }))) as
-    | { consent_key: string; accepted: boolean }[]
-    | null
-  if (!(consents ?? []).some((c) => c.consent_key === "health_data_processing" && c.accepted === true)) return refuse(403, "consent_required")
-  const profile = await readProfile(db, patient)
-  if (profile?.ai_processing_opted_out_at) return refuse(403, "ai_off")
+  const who = await member(db, locale)
+  if ("refusal" in who) return who
+  const { patient, profile } = who
   if (!open()) return refuse(503, "unavailable")
   const refusal = await last(patient, profile)
   if (refusal) return { refusal }

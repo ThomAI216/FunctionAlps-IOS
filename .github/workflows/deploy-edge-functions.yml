@@ -47,7 +47,7 @@ env:
   # the shared modules only it imports (_shared/email.ts, sender-profiles.ts, member-records-purge.ts).
   DELETE_ACCOUNT: 'delete-account'
   # Who imports _shared/orbi-anthropic.ts, beside FOOD_LIFE.
-  ORBI: 'nutrition-coach checkin-extract'
+  ORBI: 'nutrition-coach checkin-extract orbi'
   # Who imports _shared/focus/ and _shared/scoring/.
   FOCUS: 'member-daily-focus'
   SCORING: 'member-scores member-daily-focus'
