@@ -1,0 +1,145 @@
+import Foundation
+import Observation
+
+/// What the member drinks, one shared copy: the food page, the drinks page and Home's quick add read the same days.
+/// The server works out what is in a drink and answers the whole day after every write.
+@MainActor
+@Observable
+final class DrinksService {
+    enum Phase: Equatable { case idle, loading, loaded, failed(String), unavailable }
+
+    private(set) var phase: Phase = .idle
+    private(set) var catalogue: [DrinkKind] = []
+    private(set) var favourites: [DrinkFavourite] = []
+    private(set) var days: [String: DrinkDay] = [:]
+    /// The one just added, so it can be taken back with one tap.
+    private(set) var justAdded: Drink?
+    /// What is being added right now; a second tap waits.
+    private(set) var adding: DrinkFavourite?
+    private(set) var message: String?
+
+    private let backend: any FunctionAlpsBackend
+    private let auth: AuthService
+    @ObservationIgnored let now: @Sendable () -> Date
+    @ObservationIgnored private var loading = false
+
+    init(backend: any FunctionAlpsBackend, auth: AuthService, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.backend = backend
+        self.auth = auth
+        self.now = now
+    }
+
+    var todayKey: String { PlanLogic.dayKey(now()) }
+    var yesterdayKey: String { PlanLogic.dayKey(Calendar.current.date(byAdding: .day, value: -1, to: now()) ?? now()) }
+    var today: DrinkDay? { days[todayKey] }
+    var quick: [DrinkFavourite] { DrinkLogic.quick(favourites, catalogue: catalogue) }
+    func kind(_ key: String?) -> DrinkKind? { key.flatMap { key in catalogue.first { $0.key == key } } }
+
+    /// Today's caffeine by the clock, for the day's dial (`DrinkLogic.caffeineMarks`).
+    var caffeineTimes: [(minute: Int, mg: Double)] { DrinkLogic.caffeineTimes(today?.drinks ?? []) }
+
+    func reset() {
+        phase = .idle; catalogue = []; favourites = []; days = [:]
+        justAdded = nil; adding = nil; message = nil
+    }
+
+    // MARK: Reading
+
+    /// Keeps what is on screen while it reads again.
+    func load() async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
+        if phase != .loaded { phase = .loading }
+        message = nil
+        do {
+            async let day = backend.drinks(day: todayKey)
+            async let list = catalogue.isEmpty ? backend.drinkCatalogue() : catalogue
+            let (fresh, kinds) = try await (day, list)
+            keep(fresh)
+            catalogue = kinds
+            phase = .loaded
+        } catch {
+            let app = await handle(error, "drinks.load")
+            // The database does not know drinks yet: the card stays away.
+            if case .notFound = app { phase = .unavailable } else if phase != .loaded { phase = .failed(app.userMessage) }
+            return
+        }
+        await loadFavourites()
+    }
+
+    func loadDay(_ key: String) async {
+        do { keep(try await backend.drinks(day: key)) } catch { message = await handle(error, "drinks.day").userMessage }
+    }
+
+    /// The card stands without them.
+    private func loadFavourites() async {
+        if let list = try? await backend.favouriteDrinks() { favourites = list }
+    }
+
+    // MARK: Writing. Each answers true when it was saved.
+
+    func add(_ usual: DrinkFavourite, via: DrinkDraft.Via = .app) async {
+        await add(DrinkDraft(key: usual.key, label: usual.label, ml: usual.ml, via: via), day: todayKey)
+    }
+
+    @discardableResult
+    func add(_ draft: DrinkDraft, day: String) async -> Bool {
+        guard adding == nil else { return false }
+        adding = DrinkFavourite(key: draft.key, label: draft.label, ml: draft.ml)
+        defer { adding = nil }
+        let before = Set(days[day]?.drinks.map(\.id) ?? [])
+        return await write("drinks.add") {
+            let fresh = try await self.backend.addDrink(draft, day: day)
+            self.justAdded = fresh.drinks.last { !before.contains($0.id) && $0.key == draft.key }
+            return fresh
+        }
+    }
+
+    /// `day` is where it stood: moved to another day, it leaves that one.
+    func update(_ drink: Drink, ml: Int, at: Date, day: String, to newDay: String) async -> Bool {
+        let moved = DrinkLogic.minute(of: at) != DrinkLogic.minute(of: drink.takenAt) || newDay != day
+        let saved = await write("drinks.update") {
+            try await self.backend.updateDrink(id: drink.id, ml: ml == drink.ml ? nil : ml, at: moved ? at : nil, day: moved ? newDay : nil)
+        }
+        if saved, newDay != day { await loadDay(day) }
+        return saved
+    }
+
+    @discardableResult
+    func remove(_ drink: Drink) async -> Bool {
+        await write("drinks.remove") { try await self.backend.removeDrink(id: drink.id) }
+    }
+
+    func undo() async {
+        guard let drink = justAdded else { return }
+        if await remove(drink) { justAdded = nil }
+    }
+
+    /// "Added" has been read.
+    func forgetAdded(_ id: String) { if justAdded?.id == id { justAdded = nil } }
+
+    private func write(_ what: StaticString, _ work: () async throws -> DrinkDay) async -> Bool {
+        message = nil
+        do {
+            keep(try await work())
+        } catch {
+            message = await handle(error, what).userMessage
+            return false
+        }
+        await loadFavourites()
+        return true
+    }
+
+    private func keep(_ day: DrinkDay) {
+        days[day.day] = day
+        if let id = justAdded?.id, !days.values.contains(where: { $0.drinks.contains { $0.id == id } }) { justAdded = nil }
+    }
+
+    private func handle(_ error: any Error, _ what: StaticString) async -> AppError {
+        let app = (error as? AppError) ?? .unknown(detail: String(describing: error))
+        Log.error(app, in: Log.data, context: what)
+        if case .unauthorized = app { await auth.handleUnauthorized() }
+        return app
+    }
+}

@@ -202,6 +202,10 @@ jobs:
             PAGE=recipe/r-bowl shoot l16-recipe nutrition-page 11
             PAGE=group/fatty_acids shoot l17-omegas nutrition-page 14
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
+            PAGE=life/drinks shoot l19-drinks nutrition-page 12
+            PAGE=life/drinks/add shoot l20-drinks-add nutrition-page 13
+            PAGE=life/drinks/size shoot l21-drinks-size nutrition-page 13
+            PAGE=life/drinks BOTTOM=1 shoot m-life-drinks nutrition-page 13
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
             PAGE=life BOTTOM=1 shoot m-life nutrition-page 12
             PAGE=life/day BOTTOM=1 shoot m-life-day nutrition-page 12
@@ -226,6 +230,7 @@ jobs:
             PAGE=targets/fibre shoot n06-targets-fibre nutrition-page 13
             PAGE=life/day shootfr l02-day-fr nutrition-page 11
             PAGE=life shootfr l01-hub-fr nutrition-page 11
+            PAGE=life/drinks shootfr l19-drinks-fr nutrition-page 12
             shootfr f01-food-fr food 12
             shootfr f06-macros-fr macros 12
             shootfr f16-vitamin-d-fr micro-vitamin-d 12

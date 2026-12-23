@@ -214,6 +214,7 @@ private struct FoodScreen: View {
         YourDayCard(today: plan.range?.from, actions: HomeRows.dots(dependencies))
         VStack(alignment: .leading, spacing: 14) { logMeal }
         VStack(alignment: .leading, spacing: 14) { today(content) }
+        DrinksCard()
         FoodSupplementsSection()
         FoodLifeSection(life: dependencies.foodLife)
         VStack(alignment: .leading, spacing: 14) { recent(content) }
