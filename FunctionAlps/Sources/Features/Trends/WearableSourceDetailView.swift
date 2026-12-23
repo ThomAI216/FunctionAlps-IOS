@@ -10,9 +10,21 @@ struct WearableSourceDetailView: View {
 
     var body: some View {
         let trends = dependencies.trends
-        ZStack {
+        let device = trends.page?.devices.first { $0.key == deviceKey }
+        PaperScene(backLabel: String(localized: "trends.title", defaultValue: "Trends"), look: .supplements, wordsAtFoot: true) {
+            PaperArt(.linked)
+        } words: {
+            PaperTitle(device?.name ?? String(localized: "trends.title", defaultValue: "Trends"))
+            if let device {
+                HStack(spacing: 6) {
+                    Circle().fill(Color.white).frame(width: 7, height: 7).accessibilityHidden(true)
+                    Text(statusLine(device))
+                }
+                .font(FATypography.sans(15, relativeTo: .subheadline))
+            }
+        } sheet: {
             if let page = trends.page {
-                if let device = page.devices.first(where: { $0.key == deviceKey }) {
+                if let device {
                     content(page, device: device, trends: trends)
                 } else {
                     FAEmptyState(
@@ -28,41 +40,26 @@ struct WearableSourceDetailView: View {
                 FALoadingState()
             }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await trends.load(refresh: true) }
         .task { await trends.loadIfNeeded() }
     }
 
+    @ViewBuilder
     private func content(_ page: TrendsEngine.Page, device: TrendsEngine.Device, trends: TrendsService) -> some View {
         let metrics = page.deviceMetrics[device.key] ?? []
-        return ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                TrendDetailHeader(title: device.name) {
-                    HStack(spacing: 6) {
-                        Circle().fill(FAColor.forestSoft).frame(width: 7, height: 7).accessibilityHidden(true)
-                        Text(statusLine(device))
-                    }
-                }
-                TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
-                if metrics.isEmpty {
-                    FACard {
-                        Text(String(localized: "trends.device.empty", defaultValue: "No readings from \(device.name) in this period yet."))
-                            .font(FATypography.sans(13.5, relativeTo: .callout))
-                            .foregroundStyle(FAColor.inkSecondary)
-                    }
-                }
-                ForEach(metrics) { metric in metricCard(metric, days: page.window.days) }
-                Text(String(localized: "trends.device.footer", defaultValue: "Readings as \(device.name) sent them."))
-                    .font(FATypography.sans(12, relativeTo: .caption))
-                    .foregroundStyle(FAColor.inkSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 4)
+        TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
+        if metrics.isEmpty {
+            PaperBlock {
+                Text(String(localized: "trends.device.empty", defaultValue: "No readings from \(device.name) in this period yet."))
+                    .font(FATypography.sans(15, relativeTo: .callout))
+                    .foregroundStyle(HomeTheme.day.muted)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
-        .refreshable { await trends.load(refresh: true) }
+        ForEach(metrics) { metric in metricCard(metric, days: page.window.days) }
+        Text(String(localized: "trends.device.footer", defaultValue: "Readings as \(device.name) sent them."))
+            .font(FATypography.sans(12, relativeTo: .caption))
+            .foregroundStyle(HomeTheme.day.muted)
+            .frame(maxWidth: .infinity)
     }
 
     private func statusLine(_ device: TrendsEngine.Device) -> String {
@@ -73,7 +70,7 @@ struct WearableSourceDetailView: View {
 
     private func metricCard(_ metric: TrendsEngine.DeviceMetric, days: Int) -> some View {
         let tint = metric.kind.tint
-        return FACard {
+        return PaperBlock {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Circle().fill(tint).frame(width: 10, height: 10).accessibilityHidden(true)

@@ -30,7 +30,7 @@ struct TrackQuestionnaireView: View {
                 FALoadingState()
             }
         }
-        .faWall()
+        .fuelSheet()
         .task {
             guard model == nil, let questionnaire = dependencies.track.questionnaire(questionnaireId) else { return }
             let m = TrackQuestionnaireModel(questionnaire: questionnaire, track: dependencies.track, members: dependencies.members,

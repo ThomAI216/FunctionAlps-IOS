@@ -151,24 +151,6 @@ struct ProfileIconRowCard: View {
     }
 }
 
-/// `‹ Title` — the subpages' back link (bold 13, paddingVertical 12). Pops the stack.
-struct BackLink: View {
-    let title: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        Button { dismiss() } label: {
-            Text("‹ " + title)
-                .font(FATypography.sans(13, .bold, relativeTo: .subheadline))
-                .foregroundStyle(FAColor.ink)
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
-    }
-}
-
 /// The centred-title header with a chevron back (Settings, Messages, My Care Plan).
 struct CenteredHeader: View {
     let title: String
@@ -190,25 +172,6 @@ struct CenteredHeader: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { if hairline { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) } }
-    }
-}
-
-/// `opaqueSurface`: paragraphs sit on a flat warm surface, never on glass (body copy over the wall is hard to read).
-struct ReadingSurface<Content: View>: View {
-    var padded = true
-    var borderHex: UInt32? = nil
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        content
-            .padding(padded ? 18 : 0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(ProfilePalette.readingBg, in: RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous)
-                    .strokeBorder(borderHex.map { Color(hex: $0, opacity: 0.45) } ?? ProfilePalette.readingBorder, lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
     }
 }
 
