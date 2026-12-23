@@ -81601,6 +81601,358 @@
           }
         }
       }
+    },
+    "drinks.group.mate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maté"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maté"
+          }
+        }
+      }
+    },
+    "drinks.size.gourd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gourd"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calebasse"
+          }
+        }
+      }
+    },
+    "drinks.size.thermos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermos"
+          }
+        }
+      }
+    },
+    "drinks.all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All drinks"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les boissons"
+          }
+        }
+      }
+    },
+    "drinks.addAnother": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add, then another drink"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter, puis une autre boisson"
+          }
+        }
+      }
+    },
+    "drinks.exact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact amount"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantité exacte"
+          }
+        }
+      }
+    },
+    "drinks.espressos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espressos in it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre d'expressos"
+          }
+        }
+      }
+    },
+    "drinks.espressos.day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espressos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expressos"
+          }
+        }
+      }
+    },
+    "drinks.espresso.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ espresso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ expresso"
+          }
+        }
+      }
+    },
+    "drinks.espresso.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ espressos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ expressos"
+          }
+        }
+      }
+    },
+    "drinks.howMany": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combien"
+          }
+        }
+      }
+    },
+    "drinks.time.number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time of number %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heure du numéro %lld"
+          }
+        }
+      }
+    },
+    "drinks.late": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ at %2$@, about %3$lld h before your usual bedtime: some people still feel it then."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ à %2$@, environ %3$lld h avant votre heure de coucher habituelle : certaines personnes en sentent encore l'effet à ce moment-là."
+          }
+        }
+      }
+    },
+    "drinks.late.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ at %2$@, around your usual bedtime (%3$@): some people take longer to fall asleep after it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ à %2$@, autour de votre heure de coucher habituelle (%3$@) : certaines personnes mettent alors plus de temps à s'endormir."
+          }
+        }
+      }
+    },
+    "drinks.sources.studies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average figures from EFSA, the BfR, the USDA, CIQUAL and the Swiss food composition database; for maté, matcha and cold brew, from published studies. Your cup may hold more or less."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiffres moyens de l'EFSA, du BfR, de l'USDA, de CIQUAL et de la base suisse des valeurs nutritives ; pour le maté, le matcha et le cold brew, d'études publiées. Votre tasse peut en contenir plus ou moins."
+          }
+        }
+      }
+    },
+    "explain.shelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short films"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petits films"
+          }
+        }
+      }
+    },
+    "profile.learn.sub.films": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every screen explained, and the short films to see again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque écran expliqué, et les petits films à revoir"
+          }
+        }
+      }
+    },
+    "quality.fats.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostly %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surtout %@"
+          }
+        }
+      }
+    },
+    "quality.fats.two": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostly %1$@ and %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surtout %1$@ et %2$@"
+          }
+        }
+      }
+    },
+    "quality.carbs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld g of carbs, %2$lld g of fibre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld g de glucides, %2$lld g de fibres"
+          }
+        }
+      }
+    },
+    "quality.plants.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 plant"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 végétal"
+          }
+        }
+      }
+    },
+    "quality.plants.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld plants"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld végétaux"
+          }
+        }
+      }
     }
   }
 }
