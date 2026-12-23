@@ -54,7 +54,7 @@ struct DayHubTests {
         #expect(walk.training.first?.effort == .easy)
         var full = old
         full.training = ["06:00", "07:00", "08:00"].map { LifeTraining(kind: .yoga, at: $0, minutes: 30, effort: .easy) }
-        #expect(!DayAddition(preset: .sport, minute: 18 * 60, minutes: 45).fits(full))
+        #expect(!DayAddition(preset: .workout, minute: 18 * 60, minutes: 45).fits(full))
     }
 
     @Test func repeatingPutsItOnTheChosenDays() {
@@ -67,12 +67,27 @@ struct DayHubTests {
         #expect(DayAdd.nextQuarter(15 * 60 + 50) == 16 * 60)
     }
 
-    @Test func theLinesAreSharesOfTheLongest() {
-        let lines = DayShare.all(DialDay(old))
-        #expect(lines.map(\.kind) == DayShare.Kind.allCases)
-        #expect(lines.map(\.share).max() == 1)
-        #expect(lines.first { $0.kind == .meals }?.amount == "1")
-        #expect(lines.first { $0.kind == .movement }?.share == 0)
+    @Test func theCardsAmounts() {
+        #expect(DayShare.lines.flatMap { $0 }.count == DayShare.Kind.allCases.count)
+        #expect(DayShare.of(.meals, DialDay(old)).amount == "1")
+        #expect(DayShare.of(.sleep, DialDay(old)).amount == DialWords.duration(8 * 60))
+    }
+
+    @Test func aMealGoesInWhenItsPlaceIsFree() {
+        let dinner = DayAddition(preset: .meal, slot: .dinner, minute: 19 * 60, minutes: 30)
+        #expect(dinner.added(to: old).meals.map(\.slot) == [.lunch, .dinner])
+        #expect(!DayAddition(preset: .meal, slot: .lunch, minute: 13 * 60, minutes: 30).fits(old))
+    }
+
+    @Test func aWorkoutSaysItsSort() {
+        #expect(WorkoutChoice.kind(["cardio", "core"]) == .endurance)
+        #expect(WorkoutChoice.kind(["mobility"]) == .yoga)
+        #expect(WorkoutChoice.kind(["mobility", "lower_body"]) == .strength)
+        #expect(WorkoutChoice.kind([]) == .strength)
+        let library = [WorkoutLibraryItem(id: "A", title: "Core for beginners · 10 min", estMinutes: 10, focus: ["core"])]
+        let planned = [ScheduledWorkout(id: "1", sessionId: "a", scheduledOn: "2026-12-23", title: "Core for beginners", estMinutes: 10)]
+        #expect(WorkoutChoice.list(entries: planned, library: library).map(\.id) == ["a"])
+        #expect(DayPreset.workout.length(near: 42) == 40)
     }
 
     @Test func aTapOnTheCircleSaysTheThingAndItsHours() {

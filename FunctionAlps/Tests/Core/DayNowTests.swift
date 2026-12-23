@@ -32,7 +32,7 @@ struct DayNowTests {
     @Test func aThingGoingOnOrSoonWins() {
         #expect(now(12, 40).moment == .meal)
         #expect(now(13, 20).moment == .walk)
-        #expect(now(13, 20).art == .walk)
+        #expect(now(13, 20).art == .stride)
         let soon = now(17, 20)
         #expect(soon.moment == .sport)
         #expect(soon.art == .move)
@@ -45,6 +45,11 @@ struct DayNowTests {
         #expect(now(14).moment == .digesting)
         #expect(now(15).moment == .work)
         #expect(now(15).art == .deep)
+    }
+
+    @Test func orbisLineBreaksAfterItsFirstSentence() {
+        #expect(DayNow.broken("Good light outside. Shall we?") == "Good light outside.\nShall we?")
+        #expect(DayNow.broken("Time for a walk?") == "Time for a walk?")
     }
 
     @Test func wakingThenNothing() {

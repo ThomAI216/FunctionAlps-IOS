@@ -5,7 +5,7 @@ import SwiftUI
 struct LifeHubView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @State private var model = LifeEditModel(parts: [.training, .moments], previews: true)
+    @State private var model = LifeEditModel(parts: [.sleep, .meals, .work, .training, .moments], previews: true)
     @State private var picked: DialStop? = nil
 
     private var life: FoodLife { model.draft }
@@ -29,7 +29,7 @@ struct LifeHubView: View {
                 if model.previewFailed { LifePreviewFailed { model.askPreview(after: .zero) } }
                 if model.isStored {
                     HubDayCard(day: day, weekday: weekday, model: model)
-                    HubWeekCard(life: life)
+                    HubWeekCard(model: model)
                 }
                 HubRhythmCard(today: model.isStored ? today : nil)
                 HubKitchenCard(life: life)

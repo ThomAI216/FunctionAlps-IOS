@@ -4,34 +4,37 @@ import SwiftUI
 extension DayPreset {
     var title: String {
         switch self {
-        case .walk: String(localized: "hub.preset.walk", defaultValue: "Walk")
+        case .workout: String(localized: "home.week.workout", defaultValue: "Workout")
         case .snack: String(localized: "hub.preset.snack", defaultValue: "Exercise snack")
+        case .walk: String(localized: "hub.preset.walk", defaultValue: "Walk")
         case .breath: String(localized: "life.moment.breath", defaultValue: "Breathing")
         case .quiet: String(localized: "hub.preset.quiet", defaultValue: "Quiet moment")
         case .journal: String(localized: "life.moment.journal", defaultValue: "Journal")
-        case .sport: String(localized: "hub.preset.sport", defaultValue: "Sport")
+        case .meal: String(localized: "hub.preset.meal", defaultValue: "Meal")
         }
     }
 
     var symbol: String {
         switch self {
-        case .walk: "figure.walk"
+        case .workout: "dumbbell"
         case .snack: "bolt"
+        case .walk: "figure.walk"
         case .breath: "wind"
         case .quiet: "sun.max"
         case .journal: "book"
-        case .sport: "dumbbell"
+        case .meal: "fork.knife"
         }
     }
 
     var tint: Color {
         switch self {
-        case .walk: DialTint.color(.training)
+        case .workout: DialTint.color(.training)
         case .snack: Color(hex: 0xFFA860)
+        case .walk: Color(hex: 0xC9A08A)
         case .breath: DialTint.color(.calm)
         case .quiet: Color(hex: 0xBE96FF)
         case .journal: DialTint.color(.writing)
-        case .sport: Color(hex: 0xFF6E40)
+        case .meal: DialTint.color(.meal)
         }
     }
 }

@@ -31,7 +31,7 @@ struct HomePage: View {
     var body: some View {
         let workout = self.workout
         let rows = HomeRows.build(dependencies, today: content.today, hour: hour, showsTrack: showsTrackActions, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay))
-        // The day's card is the top of the page now, its actions the first lines of the sheet.
+        // The day's circle is the top of the page now; its card, without the circle, is the first of the sheet.
         let cards = HomeLayout.cards(lead: lead(workout), workout: workout != nil).filter { $0.block != .day }
         let life = dependencies.foodLife
         let told = YourDay.told(life.read)
@@ -128,7 +128,6 @@ struct HomePage: View {
     private func sheet(_ cards: [HomeCard], told: Bool, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 16) {
             actions(told: told, rows: rows)
-                .padding(.horizontal, 8)
                 .id("showcase.homeDay")
             notices
             HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
@@ -167,7 +166,7 @@ struct HomePage: View {
                 }
             }
         case .day:
-            EmptyView()   // the top of the page
+            EmptyView()   // the circle at the top, and the actions' card above
         case .fuel:
             foodCard
                 .task(id: dependencies.supplements.version) { await dependencies.supplements.loadNutrients() }
@@ -181,7 +180,7 @@ struct HomePage: View {
         }
     }
 
-    /// The day's actions, as lines on the sheet.
+    /// The day's actions, on their own coloured card.
     @ViewBuilder
     private func actions(told: Bool, rows: [HomeActionRow]) -> some View {
         if rows.isEmpty, !TrackLogic.showsRoutine(trackDay: trackDay) {
@@ -191,6 +190,7 @@ struct HomePage: View {
                     Text(YourDay.invitation)
                         .font(FATypography.sans(15, .semibold, relativeTo: .callout))
                         .foregroundStyle(theme.ink)
+                        .padding(.horizontal, 8)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -198,7 +198,7 @@ struct HomePage: View {
             }
         } else {
             HomeDayCard(today: content.today.day, minuteOfDay: minuteOfDay, rows: rows, waiting: HomeRows.isWaiting(dependencies),
-                        failed: HomeRows.failedToRead(dependencies, showsTrack: showsTrackActions), plain: theme,
+                        failed: HomeRows.failedToRead(dependencies, showsTrack: showsTrackActions), bare: true,
                         onRetry: { HomeRows.retry(dependencies) }) { HomeRows.toggle($0, dependencies) }
         }
     }

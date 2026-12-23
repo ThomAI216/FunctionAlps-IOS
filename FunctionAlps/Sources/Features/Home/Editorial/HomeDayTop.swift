@@ -143,7 +143,7 @@ struct DayMiddle: View {
     var body: some View {
         if let art {
             // The night's and the digestion's drawings lie flat.
-            FineArt(art).frame(width: size * 0.72, height: size * (art == .sleep || art == .digest ? 0.38 : 0.66))
+            FineArt(art).frame(width: size * 0.72, height: size * (art == .sleep || art == .gut ? 0.38 : 0.66))
         } else {
             FAOrbMark(size: size * 0.6, tone: .white).allowsHitTesting(false)
         }

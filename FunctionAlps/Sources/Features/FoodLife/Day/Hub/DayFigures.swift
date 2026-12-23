@@ -1,32 +1,28 @@
 import Foundation
 
-/// One line of "Your 24 hours": a kind of time, how much of it, and how long its ticks are lit.
+/// One amount of "Your 24 hours": a kind of time and how much of it.
 struct DayShare: Identifiable, Equatable, Sendable {
-    enum Kind: String, CaseIterable, Sendable { case sleep, meals, digesting, work, movement, forYou }
+    enum Kind: String, CaseIterable, Sendable { case sleep, forYou, meals, digesting, work, movement }
 
     let kind: Kind
-    /// Minutes; meals are counted by the half hour they are drawn with.
-    let minutes: Int
     let amount: String
-    /// 0 to 1, against the longest line of the day.
-    let share: Double
 
     var id: String { kind.rawValue }
 
-    static func all(_ day: DialDay) -> [DayShare] {
-        let figures: [(Kind, Int)] = [
-            (.sleep, day.minutes(.sleep)),
-            (.meals, day.mealCount * DialMath.mealMinutes),
-            (.digesting, day.minutes(.digesting)),
-            (.work, day.minutes(.work)),
-            (.movement, day.minutes(.training)),
-            (.forYou, day.minutes(.calm) + day.minutes(.writing)),
-        ]
-        let longest = max(1, figures.map { $0.1 }.max() ?? 1)
-        return figures.map { kind, minutes in
-            let amount = kind == .meals ? String(day.mealCount) : DialWords.duration(minutes)
-            return DayShare(kind: kind, minutes: minutes, amount: amount, share: Double(minutes) / Double(longest))
+    /// The card's lines: two amounts side by side, work and movement on their own.
+    static let lines: [[Kind]] = [[.sleep, .forYou], [.meals, .digesting], [.work], [.movement]]
+
+    static func of(_ kind: Kind, _ day: DialDay) -> DayShare {
+        let amount: String
+        switch kind {
+        case .sleep: amount = DialWords.duration(day.minutes(.sleep))
+        case .forYou: amount = DialWords.duration(day.minutes(.calm) + day.minutes(.writing))
+        case .meals: amount = String(day.mealCount)
+        case .digesting: amount = DialWords.duration(day.minutes(.digesting))
+        case .work: amount = DialWords.duration(day.minutes(.work))
+        case .movement: amount = DialWords.duration(day.minutes(.training))
         }
+        return DayShare(kind: kind, amount: amount)
     }
 }
 

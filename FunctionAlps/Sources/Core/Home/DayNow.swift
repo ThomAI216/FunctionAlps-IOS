@@ -39,22 +39,26 @@ struct DayNow: Equatable, Sendable {
         let due = things(day, rows)
         let current = due.filter { DialClock.span(from: $0.start, to: minute) < $0.length }
         if let top = current.max(by: { $0.rank < $1.rank }) { return make(top.moment, top.art, name: top.name) }
-        let ahead: [(wait: Int, due: Due)] = due.compactMap { thing in
-            let wait = DialClock.span(from: minute, to: thing.start)
-            return wait > 0 && wait <= soon ? (wait, thing) : nil
-        }
-        if let next = ahead.min(by: { $0.wait == $1.wait ? $0.due.rank > $1.due.rank : $0.wait < $1.wait }) {
-            return make(next.due.moment, next.due.art, name: next.due.name, wait: next.wait)
+        func wait(_ thing: Due) -> Int { DialClock.span(from: minute, to: thing.start) }
+        let ahead = due.filter { wait($0) > 0 && wait($0) <= soon }
+        if let next = ahead.min(by: { wait($0) == wait($1) ? $0.rank > $1.rank : wait($0) < wait($1) }) {
+            return make(next.moment, next.art, name: next.name, wait: wait(next))
         }
 
         if DialClock.span(from: minute, to: bed) <= slowingBefore { return make(.slowingDown, .sleep) }
         let ate = day.moments.contains { $0.kind == .meal && DialClock.span(from: $0.start + $0.length, to: minute) < digestingFor }
-        if ate { return make(.digesting, .digest) }
+        if ate { return make(.digesting, .gut) }
         if DialClock.span(from: wake, to: minute) < waking { return make(.daylight, .sun) }
         if let start = day.workStart, let end = day.workEnd, DialClock.span(from: start, to: minute) < DialClock.span(from: start, to: end) {
             return make(.work, .deep)
         }
         return make(.nothing, nil)
+    }
+
+    /// Orbi's line breaks after its first sentence.
+    static func broken(_ line: String) -> String {
+        guard let end = line.range(of: #"[.?!] "#, options: .regularExpression) else { return line }
+        return String(line[..<end.lowerBound]) + String(line[end.lowerBound]) + "\n" + String(line[end.upperBound...])
     }
 
     private static func things(_ day: DialDay, _ rows: [HomeActionRow]) -> [Due] {
@@ -65,8 +69,8 @@ struct DayNow: Equatable, Sendable {
                 Due(moment: moment, art: art, start: thing.start, length: max(DialClock.step, thing.length), rank: rank, name: name)
             }
             switch thing.kind {
-            case .meal: return due(.meal, .bowl, 3)
-            case .training: return thing.sport == .walk ? due(.walk, .walk, 4) : due(.sport, .move, 5)
+            case .meal: return due(.meal, .citrus, 3)
+            case .training: return thing.sport == .walk ? due(.walk, .stride, 4) : due(.sport, .move, 5)
             case .calm: return due(.quiet, .breath, 2)
             case .writing: return due(.quiet, .mind, 2)
             case .sleep, .awake, .work, .digesting: return nil
@@ -80,9 +84,9 @@ struct DayNow: Equatable, Sendable {
             }
             switch row.look {
             case .light: add(.daylight, .sun, 1)
-            case .movement: add(.walk, .walk, 4)
+            case .movement: add(.walk, .stride, 4)
             case .strength: add(.sport, .move, 5)
-            case .food: add(.meal, .bowl, 3)
+            case .food: add(.meal, .citrus, 3)
             case .breath: add(.quiet, .breath, 2)
             case .mind, .writing: add(.quiet, .mind, 2)
             case .checkin, .water, .night, .reading, .other: break

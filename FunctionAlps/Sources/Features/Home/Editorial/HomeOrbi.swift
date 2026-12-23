@@ -11,7 +11,7 @@ struct HomeOrbiAsk: View {
         Button(action: onTell) {
             layout {
                 FAOrbMark(size: 76, tone: .white).allowsHitTesting(false)
-                Text(line)
+                Text(DayNow.broken(line))
                     .font(FATypography.display(22, relativeTo: .title2))
                     .foregroundStyle(Color.white)
                     .multilineTextAlignment(.leading)

@@ -1,12 +1,17 @@
 import SwiftUI
 
-/// "Your week": seven small dials in one card. A tap shows that day underneath, in the same card.
+/// "Your week": seven small dials in one card. A tap shows that day underneath, in the same card, where it can be changed or copied to
+/// other days.
 struct HubWeekCard: View {
-    let life: FoodLife
+    let model: LifeEditModel
+
+    private var life: FoodLife { model.draft }
 
     @Environment(AppRouter.self) private var router
     @State private var chosen: Int?
     @State private var width: CGFloat = 320
+    @State private var copying = false
+    @State private var targets: Set<Int> = []
 
     private var size: CGFloat { min(44, max(32, (width - 36) / 7)) }
 
@@ -30,6 +35,10 @@ struct HubWeekCard: View {
             } else {
                 Text(String(localized: "hub.week.touch", defaultValue: "Touch a day to see it here.")).font(FATypography.sans(15, relativeTo: .callout))
             }
+            FuelFlow {
+                HubPill(title: String(localized: "hub.templates", defaultValue: "Templates")) { router.push(.foodLife(.templates)) }
+                HubPill(title: String(localized: "hub.week.whole", defaultValue: "The whole week")) { router.push(.foodLife(.week)) }
+            }
         }
         .fuelGroundCard(.vitamins)
     }
@@ -45,7 +54,10 @@ struct HubWeekCard: View {
 
     private func small(_ weekday: Int) -> some View {
         let on = chosen == weekday
-        return Button { chosen = on ? nil : weekday } label: {
+        return Button {
+            chosen = on ? nil : weekday
+            copying = false
+        } label: {
             VStack(spacing: 4) {
                 DayDial(day: DialDay(life.day(weekday: weekday)), size: size, center: .none).allowsHitTesting(false)
                 Text(RhythmWords.weekdayLetter(weekday)).font(FATypography.sans(13, on ? .bold : .regular, relativeTo: .footnote))
@@ -82,10 +94,28 @@ struct HubWeekCard: View {
             }
             .font(FATypography.sans(12, relativeTo: .caption)).opacity(0.85).accessibilityHidden(true)
             Text(LifeSummary.day(day)).font(FATypography.sans(15, relativeTo: .callout)).fixedSize(horizontal: false, vertical: true)
-            HubPill(title: String(localized: "hub.week.change", defaultValue: "Change this day")) {
-                LifeDayPick.ask(weekday)
-                router.push(.foodLife(.day))
+            FuelFlow {
+                HubPill(title: String(localized: "hub.week.change", defaultValue: "Change this day")) {
+                    LifeDayPick.ask(weekday)
+                    router.push(.foodLife(.day))
+                }
+                HubPill(title: String(localized: "hub.week.copy", defaultValue: "Copy to…"), on: copying) {
+                    copying.toggle()
+                    targets = []
+                }
+            }
+            if copying {
+                HubWeekdays(chosen: $targets)
+                FuelButton(title: String(localized: "hub.week.copySave", defaultValue: "Copy this day"), busy: model.saving, onDeep: true) { copy(weekday) }
+                    .disabled(targets.subtracting([weekday]).isEmpty)
+                if let error = model.saveError { Text(error).font(FATypography.sans(14, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true) }
             }
         }
+    }
+
+    private func copy(_ weekday: Int) {
+        let days = targets.sorted()
+        model.edit { life in life = DayAdd.copy(weekday, to: days, in: life) }
+        Task { if await model.save() { copying = false } }
     }
 }

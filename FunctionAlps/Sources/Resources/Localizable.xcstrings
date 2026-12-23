@@ -82146,22 +82146,6 @@
         }
       }
     },
-    "hub.preset.sport": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sport"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sport"
-          }
-        }
-      }
-    },
     "hub.share.forYou": {
       "localizations": {
         "en": {
@@ -82206,22 +82190,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Week-end"
-          }
-        }
-      }
-    },
-    "hub.repeatDay": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repeat this day"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Répéter ce jour"
           }
         }
       }
@@ -82327,13 +82295,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repeat"
+            "value": "Repeat it"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Répéter"
+            "value": "Le répéter"
           }
         }
       }
@@ -82350,22 +82318,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En faire une action"
-          }
-        }
-      }
-    },
-    "hub.add.more": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add something else"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter autre chose"
           }
         }
       }
@@ -82734,6 +82686,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utiliser « %@ »"
+          }
+        }
+      }
+    },
+    "hub.preset.meal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repas"
+          }
+        }
+      }
+    },
+    "hub.add.something": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add something"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter quelque chose"
+          }
+        }
+      }
+    },
+    "hub.week.whole": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toute la semaine"
+          }
+        }
+      }
+    },
+    "hub.week.copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier vers…"
+          }
+        }
+      }
+    },
+    "hub.week.copySave": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy this day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier ce jour"
           }
         }
       }

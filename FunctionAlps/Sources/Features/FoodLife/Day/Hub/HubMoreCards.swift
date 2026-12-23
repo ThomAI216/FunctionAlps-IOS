@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// "Your rhythm": today's meals as hills and movement as orange bands, with what it is built on underneath.
+/// "Your rhythm": today's meals as hills and movement as thin orange bands. A tap opens the rhythm.
 struct HubRhythmCard: View {
     /// Nil until the member's week is known.
     let today: FoodDay?
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button { router.push(.foodLife(.rhythm)) } label: {
+        Button { router.push(.foodLife(.rhythm)) } label: {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(String(localized: "rhythm.title", defaultValue: "Your rhythm")).font(FATypography.display(27, relativeTo: .title2))
@@ -19,46 +19,49 @@ struct HubRhythmCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
                 }
-                .contentShape(Rectangle())
+                if let today { RhythmDayCurve(day: today, labelled: true).frame(height: 176) }
             }
-            .buttonStyle(.plain)
-            if let today { RhythmDayCurve(day: today, labelled: true).frame(height: 176) }
-            FuelFlow {
-                HubPill(title: LifeSummary.title(.sleep)) { router.push(.foodLife(.sleep)) }
-                HubPill(title: LifeSummary.title(.work)) { router.push(.foodLife(.work)) }
-                HubPill(title: LifeSummary.title(.training)) { router.push(.foodLife(.sport)) }
-            }
+            .fuelGroundCard(.night)
         }
-        .fuelGroundCard(.night)
+        .buttonStyle(.plain)
     }
 }
 
-/// "Your kitchen": a sprig, the few figures, and the kitchen's pages.
+/// "Your kitchen": the hob, the few figures, and the kitchen's pages.
 struct HubKitchenCard: View {
     let life: FoodLife
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(String(localized: "hub.kitchen", defaultValue: "Your kitchen")).font(FATypography.display(27, relativeTo: .title2))
                 .accessibilityAddTraits(.isHeader)
-            FuelFlow {
-                HubPill(title: LifeSummary.household(life) ?? LifeSummary.title(.household)) { router.push(.foodLife(.household)) }
-                HubPill(title: life.cooking.map { DialWords.duration($0.weekdayMinutes) } ?? LifeSummary.title(.cooking)) { router.push(.foodLife(.prep)) }
-                HubPill(title: LifeSummary.budget(life) ?? LifeSummary.title(.budget)) { router.push(.foodLife(.budget)) }
-            }
+            line(LifeSummary.household(life) ?? LifeSummary.title(.household), .household)
+            line(life.cooking.map { DialWords.duration($0.weekdayMinutes) } ?? LifeSummary.title(.cooking), .prep)
+            line(LifeSummary.budget(life) ?? LifeSummary.title(.budget), .budget)
             VStack(spacing: 0) {
                 row(String(localized: "life.hub.pantry", defaultValue: "What is at home"), .pantry)
                 row(String(localized: "life.hub.recipes", defaultValue: "Recipes"), .recipes)
                 row(String(localized: "life.hub.menu", defaultValue: "Eating out"), .menu)
             }
-            .frame(maxWidth: 210)
-            .padding(.top, 44)
+            .frame(maxWidth: 200)
+            .padding(.top, 20)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .bottomTrailing) {
-            FineArt(.sprig).frame(width: 170, height: 210).offset(x: 10, y: 20)
+            FineArt(.hob).frame(width: 180, height: 180).offset(x: 40, y: 30)
         }
-        .fuelGroundCard(.green)
+        .fuelGroundCard(.digest)
+    }
+
+    private func line(_ text: String, _ page: FoodLifePage) -> some View {
+        Button { router.push(.foodLife(page)) } label: {
+            Text(text).font(FATypography.sans(15, relativeTo: .callout)).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 32, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func row(_ title: String, _ page: FoodLifePage) -> some View {

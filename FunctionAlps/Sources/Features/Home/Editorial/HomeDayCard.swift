@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The day's actions. On Home (`plain`, owner 2026-12-23) they are hairline lines on the sheet, under the circle at the top of the
-/// page. Elsewhere, the day as a circle across the whole card, with what comes next in its middle, and under it
+/// "Your day" on Home (owner, 2026-12-23): the day as a circle across the whole card, with what comes next in its middle, and under it
 /// the day's actions, the next ones first. Each action is also a dot on the circle, and ticking it fills the dot. The circle opens the
 /// member's day, the line at the bottom opens the whole list. Which lines show, and where the dots stand, is `HomeDay`.
 struct HomeDayCard: View {
@@ -15,8 +14,8 @@ struct HomeDayCard: View {
     let failed: Bool
     /// The page behind Home's card: every action of the day, each name opening how to do it.
     var whole = false
-    /// On Home's sheet: the lines only, in the sheet's ink.
-    var plain: HomeTheme? = nil
+    /// On Home, where the circle is the top of the page: the card holds the lines only.
+    var bare = false
     /// A sentence above the actions, when the day has one.
     var note: String?
     let onRetry: () -> Void
@@ -32,30 +31,15 @@ struct HomeDayCard: View {
     private var now: HabitSlot { HabitSlot.current(hour: minuteOfDay / 60) }
 
     var body: some View {
-        if let theme = plain { lines(theme) } else { card }
-    }
-
-    private func lines(_ theme: HomeTheme) -> some View {
-        let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today)).adding(dependencies.walks.walks)
-        let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
-        return VStack(alignment: .leading, spacing: 4) {
-            if life.read != nil, !YourDay.told(life.read) { invitation }
-            list(HomeDay.listed(HomeDay.shown(all, now: now, held: held, last: last), held: held))
-            walked
-            footer(left: HomeDay.left(all, now: now))
-        }
-        .foregroundStyle(theme.ink)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var card: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today)).adding(dependencies.walks.walks)
         let told = YourDay.told(life.read)
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
         VStack(spacing: 4) {
-            if !whole { title.padding(.horizontal, 20) }
-            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
+            if !bare {
+                if !whole { title.padding(.horizontal, 20) }
+                circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
+            }
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
                 if let note {
@@ -66,7 +50,7 @@ struct HomeDayCard: View {
                 walked
                 footer(left: HomeDay.left(all, now: now))
             }
-            .padding(.horizontal, 20).padding(.top, 8)
+            .padding(.horizontal, 20).padding(.top, bare ? 0 : 8)
         }
         .foregroundStyle(Color.white)
         .padding(.top, 14).padding(.bottom, 10)
@@ -145,10 +129,10 @@ struct HomeDayCard: View {
     private func list(_ shown: [HomeActionRow]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(shown) { row in
-                HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id), opensDetail: whole, sheet: plain) { tap(row) }
+                HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id), opensDetail: whole) { tap(row) }
                     .overlay(alignment: .top) {
                         if row.id != shown.first?.id {
-                            Rectangle().fill((plain?.ink ?? Color.white).opacity(0.16)).frame(height: 0.7).padding(.leading, HomeDayRow.mark + HomeDayRow.gap)
+                            Rectangle().fill(Color.white.opacity(0.16)).frame(height: 0.7).padding(.leading, HomeDayRow.mark + HomeDayRow.gap)
                         }
                     }
                     .transition(.opacity)
@@ -164,7 +148,7 @@ struct HomeDayCard: View {
             HStack(spacing: HomeDayRow.gap) {
                 Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
                     .frame(width: HomeDayRow.mark, height: HomeDayRow.mark)
-                    .overlay { Circle().strokeBorder((plain?.ink ?? Color.white).opacity(0.8), lineWidth: 1.6) }
+                    .overlay { Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.6) }
                     .accessibilityHidden(true)
                 Text(String(localized: "bank.open", defaultValue: "Choose an action"))
                     .font(FATypography.sans(17, relativeTo: .body))
@@ -187,7 +171,6 @@ struct HomeDayCard: View {
                 HStack(spacing: HomeDayRow.gap) {
                     Image(systemName: WalkWords.symbol(walk.kind)).font(.system(size: 16, weight: .semibold))
                         .frame(width: HomeDayRow.mark, height: HomeDayRow.mark)
-                        .foregroundStyle(Color.white)
                         .background(DialTint.color(.training).opacity(0.85), in: Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
@@ -275,6 +258,193 @@ struct HomeDayCard: View {
             try? await Task.sleep(for: .milliseconds(1700))
             guard runs[id] == run else { return }
             withAnimation(.easeInOut(duration: 0.4)) { _ = held.remove(id) }
+        }
+    }
+}
+
+/// One action under the circle, across the card: its icon is also its tick, then its name, its days in a row and when it is for.
+struct HomeDayRow: View {
+    static let mark: CGFloat = 40
+    static let gap: CGFloat = 13
+
+    let row: HomeActionRow
+    let done: Bool
+    /// Ticked a moment ago: its days in a row light up.
+    let justDone: Bool
+    /// On the day's own page the icon ticks and the name opens how to do it; on Home the whole row ticks.
+    var opensDetail = false
+    let onTap: () -> Void
+
+    @Environment(AppRouter.self) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        switch row.kind {
+        case .checkin:
+            page(.checkin(.morning))
+        case .kickoff:
+            page(.kickoff)
+        case .habit(let action):
+            self.action(detail: .action(action.id))
+        case .track(let action):
+            self.action(detail: .habit(action.key))
+        }
+    }
+
+    private func page(_ route: Route) -> some View {
+        NavigationLink(value: route) { label }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(done ? doneLabel : row.title)
+            .accessibilityValue(done ? "" : when)
+            .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private func action(detail: Route) -> some View {
+        if opensDetail { split(detail: detail) } else { tickable(detail: detail) }
+    }
+
+    private func split(detail: Route) -> some View {
+        HStack(spacing: 0) {
+            Button(action: onTap) {
+                icon.padding(.trailing, Self.gap).frame(minHeight: 58).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(done ? doneLabel : String(localized: "plan.a11y.markDone", defaultValue: "Mark as done: \(row.title)"))
+            .accessibilityAddTraits(done ? .isSelected : [])
+            NavigationLink(value: detail) {
+                HStack(spacing: 10) {
+                    words
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
+                }
+                .padding(.vertical, 8)
+                .frame(minHeight: 58)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(row.title)
+            .accessibilityValue(Text(verbatim: "\(when), \(streak)"))
+            .accessibilityHint(String(localized: "action.a11y.open", defaultValue: "Opens how to do it"))
+            .accessibilityAddTraits(.isButton)
+        }
+        .foregroundStyle(Color.white)
+    }
+
+    private func tickable(detail: Route) -> some View {
+        let how = String(localized: "home.routine.how", defaultValue: "How to do it")
+        return Button(action: onTap) { label }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(done ? doneLabel : String(localized: "plan.a11y.markDone", defaultValue: "Mark as done: \(row.title)"))
+            .accessibilityValue(Text(verbatim: "\(when), \(streak)"))
+            .accessibilityAddTraits(done ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction(named: Text(how)) { router.push(detail) }
+            .contextMenu { Button { router.push(detail) } label: { Label(how, systemImage: "book") } }
+    }
+
+    private var doneLabel: String { String(localized: "plan.a11y.done", defaultValue: "Done: \(row.title)") }
+
+    private var label: some View {
+        HStack(spacing: Self.gap) {
+            icon
+            words
+        }
+        .foregroundStyle(Color.white)
+        .padding(.vertical, 8)
+        .frame(minHeight: 58)
+        .contentShape(Rectangle())
+    }
+
+    private var words: some View {
+        // Large words: the time goes under the name.
+        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            Text(HomeDay.shortName(row.title))
+                .font(FATypography.sans(17, relativeTo: .body))
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                if row.streak > 0 { flame }
+                Text(when).font(FATypography.sans(15, row.opensPage && !done ? .semibold : .regular, relativeTo: .subheadline)).monospacedDigit()
+            }
+            .lineLimit(1).fixedSize()
+        }
+        .opacity(done && !justDone ? 0.7 : 1)
+        .multilineTextAlignment(.leading)
+    }
+
+    private var icon: some View {
+        ZStack {
+            if done {
+                Circle().fill(row.look.color)
+                Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hex: 0x12302A))
+            } else {
+                Circle().strokeBorder(row.look.color, lineWidth: 1.6)
+                Image(systemName: row.look.symbol).font(.system(size: 17)).foregroundStyle(row.look.color)
+            }
+        }
+        .frame(width: Self.mark, height: Self.mark)
+        .accessibilityHidden(true)
+    }
+
+    private var flame: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "flame").font(.system(size: 11, weight: .semibold))
+            Text(verbatim: "\(row.streak)").font(FATypography.sans(13, .semibold, relativeTo: .footnote)).monospacedDigit()
+        }
+        .foregroundStyle(justDone ? Color(hex: 0xFFB36B) : Color(hex: 0xFFDDB0))
+        .scaleEffect(justDone && !reduceMotion ? 1.15 : 1, anchor: .leading)
+        .animation(.spring(response: 0.3, dampingFraction: 0.55), value: justDone)
+    }
+
+    /// Its time, or its part of the day; a page to open says "Start".
+    private var when: String {
+        if row.opensPage, !done { return String(localized: "action.breath.start", defaultValue: "Start") }
+        if let clock = row.clock { return DialClock.text(clock) }
+        switch row.slot {
+        case .morning: return HabitSlot.morning.label
+        case .midday: return String(localized: "home.day.during", defaultValue: "In the day")
+        case .evening: return HabitSlot.evening.label
+        }
+    }
+
+    private var streak: String {
+        if row.streak < 1 { return String(localized: "track.card.new", defaultValue: "New") }
+        if row.streak == 1 { return String(localized: "home.streak.one", defaultValue: "1 day") }
+        return String(localized: "home.streak.many", defaultValue: "\(row.streak) days")
+    }
+}
+
+extension HomeActionLook {
+    var symbol: String {
+        switch self {
+        case .checkin: "bubble.left"
+        case .light: "sun.max"
+        case .breath: "circle.circle"
+        case .mind: "brain.head.profile"
+        case .writing: "pencil"
+        case .movement: "figure.walk"
+        case .strength: "dumbbell"
+        case .food: "fork.knife"
+        case .water: "drop"
+        case .night: "moon"
+        case .reading: "book"
+        case .other: "leaf"
+        }
+    }
+
+    /// The colours of the circle, so an action and its hours look alike.
+    var color: Color {
+        switch self {
+        case .light, .movement, .strength: DialTint.color(.training)
+        case .breath, .mind: DialTint.color(.calm)
+        case .writing, .reading: DialTint.color(.writing)
+        case .food: DialTint.color(.meal)
+        case .night: DialTint.color(.sleep)
+        case .checkin, .water, .other: DialDots.color
         }
     }
 }

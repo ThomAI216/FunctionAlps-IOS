@@ -98,11 +98,17 @@ private struct RhythmDayPainter {
         let line: Double = goal.hasAmounts ? height * 0.66 : height * 0.5
 
         for (i, band) in goal.training.enumerated() {
-            let from: Double = x(band.lowerBound) - 5, to: Double = min(width - 2, x(band.upperBound) + 5)
+            var from: Double = x(band.lowerBound) - 5, to: Double = min(width - 2, x(band.upperBound) + 5)
+            // The card's bands are thin: a mark at the middle of the session, not its whole length.
+            if labelled {
+                let middle: Double = (x(band.lowerBound) + x(band.upperBound)) / 2
+                from = middle - 6
+                to = middle + 6
+            }
             let top: Double = labelled ? 22 : 2
             let rect = CGRect(x: from, y: top, width: max(10, to - from), height: height - top - (labelled ? foot : 2))
             let tint: GraphicsContext.Shading = labelled ? .color(Color(hex: 0xFF8E46, opacity: 0.6)) : ink(0.2)
-            context.fill(Path(roundedRect: rect, cornerRadius: 12), with: tint)
+            context.fill(Path(roundedRect: rect, cornerRadius: labelled ? 6 : 12), with: tint)
             if labelled, goal.trainingNames.indices.contains(i) {
                 name(goal.trainingNames[i], at: CGPoint(x: rect.midX, y: 14), bold: true, in: &context)
             }
