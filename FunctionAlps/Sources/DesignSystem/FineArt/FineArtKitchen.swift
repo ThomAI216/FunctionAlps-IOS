@@ -1,58 +1,55 @@
 import SwiftUI
 
-// The kitchen's sprig of herbs and the line of energy. A port of the approved mockup's `art()`.
+// The kitchen's ring of fire and the line of energy. A port of the approved mockup's `art()`.
 extension FineScene {
-    // MARK: Sprig
+    // MARK: Hob
 
-    private static func stem(_ u: Double, _ brush: FineBrush) -> CGPoint {
-        let sway: Double = 0.1 * sin(brush.t * 0.5 + u * 1.6) * u
-        let x: Double = brush.cx + brush.radius * (0.34 * sin(u * 1.7) - 0.18 + sway)
-        let y: Double = brush.cy + brush.radius * (0.98 - 1.92 * u)
-        return CGPoint(x: x, y: y)
+    /// One ring of tongues: where it starts and how far they reach (shares of the radius), how many, which way they turn.
+    private struct Flames {
+        let from: Double
+        let reach: Double
+        let count: Int
+        let way: Double
     }
 
-    /// Every leaf drawn with its veins, moving in the air.
-    static func sprig(_ brush: FineBrush) {
-        brush.line(60, 0.95, 1.5) { stem($0, brush) }
-        for i in 0..<15 { leaf(i, brush) }
+    /// A ring of fire seen from above, fine tongues leaning and licking outwards.
+    static func hob(_ brush: FineBrush) {
+        flames(Flames(from: 0.34, reach: 0.3, count: 84, way: 1), 0, brush)
+        flames(Flames(from: 0.62, reach: 0.3, count: 132, way: -1), 1, brush)
+        hearth(brush, brush.radius * 0.12, 60, 0.7)
     }
 
-    private static func leaf(_ i: Int, _ brush: FineBrush) {
-        let u: Double = 0.1 + Double(i) * 0.058
-        let from = stem(u, brush)
-        let side: Double = i % 2 == 0 ? -1 : 1
-        let young: Double = i > 13 ? 0.7 : 1
-        let long: Double = brush.radius * (0.66 - 0.5 * u) * young
-        let wind: Double = 0.06 * sin(brush.t * 0.8 + Double(i))
-        let lean: Double = side * (1.12 - 0.5 * u)
-        let angle: Double = -Double.pi / 2 + lean + wind
-        let ca: Double = cos(angle)
-        let sa: Double = sin(angle)
+    private static func hearth(_ brush: FineBrush, _ radius: Double, _ steps: Int, _ alpha: Double) {
+        brush.line(steps, alpha, 1.1) { u in
+            CGPoint(x: brush.cx + radius * cos(u * FineMath.tau), y: brush.cy + radius * sin(u * FineMath.tau))
+        }
+    }
 
-        func at(_ x: Double, _ y: Double) -> CGPoint {
-            let px: Double = Double(from.x) + x * ca - y * sa
-            let py: Double = Double(from.y) + x * sa + y * ca
-            return CGPoint(x: px, y: py)
-        }
-        func wide(_ x: Double) -> Double {
-            let arch: Double = max(0, sin(Double.pi * pow(x, 0.8)))
-            return long * 0.24 * pow(arch, 0.9)
-        }
-
-        for edge in [-1.0, 1.0] {
-            brush.line(22, 0.9, 1.1) { x in at(x * long, edge * wide(x)) }
-        }
-        brush.line(12, 0.6, 0.9) { x in at(x * long * 0.94, 0) }
-        for v in 1..<7 {
-            let start: Double = Double(v) / 8
-            for edge in [-1.0, 1.0] {
-                brush.line(3, 0.38, 0.7) { x in
-                    let along: Double = long * (start + 0.1 * x)
-                    let out: Double = edge * wide(min(1, start + 0.1)) * 0.86 * x
-                    return at(along, out)
-                }
+    private static func flames(_ ring: Flames, _ z: Double, _ brush: FineBrush) {
+        let t = brush.t
+        let r = brush.radius
+        // A tongue thins along its length: one set of paths for each of its six pieces.
+        var pieces = [FineBuckets](repeating: FineBuckets(), count: 6)
+        for i in 0..<ring.count {
+            let a: Double = Double(i) / Double(ring.count) * FineMath.tau + ring.way * t * 0.03
+            let flicker: Double = 0.5 + 0.5 * sin(a * 6 + t * 1.5 + z) * sin(a * 11 - t * 2.1)
+            let long: Double = ring.reach * (0.42 + 0.58 * flicker)
+            let bend: Double = ring.way * 0.2 * (0.5 + 0.5 * sin(t * 0.9 + a * 3))
+            func at(_ q: Double) -> CGPoint {
+                let turned: Double = a + bend * q * q
+                let out: Double = r * (ring.from + long * q)
+                return CGPoint(x: brush.cx + out * cos(turned), y: brush.cy + out * sin(turned))
+            }
+            for m in 0..<6 {
+                let u: Double = Double(m) / 6
+                let next: Double = Double(m + 1) / 6
+                pieces[m].segment(at(u), at(next), (1 - u) * (0.35 + 0.65 * flicker))
             }
         }
+        for m in 0..<6 {
+            pieces[m].stroke(brush, 1.5 * (1 - Double(m) / 6 * 0.7))
+        }
+        hearth(brush, r * (ring.from - 0.03), 100, 0.8)
     }
 
     // MARK: Charge
