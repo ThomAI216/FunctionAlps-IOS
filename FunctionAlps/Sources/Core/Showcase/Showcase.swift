@@ -76,6 +76,8 @@ enum Showcase {
         case coach
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
+        /// A film of the food pages, standing still on its middle beat, over its page: `-FAPage protein` (an `ExplainFilm`).
+        case foodFilm = "food-film"
         /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
         case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
     }
@@ -96,6 +98,8 @@ enum Showcase {
     }
 
     static let nutritionPage: String? = argument("-FAPage")
+
+    static var film: ExplainFilm? { screen == .foodFilm ? ExplainFilm(rawValue: nutritionPage ?? "protein") : nil }
 
     /// The food score whose page opens by itself, for its two scenes.
     static var scoreKind: MealScoreKind? {
@@ -214,6 +218,16 @@ enum Showcase {
         case .microOmega: "functionalps://nutrition/nutrient/dha"
         case .coach: "functionalps://nutrition/coach/protein"
         case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
+        case .foodFilm:
+            switch film {
+            case .foodDay: "functionalps://food"
+            case .carbs: "functionalps://nutrition/macro/carbs"
+            case .fats: "functionalps://nutrition/macro/fat"
+            case .fibre: "functionalps://nutrition/macro/fibre"
+            case .micros: "functionalps://nutrition/micros"
+            case .today: "functionalps://nutrition/macros"
+            default: "functionalps://nutrition/macro/protein"
+            }
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .scorePage, .scoreScience: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"

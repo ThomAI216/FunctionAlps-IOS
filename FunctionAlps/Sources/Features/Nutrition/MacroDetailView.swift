@@ -55,6 +55,7 @@ struct MacroDetailView: View {
             FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: message) { Task { await model.load(dependencies) } }
         } else {
             let series = MacroPageMath.series(macroKey, meals: model.meals)
+            ExplainSpot(ExplainFilm(macroKey: macroKey))
             MacroWeekSection(series: series, target: targetValue, average: MacroPageMath.average(series), macroKey: macroKey)
             if let day { MacroDaySplit(day: day, amountsMove: amountsMove, saved: targetValue, macroKey: macroKey) }
             MacroSourcesSection(meals: model.todayMeals, macroKey: macroKey)

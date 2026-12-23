@@ -111,6 +111,7 @@ struct ScorePage: View {
     @ViewBuilder
     private var sheet: some View {
         if case .failed(let message) = phase { failure(message) }
+        ExplainSpot(ExplainFilm(score: kind))
         Text(why).font(FATypography.display(24, relativeTo: .title2)).lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(String(localized: "scoreX.whyForYou", defaultValue: "Why it matters for you") + ". " + why)
