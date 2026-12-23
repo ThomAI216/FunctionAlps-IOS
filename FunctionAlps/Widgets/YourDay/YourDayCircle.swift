@@ -1,6 +1,4 @@
 import SwiftUI
-import UIKit
-import WidgetKit
 
 /// The day's circle with the drawing of the moment in its middle; Orbi's orb while nothing is due.
 struct YourDayCircle: View {
@@ -8,46 +6,13 @@ struct YourDayCircle: View {
     let minute: Int
     let art: YourDaySnapshot.Art?
 
-    @Environment(\.widgetRenderingMode) private var rendering
-    @Environment(\.displayScale) private var displayScale
-
     var body: some View {
         GeometryReader { proxy in
             let side: CGFloat = min(proxy.size.width, proxy.size.height)
-            shown(side)
+            KeptColours(size: CGSize(width: side, height: side)) { face(side) }
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .aspectRatio(1, contentMode: .fit)
-    }
-
-    /// On a clear or tinted Home Screen the system paints a widget in one colour; a picture can keep its own.
-    @ViewBuilder
-    private func shown(_ side: CGFloat) -> some View {
-        if rendering == .accented, let picture = picture(side) {
-            kept(picture, side: side)
-        } else {
-            face(side)
-        }
-    }
-
-    @ViewBuilder
-    private func kept(_ picture: UIImage, side: CGFloat) -> some View {
-        if #available(iOS 18.0, *) {
-            Image(uiImage: picture)
-                .resizable()
-                .widgetAccentedRenderingMode(.fullColor)
-                .frame(width: side, height: side)
-        } else {
-            face(side)
-        }
-    }
-
-    @MainActor
-    private func picture(_ side: CGFloat) -> UIImage? {
-        guard side > 1 else { return nil }
-        let renderer = ImageRenderer(content: face(side))
-        renderer.scale = displayScale
-        return renderer.uiImage
     }
 
     private func face(_ side: CGFloat) -> some View {
