@@ -100,9 +100,19 @@ struct LivingGroundTests {
         #expect(LivingMeal.calm(120, 900) == 0.5)
         #expect(LivingMeal.specks(tile: 2) == LivingMeal.specks(tile: 2))
         // Every cluster and every molecule stands on one tile, once.
-        let tiles = 0..<8
-        #expect(tiles.flatMap { LivingMeal.clusters(tile: $0) }.count == (0..<160).map(LivingMeal.cluster).filter { $0.y < 8 * LivingMeal.tile }.count)
-        #expect(tiles.flatMap { LivingMeal.molecules(tile: $0) }.count == (0..<160).map(LivingMeal.molecule).filter { $0.y < 8 * LivingMeal.tile }.count)
+        let limit: Double = 8.0 * Double(LivingMeal.tile)
+        var clusters = 0, molecules = 0
+        for tile in 0..<8 {
+            clusters += LivingMeal.clusters(tile: tile).count
+            molecules += LivingMeal.molecules(tile: tile).count
+        }
+        var clustersThere = 0, moleculesThere = 0
+        for index in 0..<160 {
+            if Double(LivingMeal.cluster(index).y) < limit { clustersThere += 1 }
+            if Double(LivingMeal.molecule(index).y) < limit { moleculesThere += 1 }
+        }
+        #expect(clusters == clustersThere)
+        #expect(molecules == moleculesThere)
     }
 
     @Test func moreStarsAsTheNightComesAndNoneMoves() {
