@@ -11,8 +11,8 @@ struct OrbiSmallView: View {
         GeometryReader { g in
             let k = min(g.size.width, g.size.height) / 158
             ZStack(alignment: .topTrailing) {
-                OrbiStill(size: 78 * k, wave: face.scene.wave).padding(.trailing, 6 * k).padding(.top, 5 * k).widgetAccentable()
-                OrbiTitle(text: face.line.text, width: g.size.width - 24 * k, size: 20 * k)
+                OrbiStill(size: 74 * k, wave: face.scene.wave).padding(.trailing, 7 * k).padding(.top, 4 * k).widgetAccentable()
+                OrbiTitle(text: face.line.text, width: g.size.width - 24 * k, size: 19.5 * k)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(.leading, 14 * k).padding(.bottom, 13 * k)
             }
@@ -36,13 +36,13 @@ struct OrbiMediumView: View {
 
     private func question(_ size: CGSize, _ k: CGFloat) -> some View {
         ZStack(alignment: .topTrailing) {
-            OrbiStill(size: 118 * k, wave: face.scene.wave).padding(.trailing, 6 * k).padding(.top, 4 * k).widgetAccentable()
+            OrbiStill(size: 106 * k, wave: face.scene.wave).padding(.trailing, 10 * k).padding(.top, 2 * k).widgetAccentable()
             VStack(alignment: .leading, spacing: 0) {
-                OrbiTitle(text: face.line.text, width: 196 * k, size: 24 * k, maxLines: 3)
+                OrbiTitle(text: face.line.text, width: 196 * k, size: 22.5 * k, maxLines: 3)
                 Spacer(minLength: 0)
                 OrbiButtons(face: face, k: k)
             }
-            .padding(.top, 15 * k).padding(.leading, 18 * k).padding(.bottom, 14 * k)
+            .padding(.top, 13 * k).padding(.leading, 18 * k).padding(.bottom, 14 * k)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
@@ -121,7 +121,7 @@ private struct OrbiButtons: View {
         return Link(destination: url) {
             HStack(spacing: 7 * k) {
                 if let symbol { Image(systemName: symbol).font(.system(size: 14.5 * k, weight: .semibold)).accessibilityHidden(true) }
-                Text(title).font(.custom(FATypography.sansSemiboldFace, fixedSize: (wide ? 16 : 15) * k)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(title).font(.custom(FATypography.sansSemiboldFace, fixedSize: (wide && face.second == nil ? 16 : 14.5) * k)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(solid ? Color(hex: 0x1A1A16) : Color.white)
             .padding(.horizontal, 15 * k)
@@ -247,6 +247,7 @@ struct OrbiCircularView: View {
                 AccessoryWidgetBackground()
                 OrbiStill(size: min(g.size.width, g.size.height) * 0.86, wave: face.scene.wave).widgetAccentable()
             }
+            .frame(width: g.size.width, height: g.size.height)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(face.lockText)

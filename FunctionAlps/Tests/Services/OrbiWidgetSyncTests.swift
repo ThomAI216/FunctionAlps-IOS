@@ -85,16 +85,18 @@ struct OrbiWidgetSyncTests {
         #expect(box.data == nil)
     }
 
-    @Test("A supplement of some weekdays shows on those days only")
+    @Test("One's own supplement of some weekdays shows on those days; the practice's only on the day it is known to be due, as its reminder")
     func weekdays() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Zurich")!
         let wednesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 9))!
-        let one = Supplement(id: "a", name: "A", moments: ["morning"], daysRule: "weekdays", daysOfWeek: [1, 3], dueToday: true)
-        let paused = Supplement(id: "b", name: "B", moments: ["morning"], dueToday: false)
-        let days = OrbiWidgetSync.pillDays([one, paused], from: wednesday, calendar: calendar)
+        let one = Supplement(id: "own:a", name: "A", moments: ["morning"], daysRule: "weekdays", daysOfWeek: [1, 3], dueToday: true)
+        let prescribed = Supplement(id: "p", name: "P", moments: ["morning"], daysRule: "weekdays", daysOfWeek: [1, 3], dueToday: true)
+        let daily = Supplement(id: "b", name: "B", moments: ["morning"], dueToday: false)
+        let days = OrbiWidgetSync.pillDays([one, prescribed, daily], from: wednesday, calendar: calendar)
         #expect(days.map(\.day).first == "2026-12-23" && days.count == 7)
-        #expect(days.filter { $0.pills.contains { $0.id == "a" } }.map(\.day) == ["2026-12-23", "2026-12-28"])
-        #expect(days[0].pills.map(\.id) == ["a"] && days[1].pills.map(\.id) == ["b"])
+        #expect(days.filter { $0.pills.contains { $0.id == "own:a" } }.map(\.day) == ["2026-12-23", "2026-12-28"])
+        #expect(days.filter { $0.pills.contains { $0.id == "p" } }.map(\.day) == ["2026-12-23"])
+        #expect(days[0].pills.map(\.id) == ["own:a", "p"] && days[1].pills.map(\.id) == ["b"])
     }
 }
