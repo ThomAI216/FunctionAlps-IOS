@@ -197,15 +197,21 @@ struct DayDial: View {
 
     private var edgeLabels: some View {
         VStack {
-            Text(verbatim: "12:00")
+            Text(verbatim: "12:00").opacity(covered(720, by: 45) ? 0 : 1)
             Spacer(minLength: 0)
-            Text(String(localized: "life.dial.midnight", defaultValue: "Midnight"))
+            Text(String(localized: "life.dial.midnight", defaultValue: "Midnight")).opacity(covered(0, by: 60) ? 0 : 1)
         }
         .font(.system(size: 12))
         .foregroundStyle(Color.white.opacity(0.9))
         .frame(height: size)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// The triangle stands where a word is: the word steps out.
+    private func covered(_ minute: Int, by reach: Int) -> Bool {
+        guard let aim else { return false }
+        return DialClock.distance(minute, Int(aim) % 1440) <= reach
     }
 
     private func knob(_ handle: DialHandle) -> some View {
