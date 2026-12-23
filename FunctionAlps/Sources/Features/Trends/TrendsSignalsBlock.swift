@@ -9,6 +9,7 @@ struct TrendsSignalsBlock: View {
     let onLearn: (SignalAboutKey) -> (() -> Void)?
     /// A signal nobody answered in this window: its card asks, and opens the check-in.
     let onAnswer: (SignalKind) -> Void
+    @Environment(\.groundInk) private var ground
 
     private static let rows: [[TrendSignal]] = [[.energy, .sleep], [.focus], [.mood, .digestion], [.stress]]
 
@@ -42,7 +43,7 @@ struct TrendsSignalsBlock: View {
                 if score == nil { onAnswer(kind) } else { withAnimation(.easeOut(duration: 0.35)) { open = open == signal ? nil : signal } }
             } label: {
                 SignalCard(kind: kind, title: signal.title, score: score, value: value(signal, step: step, hours: hours), unit: unit(signal, hours: hours),
-                           word: step.map { SignalText.word(kind, $0) } ?? "", question: SignalText.question(kind), hours: hours)
+                           word: step.map { SignalText.word(kind, $0) } ?? "", question: SignalText.question(kind), hours: hours, dark: ground.onDark && score == nil)
             }
             .buttonStyle(.plain)
             .accessibilityHint(score == nil
@@ -50,13 +51,15 @@ struct TrendsSignalsBlock: View {
                 : String(localized: "trends.row.hint.expand", defaultValue: "Shows the last days"))
             if let average = line.average {
                 HStack(spacing: 10) {
-                    TrendSpark(line: line, tint: TrendLineChart.tint(kind, score: line.last.flatMap { line.scores[$0] }))
+                    TrendSpark(line: line, tint: ground.onDark ? Color.white : TrendLineChart.tint(kind, score: line.last.flatMap { line.scores[$0] }))
                     let text = line.averageText(average)
                     Text(String(localized: "trends.avgOnly", defaultValue: "avg \(text)"))
-                        .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                        .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(ground.muted)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
-                .padding(.leading, 14)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .groundPane(radius: 19)
+                .padding(.leading, 4)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }
@@ -84,12 +87,12 @@ struct TrendsSignalsBlock: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text(page.sentence(signal))
                 .font(FATypography.display(21, relativeTo: .title3))
-                .foregroundStyle(HomeTheme.day.ink)
+                .foregroundStyle(ground.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 6)
             if line.logged > 0 { TrendLineChart(line: line, kind: signal.kind).padding(.horizontal, -20) }
             Text(line.averageLine)
-                .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+                .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ground.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
             FuelFlow(spacing: 22) {
@@ -98,6 +101,8 @@ struct TrendsSignalsBlock: View {
             }
             .padding(.top, 4)
         }
-        .padding(.bottom, 10)
+        .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .groundPane()
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 /// feature is off (`CoachFeature`). Topics: `protein`, `carbs`, `fat`, `kcal`, a `NutrientCatalog` key, or nil.
 struct CoachLink: View {
     let topic: String?
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         if CoachFeature.isOn { row }
@@ -12,15 +13,15 @@ struct CoachLink: View {
     private var row: some View {
         NavigationLink(value: Route.nutritionCoach(topic: topic)) {
             HStack(spacing: 12) {
-                FAOrbMark(size: 34)
+                FAOrbMark(size: 34, tone: ground.orb)
                 Text(CoachTopics.linkTitle(topic))
                     .font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(HomeTheme.day.ink)
+                    .foregroundStyle(ground.ink)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(HomeTheme.day.muted)
+                    .foregroundStyle(ground.muted)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: 44)

@@ -79,6 +79,7 @@ extension MealScoreKind {
 /// MANDATORY on every surface that shows a score (legal pack 07): the wording comes verbatim from `ScoreLegal`.
 struct ScoreLegalNote: View {
     var withCarbs = false
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -86,7 +87,7 @@ struct ScoreLegalNote: View {
             if withCarbs { Text(ScoreLegal.carbNote) }
         }
         .font(FATypography.sans(13, relativeTo: .footnote)).lineSpacing(3)
-        .foregroundStyle(HomeTheme.day.muted)
+        .foregroundStyle(ground.muted)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

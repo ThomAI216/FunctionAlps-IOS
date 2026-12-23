@@ -1,25 +1,51 @@
 import SwiftUI
 import UIKit
 
-/// The top of the Food tab, the same height on its three pages so the tabs under it never move: a ground that fills it,
-/// and what stands on it.
-struct FoodHero<Ground: View, Content: View>: View {
-    static var height: CGFloat { 474 }
+/// The words at the top of the Food tab, on the page's own dark red: its name, the day, then Today · Plan · Groceries. Under them the page
+/// stays free for a while: that is where the molecules float (owner, 2026-12-23).
+struct FoodPageTop: View {
+    let selection: FoodSection
+    let onSelect: (FoodSection) -> Void
 
+    static let free: CGFloat = 84
+
+    /// "Wednesday 23 December", with a capital in every language.
+    private var today: String {
+        let text = Date().formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(String(localized: "tab.food", defaultValue: "Food")).font(FATypography.display(36, relativeTo: .largeTitle))
+                .padding(.trailing, 56)   // the profile orb
+                .accessibilityAddTraits(.isHeader)
+            Text(today).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(LivingPage.food.muted)
+            FoodTabs(selection: selection, onSelect: onSelect).padding(.top, 12)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 8)
+        .padding(.bottom, Self.free)
+    }
+}
+
+/// The first card of the plan and of the groceries: a ground that fills it, and what stands on it.
+struct FoodHero<Ground: View, Content: View>: View {
+    var minHeight: CGFloat = 320
     @ViewBuilder let ground: Ground
     @ViewBuilder let content: Content
 
     var body: some View {
         content
             .foregroundStyle(Color.white)
-            .padding(.horizontal, 20).padding(.top, 64).padding(.bottom, 58)
-            .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .bottomLeading)
+            .padding(20)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .bottomLeading)
             .background { ground }
-            .clipped()
+            .modifier(DeepCardRim(radius: 34))
     }
 }
 
-/// Today · Plan · Groceries as words, the chosen one in a soft shade.
+/// Today · Plan · Groceries as words, the chosen one on white.
 struct FoodTabs: View {
     let selection: FoodSection
     let onSelect: (FoodSection) -> Void
@@ -28,7 +54,7 @@ struct FoodTabs: View {
         HStack(spacing: 4) {
             ForEach(FoodSection.allCases) { section in tab(section) }
         }
-        .padding(.leading, selection == FoodSection.allCases.first ? -6 : -18)
+        .padding(.leading, selection == FoodSection.allCases.first ? 0 : -14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
@@ -37,10 +63,10 @@ struct FoodTabs: View {
         let on = section == selection
         return Button { onSelect(section) } label: {
             Text(section.title).font(FATypography.sans(17, on ? .semibold : .regular, relativeTo: .body))
-                .foregroundStyle(on ? HomeTheme.day.ink : HomeTheme.day.muted)
+                .foregroundStyle(on ? HomeTheme.day.ink : Color.white)
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 18).frame(minHeight: 44)
-                .background { if on { Capsule().fill(HomeTheme.day.ink.opacity(0.07)) } }
+                .padding(.horizontal, 16).frame(minHeight: 44)
+                .background { if on { Capsule().fill(Color.white).padding(.vertical, 3) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -53,6 +79,7 @@ struct FoodLogChoices: View {
     let onUpload: () -> Void
     let onDescribe: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         let layout = typeSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
@@ -65,14 +92,14 @@ struct FoodLogChoices: View {
 
     private var upload: some View {
         card(title: String(localized: "food.log.upload", defaultValue: "Upload a picture"), line: nil, action: onUpload) {
-            Image(systemName: "photo").font(.system(size: 18, weight: .regular)).foregroundStyle(HomeTheme.day.green)
+            Image(systemName: "photo").font(.system(size: 18, weight: .regular)).foregroundStyle(ground.way)
         }
     }
 
     private var describe: some View {
         card(title: String(localized: "food.log.describe", defaultValue: "Describe"),
              line: String(localized: "food.log.describeLine", defaultValue: "Tell me what you ate"), action: onDescribe) {
-            FAOrbMark(size: 28)
+            FAOrbMark(size: 28, tone: ground.orb)
         }
     }
 
@@ -81,9 +108,9 @@ struct FoodLogChoices: View {
             HStack(spacing: 10) {
                 mark().frame(width: 28, height: 28).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                    Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(ground.ink)
                     if let line {
-                        Text(line).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
+                        Text(line).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ground.muted)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -99,17 +126,18 @@ struct FoodLogChoices: View {
 /// Shown while the camera permission is refused: says so, and leads to where it can be allowed.
 struct FoodCameraOffPane: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(String(localized: "food.camera.off", defaultValue: "The camera is off for FunctionAlps. You can allow it in Settings."))
-                .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ground.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } label: {
                 Text(String(localized: "track.reminders.settings", defaultValue: "Open Settings"))
-                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(ground.way)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -123,12 +151,13 @@ struct FoodCameraOffPane: View {
 struct FavoritesStrip: View {
     let favorites: [FavoriteMeal]
     let onLog: (FavoriteMeal) -> Void
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         if !favorites.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text(String(localized: "food.favorites.title", defaultValue: "Or log a favorite again"))
-                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(ground.ink)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(favorites) { favorite in chip(favorite) }
@@ -147,17 +176,17 @@ struct FavoritesStrip: View {
                         .allowsHitTesting(false)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(favorite.name).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.ink).lineLimit(1)
+                    Text(favorite.name).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(ground.ink).lineLimit(1)
                     if let kcal = favorite.kcal {
-                        Text(Format.kcal(kcal)).font(FATypography.sans(11, relativeTo: .caption2)).foregroundStyle(HomeTheme.day.muted)
+                        Text(Format.kcal(kcal)).font(FATypography.sans(11, relativeTo: .caption2)).foregroundStyle(ground.muted)
                     }
                 }
-                Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTheme.day.green)
+                Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(ground.way)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
-            .background(HomeTheme.day.chip, in: Capsule())
+            .background(ground.onDark ? Color.white.opacity(0.16) : HomeTheme.day.chip, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

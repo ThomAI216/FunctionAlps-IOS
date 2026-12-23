@@ -121,6 +121,7 @@ jobs:
             shoot 40-trends trends 14
             shoot 41-trends-middle trends-middle 14
             shoot 42-trends-bottom trends-bottom 14
+            shoot 42b-trends-end trends-end 14
             shoot 43-trends-energy-open trends-energy-open 14
             shoot 43b-trends-stress-open trends-stress-open 14
             shoot 43c-trends-stress trends-stress 12

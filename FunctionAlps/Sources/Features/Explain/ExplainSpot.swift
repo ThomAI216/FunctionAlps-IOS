@@ -26,7 +26,7 @@ struct ExplainSpot: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sheet(item: $open) { film in ExplainPlayer(film: film, held: held) { seen.finish(film) } }
+            .sheet(item: $open) { film in ExplainPlayer(film: film, held: held) { seen.finish(film) }.offGround() }
             #if DEBUG
             .task { if open == nil, let film = Showcase.film, films.contains(film) { open = film } }
             #endif

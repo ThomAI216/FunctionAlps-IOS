@@ -51,6 +51,9 @@ struct PlanPill: View {
     var busy = false
     var disabled = false
     let action: () -> Void
+    @Environment(\.groundInk) private var ground
+
+    private var deep: Bool { onDeep || ground.onDark }
 
     var body: some View {
         Button(action: action) {
@@ -70,12 +73,12 @@ struct PlanPill: View {
     }
 
     private var foreground: Color {
-        if onDeep { return filled ? HomeTheme.day.ink : Color.white }
+        if deep { return filled ? HomeTheme.day.ink : Color.white }
         return filled ? Color.white : HomeTheme.day.ink
     }
 
     private var background: Color {
-        if onDeep { return filled ? Color.white : Color.white.opacity(0.16) }
+        if deep { return filled ? Color.white : Color.white.opacity(0.16) }
         return filled ? HomeTheme.day.button : Color.white.opacity(0.85)
     }
 }
@@ -84,12 +87,13 @@ struct PlanPill: View {
 struct PlanWarning: View {
     let text: String
     var onDeep = false
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Circle().fill(FAColor.warning).frame(width: 7, height: 7).accessibilityHidden(true)
             Text(text).font(FATypography.sans(13, relativeTo: .footnote))
-                .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink)
+                .foregroundStyle(onDeep ? Color.white : ground.ink)
         }
     }
 }
@@ -98,12 +102,13 @@ struct PlanWarning: View {
 struct PlanNotice: View {
     let message: String
     let onDismiss: () -> Void
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         Button(action: onDismiss) {
             HStack(spacing: 8) {
                 PlanWarning(text: message).frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
+                Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(ground.muted)
                     .accessibilityLabel(String(localized: "action.close", defaultValue: "Close"))
             }
             .frame(minHeight: 44)
@@ -115,8 +120,10 @@ struct PlanNotice: View {
 
 /// The hairline between the rows of a pane.
 struct PlanHairline: View {
+    @Environment(\.groundInk) private var ground
+
     var body: some View {
-        Rectangle().fill(HomeTheme.day.ink.opacity(0.08)).frame(height: 1).accessibilityHidden(true)
+        Rectangle().fill(ground.hairline).frame(height: 1).accessibilityHidden(true)
     }
 }
 

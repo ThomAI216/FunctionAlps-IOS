@@ -23,6 +23,9 @@ extension View {
     /// On the page that scrolls it, outside `ignoresSafeArea`.
     func clockVeil(dark: Bool = false) -> some View { modifier(ClockVeil(dark: dark)) }
 
+    /// The same on a page with a ground of its own: the glass takes the page's own dark colour.
+    func clockVeil(on page: LivingPage) -> some View { modifier(ClockVeil(dark: page.dark, tone: page.dark ? Color(hex: page.deepTone) : nil)) }
+
     /// On the coloured top of a scrolling page: pulling the page down makes it grow, so its edge never shows.
     func stretchesOnPull() -> some View {
         visualEffect { content, proxy in
@@ -38,6 +41,7 @@ extension View {
 
 private struct ClockVeil: ViewModifier {
     var dark = false
+    var tone: Color? = nil
     @State private var under = false
 
     func body(content: Content) -> some View {
@@ -49,6 +53,7 @@ private struct ClockVeil: ViewModifier {
                 GeometryReader { geo in
                     Rectangle().fill(.ultraThinMaterial)
                         .environment(\.colorScheme, dark ? .dark : .light)
+                        .overlay { if let tone { tone.opacity(0.7) } }
                         .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                         .frame(height: geo.safeAreaInsets.top + 18)
                         .offset(y: -geo.safeAreaInsets.top)

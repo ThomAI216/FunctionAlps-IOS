@@ -11,6 +11,8 @@ struct FeelingRing: View {
     var picked: SignalKind? = nil
     /// Without them only the filled arcs are drawn (the ring's own glow on Trends).
     var tracks = true
+    /// A coloured ground the arcs stand on: each keeps its colour, lifted only as far as it needs to stand out.
+    var ground: SignalRGB? = nil
 
     private static let arc: CGFloat = 36.0 / 301.6
 
@@ -28,7 +30,7 @@ struct FeelingRing: View {
         let scale = size / 112
         let style = StrokeStyle(lineWidth: 8 * scale, lineCap: .round)
         let value = values[kind] ?? 0
-        let tone = theme.tone(kind, max(1, value), light: onPhoto || theme.dark)
+        let tone = self.tone(kind, max(1, value))
         let filled = Self.arc * CGFloat(value) / 10
         return ZStack {
             if tracks {
@@ -43,5 +45,11 @@ struct FeelingRing: View {
         }
         .padding(8 * scale)
         .animation(.easeOut(duration: 0.35), value: value)
+    }
+
+    private func tone(_ kind: SignalKind, _ value: Int) -> (from: Color, to: Color) {
+        guard let ground else { return theme.tone(kind, value, light: onPhoto || theme.dark) }
+        let line = SignalPalette.line(kind, score: Double(value), standingOn: ground)
+        return (Color(line.from), Color(line.to))
     }
 }

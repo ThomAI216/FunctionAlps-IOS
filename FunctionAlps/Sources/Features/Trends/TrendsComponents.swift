@@ -15,10 +15,11 @@ struct TrendLabel: View {
     }
 }
 
-/// 7 / 14 / 28 days: three words, a soft light behind the chosen one.
+/// 7 / 14 / 28 days: three words, a soft light behind the chosen one; on a page's own ground the chosen one is white.
 struct TrendWindowPicker: View {
     let selection: TrendWindow
     let onSelect: (TrendWindow) -> Void
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         HStack(spacing: 4) {
@@ -27,16 +28,11 @@ struct TrendWindowPicker: View {
                 Button { onSelect(window) } label: {
                     Text(window.label)
                         .font(FATypography.sans(15, on ? .semibold : .regular, relativeTo: .subheadline))
-                        .foregroundStyle(on ? HomeTheme.day.ink : HomeTheme.day.muted)
+                        .foregroundStyle(on ? HomeTheme.day.ink : (ground.onDark ? Color.white : HomeTheme.day.muted))
                         .lineLimit(1).fixedSize()
                         .padding(.horizontal, 14)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background {
-                            if on {
-                                EllipticalGradient(stops: [.init(color: HomeTheme.day.tint.opacity(0.13), location: 0), .init(color: HomeTheme.day.tint.opacity(0.09), location: 0.6), .init(color: HomeTheme.day.tint.opacity(0), location: 1)],
-                                                   center: .center)
-                            }
-                        }
+                        .background { if on { chosen } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -46,6 +42,16 @@ struct TrendWindowPicker: View {
         .padding(.leading, -14)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
+
+    @ViewBuilder
+    private var chosen: some View {
+        if ground.onDark {
+            Capsule().fill(Color.white).padding(.vertical, 4)
+        } else {
+            EllipticalGradient(stops: [.init(color: HomeTheme.day.tint.opacity(0.13), location: 0), .init(color: HomeTheme.day.tint.opacity(0.09), location: 0.6), .init(color: HomeTheme.day.tint.opacity(0), location: 1)],
+                               center: .center)
+        }
+    }
 }
 
 /// A green way on, in words.
@@ -53,6 +59,7 @@ struct TrendTextLink: View {
     let title: String
     var chevron = true
     let action: () -> Void
+    @Environment(\.groundInk) private var ground
 
     var body: some View {
         Button(action: action) {
@@ -60,7 +67,7 @@ struct TrendTextLink: View {
                 Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).multilineTextAlignment(.leading)
                 if chevron { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true) }
             }
-            .foregroundStyle(HomeTheme.day.green)
+            .foregroundStyle(ground.way)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
