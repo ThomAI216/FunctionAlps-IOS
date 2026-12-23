@@ -180,25 +180,44 @@ jobs:
         working-directory: .   # the checkout, and its FunctionAlps folder, come after
         run: echo "started=true" >> "$GITHUB_OUTPUT"
 
+      # Three kinds of Mac are asked at once. A file name can be taken only once in a run: the first Mac takes it and uploads the
+      # build, any later one stops here.
+      - name: The first Mac takes the build
+        working-directory: .
+        run: echo "$RUNNER_NAME" > claim.txt
+      - name: Is it ours?
+        id: claim
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-claim-${{ github.run_attempt }}
+          path: claim.txt
+          retention-days: 1
+
       - uses: actions/checkout@v4
+        if: steps.claim.outcome == 'success'
 
       - name: Select Xcode
+        if: steps.claim.outcome == 'success'
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
 
       # Intel Macs come without Apple's Metal toolchain, which the shader (Slosh.metal) needs.
       - name: Metal toolchain
+        if: steps.claim.outcome == 'success'
         working-directory: .
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Install tools
+        if: steps.claim.outcome == 'success'
         run: |
           brew install xcodegen
           gem install bundler
           bundle install
 
       - name: Generate project
+        if: steps.claim.outcome == 'success'
         run: |
           printf 'DEVELOPMENT_TEAM = %s\n' "$APPLE_TEAM_ID" > Config/Local.xcconfig
           xcodegen generate
@@ -206,6 +225,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
       - name: Build, sign and upload
+        if: steps.claim.outcome == 'success'
         run: bundle exec fastlane beta
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -220,25 +240,86 @@ jobs:
           # owner's go for that build (CLAUDE.md, DEPLOYMENT.md). Every other run stays internal-only (Fastfile).
           FA_TESTFLIGHT_EXTERNAL: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[external]') }}
 
-  # GitHub gives up on a job after 15 minutes without a free Mac (seen 2026-12-22). The page then says "cancelled", but
-  # `needs` does not report it so. The next try asks instead whether a Mac ever took the job: `started` is empty only
-  # then. A build that really failed has started, and is not tried again. A newer push still stops all of it.
+  # GitHub gives up on a job after 15 minutes without a free Mac (seen 2026-12-22; three times in a row on 2026-12-23). The page then
+  # says "cancelled". So three kinds of Mac are asked at once, and three times over: a round starts only when no Mac took any job of the
+  # rounds before it (`started` is empty only then). A build that really failed has started, and is not tried again. A newer push still
+  # stops all of it. "macos-26-intel" is GitHub's standard Intel Mac, from its own, less busy pool.
   testflight-2:
-    name: Archive + TestFlight (try 2)
-    needs: testflight
-    if: "!cancelled() && needs.testflight.result != 'success' && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true'"
+    name: Archive + TestFlight (request 2)
+    needs: changes
+    if: (github.event_name == 'workflow_dispatch' && inputs.testflight) || github.ref == 'refs/heads/release/testflight'
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *testflight-steps
 
   testflight-3:
-    name: Archive + TestFlight (try 3)
-    needs: testflight-2
-    if: "!cancelled() && needs.testflight-2.result != 'success' && needs.testflight-2.result != 'skipped' && needs.testflight-2.outputs.started != 'true'"
+    name: Archive + TestFlight (request 3)
+    needs: changes
+    if: (github.event_name == 'workflow_dispatch' && inputs.testflight) || github.ref == 'refs/heads/release/testflight'
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *testflight-steps
+
+  testflight-4:
+    name: Archive + TestFlight (request 4)
+    needs: [testflight, testflight-2, testflight-3]
+    if: "!cancelled() && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true' && needs.testflight-2.outputs.started != 'true' && needs.testflight-3.outputs.started != 'true'"
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *testflight-steps
+
+  testflight-5:
+    name: Archive + TestFlight (request 5)
+    needs: [testflight, testflight-2, testflight-3]
+    if: "!cancelled() && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true' && needs.testflight-2.outputs.started != 'true' && needs.testflight-3.outputs.started != 'true'"
+    runs-on: macos-26
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *testflight-steps
+
+  testflight-6:
+    name: Archive + TestFlight (request 6)
+    needs: [testflight, testflight-2, testflight-3]
+    if: "!cancelled() && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true' && needs.testflight-2.outputs.started != 'true' && needs.testflight-3.outputs.started != 'true'"
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *testflight-steps
+
+  testflight-7:
+    name: Archive + TestFlight (request 7)
+    needs: [testflight, testflight-2, testflight-3, testflight-4, testflight-5, testflight-6]
+    if: "!cancelled() && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true' && needs.testflight-2.outputs.started != 'true' && needs.testflight-3.outputs.started != 'true' && needs.testflight-4.outputs.started != 'true' && needs.testflight-5.outputs.started != 'true' && needs.testflight-6.outputs.started != 'true'"
+    runs-on: macos-15
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *testflight-steps
+
+  testflight-8:
+    name: Archive + TestFlight (request 8)
+    needs: [testflight, testflight-2, testflight-3, testflight-4, testflight-5, testflight-6]
+    if: "!cancelled() && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true' && needs.testflight-2.outputs.started != 'true' && needs.testflight-3.outputs.started != 'true' && needs.testflight-4.outputs.started != 'true' && needs.testflight-5.outputs.started != 'true' && needs.testflight-6.outputs.started != 'true'"
+    runs-on: macos-26
+    timeout-minutes: 75
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *testflight-steps
+
+  testflight-9:
+    name: Archive + TestFlight (request 9)
+    needs: [testflight, testflight-2, testflight-3, testflight-4, testflight-5, testflight-6]
+    if: "!cancelled() && needs.testflight.result != 'skipped' && needs.testflight.outputs.started != 'true' && needs.testflight-2.outputs.started != 'true' && needs.testflight-3.outputs.started != 'true' && needs.testflight-4.outputs.started != 'true' && needs.testflight-5.outputs.started != 'true' && needs.testflight-6.outputs.started != 'true'"
+    runs-on: macos-26-intel
+    timeout-minutes: 75
     outputs:
       started: ${{ steps.began.outputs.started }}
     steps: *testflight-steps
