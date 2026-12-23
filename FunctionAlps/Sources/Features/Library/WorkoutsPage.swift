@@ -180,7 +180,7 @@ struct WorkoutsPage: View {
 /// The library before the practice has put anything in it.
 struct WorkoutsEmptyCard: View {
     var body: some View {
-        FACard {
+        LibraryStatePane {
             FAEmptyState(title: String(localized: "training.library.empty", defaultValue: "No workouts in your library yet"),
                          message: String(localized: "training.library.empty.message", defaultValue: "Workouts from your practice will appear here."),
                          systemImage: "figure.strengthtraining.traditional")

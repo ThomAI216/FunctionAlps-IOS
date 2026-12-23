@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Library tab (approved mockup "Library", 2026-12-23): the reading of today on its large cover, the member's tracks (what the
 /// practice prescribed, then the Foundation Track day by day), the reads tied to their habits, a workout, the videos that play in
-/// the app, and the themes. Search opens from the title. No show, no tracks grid, no supplements in this release.
+/// the app, and the themes. It stands on the Library's own dark green ground, white words on it. Search opens from the title. No show, no tracks grid, no supplements in this release.
 struct LibraryView: View {
     @Environment(AppDependencies.self) private var dependencies
     @State private var model: LibraryViewModel?
@@ -12,10 +12,11 @@ struct LibraryView: View {
             if let model {
                 LibraryScreen(model: model)
             } else {
-                FALoadingState()
+                LibraryGroundLoading()
             }
         }
-        .fuelSheet()
+        // Behind the ground, for a page shorter than the screen.
+        .background(Color(hex: 0x031A15).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         // Hidden here; it names the Library in the back button of the screens it opens ("‹ Bibliothèque").
         .navigationTitle(String(localized: "library.title", defaultValue: "Library"))
@@ -47,15 +48,15 @@ private struct LibraryScreen: View {
                     }
                     switch model.phase {
                     case .loading:
-                        FALoadingState().frame(minHeight: 240)
+                        LibraryGroundLoading().frame(minHeight: 240)
                     case .failed(let message):
-                        FACard {
+                        LibraryStatePane {
                             FAErrorState(title: String(localized: "library.error.title", defaultValue: "Couldn't load the library"), message: message) {
                                 Task { await model.load() }
                             }
                         }
                     case .unauthorized:
-                        FACard {
+                        LibraryStatePane {
                             FAEmptyState(title: String(localized: "library.unauthorized.title", defaultValue: "Please sign in again"),
                                          message: String(localized: "library.unauthorized.message", defaultValue: "Your session ended. Sign in to see your library."),
                                          systemImage: "lock")
@@ -66,6 +67,7 @@ private struct LibraryScreen: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, FASpacing.navBarClearance)
+                .livingGround(.library)
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await model.load() }
@@ -92,24 +94,23 @@ private struct LibraryScreen: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Text(String(localized: "library.tagline", defaultValue: "Learn at your pace"))
-                .font(FATypography.display(34, relativeTo: .largeTitle)).foregroundStyle(HomeTheme.day.ink)
+                .font(FATypography.display(34, relativeTo: .largeTitle)).foregroundStyle(LivingPage.library.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             searchButton
         }
-        .padding(.top, 8)
-        .padding(.trailing, 60)   // the profile orb
-        .padding(.bottom, 16)
+        .padding(.top, 138)   // the ground's linked points have their place above the title, about 196 pt from the top of the screen
+        .padding(.bottom, 18)
     }
 
     private var searchButton: some View {
         let open = searchOpen || model.isSearching
         return Button(action: toggleSearch) {
-            Image(systemName: open ? "xmark" : "magnifyingglass").font(.system(size: 18, weight: .medium)).foregroundStyle(HomeTheme.day.ink)
+            Image(systemName: open ? "xmark" : "magnifyingglass").font(.system(size: 18, weight: .medium)).foregroundStyle(LivingPage.library.ink)
                 .frame(width: 48, height: 48)
-                .background(Color.white.opacity(0.75), in: Circle())
-                .overlay { Circle().strokeBorder(HomeTheme.day.green.opacity(0.14), lineWidth: 1) }
+                .background(LivingPage.library.glass, in: Circle())
+                .overlay { Circle().strokeBorder(LivingPage.library.glassRim, lineWidth: 1) }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -141,7 +142,7 @@ private struct LibraryScreen: View {
         let videos = model.videos
         let topics = topicList
         if groups.isEmpty && reads.isEmpty && videos.isEmpty && !model.hasPrescribed && model.lead == nil {
-            FACard {
+            LibraryStatePane {
                 FAEmptyState(title: String(localized: "library.empty.title", defaultValue: "Nothing here yet"),
                              message: String(localized: "library.empty.message", defaultValue: "New reads appear here as they are published."))
             }
@@ -166,7 +167,7 @@ private struct LibraryScreen: View {
         let totals = FoundationLibraryLogic.readTotals(groups)
         return VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "library.track.title", defaultValue: "Your Foundation Track"),
-                               note: String(localized: "library.track.progress", defaultValue: "\(totals.read) of \(totals.total) read"))
+                               note: String(localized: "library.track.progress", defaultValue: "\(totals.read) of \(totals.total) read"), page: .library)
             LibraryDayRail(groups: groups, today: model.today) { open($0) }
                 .padding(.horizontal, -20)
         }
@@ -177,7 +178,7 @@ private struct LibraryScreen: View {
         let covers = LibraryCovers.covers(for: reads.map(\.article))
         return VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "library.habits.title", defaultValue: "For your habits"),
-                               note: String(localized: "library.habits.linked", defaultValue: "Tied to what you do at the moment."))
+                               note: String(localized: "library.habits.linked", defaultValue: "Tied to what you do at the moment."), page: .library)
             LibraryCoverRow {
                 ForEach(Array(zip(reads, covers)), id: \.0.id) { read, cover in
                     LibraryUprightCover(cover: cover, title: read.article.title,
@@ -195,7 +196,7 @@ private struct LibraryScreen: View {
         let covers = LibraryCovers.covers(for: videos)
         return VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "library.watch.title", defaultValue: "Watch"),
-                               note: String(localized: "library.watch.note", defaultValue: "plays in the app"))
+                               note: String(localized: "library.watch.note", defaultValue: "plays in the app"), page: .library)
             LibraryCoverRow {
                 ForEach(Array(zip(videos, covers)), id: \.0.id) { video, cover in
                     LibraryUprightCover(cover: cover, title: video.title, line: LibraryVideoCopy.source(video),
@@ -222,7 +223,7 @@ private struct LibraryScreen: View {
 
     private func topicsSection(_ topics: [LibrarySearch.Topic], proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            LibrarySectionHead(title: String(localized: "library.topics.title", defaultValue: "By topic"))
+            LibrarySectionHead(title: String(localized: "library.topics.title", defaultValue: "By topic"), page: .library)
             LibraryCoverRow(spacing: 14) {
                 ForEach(Array(zip(topics, LibraryCovers.covers(topics: topics))), id: \.0.id) { topic, cover in
                     LibraryThemeTile(topic: topic, cover: cover) {
@@ -249,6 +250,11 @@ private struct LibraryScreen: View {
             },
             onVideo: { router.libraryPath.append(.libraryVideo($0)) }
         )
+        // The results are rows of dark words: they keep the cream, as a sheet on the green.
+        .padding(20)
+        .frame(maxWidth: .infinity, minHeight: 320, alignment: .topLeading)
+        .background { FloatGround().clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous)) }
+        .padding(.horizontal, -4)
     }
 
     // MARK: Opening

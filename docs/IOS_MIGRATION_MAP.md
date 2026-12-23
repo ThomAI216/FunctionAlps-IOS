@@ -367,3 +367,13 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 One conversation over the app: what the member says becomes a large card each (meal, drink, workout, check-in, supplements, actions, plan,
 question, offers, the ache form, photo). iOS only; no web or Expo counterpart. Detail and limits: `docs/orbi.md` → "The app". Written on
 Windows/Linux without a compiler: CI is its first build.
+
+## The Library on its covers (2026-12-23, approved mockups LibraryHome / LibraryTrack / LibraryArticle / LibraryCovers / OwnLibrary)
+
+- **Drawn covers replace the photos** (`DesignSystem/Covers`): ten theme drawings and nine small ones for lessons and reads, painted in a `Canvas` beside `FineArt` (paused off screen, in the background and with Reduce Motion), each on its theme's ground. White holds 4.5:1 anywhere on every ground (`CoverThemeTests`).
+- **One function says which cover a read gets** (`LibraryCovers`, pure, tested): the words of the slug, then the title, then the tags, then the pillar; the app's green without a theme. Neighbours in a list never share a drawing. A lesson keeps its track's colours, on the path and in the reader.
+- **First page** (`LibraryView`): on the dark green living ground; the reading of today (`LibraryReading.lead`: today's first unread read on the track; else the next one to read), "Your tracks" (personal tracks, what the practice sent, priority tracks), the Foundation Track's days, the reads tied to habits, one workout and the way to all, the videos, the themes. Search opens from the button beside the title; results stand on a cream sheet.
+- **Track page** (`TrackView`, `TrackLessonPath`): the lessons as a path. What is open is still `LibraryLogic.lessonAccess` (the sequential gate stays off).
+- **Article page** (`ReaderView`, `CoverPage` style `.melt`): the picture melts into the cream. Reading time is the practice's `minutes:N`, else counted at 200 words a minute.
+- **The same covers** on Home's reading card, the track's day, the About pages, an action's linked reading, a habit's reads and the care plan's reading. An action's photo shows for movement only; a resource card's picture only when it is a visual or has a description. Orbi's article cards still use `LibraryTopicArt`.
+- Showcase: `library`, `library-track` (new), `library-read`, `library-locked`, `library-search`.

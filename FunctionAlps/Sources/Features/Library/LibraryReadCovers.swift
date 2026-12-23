@@ -111,7 +111,7 @@ struct LibraryThemeTile: View {
         Button(action: onPress) {
             VStack(spacing: 7) {
                 CoverTile(cover: cover, side: 82)
-                Text(topic.name).font(FATypography.sans(13.5, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.ink)
+                Text(topic.name).font(FATypography.sans(13.5, relativeTo: .footnote)).foregroundStyle(LivingPage.library.ink)
                     .multilineTextAlignment(.center)
             }
             .frame(minWidth: 82)

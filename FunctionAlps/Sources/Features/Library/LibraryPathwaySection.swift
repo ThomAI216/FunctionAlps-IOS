@@ -8,7 +8,7 @@ struct LibraryPathwaySection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LibrarySectionHead(title: String(localized: "library.tracks.title", defaultValue: "Your tracks"), note: PathwayCopy.eyebrow)
+            LibrarySectionHead(title: String(localized: "library.tracks.title", defaultValue: "Your tracks"), note: PathwayCopy.eyebrow, page: .library)
             ForEach(model.personal) { track in
                 PersonalTrackCard(track: track, unopened: PersonalTrackLogic.unopened(track, openedSlugs: model.openedSlugs).count) {
                     router.libraryPath.append(.personalTrack(track.id))

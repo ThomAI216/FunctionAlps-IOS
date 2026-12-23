@@ -9,12 +9,12 @@ struct LibraryWorkoutsSection: View {
         let training = dependencies.training
         VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "library.move.title", defaultValue: "Move"),
-                               note: String(localized: "library.move.note", defaultValue: "Sessions to follow, in the app."))
+                               note: String(localized: "library.move.note", defaultValue: "Sessions to follow, in the app."), page: .library)
             switch training.library {
             case .idle, .loading:
-                FALoadingState().frame(minHeight: 120)
+                LibraryGroundLoading().frame(minHeight: 120)
             case .failed(let message):
-                FACard {
+                LibraryStatePane {
                     FAErrorState(title: String(localized: "training.library.error", defaultValue: "Couldn't load the workouts"), message: message) {
                         Task { await training.loadLibrary(force: true) }
                     }
@@ -40,13 +40,13 @@ struct LibraryWorkoutsSection: View {
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     Text(String(localized: "training.library.seeAll", defaultValue: "See all \(count) workouts"))
-                        .font(FATypography.sans(16.5, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                        .font(FATypography.sans(16.5, relativeTo: .body)).foregroundStyle(LivingPage.library.ink)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    PlanChevron()
+                    PlanChevron(onDeep: true)
                 }
                 .frame(minHeight: 60)
-                PlanRule()
+                PlanRule(onDeep: true)
             }
             .contentShape(Rectangle())
         }

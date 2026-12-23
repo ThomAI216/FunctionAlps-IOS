@@ -32,7 +32,7 @@ struct LibrarySearchField: View {
         }
         .padding(.leading, 18).padding(.trailing, text.isEmpty ? 18 : 6)
         .frame(minHeight: 54)
-        .background(Color.white.opacity(0.8), in: Capsule())
+        .background(Color.white.opacity(0.92), in: Capsule())
         .overlay { Capsule().strokeBorder(HomeTheme.day.green.opacity(0.16), lineWidth: 1) }
     }
 }

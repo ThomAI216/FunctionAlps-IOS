@@ -11,15 +11,41 @@ enum FALibraryColor {
 struct LibrarySectionHead: View {
     let title: String
     var note: String? = nil
+    /// The living ground it stands on; nil on the cream.
+    var page: LivingPage? = nil
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(FATypography.display(26, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+            Text(title).font(FATypography.display(26, relativeTo: .title2)).foregroundStyle(page?.ink ?? HomeTheme.day.ink)
                 .accessibilityAddTraits(.isHeader)
-            if let note { Text(note).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted) }
+            if let note { Text(note).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(page?.muted ?? HomeTheme.day.muted) }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 12)
+    }
+}
+
+/// Waiting, on the Library's green ground.
+struct LibraryGroundLoading: View {
+    var body: some View {
+        VStack(spacing: FASpacing.md) {
+            ProgressView().tint(LivingPage.library.ink)
+            Text(String(localized: "state.loading", defaultValue: "Loading…")).font(FATypography.callout).foregroundStyle(LivingPage.library.muted)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// An error or an empty state on the green ground: the shared state keeps its dark words, on a pale pane.
+struct LibraryStatePane<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity)
+            .background(Color(hex: 0xFAF7F2, opacity: 0.95), in: RoundedRectangle(cornerRadius: 34, style: .continuous))
     }
 }
 

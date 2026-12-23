@@ -13,7 +13,7 @@ struct CoverFade: Equatable, Sendable {
     var toX: Double = 0.5
     var toY: Double = 1
 
-    var mask: LinearGradient {
+    @MainActor var mask: LinearGradient {
         let stops: [Gradient.Stop] = marks.map { Gradient.Stop(color: Color.black.opacity($0.ink), location: CGFloat($0.place)) }
         return LinearGradient(stops: stops, startPoint: UnitPoint(x: CGFloat(fromX), y: CGFloat(fromY)), endPoint: UnitPoint(x: CGFloat(toX), y: CGFloat(toY)))
     }
