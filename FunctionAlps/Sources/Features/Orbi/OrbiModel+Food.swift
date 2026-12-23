@@ -126,8 +126,8 @@ extension OrbiModel {
 
     /// A meal's photo: the meal told in words gives way to it, else it is a new meal on the photo's own card.
     func took(_ jpeg: Data, ref: String) {
-        added.insert(ref + "|photo")
         if let meal = wordedMeal {
+            added.insert(ref + "|photo")
             chain {
                 let words = self.conversation.card(meal.ref)?.act.words
                 let card = self.conversation.card(meal.ref)
