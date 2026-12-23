@@ -150,17 +150,31 @@ struct SignalAboutHero: View {
 /// The way back, on the colour or on the cream of a page that has nothing to show yet.
 struct SignalAboutBack: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppRouter.self) private var router
+    /// The page this one was opened from, read once: Trends, the score, or another signal.
+    @State private var from: String?
 
     var body: some View {
         Button { dismiss() } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold))
-                Text(String(localized: "trends.title", defaultValue: "Trends")).font(FATypography.sans(16, .medium, relativeTo: .body)).lineLimit(1)
+                Text(from ?? String(localized: "trends.title", defaultValue: "Trends")).font(FATypography.sans(16, .medium, relativeTo: .body)).lineLimit(1)
             }
             .frame(minWidth: 44, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
+        .onAppear {
+            guard from == nil else { return }
+            from = Self.name(router.currentPath.dropLast().last)
+        }
+    }
+
+    /// Nil = Trends itself.
+    static func name(_ route: Route?) -> String? {
+        guard case .signalAbout(let key) = route, let about = SignalAboutKey(rawValue: key) else { return nil }
+        if about == .score { return String(localized: "trends.score.name", defaultValue: "Functional Score") }
+        return about.trendSignal.map { SignalText.title($0.kind) }
     }
 }

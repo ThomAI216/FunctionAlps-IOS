@@ -36,4 +36,11 @@ struct SignalAboutLinksTests {
             #expect(zip(arts, arts.dropFirst()).allSatisfy { $0 != $1 }, "\(tag)")
         }
     }
+
+    @Test @MainActor func theWayBackNamesThePageItCameFrom() {
+        #expect(SignalAboutBack.name(nil) == nil)
+        #expect(SignalAboutBack.name(.trendPatterns) == nil)
+        #expect(SignalAboutBack.name(.signalAbout("score")) != nil)
+        #expect(SignalAboutBack.name(.signalAbout("sleep")) == SignalText.title(.sleep))
+    }
 }
