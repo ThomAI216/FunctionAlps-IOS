@@ -1,0 +1,173 @@
+import Foundation
+import Testing
+@testable import FunctionAlps
+
+@Suite("The check-in told to Orbi: which card the words are about, and what may be read")
+struct SpokenCheckinTests {
+    @Test("Cards come in the order they were spoken of, in both languages", arguments: [
+        ("J'ai mal dormi, mais j'ai de l'énergie et je suis de bonne humeur", [SignalKind.sleep, .energy, .mood]),
+        ("Je suis crevée. La nuit a été courte.", [.energy, .sleep]),
+        ("I slept badly but I have energy, and my mood is good", [.sleep, .energy, .mood]),
+        ("Un peu stressé, le ventre ballonné", [.stress, .digestion]),
+        ("Je suis très motivée mais j'ai du mal à me concentrer", [.motivation, .focus]),
+    ])
+    func order(_ words: String, _ cards: [SignalKind]) {
+        #expect(SpokenCards.cards(in: words) == cards)
+    }
+
+    @Test("A denial brings the same card: how it was is never decided here")
+    func denial() {
+        #expect(SpokenCards.cards(in: "Je n'ai pas mal dormi") == [.sleep])
+        #expect(SpokenCards.cards(in: "I didn't sleep badly") == [.sleep])
+    }
+
+    @Test("Words that only look like a signal bring nothing", arguments: ["", "Bonjour Orbi", "Je suis en transition au travail", "La cour est vide", "I had bread and informed my boss"])
+    func nothing(_ words: String) {
+        #expect(SpokenCards.cards(in: words).isEmpty)
+    }
+
+    @Test("An emergency, distress or an eating disorder: nothing is read, a person is needed", arguments: [
+        ("J'ai bien dormi. J'ai une douleur dans la poitrine.", CoachGuard.Reason.emergency),
+        ("I slept badly and I want to die", .selfHarm),
+        ("Je me fais vomir", .eatingDisorder),
+    ])
+    func stops(_ words: String, _ reason: CoachGuard.Reason) {
+        let screened = SpokenGuard.screen(words)
+        #expect(screened.words.isEmpty && screened.stops && screened.reason == reason)
+    }
+
+    @Test("A pregnancy, a medicine or a lab result: that sentence is left out, the others are read")
+    func leftOut() {
+        let screened = SpokenGuard.screen("J'ai mal dormi. Je suis enceinte. J'ai de l'énergie.")
+        #expect(screened.words == "J'ai mal dormi. J'ai de l'énergie.")
+        #expect(screened.reason == .pregnancy && !screened.stops)
+        #expect(SpokenGuard.screen("I took ibuprofen and slept well").words.isEmpty)
+        // The child is named first, the medicine still counts.
+        #expect(SpokenGuard.screen("Mon fils m'a pris mon ibuprofène").reason == .medication)
+    }
+
+    @Test("An ordinary morning goes through untouched")
+    func through() {
+        let words = "Mon fils m'a réveillée à trois heures, je suis fatiguée."
+        #expect(SpokenGuard.screen(words) == .init(words: words, reason: nil))
+    }
+
+    @Test("Guesses replace each other, settled words stay")
+    func text() {
+        var text = SpokenText()
+        text.take(.tentative("j'ai"))
+        text.take(.tentative("j'ai mal dormi"))
+        #expect(text.all == "j'ai mal dormi")
+        text.take(.settled(" J'ai mal dormi. "))
+        text.take(.tentative("mais"))
+        #expect(text.all == "J'ai mal dormi. mais")
+        text.take(.turn)
+        text.take(.tentative("ça va"))
+        #expect(text.all == "J'ai mal dormi. mais ça va")
+    }
+
+    @Test("Only a text that falls back to almost nothing is a new phrase")
+    func startsOver() {
+        #expect(SpokenText.startsOver("j'ai mal dormi cette nuit", "mais"))
+        #expect(!SpokenText.startsOver("j'ai mal dormi cette nuit", "j'ai mal dormi cette nuit là"))
+        #expect(!SpokenText.startsOver("j'ai mal dormi", "j'ai mal"))
+        #expect(!SpokenText.startsOver("oui", "j'ai"))
+    }
+
+    @Test("The end of a long talk is cut at a word")
+    func tail() {
+        var text = SpokenText()
+        text.take(.settled("un deux trois quatre cinq"))
+        #expect(text.tail(100) == "un deux trois quatre cinq")
+        #expect(text.tail(13) == "…quatre cinq")
+    }
+
+    @Test("The phone's own region is tried first")
+    func locales() {
+        #expect(SpeechListeners.locales("fr", preferred: ["en-CH", "fr-CA"]).map(\.identifier) == ["fr-CA", "fr-CH", "fr-FR"])
+        #expect(SpeechListeners.locales("en", preferred: ["fr-CH"]).map(\.identifier) == ["en-GB", "en-US"])
+    }
+}
+
+/// A listener the test speaks through.
+private final class FakeListener: SpeechListener, @unchecked Sendable {
+    private let lock = NSLock()
+    private var words: AsyncThrowingStream<Heard, any Error>.Continuation?
+    let fails: Bool
+    init(fails: Bool = false) { self.fails = fails }
+
+    func listen() async throws -> AsyncThrowingStream<Heard, any Error> {
+        if fails { throw MicSource.Failure.noMicrophone }
+        let (stream, words) = AsyncThrowingStream.makeStream(of: Heard.self, throwing: (any Error).self)
+        lock.withLock { self.words = words }
+        return stream
+    }
+    func say(_ heard: Heard) { _ = lock.withLock { words }?.yield(heard) }
+    func stop() async { lock.withLock { words }?.finish() }
+}
+
+@Suite("LiveSpeech: when Orbi listens, pauses and stops")
+@MainActor
+struct LiveSpeechTests {
+    @MainActor private final class Diary { var started = 0, words: [String] = [], pauses: [String] = [], final: String? }
+
+    private func make(_ listener: FakeListener?, allowed: Bool = true, breath: Duration = .milliseconds(40), silence: Duration = .seconds(60)) -> (LiveSpeech, Diary) {
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, breath: breath, silence: silence, askMicrophone: { allowed }, findListener: { listener })
+        let diary = Diary()
+        speech.onStart = { diary.started += 1 }
+        speech.onWords = { diary.words.append($0) }
+        speech.onPause = { diary.pauses.append($0) }
+        speech.onFinal = { diary.final = $0 }
+        return (speech, diary)
+    }
+
+    private func wait(_ until: () -> Bool) async {
+        for _ in 0..<500 where !until() { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test("Words arrive while talking, a pause hands them over, a tap ends the talk")
+    func talk() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener)
+        #expect(!speech.listening)
+        speech.toggle()
+        await wait { speech.listening }
+        #expect(speech.live && diary.started == 1)
+        listener.say(.tentative("j'ai mal dormi"))
+        await wait { !diary.pauses.isEmpty }
+        #expect(diary.words == ["j'ai mal dormi"] && diary.pauses == ["j'ai mal dormi"] && diary.final == nil)
+        speech.toggle()
+        await wait { diary.final != nil }
+        #expect(diary.final == "j'ai mal dormi" && !speech.listening && !speech.transcribing)
+    }
+
+    @Test("A long silence closes the microphone")
+    func silence() async {
+        let (speech, diary) = make(FakeListener(), silence: .milliseconds(80))
+        speech.toggle()
+        await wait { diary.final != nil }
+        #expect(diary.final == "" && !speech.listening && speech.error != nil)
+    }
+
+    @Test("Without the permission nothing listens")
+    func refused() async {
+        let (speech, diary) = make(FakeListener(), allowed: false)
+        speech.toggle()
+        await wait { speech.error != nil }
+        #expect(!speech.listening && !speech.preparing && diary.started == 0)
+    }
+
+    @Test("Leaving ends the talk and keeps its words")
+    func left() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener, breath: .seconds(60))
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("je suis fatigué"))
+        await wait { !diary.words.isEmpty }
+        speech.leave()
+        #expect(!speech.listening)
+        await wait { diary.final != nil }
+        #expect(diary.final == "je suis fatigué")
+    }
+}

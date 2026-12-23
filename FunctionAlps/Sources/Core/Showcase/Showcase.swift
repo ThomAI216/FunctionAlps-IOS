@@ -44,6 +44,8 @@ enum Showcase {
         /// The new MORNING check-in (owner-validated 2026-11-12): the top (sleep + "Feeling for the day"), the bottom (reveal row,
         /// the note, the yesterday prompt) and the two old end screens.
         case morningTop = "morning-top", morningBottom = "morning-bottom", morningYesterday = "morning-yesterday"
+        /// The morning told to Orbi (2026-12-23): he offers it, the cards arrive while the member talks, and the end.
+        case talkOffer = "talk-offer", talkLive = "talk-live", talkOver = "talk-over"
         case morningEndGreen = "morning-end-green", morningEndLowEnergy = "morning-end-lowenergy"
         /// Today's focus (owner-approved matrix, 2026-11-12): Home's card on P1 · P5 (with the practitioner line) · G1, the habit-choice
         /// sheet, an action opened from it (the two focus buttons), the kickoff morning routine (first step, finish) and the evening follow-up.
@@ -142,6 +144,8 @@ enum Showcase {
         }
     }
 
+    static var isTalkShot: Bool { screen == .talkOffer || screen == .talkLive || screen == .talkOver }
+
     /// The three morning check-in shots (a first morning, answers in progress).
     static var isMorningShot: Bool {
         switch screen {
@@ -194,7 +198,7 @@ enum Showcase {
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.
         case .focusPageP1, .focusPageP5, .focusP1, .focusP5, .focusG1, .focusSheet: "functionalps://focus/today"
         case .focusEvening: "functionalps://checkin/evening"
-        case .morningTop, .morningBottom, .morningYesterday: "functionalps://checkin/morning"
+        case .morningTop, .morningBottom, .morningYesterday, .talkOffer, .talkLive, .talkOver: "functionalps://checkin/morning"
         case .habitPage, .habitFirst: "functionalps://habit/\(ShowcaseHabits.pageKey)"
         case .trackCard: "functionalps://foundation/card/\(ShowcaseTrack.cardId)/\(ShowcaseTrack.face)"
         case .trackRead: "functionalps://foundation/read/\(ShowcaseTrack.slug)"

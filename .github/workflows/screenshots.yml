@@ -264,6 +264,13 @@ jobs:
           shoot 00f3-home-waiting-evening home-waiting-evening 14
           shoot 00g-feel feel 12
           shoot 00g2-morning morning-top 12
+          # The morning told to Orbi: he offers it, the cards arrive while the member talks, the end.
+          shoot 00g6-talk-offer talk-offer 12
+          shoot 00g7-talk-live talk-live 12
+          shoot 00g8-talk-over talk-over 12
+          shootfr 00g6-talk-offer-fr talk-offer 12
+          shootfr 00g7-talk-live-fr talk-live 12
+          shootfr 00g8-talk-over-fr talk-over 12
           shoot 00g3-morning-rest morning-bottom 13
           shoot 00g4-after focus-page-p1 13
           shoot 00g5-mood-open checkin-mood 13

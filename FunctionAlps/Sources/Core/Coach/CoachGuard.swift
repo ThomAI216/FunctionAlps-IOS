@@ -13,6 +13,12 @@ enum CoachGuard {
         return nil
     }
 
+    /// Everything the text touches, not only the first in order: a check-in is told in one breath.
+    static func reasons(_ text: String) -> Set<Reason> {
+        let t = normalise(text)
+        return Set(rules.filter { $0.patterns.contains { matches(t, $0) } }.map(\.reason))
+    }
+
     /// Lower case, no accents, straight apostrophes, single spaces.
     static func normalise(_ text: String) -> String {
         var t: String = text.folding(options: [.diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX")).lowercased()

@@ -11,7 +11,9 @@ struct CheckinPageView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: CheckinPageModel?
-    @State private var dictation: SpeechDictation?
+    @State private var speech: LiveSpeech?
+    /// Orbi over the page: he offers the morning check-in, or listens. Nil = the page and its cards.
+    @State private var talk: Talk?
     @State private var open: Set<SignalKind> = []
     @State private var revealed = false
     @State private var finishing = false
@@ -19,6 +21,10 @@ struct CheckinPageView: View {
     /// The signal this page was opened from, and whether Orbi was asked to listen.
     @State private var card: SignalKind?
     @State private var listens = false
+
+    private enum Talk { case offered, on }
+    /// The loaded day has been shown once.
+    @State private var isOpen = false
 
     private var route: Route { yesterday ? .checkinYesterday : slot.map { .checkin($0) } ?? .feel }
     private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
@@ -28,7 +34,11 @@ struct CheckinPageView: View {
             LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             if let model {
                 switch model.phase {
-                case .ready: page(model)
+                case .ready:
+                    ZStack {
+                        if let talk, let speech { talkPage(model, speech, talk).transition(.opacity) } else { page(model).transition(.opacity) }
+                    }
+                    .onAppear { opened(model) }
                 case .loading: FALoadingState()
                 case .failed:
                     FAErrorState(title: String(localized: "feel.error.title", defaultValue: "Couldn't open your check-in"),
@@ -39,9 +49,15 @@ struct CheckinPageView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await start() }
-        .onDisappear { leave() }
+        .onDisappear {
+            // Nobody sees Orbi any more: the microphone closes, whatever took his place.
+            speech?.leave()
+            leave()
+        }
         .onChange(of: scenePhase) { _, phase in
             guard let model else { return }
+            // The microphone never stays open behind another app.
+            if phase == .background { speech?.leave() }
             if phase != .active { Task { await model.flush() } } else if !yesterday, model.day != dependencies.checkins.today {
                 // Left open past midnight: a new day starts a new check-in, once the old one is written.
                 Task {
@@ -62,11 +78,48 @@ struct CheckinPageView: View {
         let m = CheckinPageModel(kind: moment == .morning && !yesterday ? .morning : .daily, checkins: dependencies.checkins, gut: dependencies.gut, members: dependencies.members,
                                  auth: dependencies.auth, wearables: dependencies.wearables, yesterday: yesterday)
         model = m
-        let meals = dependencies.meals
-        let d = SpeechDictation(purpose: .answer, maxSeconds: SpeechDictation.storySeconds) { audio, mime in try await meals.transcribe(audio: audio, mimeType: mime) }
-        d.onFinal = { words in Task { await m.hear(words) } }
-        dictation = d
+        let ear = self.ear(for: m)
+        speech = ear
+        isOpen = false
+        talk = listens ? .on : card == nil && m.kind == .morning && !yesterday ? .offered : nil
         await m.load()
+    }
+
+    /// The day is loaded, once: Orbi listens at once when he was the way in, and offers the morning only while nothing is answered.
+    private func opened(_ model: CheckinPageModel) {
+        guard !isOpen else { return }
+        isOpen = true
+        #if DEBUG
+        if Showcase.isTalkShot, let speech { showcaseTalk(model, speech); return }
+        if Showcase.isMorningShot { talk = nil }
+        #endif
+        if talk == .on { listens = false; speech?.toggle() }
+        if talk == .offered, !model.answeredBefore.isEmpty { talk = nil }
+    }
+
+    private func ear(for model: CheckinPageModel) -> LiveSpeech {
+        let meals = dependencies.meals
+        let recorder = SpeechDictation(purpose: .answer, maxSeconds: SpeechDictation.storySeconds) { audio, mime in try await meals.transcribe(audio: audio, mimeType: mime) }
+        let ear = LiveSpeech(recorder: recorder)
+        ear.onStart = { model.beginTalk() }
+        ear.onWords = { model.listen(to: $0) }
+        ear.onPause = { words in Task { await model.pauseTalk(words) } }
+        ear.onFinal = { words in Task { await model.endTalk(words) } }
+        return ear
+    }
+
+    private func talkPage(_ model: CheckinPageModel, _ speech: LiveSpeech, _ talk: Talk) -> some View {
+        CheckinTalkView(model: model, speech: speech, theme: theme, offered: talk == .offered, finishing: finishing,
+                        onTalk: { self.talk = .on; speech.toggle() },
+                        onCards: { show(nil) },
+                        onLeave: { router.pop() },
+                        onMessages: { speech.leave(); router.push(.messages) },
+                        onDone: { done(model) })
+    }
+
+    private func show(_ next: Talk?) {
+        if next == nil, speech?.listening == true { speech?.stop() }
+        withAnimation(.easeInOut(duration: 0.3)) { talk = next }
     }
 
     // MARK: The page
@@ -80,6 +133,7 @@ struct CheckinPageView: View {
                     cards(model)
                     if model.kind == .morning { rest(model) }
                     CheckinNoteCard(model: model, theme: theme)
+                    if let reply = model.fixedReply { CheckinFixedReply(reply: reply, theme: theme) { router.push(.messages) } }
                     if model.missedYesterday { yesterdayRow }
                 }
                 .padding(.horizontal, 16)
@@ -88,7 +142,7 @@ struct CheckinPageView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .bottom) {
-                CheckinDock(model: model, dictation: dictation, theme: theme, finishing: finishing) { done(model) }
+                CheckinDock(model: model, speech: speech, theme: theme, finishing: finishing, onOrbi: { show(.on); speech?.toggle() }, onDone: { done(model) })
             }
             .task { await arrive(model, proxy) }
             #if DEBUG
@@ -199,17 +253,13 @@ struct CheckinPageView: View {
 
     // MARK: Coming and going
 
-    /// Opened from one of Home's signals: straight to its card. From "Tell me": listening.
+    /// Opened from one of Home's signals: straight to its card.
     private func arrive(_ model: CheckinPageModel, _ proxy: ScrollViewProxy) async {
-        if let kind = card {
-            card = nil
-            revealed = true   // from a signal the whole check-in shows, every card of it (owner, 2026-12-22)
-            try? await Task.sleep(for: .milliseconds(350))
-            withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(kind.rawValue, anchor: UnitPoint(x: 0.5, y: 0.2)) }
-        }
-        guard listens else { return }
-        listens = false
-        if let dictation, !dictation.listening { dictation.toggle() }
+        guard let kind = card else { return }
+        card = nil
+        revealed = true   // from a signal the whole check-in shows, every card of it (owner, 2026-12-22)
+        try? await Task.sleep(for: .milliseconds(350))
+        withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(kind.rawValue, anchor: UnitPoint(x: 0.5, y: 0.2)) }
     }
 
     private func done(_ model: CheckinPageModel) {
@@ -233,13 +283,12 @@ struct CheckinPageView: View {
     private func leave() {
         guard let model, !finished, !router.holds(route) else { return }
         finished = true
-        let dictation = self.dictation
-        if dictation?.listening == true { dictation?.toggle() }
+        let speech = self.speech
         Task {
             // Left while talking: what was said is still written down and read before the last save.
             var quiet = 0
             while quiet < 2 {
-                let busy = dictation?.listening == true || dictation?.transcribing == true || model.reading
+                let busy = speech?.listening == true || speech?.transcribing == true || model.reading
                 quiet = busy ? 0 : quiet + 1
                 try? await Task.sleep(for: .milliseconds(200))
             }
@@ -306,6 +355,20 @@ extension CheckinPageView {
         case .morningYesterday: try? await Task.sleep(for: .seconds(1.5)); proxy.scrollTo("showcase.yesterday", anchor: .center)
         default: break
         }
+    }
+
+    /// A talk under way, or just over, with sample words.
+    private func showcaseTalk(_ model: CheckinPageModel, _ ear: LiveSpeech) {
+        guard Showcase.screen != .talkOffer else { talk = .offered; return }
+        let over = Showcase.screen == .talkOver, french = ConsentLogic.locale() == "fr"
+        model.edit(force: true) { sheet in
+            sheet.setStep(.sleep, 3)
+            if over { sheet.setStep(.energy, 7); sheet.setStep(.mood, 8) }
+        }
+        model.showcaseTalk(over ? [.sleep, .energy, .mood] : [.sleep, .energy], filled: over ? ["sleep.refreshed", "feeling.energy", "feeling.mood"] : ["sleep.refreshed"])
+        let night = french ? "J'ai mal dormi, je me suis réveillé vers trois heures." : "I slept badly, I woke up around three."
+        ear.showcase(night + (french ? " Mais j'ai de l'énergie" : " But I have energy") + (over ? (french ? ", et je suis de bonne humeur." : ", and I'm in a good mood.") : ""), listening: !over)
+        talk = .on
     }
 
     private func show(_ kind: SignalKind, _ proxy: ScrollViewProxy) async {

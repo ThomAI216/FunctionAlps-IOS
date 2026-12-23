@@ -60,6 +60,16 @@ extension CheckinSheet {
         return labels.isEmpty ? first ?? "" : labels.joined(separator: ", ")
     }
 
+    /// Only what was picked, nil when nothing was.
+    func said(_ card: SignalKind) -> String? {
+        let labels = items(card).flatMap { item -> [String] in
+            guard case .question(let q) = item else { return [] }
+            let keys = Set(picked(q.path))
+            return q.options.filter { keys.contains($0.key) }.map(\.label)
+        }
+        return labels.isEmpty ? nil : labels.joined(separator: ", ")
+    }
+
     // MARK: Sleep
 
     static let latency = CheckinQuestion(path: "sleep.latency", title: String(localized: "sleep.latency", defaultValue: "Time to fall asleep"), single: true, options: FunctionalSchema.latencyOptions)

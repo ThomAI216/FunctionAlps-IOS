@@ -17,6 +17,15 @@ final class RecordingBackend: FunctionAlpsBackend, @unchecked Sendable {
     private(set) var lastNote: (String, String?)?
     var signCount = 0
 
+    /// What a reading of the member's words answers; nil = the reading fails.
+    var extraction: ((String) -> NoteExtraction.Proposal?)?
+    func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal {
+        record("extract:\(note)")
+        guard let extraction else { return NoteExtraction.Proposal() }
+        guard let proposal = extraction(note) else { throw AppError.server(status: 502) }
+        return proposal
+    }
+
     func currentPatientId() async throws -> String? { "p1" }
     func memberProfile(patientId: String) async throws -> MemberProfile? { nil }
     func meals(patientId: String, since: Date) async throws -> [MealLog] { record("meals"); return [] }
