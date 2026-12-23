@@ -213,6 +213,7 @@ private struct FoodScreen: View {
     @ViewBuilder
     private func logging(_ content: FoodViewModel.Content) -> some View {
         YourDayCard(today: plan.range?.from, actions: HomeRows.dots(dependencies), supplements: true)
+        ExplainSpot(.foodDay)
         VStack(alignment: .leading, spacing: 14) { logMeal }
         VStack(alignment: .leading, spacing: 14) { today(content) }
         DrinksCard()

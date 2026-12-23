@@ -14,6 +14,7 @@ struct MicronutrientsView: View {
         } sheet: {
             MicroGate(model: model, retry: { Task { await model.load(dependencies) } }) {
                 VStack(alignment: .leading, spacing: 28) {
+                    ExplainSpot(.micros)
                     groups(day)
                     MicroWorthALook(readings: day.worthALook)
                     CoachLink(topic: nil)

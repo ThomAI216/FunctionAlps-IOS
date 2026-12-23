@@ -250,6 +250,10 @@ jobs:
             PAGE=macro/fat shoot n03-fat nutrition-page 12
             PAGE=macro/fibre shoot n04-fibre nutrition-page 12
             PAGE=macro/fibre BOTTOM=1 shoot n04-fibre-bottom nutrition-page 13
+            # The explaining films: two of them on a middle beat, and one in French. Their cards show on the food pages above.
+            PAGE=protein shoot x01-film-protein food-film 13
+            PAGE=foodDay shoot x02-film-food-day food-film 13
+            PAGE=fats shootfr x03-film-fats-fr food-film 13
             PAGE=targets/kcal shoot n05-targets-kcal nutrition-page 13
             PAGE=targets/fibre shoot n06-targets-fibre nutrition-page 13
             PAGE=life/day shootfr l02-day-fr nutrition-page 11

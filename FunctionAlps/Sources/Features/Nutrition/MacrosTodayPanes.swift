@@ -303,6 +303,7 @@ struct FoodQualityView: View {
                 .font(FATypography.sans(16, relativeTo: .body)).lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         } sheet: {
+            ExplainSpot(.plantsScore, .fatScore, .carbScore)
             VStack(spacing: 14) {
                 ForEach(MealScoreKind.allCases) { kind in
                     FoodQualityCard(kind: kind, value: scores.map { kind.value(in: $0) }, fibre: kind == .digestion ? fibre : nil) { explaining = kind }

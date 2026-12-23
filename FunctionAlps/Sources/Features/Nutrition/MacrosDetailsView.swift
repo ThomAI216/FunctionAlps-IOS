@@ -31,6 +31,7 @@ struct MacrosDetailsView: View {
         } else if let message = model.errorMessage, model.member == nil {
             FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: message) { Task { await model.load(dependencies) } }
         } else {
+            ExplainSpot(.today)
             TodayMacroCards(profile: model.profile, meals: model.todayMeals)
             TodayQualitySection(scores: MacroPageMath.quality(model.todayMeals)) { qualityOpen = true }
             TodayMicrosSection(meals: model.todayMeals, sex: model.sex)
