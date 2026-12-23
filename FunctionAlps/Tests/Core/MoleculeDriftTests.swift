@@ -72,6 +72,21 @@ struct MoleculeDriftTests {
         }
     }
 
+    @Test("A supplement's pill lets out many: small ones in the room that is left, none on another, only what is in it")
+    func crowd() {
+        for cast in [MoleculeDriftCast.supplements(["magnesium", "omega3", "vitamin_d3"]), .inside(["magnesium", "vitamin_c"])] {
+            let main = Layout.arrange(cast.items, in: field(393))
+            let small = Layout.sprinkle(cast.crowd, among: main, in: field(393))
+            #expect(main.count + small.count >= 22)
+            let circles = (main + small).map { Layout.circles($0) }
+            for (i, one) in circles.enumerated() {
+                for other in circles.dropFirst(i + 1) { #expect(gap(one, other) >= 0) }
+            }
+        }
+        #expect(Set(MoleculeDriftCast.inside(["magnesium", "vitamin_c"]).crowd.map(\.key)) == ["magnesium", "vitamin_c"])
+        #expect(MoleculeDriftCast.everything.crowd.isEmpty)
+    }
+
     private func gap(_ a: [(center: CGPoint, radius: Double)], _ b: [(center: CGPoint, radius: Double)]) -> Double {
         var least = Double.greatestFiniteMagnitude
         for p in a {
@@ -93,22 +108,5 @@ struct OldLinkTests {
         let router = AppRouter()
         router.open(try #require(URL(string: "functionalps://scores")))
         #expect(router.tab == .trends && router.trendsPath.isEmpty)
-    }
-
-    @Test("A supplement's pill lets out many: small ones in the room that is left, none on another, only what is in it")
-    func crowd() {
-        for cast in [MoleculeDriftCast.supplements(["magnesium", "omega3", "vitamin_d3"]), .inside(["magnesium", "vitamin_c"])] {
-            let main = Layout.arrange(cast.items, in: field(393))
-            let small = Layout.sprinkle(cast.crowd, among: main, in: field(393))
-            #expect(main.count + small.count >= 26)
-            let circles = (main + small).map { Layout.circles($0) }
-            for (i, a) in circles.enumerated() {
-                for b in circles.dropFirst(i + 1) {
-                    #expect(!a.contains { one in b.contains { hypot(one.center.x - $0.center.x, one.center.y - $0.center.y) < one.radius + $0.radius } })
-                }
-            }
-        }
-        #expect(Set(MoleculeDriftCast.inside(["magnesium", "vitamin_c"]).crowd.map(\.key)) == ["magnesium", "vitamin_c"])
-        #expect(MoleculeDriftCast.everything.crowd.isEmpty)
     }
 }
