@@ -39,4 +39,4 @@ jobs:
             echo "::group::check $fn"; deno check "$fn/index.ts"; echo "::endgroup::"
           done
       - name: Unit tests
-        run: deno test --allow-env --allow-read _shared/wearables/tests/ _shared/scoring/tests/ _shared/focus/tests/ _shared/meals/tests/ _shared/tests/ preprocess-meal/tests/ checkin-extract/tests/ nutrition-coach/tests/ food-day/tests/ food-life-extract/tests/ menu-scan/tests/ supplement-identify/tests/ supplement-research/tests/ checkin-note-summarize/tests/ delete-account/ _shared/member-records-purge.test.ts
+        run: deno test --allow-env --allow-read _shared/wearables/tests/ _shared/scoring/tests/ _shared/focus/tests/ _shared/meals/tests/ _shared/tests/ preprocess-meal/tests/ checkin-extract/tests/ orbi/tests/ nutrition-coach/tests/ food-day/tests/ food-life-extract/tests/ menu-scan/tests/ supplement-identify/tests/ supplement-research/tests/ checkin-note-summarize/tests/ delete-account/ _shared/member-records-purge.test.ts
