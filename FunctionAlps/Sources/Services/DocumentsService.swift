@@ -136,7 +136,7 @@ final class DocumentsService {
         case .destination(.report(let id, let web)):
             return try await hasReportPage(id) ? .report(id: id, web: web) : .browser(web)
         case .destination(.resource(let id, let web)):
-            return try await resourcePage(id).map { .html($0) } ?? .browser(web)
+            return try await resourcePage(id).map { DocumentDestination.html($0) } ?? .browser(web)
         case .destination(let destination):
             return destination
         case .unavailable:
