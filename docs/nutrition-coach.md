@@ -16,6 +16,9 @@ app can draw up to two **cards** from the member's own data: recipes, a nutrient
   separated) are answered by Anthropic (`_shared/orbi-anthropic.ts`, `claude-opus-5-6`), with Infomaniak as the fallback, and the coach,
   the day talk and the check-in note are open for them without the general switches. Everybody else is unchanged. The consent text says
   health data is not sent to Anthropic: never list a member. The app asks the function `{probe: true}` whether to show the way in.
+  Photos too: `menu-scan` reads the menu with Claude for a listed account. A meal photo still goes to OpenAI first; when OpenAI
+  refuses (no credit, no key, busy or down), `analyze-meal` and `retry-meal-analysis` ask Claude for a listed account, then
+  Infomaniak. For every other member the fallback stays Infomaniak alone.
 - Sent to the model: the last 8 turns at most, the topic, today's meals (slot and numbers), today's and the previous
   7 days' macro and micronutrient totals, the four saved targets, the time of day, today's trainings (kind, time, minutes)
   and whether a meal plan exists. No name, email, dish names, notes, diagnosis, labs,

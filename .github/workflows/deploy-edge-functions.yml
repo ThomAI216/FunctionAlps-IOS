@@ -94,7 +94,7 @@ jobs:
             if echo "$CHANGED" | grep -qE '^supabase/functions/(supplement-identify/|_shared/(email|sender-profiles)\.ts$)'; then LIST="$LIST $SUPPLEMENT_RESEARCH"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/focus/'; then LIST="$LIST $FOCUS"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/scoring/'; then LIST="$LIST $SCORING"; fi
-            if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/orbi-anthropic\.ts$'; then LIST="$LIST $FOOD_LIFE $ORBI"; fi
+            if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/orbi-anthropic\.ts$'; then LIST="$LIST $FOOD_LIFE $ORBI $MEALS"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/food-day/'; then LIST="$LIST $FOOD_LIFE"; fi
             LIST="$(echo "$LIST" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
           fi

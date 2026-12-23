@@ -69,3 +69,32 @@ Deno.test("OpenAI selected without its key refuses instead of falling back", asy
   assertEquals(mod.IDENTIFY_CONFIGURED, false)
   assert(String(mod.IDENTIFY_NOT_CONFIGURED).startsWith("OPENAI_API_KEY"))
 })
+
+Deno.test("OpenAI out of credit: Claude reads the photo for a listed account, Infomaniak for everybody else", async () => {
+  const env: Record<string, string> = { MEAL_AI_PROVIDER: "openai", OPENAI_API_KEY: "sk", INFOMANIAK_AI_API_KEY: "ik", ANTHROPIC_API_KEY: "ak" }
+  for (const [k, v] of Object.entries(env)) Deno.env.set(k, v)
+  const meal = JSON.stringify({ dish_name: "Toast", items: [{ name: "toasted bread", estimated_grams: 60, flags: [] }], confidence: 0.9, coverage: "full" })
+  const realFetch = globalThis.fetch
+  try {
+    for (const [mine, status, second] of [[true, 429, "api.anthropic.com"], [true, 401, "api.anthropic.com"], [false, 429, "api.infomaniak.com"]] as const) {
+      const hosts: string[] = []
+      globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+        const host = new URL(input instanceof Request ? input.url : String(input)).hostname
+        hosts.push(host)
+        const headers = { "content-type": "application/json" }
+        if (host === "api.openai.com") return Promise.resolve(new Response("{}", { status, headers }))
+        if (host === "api.anthropic.com") {
+          assert(String(init?.body).includes('"data":"AAAA"'))
+          return Promise.resolve(new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "text", text: meal }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers }))
+        }
+        return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: meal } }] }), { status: 200, headers }))
+      }) as typeof fetch
+      const mod = await import(`../meal-analysis.ts?case=credit${mine}${status}`)
+      const result = await mod.identifyMeal({ imageBase64: "AAAA" }, () => Promise.resolve(mine))
+      assertEquals([hosts, result.ok], [["api.openai.com", second], true])
+    }
+  } finally {
+    globalThis.fetch = realFetch
+    Deno.env.delete("ANTHROPIC_API_KEY")
+  }
+})

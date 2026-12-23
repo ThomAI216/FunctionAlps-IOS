@@ -34,6 +34,7 @@
 //   steer it at a particular patient's row, and every query it runs is
 //   constrained to in-flight statuses, so the ~all-`complete` back catalogue is
 //   unreachable from here.
+import { onAnthropic } from "../_shared/orbi-anthropic.ts"
 import { createServiceRoleClient } from "../_shared/meals/supabase.ts"
 import {
   CLAIM_STALE_MS,
@@ -309,7 +310,12 @@ Deno.serve(async (req: Request) => {
       continue
     }
 
-    const ident = await identifyMeal(input)
+    // Asked only once OpenAI has refused: the account behind the meal's own row.
+    const ident = await identifyMeal(input, async () => {
+      if (!raw.patient_id) return false
+      const { data } = await db.from("patients").select("auth_user_id").eq("id", raw.patient_id).maybeSingle()
+      return onAnthropic(data?.auth_user_id as string | undefined)
+    })
 
     if (!ident.ok) {
       const patch = failurePatch(ident, attempts, new Date(), raw.logged_at)

@@ -127,7 +127,7 @@ async function callOnce(ask: Ask, jsonMode: boolean, left: number, stop: AbortSi
 export async function askModel(ask: Ask, options: AiOptions = {}): Promise<Reply> {
   const deadline = Date.now() + (options.budgetMs ?? MODEL_BUDGET_MS)
   if (onAnthropic(options.userId)) {
-    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], image: ask.image, fetch: options.fetch,
+    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], images: ask.image ? [ask.image] : [], fetch: options.fetch,
       // A caller with less time keeps a part of it for the usual model.
       ...(options.budgetMs ? { budgetMs: Math.min(ask.image ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS, options.budgetMs * 0.65) } : {}) })
     const value = text === null ? undefined : readJson({ content: text }, ask.list)

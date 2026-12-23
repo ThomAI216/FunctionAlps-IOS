@@ -8,6 +8,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1"
 
 /** Thinking counts too, and cannot be switched off on this model. A photographed menu is a long list. */
 const MAX_TOKENS = 4_000, MAX_TOKENS_PHOTO = 8_000
+export const orbiModel = () => Deno.env.get("ORBI_ANTHROPIC_MODEL") || "claude-opus-5-6"
 /** The app waits 30 s in all: past this the usual model still has its turn. */
 export const ANTHROPIC_BUDGET_MS = 14_000
 /** Reading a photo takes longer. */
@@ -19,7 +20,7 @@ export function onAnthropic(userId: string | null | undefined): boolean {
 }
 
 export type Turn = { role: "user" | "assistant"; content: string }
-export type OrbiAsk = { name: string; system: string; messages: Turn[]; /** A JPEG in base64, read with the last message. */ image?: string; fetch?: typeof fetch; budgetMs?: number }
+export type OrbiAsk = { name: string; system: string; messages: Turn[]; /** Read with the last message: a JPEG in base64, or an https address. */ images?: string[]; fetch?: typeof fetch; budgetMs?: number }
 
 /** The text of the answer, or null: the caller then asks the usual model. Never throws. */
 export async function askAnthropic(ask: OrbiAsk): Promise<string | null> {
@@ -27,25 +28,30 @@ export async function askAnthropic(ask: OrbiAsk): Promise<string | null> {
   const first = ask.messages.findIndex((m) => m.role === "user")
   if (first < 0) return null
   const messages: Anthropic.Beta.Messages.BetaMessageParam[] = ask.messages.slice(first)
-  if (ask.image) {
+  const images = ask.images ?? []
+  if (images.length > 0) {
     const last = ask.messages[ask.messages.length - 1]
     messages[messages.length - 1] = {
       role: "user",
-      content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: ask.image } }, { type: "text", text: last.content }],
+      content: [
+        ...images.map((image) => ({ type: "image" as const, source: image.startsWith("https://") ? { type: "url" as const, url: image } : { type: "base64" as const, media_type: "image/jpeg" as const, data: image } })),
+        { type: "text", text: last.content },
+      ],
     }
   }
   try {
+    // The SDK refuses a timeout that is not a whole number, hence the rounding below.
     const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), maxRetries: 0, ...(ask.fetch ? { fetch: ask.fetch } : {}) })
     const message = await client.beta.messages.create({
-      model: Deno.env.get("ORBI_ANTHROPIC_MODEL") || "claude-opus-5-6",
-      max_tokens: ask.image ? MAX_TOKENS_PHOTO : MAX_TOKENS,
+      model: orbiModel(),
+      max_tokens: images.length > 0 ? MAX_TOKENS_PHOTO : MAX_TOKENS,
       system: ask.system,
       messages,
       output_config: { effort: "low" },
       // A refusal is tried again by the API on the model it recommends for that case.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-    }, { timeout: ask.budgetMs ?? (ask.image ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS) })
+    }, { timeout: Math.round(ask.budgetMs ?? (images.length > 0 ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS)) })
     if (message.stop_reason !== "end_turn") {
       console.warn(`[${ask.name}] Anthropic stopped:`, message.stop_reason)
       return null
