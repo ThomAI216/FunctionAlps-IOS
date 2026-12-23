@@ -61,3 +61,9 @@ it shows inside the wheel of the day when they take it and how long it acts." Bu
 
 ## Cost
 Web search $10 per 1,000 searches, plus tokens. One new product ≈ 3 to 5 searches and 60 to 100 k tokens read: about $0.30 to $0.50 with Opus 5.6 ($4 / $20 per million tokens), about half with Sonnet 5.6. `SUPPLEMENT_RESEARCH_MODEL` chooses. Estimates, not measured: `spent` records the real figures.
+
+## Between the function and the database (service_role)
+- `supplement_lookup_start(p_key text, p_query text, p_brand text, p_barcode text, p_locale text)` → `{id, status, created}`; `created: false` = the same product is already being searched, or was found less than 30 days ago: no second search. Refuses above the daily maximum (`p_max int default 40`) with `{status: "daily_limit"}`.
+- `supplement_lookup_step(p_id uuid, p_status text)`; an open lookup older than 10 minutes counts as `failed` for everyone who reads it.
+- `supplement_lookup_finish(p_id uuid, p_status text, p_product jsonb, p_sources jsonb, p_spent jsonb, p_error text)` → `{entity_id, is_new, waiting}`. In one transaction: product, brand, ingredients, pictures and use profile into the bank as `draft` / `ai_draft`, the lookup closed, the `member_supplement_items` with this `lookup_id` completed (never one the member corrected by hand).
+- `p_product` = `SupplementProduct` plus `use`, `best_moments: ["morning"|"noon"|"evening"|"bedtime"|"before_training"|"after_training"]`, `with_food: true|false|null`, `images: [{kind: "front"|"label", storage_path, source_url}]`. An existing entity (same folded brand + name, or same barcode) is completed, never overwritten once `verified` / `approved`.
