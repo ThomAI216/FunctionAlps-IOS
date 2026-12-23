@@ -33,7 +33,7 @@ def once(s,a,b):
     assert s.count(a)==1,(s.count(a),a[:90]); return s.replace(a,b)
 def after_line(s,starts,new):
     L=s.split('\n'); i=[k for k,l in enumerate(L) if any(l.startswith(x) for x in starts)]
-    assert len(i)==1,(starts,i); L[i[0]+1:i[0]+1]=new; return '\n'.join(L)
+    assert len(i)==1 or (i and 'oca' in starts[0]),(starts,i); L[i[-1]+1:i[-1]+1]=new; return '\n'.join(L)
 def on_line(s,starts,fn):
     L=s.split('\n'); i=[k for k,l in enumerate(L) if any(l.startswith(x) for x in starts)]
     assert len(i)==1,(starts,i); n=fn(L[i[0]]); assert n!=L[i[0]]; L[i[0]]=n; return '\n'.join(L)
@@ -51,7 +51,7 @@ def privacy(s,loc,live):
         a="with one exception: your meal photographs and meal descriptions are sent to OpenAI in the United States to identify the foods, under"
         s=once(s,a,"with one exception: your meal photographs and meal descriptions and, if you agree to it, the photo of your fridge or of a recipe are sent to OpenAI in the United States, under")
         s=on_line(s,["- Meals, check-ins, symptoms and supplements"],lambda l:l.replace("Meals, check-ins, symptoms and supplements","Meals, drinks, check-ins, symptoms, supplements, kitchen, groceries, recipes and your week"))
-        s=after_line(s,["- Voice recordings — the audio is retained","- Voice recordings: the audio is retained"],[f"- Photos of your fridge or of a recipe{sep}not kept by us. OpenAI may keep them for up to 30 days to detect abuse, then deletes them. A photo of a supplement label stays on your phone."])
+        s=after_line(s,["- Voice recordings"],[f"- Photos of your fridge or of a recipe{sep}not kept by us. OpenAI may keep them for up to 30 days to detect abuse, then deletes them. A photo of a supplement label stays on your phone."])
     else:
         s=once(s," Tout le reste est analysé par Infomaniak,",f" Si vous l’acceptez, la photo de votre frigo ou d’une recette est également lue par OpenAI (voir la section {N}). Tout le reste vous concernant est analysé par Infomaniak,")
         s=after_line(s,["- Données de repas"],new)
@@ -62,7 +62,7 @@ def privacy(s,loc,live):
         s=after_line(s,["- OpenAI"],[f"- Anthropic{sep}recherche sur le web d’un complément que nous ne connaissons pas encore, à partir de son nom, de sa marque ou de son code-barres, sans rien qui vous concerne (section {N}). États-Unis."])
         s=once(s,"les photos et descriptions de vos repas sont transmises à OpenAI, aux États-Unis, pour identifier les aliments, avec les garanties","les photos et descriptions de vos repas et, si vous l’acceptez, la photo de votre frigo ou d’une recette sont transmises à OpenAI, aux États-Unis, avec les garanties")
         s=on_line(s,["- Repas, bilans, symptômes et compléments"],lambda l:l.replace("Repas, bilans, symptômes et compléments","Repas, boissons, bilans, symptômes, compléments, cuisine, courses, recettes et votre semaine"))
-        s=after_line(s,["- Enregistrements vocaux — l’audio n","- Enregistrements vocaux : l’audio n"],[f"- Photos de votre frigo ou d’une recette{sep}nous ne les conservons pas. OpenAI peut les garder jusqu’à 30 jours pour détecter les abus, puis les supprime. La photo d’une étiquette de complément reste sur votre téléphone."])
+        s=after_line(s,["- Enregistrements vocaux"],[f"- Photos de votre frigo ou d’une recette{sep}nous ne les conservons pas. OpenAI peut les garder jusqu’à 30 jours pour détecter les abus, puis les supprime. La photo d’une étiquette de complément reste sur votre téléphone."])
     return s
 def ai(s,loc,live):
     N='8b' if live else '8c'

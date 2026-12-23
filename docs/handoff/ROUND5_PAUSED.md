@@ -10,9 +10,9 @@ Continue from the save point's first parent with real merges, then merge the sav
 | Part | Commit | State |
 |---|---|---|
 | Merged: supplements engine and page, drinks, food-day drawing, Home fuel card, nutrient data | first parent | type check of the merge never answered |
-| Supplements outside the wheel, Home capsule | be2fdb0 | type check 0 errors; re-run the Supplement and Dial tests |
+| Supplements outside the wheel, Home capsule | be2fdb0 | type check 0 errors; 159 of 160 tests pass (the Bristol image, Linux only) |
 | Explainer films | 02103bc | three last fixes written, not checked |
-| Meal pages | 6c0bc78 | type check 0 errors, tests not run; has its own copy of the day drawing: keep the merged one |
+| Meal pages | 77cc5ae | type check 0 errors, tests not run; has its own copy of the day drawing: keep the merged one |
 | Kitchen, recipes | c6e283c | photo consent still to change (below) |
 | All nutrients: card, pages, structures | ad7d43a | half done |
 | Foods lifted off the plate | f26a1f7 | half done |
