@@ -109,10 +109,8 @@ struct CheckinTalkView: View {
 
     private var orbi: some View {
         Button { speech.toggle() } label: {
-            FAOrbMark(size: typeSize >= .xxLarge || tight ? 88 : 122, tone: theme.dark ? .white : .brand)
-                .background {
-                    if speech.listening { Circle().fill(Color(hex: 0x3B774D, opacity: theme.dark ? 0.5 : 0.28)).blur(radius: 18).padding(-14) }
-                }
+            OrbiMoodGlobe(mood: OrbiMood(listening: speech.listening, waiting: working), size: typeSize >= .xxLarge || tight ? 88 : 122,
+                          tone: theme.dark ? .white : .brand) { speech.level }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

@@ -78,7 +78,9 @@ struct LifeTalkView: View {
             if talks {
                 // The button below says the same in words; Orbi is the bigger target for a finger.
                 Button { model.microphone() } label: {
-                    LifeTalkOrb(size: size * 0.42, listening: model.listening).contentShape(Circle())
+                    OrbiMoodGlobe(mood: OrbiMood(listening: model.listening, waiting: model.waiting), size: size * 0.386, tone: .white) { model.dictation?.level ?? 0 }
+                        .frame(width: size * 0.42, height: size * 0.42)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(model.waiting)
@@ -227,30 +229,6 @@ struct LifeTalkView: View {
             LifeLinkRow(symbol: "clock", title: String(localized: "life.day.title", defaultValue: "Your 24 hours"), detail: String(localized: "life.talk.toDay", defaultValue: "Move any time by hand"), route: .foodLife(.day))
             LifeLinkRow(symbol: "calendar", title: String(localized: "home.week.title", defaultValue: "Your week"), detail: String(localized: "life.talk.toWeek", defaultValue: "Seven days next to each other"), route: .foodLife(.week))
             LifeLinkRow(symbol: "waveform.path", title: String(localized: "rhythm.title", defaultValue: "Your rhythm"), detail: String(localized: "life.talk.toRhythm", defaultValue: "Food that follows your training"), route: .foodLife(.rhythm))
-        }
-    }
-}
-
-/// Orbi with a slow ring while it listens.
-private struct LifeTalkOrb: View {
-    let size: CGFloat
-    let listening: Bool
-    @State private var wide = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack {
-            if listening {
-                Circle().fill(Color.white.opacity(0.16)).scaleEffect(wide ? 1.12 : 0.98)
-                Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 1.5)
-            }
-            FAOrbMark(size: size * 0.92, tone: .white)
-        }
-        .frame(width: size, height: size)
-        .onChange(of: listening) { _, on in
-            wide = false
-            guard on, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { wide = true }
         }
     }
 }

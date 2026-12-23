@@ -52,10 +52,7 @@ struct CheckinDock: View {
 
     private var orbi: some View {
         Button(action: onOrbi) {
-            FAOrbMark(size: talks ? 84 : 74)
-                .background {
-                    if talks { Circle().fill(Color(hex: 0x3B774D, opacity: 0.22)).blur(radius: 14).padding(-10) }
-                }
+            OrbiMoodGlobe(mood: OrbiMood(listening: listening, waiting: working), size: talks ? 84 : 74) { speech?.level ?? 0 }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

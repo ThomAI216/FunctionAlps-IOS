@@ -41,6 +41,13 @@ final class SpeechDictation: NSObject {
 
     static var isAvailable: Bool { true }
 
+    /// How loud the voice is now, 0…1, for Orbi's globe.
+    var level: Double {
+        guard listening, let recorder else { return 0 }
+        recorder.updateMeters()
+        return VoiceMeter.level(decibels: Double(recorder.averagePower(forChannel: 0)))
+    }
+
     func toggle() {
         if transcribing { return }
         if listening { Task { await stopAndTranscribe() } } else { Task { await start() } }
@@ -83,6 +90,7 @@ final class SpeechDictation: NSObject {
             ]
             let rec = try AVAudioRecorder(url: url, settings: settings)
             rec.delegate = self
+            rec.isMeteringEnabled = true
             guard rec.record(forDuration: recordLimit) else { throw CocoaError(.fileWriteUnknown) }
             recorder = rec
             fileURL = url
