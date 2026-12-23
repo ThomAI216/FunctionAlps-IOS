@@ -54,6 +54,11 @@ struct OrbiStill: View {
     private var fat: Double { size < 70 ? 2.3 : size < 100 ? 1.6 : size < 140 ? 1.3 : 1 }
 
     var body: some View {
+        KeptColours(size: CGSize(width: size, height: size)) { orb }
+            .accessibilityHidden(true)
+    }
+
+    private var orb: some View {
         Canvas { ctx, canvas in
             let k = min(canvas.width, canvas.height) / FAOrbMath.box, bright = size < 140 ? 1.25 : 1
             for p in FAOrbMath.wave(t: wave) {
@@ -63,7 +68,6 @@ struct OrbiStill: View {
             }
         }
         .frame(width: size, height: size)
-        .accessibilityHidden(true)
     }
 }
 
