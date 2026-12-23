@@ -1,6 +1,6 @@
 -- Twelve tables linked to a member have no erasure class, and `member_self_erase` refuses every account deletion
 -- while one is missing (it fails closed on purpose: somebody must decide delete or keep). Found live on 2026-12-22.
--- NOT APPLIED: what is deleted and what is kept is the owner's decision. Proposed with the rule written in
+-- APPLIED on 2026-12-23, on the owner's yes (what is deleted and what is kept is their decision). The rule is the one of
 -- 20261113_member_self_erase_v2: written or decided by the care team -> clinical_file (kept, without identity);
 -- produced by the member in the app, AI caches, logs, delivery plumbing -> operational (deleted).
 insert into public.member_data_classification (table_name, patient_column, data_class, rationale, classified_by, classified_at)
