@@ -76658,22 +76658,6 @@
         }
       }
     },
-    "widget.day.picture": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Now · one picture is enough"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maintenant · une photo suffit"
-          }
-        }
-      }
-    },
     "widget.day.now": {
       "localizations": {
         "en": {
@@ -77086,6 +77070,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "vous êtes ici"
+          }
+        }
+      }
+    },
+    "widget.day.thenWord": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puis"
+          }
+        }
+      }
+    },
+    "widget.day.bedWord": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coucher"
+          }
+        }
+      }
+    },
+    "widget.day.bedAt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bed, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coucher, %@"
+          }
+        }
+      }
+    },
+    "widget.day.tick": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark %@ as done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer « %@ » comme fait"
           }
         }
       }

@@ -150,6 +150,7 @@ final class OrbiWidgetSync {
             if tick.row.hasPrefix("track."), await trackAction(String(tick.row.dropFirst("track.".count)), done: tick.done) { sent.append(tick) }
         }
         guard !sent.isEmpty, auth.currentUserId == member else { return }
+        YourDayStore.keep(sent)
         change { state in
             // The line keeps what was written even when Home has not read the day again.
             for tick in sent where tick.day == state.day {

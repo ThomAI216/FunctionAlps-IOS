@@ -85,8 +85,20 @@ struct YourDayNowTests {
         #expect(day.on("2026-12-23") == day)
     }
 
-    @Test("The picture changes on the quarter hours")
-    func quarters() {
+    @Test("An action ticked on the widget leaves its place to the next; another day's tick changes nothing")
+    func ticked() {
+        let two = YourDaySnapshot(date: "2026-12-23", wake: 420, bed: 1365, stops: [], actions: [
+            .init(id: "habit.a", name: "Daylight", minute: 440, timed: true, done: false),
+            .init(id: "habit.b", name: "Water", minute: 500, timed: true, done: false),
+        ])
+        #expect(YourDayNow(two, at: 440).headRow?.id == "habit.a")
+        let after = two.ticked([.init(row: "habit.a", done: true, day: "2026-12-23")])
+        #expect(YourDayNow(after, at: 440).headRow?.id == "habit.b")
+        #expect(two.ticked([.init(row: "habit.a", done: true, day: "2026-12-22")]) == two)
+    }
+
+    @Test("The picture changes every five minutes")
+    func steps() {
         #expect(YourDayNow.minutes(from: 440, count: 3) == [440, 445, 450])
     }
 }

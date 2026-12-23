@@ -19,5 +19,12 @@ enum YourDayStore {
         try? shelf.write(data, account: account)
     }
 
+    /// Ticks the app has just written to the member's day: the widget's copy keeps them.
+    static func keep(_ ticks: [OrbiWidgetState.Tick]) {
+        guard let day = read() else { return }
+        let after = day.ticked(ticks)
+        if after != day { write(after) }
+    }
+
     static func clear() { try? shelf.delete(account) }
 }

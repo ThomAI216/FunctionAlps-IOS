@@ -30,19 +30,6 @@ extension FineScene {
         }
     }
 
-    static func move(_ brush: FineBrush) {
-        let r = brush.radius
-        for i in 0..<60 {
-            let a: Double = Double(i) / 60 * FineMath.tau - 1.57
-            let v: Double = 0.5 + 0.5 * sin(a * 2 + brush.t * 0.9)
-            let inner: Double = r * 0.62
-            let outer: Double = r * (0.68 + 0.26 * v)
-            let from = CGPoint(x: brush.cx + inner * cos(a), y: brush.cy + inner * sin(a))
-            let to = CGPoint(x: brush.cx + outer * cos(a), y: brush.cy + outer * sin(a))
-            brush.segment(from, to, 0.35 + 0.6 * v, 1.5)
-        }
-    }
-
     static func mind(_ brush: FineBrush) {
         let t = brush.t
         for i in 0..<5 {

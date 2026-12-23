@@ -26,19 +26,25 @@ struct YourDayProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (YourDayEntry) -> Void) {
         let now = Date()
-        completion(YourDayEntry(date: now, minute: Self.minute(now), day: context.isPreview ? .example : YourDayStore.read()?.on(Self.key(now))))
+        completion(YourDayEntry(date: now, minute: Self.minute(now), day: context.isPreview ? .example : Self.stored()?.on(Self.key(now))))
     }
 
-    /// Three hours, five minutes at a time; the app asks for a fresh one after every change.
+    /// Two hours, five minutes at a time; the app asks for a fresh one after every change.
     func getTimeline(in context: Context, completion: @escaping (Timeline<YourDayEntry>) -> Void) {
         let now = Date()
         let start = Calendar.current.startOfDay(for: now)
-        let stored = YourDayStore.read()
-        let entries: [YourDayEntry] = YourDayNow.minutes(from: Self.minute(now), count: 37).enumerated().compactMap { index, minute in
+        let stored = Self.stored()
+        let entries: [YourDayEntry] = YourDayNow.minutes(from: Self.minute(now), count: 25).enumerated().compactMap { index, minute in
             guard let date = index == 0 ? now : Calendar.current.date(byAdding: .minute, value: minute, to: start) else { return nil }
             return YourDayEntry(date: date, minute: Self.minute(date), day: stored?.on(Self.key(date)))
         }
         completion(Timeline(entries: entries, policy: .atEnd))
+    }
+
+    /// The day as the app left it, with the ticks it has not written yet.
+    private static func stored() -> YourDaySnapshot? {
+        guard let day = YourDayStore.read() else { return nil }
+        return day.ticked(OrbiShelf.shared.load()?.ticks ?? [])
     }
 
     static func minute(_ date: Date) -> Int {

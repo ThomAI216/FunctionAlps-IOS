@@ -4,7 +4,7 @@ import SwiftUI
 enum FineArtKind: Hashable, Sendable {
     case contour, ridge, sleep, breath, molecule, move, mind, sun
     case range(Double)
-    case sheets, bloom, talk, meet, linked, cube, voice
+    case heart, sheets, bloom, talk, meet, linked, cube, voice
 
     /// Seconds between two frames: the two full fields are the heaviest to draw.
     var frameInterval: Double {
@@ -24,6 +24,7 @@ enum FineScene {
         case .sleep: sleep(brush)
         case .breath: breath(brush)
         case .move: move(brush)
+        case .heart: heart(brush)
         case .mind: mind(brush)
         case .sun: sun(brush)
         case .range(let value): range(brush, value: value)

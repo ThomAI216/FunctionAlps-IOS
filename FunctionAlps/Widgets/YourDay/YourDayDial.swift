@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The day's ring: noon on top, midnight at the bottom, as in the app. The hours to come run through the greens, the night is always
+/// The day's ring: a clock of 24 hours, midnight on top. The hours to come run through the greens, the night is always
 /// violet, what has passed since waking turns grey, and an action that was done keeps its light.
 struct YourDayDial: View {
     let day: YourDaySnapshot
@@ -28,14 +28,14 @@ struct YourDayDial: View {
         .overlay {
             DayHand()
                 .fill(.white)
-                .rotationEffect(.degrees(Double(minute - 720) / 4))
+                .rotationEffect(.degrees(Double(minute) / 4))
                 .animation(.smooth(duration: 1.6), value: minute)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
     }
 
-    private func angle(_ minute: Double) -> Double { (minute - 720) / 1440 * 2 * .pi - .pi / 2 }
+    private func angle(_ minute: Double) -> Double { minute / 1440 * 2 * .pi - .pi / 2 }
 
     private func point(_ angle: Double, _ radius: Double, _ center: Double) -> CGPoint {
         CGPoint(x: center + radius * cos(angle), y: center + radius * sin(angle))
@@ -80,12 +80,19 @@ struct YourDayDial: View {
         return Color(.sRGB, red: (184 - 104 * along) / 255, green: (240 - 18 * along) / 255, blue: (120 + 58 * along) / 255, opacity: 1)
     }
 
-    /// The hours inside the ring; noon, evening, midnight and morning stand out.
+    /// The hours inside the ring; midnight, 6, noon and 18 are written.
     private func tick(_ hour: Int, _ context: inout GraphicsContext, _ center: Double, _ radius: Double) {
-        let main = hour % 6 == 0
-        let half: Double = radius * (main ? 0.015 : 0.0085)
-        let place = point(angle(Double(hour * 60)), radius * 0.665, center)
-        context.fill(Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2)), with: .color(.white.opacity(main ? 0.95 : 0.5)))
+        // The hand passes over the hours: the one it stands on makes room.
+        guard abs(YourDayNow.span(hour * 60, minute + 720) - 720) >= 45 else { return }
+        let place = point(angle(Double(hour * 60)), radius * 0.615, center)
+        if hour % 6 == 0, radius > 50 {
+            let number = Text(verbatim: "\(hour)").font(.system(size: max(9.5, radius * 0.125), weight: .semibold)).foregroundColor(.white)
+            context.draw(number, at: place)
+            return
+        }
+        let main = hour % 3 == 0
+        let half: Double = radius * (main ? 0.014 : 0.0085)
+        context.fill(Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2)), with: .color(.white.opacity(main ? 0.9 : 0.45)))
     }
 
     private func color(_ kind: YourDaySnapshot.Kind) -> UInt32 {
@@ -116,7 +123,7 @@ struct YourDayDial: View {
     }
 }
 
-/// The hour's hand at noon; it is turned to the time.
+/// The hour's hand at midnight; it is turned to the time.
 private struct DayHand: Shape {
     func path(in rect: CGRect) -> Path {
         let side: Double = Double(min(rect.width, rect.height))

@@ -46,6 +46,19 @@ struct YourDaySnapshot: Codable, Equatable, Sendable {
     }
 }
 
+extension YourDaySnapshot {
+    /// The same day with what was ticked on a widget since.
+    func ticked(_ ticks: [OrbiWidgetState.Tick]) -> YourDaySnapshot {
+        let mine = ticks.filter { $0.day == date }
+        guard !mine.isEmpty else { return self }
+        let list: [Action] = actions.map { action in
+            guard let tick = mine.last(where: { $0.row == action.id }) else { return action }
+            return Action(id: action.id, name: action.name, minute: action.minute, timed: action.timed, done: tick.done, art: action.art)
+        }
+        return YourDaySnapshot(date: date, wake: wake, bed: bed, stops: stops, actions: list, plan: plan)
+    }
+}
+
 /// The day as it stands at one minute. Everything the widget decides is here.
 struct YourDayNow: Equatable, Sendable {
     enum Part: Equatable, Sendable { case morning, day, afternoon, evening, night }
@@ -58,6 +71,9 @@ struct YourDayNow: Equatable, Sendable {
         let minute: Int?
         let isMeal: Bool
         var art: YourDaySnapshot.Art? = nil
+
+        /// An action of the member's own, not a meal or a session.
+        var canTick: Bool { id.hasPrefix("habit.") || id.hasPrefix("track.") }
     }
 
     /// What the widget speaks of beside the circle.
@@ -78,6 +94,11 @@ struct YourDayNow: Equatable, Sendable {
             case .rest: nil
             }
         }
+    }
+
+    var headRow: Row? {
+        if case .row(let row, _, _) = head { return row }
+        return nil
     }
 
     let part: Part

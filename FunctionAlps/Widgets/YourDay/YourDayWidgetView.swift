@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -38,47 +39,91 @@ struct YourDayWidgetView: View {
 
     private func large(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         VStack(spacing: 0) {
-            dial(day, now, number: 46)
-            HStack(spacing: 10) {
+            dial(day, now, number: 46).frame(maxHeight: 214).layoutPriority(1)
+            HStack(spacing: 6) {
+                tick(now.headRow, day)
                 words(now, size: 23)
                 if let camera = Self.camera, mealNow(now) { Link(destination: camera) { cameraButton(48) } }
             }
-            .frame(minHeight: 54)
-            .padding(.top, 8)
-            // The drawing runs off the right edge, clear of the words.
+            .frame(minHeight: 52)
+            .padding(.top, 6)
+            // The drawing stands at the right, above the line and never on it.
             .background(alignment: .trailing) {
-                if !mealNow(now) { drawing(now).frame(width: 150, height: 78).offset(x: 34, y: -4) }
+                if !mealNow(now) { drawing(now).frame(width: 128, height: isSleep(now) ? 40 : 54).offset(x: 12) }
             }
             if !now.rows.isEmpty {
-                Rectangle().fill(Color.white.opacity(0.3)).frame(height: 0.75).padding(.top, 8).padding(.bottom, 4)
-                ForEach(now.rows.prefix(2)) { row in line(row) }
+                rule.padding(.top, 6).padding(.bottom, 2)
+                ForEach(now.rows.prefix(2)) { row in line(row, day) }
             }
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 12)
+        .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 10)
     }
 
     private func medium(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         HStack(spacing: 12) {
             dial(day, now, number: 31)
             VStack(alignment: .leading, spacing: 0) {
-                words(now, size: 21)
+                HStack(alignment: .top, spacing: 6) {
+                    words(now, size: 21).padding(.trailing, isPlan(now) || mealNow(now) ? 0 : 46)
+                    if let camera = Self.camera, mealNow(now) { Link(destination: camera) { cameraButton(46) } }
+                }
                 Spacer(minLength: 4)
-                if mealNow(now), let camera = Self.camera {
-                    HStack(alignment: .bottom, spacing: 8) {
-                        if let row = now.rows.first { Text(verbatim: thenLine(row)).font(sans(13)).opacity(0.88).lineLimit(2) }
+                if let next = nextLine(day, now) {
+                    rule.padding(.bottom, 6)
+                    HStack(alignment: .bottom, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(String(localized: "widget.day.thenWord", defaultValue: "Then")).font(sans(13)).opacity(0.8)
+                            Text(verbatim: next).font(sans(14)).lineLimit(1).minimumScaleFactor(0.85)
+                        }
                         Spacer(minLength: 0)
-                        Link(destination: camera) { cameraButton(44) }
+                        tick(now.headRow, day)
                     }
-                } else {
-                    drawing(now).frame(maxWidth: .infinity).frame(height: 66).offset(x: 18)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 6)
+            // Beside the words, which may run over it a little; the plan's way passes under them.
+            .background(alignment: isPlan(now) ? .bottomTrailing : .topTrailing) {
+                if !mealNow(now) {
+                    drawing(now)
+                        .frame(width: isPlan(now) ? 206 : 128, height: isPlan(now) ? 84 : (isSleep(now) ? 42 : 76))
+                        .offset(x: isPlan(now) ? 16 : 20, y: isSleep(now) ? 14 : 0)
+                }
+            }
         }
         .foregroundStyle(.white)
         .padding(.leading, 10).padding(.trailing, 16).padding(.vertical, 10)
+    }
+
+    private var rule: some View { Rectangle().fill(Color.white.opacity(0.3)).frame(height: 0.75) }
+
+    private func isPlan(_ now: YourDayNow) -> Bool {
+        if case .plan = now.head { return true }
+        return false
+    }
+
+    private func isSleep(_ now: YourDayNow) -> Bool { now.head.art == .sleep }
+
+    /// What follows, with its hour; the last thing of a day is bed.
+    private func nextLine(_ day: YourDaySnapshot, _ now: YourDayNow) -> String? {
+        guard case .row = now.head else { return nil }
+        guard let row = now.rows.first else { return String(localized: "widget.day.bedAt", defaultValue: "Bed, \(Self.clock(day.bed))") }
+        return row.minute.map { row.name + ", " + Self.clock($0) } ?? row.name
+    }
+
+    /// The circle that ticks an action, right on the widget: the next one takes its place.
+    @ViewBuilder
+    private func tick(_ row: YourDayNow.Row?, _ day: YourDaySnapshot) -> some View {
+        if let row, row.canTick {
+            Button(intent: OrbiTickIntent(row: row.id, done: true, day: day.date)) {
+                Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.4).frame(width: 22, height: 22)
+                    .frame(width: 34, height: 34).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "widget.day.tick", defaultValue: "Mark \(row.name) as done"))
+        }
     }
 
     private func small(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
@@ -161,19 +206,27 @@ struct YourDayWidgetView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func line(_ row: YourDayNow.Row) -> some View {
-        HStack(spacing: 12) {
-            Circle().strokeBorder(Color.white.opacity(0.75), lineWidth: 1.4).frame(width: 20, height: 20).accessibilityHidden(true)
+    private func line(_ row: YourDayNow.Row, _ day: YourDaySnapshot) -> some View {
+        HStack(spacing: 6) {
+            if row.canTick {
+                tick(row, day)
+            } else {
+                Circle().fill(Color.white.opacity(0.85)).frame(width: 6, height: 6).frame(width: 34, height: 34).accessibilityHidden(true)
+            }
             Text(verbatim: row.name).font(sans(16)).lineLimit(1)
             Spacer(minLength: 4)
             if let minute = row.minute { Text(verbatim: Self.clock(minute)).font(sans(14)).opacity(0.88) }
         }
-        .frame(height: 34)
+        .padding(.leading, -6)
+        .frame(height: 36)
     }
 
+    /// Clear glass: a widget cannot blur what is behind it, the light on its edge does the work.
     private func cameraButton(_ size: CGFloat) -> some View {
-        Image(systemName: "camera").font(.system(size: size * 0.4)).foregroundStyle(Color.dayWidget(0x1A1A16))
-            .frame(width: size, height: size).background(Color.white, in: Circle())
+        Image(systemName: "camera").font(.system(size: size * 0.38)).foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(LinearGradient(colors: [.white.opacity(0.34), .white.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
+            .overlay { Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1) }
             .accessibilityLabel(String(localized: "widget.day.photo", defaultValue: "Take a picture of your meal"))
     }
 
@@ -184,7 +237,7 @@ struct YourDayWidgetView: View {
     private func title(_ now: YourDayNow) -> String {
         switch now.head {
         case .row(let row, _, _): row.name
-        case .bed(let wait): String(localized: "widget.day.bed", defaultValue: "Bed in \(Self.wait(wait))")
+        case .bed: String(localized: "widget.day.bedWord", defaultValue: "Bed")
         case .plan(let plan): plan.title
         case .night: String(localized: "widget.day.night", defaultValue: "Good night")
         case .rest: String(localized: "widget.day.rest", defaultValue: "The rest of the day is yours")
@@ -194,11 +247,11 @@ struct YourDayWidgetView: View {
     private func sub(_ now: YourDayNow) -> String? {
         switch now.head {
         case .row(let row, let isNow, let wait):
-            if isNow, wait == 0, row.isMeal { return String(localized: "widget.day.picture", defaultValue: "Now · one picture is enough") }
-            if isNow, wait == 0 { return row.minute == nil ? nil : String(localized: "widget.day.now", defaultValue: "Now") }
+            if isNow, wait == 0 { return String(localized: "widget.day.now", defaultValue: "Now") }
             if wait <= YourDayNow.near { return String(localized: "widget.day.in", defaultValue: "In \(Self.wait(wait))") }
             return row.minute.map { String(localized: "widget.day.at", defaultValue: "At \(Self.clock($0))") }
-        case .bed, .rest: return nil
+        case .bed(let wait): return String(localized: "widget.day.in", defaultValue: "In \(Self.wait(wait))")
+        case .rest: return nil
         case .plan(let plan):
             guard let week = plan.week else { return String(localized: "widget.day.plan", defaultValue: "My plan") }
             return String(localized: "widget.day.planWeek", defaultValue: "My plan · week \(week)")
@@ -209,6 +262,7 @@ struct YourDayWidgetView: View {
     /// For the lock screen: never the name of the plan, anyone can read it there.
     private func headLine(_ now: YourDayNow) -> String {
         if case .plan = now.head { return now.rows.first.map { thenLine($0) } ?? String(localized: "food.life.day", defaultValue: "Your day") }
+        if case .bed(let wait) = now.head { return String(localized: "widget.day.bed", defaultValue: "Bed in \(Self.wait(wait))") }
         guard case .row(let row, _, _) = now.head, let minute = row.minute else { return title(now) }
         return row.name + " · " + Self.clock(minute)
     }

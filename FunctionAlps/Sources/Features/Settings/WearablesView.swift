@@ -146,7 +146,7 @@ struct WearablesView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .bottomTrailing) {
-            FineArt(.move).frame(width: 200, height: 200).opacity(0.6).offset(x: 60, y: 30)
+            FineArt(.heart).frame(width: 236, height: 236).offset(x: 24, y: 10).allowsHitTesting(false)
         }
     }
 
