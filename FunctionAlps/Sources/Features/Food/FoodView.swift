@@ -14,7 +14,7 @@ struct FoodView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .fuelSheet()
+        .background { Color(hex: LivingPage.food.deepTone).ignoresSafeArea() }
         .toolbar(.hidden, for: .navigationBar)
         // Back from a page that may have changed the plan (a cheaper dinner, a recipe eaten, another week).
         .onAppear {
@@ -47,6 +47,11 @@ struct FoodView: View {
     }
 }
 
+/// Loading, failed and empty stand on the page's own ground too, apart from the sheets hung on the screen.
+private struct FoodStateGround: ViewModifier {
+    func body(content: Content) -> some View { content.livingGround(.food).stands(on: .food) }
+}
+
 /// The section the tab opens on; the screenshot scenes ask for the other two.
 private func openingFoodSection() -> FoodSection {
     #if DEBUG
@@ -70,6 +75,10 @@ private struct FoodScreen: View {
     @State private var section = openingFoodSection()
     @State private var showDescribe = false
     @State private var cameraOff = false
+    @State private var showsEarlier = false
+
+    /// The rest of the page stands under the last meals: they must not push it out of reach.
+    private static let firstMeals = 3
 
     /// Orbi may ask for the grocery list. Apart from `body`, whose chain is long enough for the type-checker.
     private var asked: some View {
@@ -112,6 +121,7 @@ private struct FoodScreen: View {
             }
             .sheet(item: $plan.openMeal) { open in
                 RecipeCardView(plan: plan, open: open)
+                    .preferredColorScheme(.light)
             }
             .sheet(item: Binding(
                 get: { plan.swapRequest?.origin == .list ? plan.swapRequest : nil },
@@ -127,6 +137,7 @@ private struct FoodScreen: View {
                 if let list = plan.groceries.value {
                     GrocerySaveShareSheet(list: list) { plan.showShareSheet = false }
                         .presentationDetents([.large])
+                        .preferredColorScheme(.light)
                 }
             }
             .alert(String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
@@ -158,43 +169,41 @@ private struct FoodScreen: View {
     private var content: some View {
         switch model.state {
         case .loading:
-            FALoadingState()
+            FALoadingState().modifier(FoodStateGround())
         case .failed(let error):
             FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: error.userMessage) {
                 Task { await model.load() }
             }
+            .modifier(FoodStateGround())
         case .empty:
             FAErrorState(
                 title: String(localized: "home.notRegistered.title", defaultValue: "Almost there"),
                 message: String(localized: "home.notRegistered.message", defaultValue: "This account isn't linked to a FunctionAlps client profile yet. Finish onboarding on the FunctionAlps web app, then come back."),
                 retryTitle: String(localized: "action.retry", defaultValue: "Try again")
             ) { Task { await model.load() } }
+            .modifier(FoodStateGround())
         case .loaded(let content):
             page(content)
         }
     }
 
+    /// The page on its own ground: its name and the three sections, room for the molecules, then the cards (approved picture `OwnFood`).
     private func page(_ content: FoodViewModel.Content) -> some View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    hero(content)
-                    KitchenSheet {
-                        FoodTabs(selection: section) { section = $0 }
-                        switch section {
-                        case .logging:
-                            logging(content)
-                            Color.clear.frame(height: 1).id("food-bottom")
-                        case .plan:
-                            PlanView(plan: plan) { section = .groceries }
-                        case .groceries:
-                            GroceriesView(plan: plan)
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    FoodPageTop(selection: section) { section = $0 }
+                    VStack(alignment: .leading, spacing: 32) { cards(content) }
                 }
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, FASpacing.navBarClearance)
+                .foregroundStyle(LivingPage.food.ink)
+                .reportsUnderClock()
                 .steadyWidth().environment(\.pageScroll, proxy)
+                .livingGround(.food)
+                .stands(on: .food)
             }
-            .ignoresSafeArea(edges: .top)
             .scrollDismissesKeyboard(.interactively)
             .refreshable {
                 await model.load(refresh: true)
@@ -212,34 +221,52 @@ private struct FoodScreen: View {
             }
             #endif
         }
-        .clockVeil()
+        .clockVeil(on: .food)
     }
 
     @ViewBuilder
-    private func hero(_ content: FoodViewModel.Content) -> some View {
+    private func cards(_ content: FoodViewModel.Content) -> some View {
         switch section {
-        case .logging: FoodScanHero(plan: plan.todayDay, meals: content.meals, today: model.todayMeals(content)) { capture.openScan() }
-        case .plan: PlanHero(plan: plan)
-        case .groceries: GroceriesHero(plan: plan)
+        case .logging:
+            logging(content)
+            Color.clear.frame(height: 1).id("food-bottom")
+        case .plan:
+            PlanHero(plan: plan)
+            PlanView(plan: plan) { section = .groceries }
+        case .groceries:
+            GroceriesHero(plan: plan)
+            GroceriesView(plan: plan)
         }
     }
 
+    /// Today's meals and the ways to add one, the last ones, what they add up to, then the rest of the member's day.
     @ViewBuilder
     private func logging(_ content: FoodViewModel.Content) -> some View {
+        FoodDayCard(meals: model.todayMeals(content), profile: content.member.profile, onOpen: { openMacros(content) }, onPart: { router.push($0.route) }) { capture.openScan() }
         plannedNow(content.member.profile)
         // "I ate this" that did not go through is said here too, not only on the plan.
         if let message = plan.errorMessage { PlanNotice(message: message) { plan.errorMessage = nil } }
+        VStack(alignment: .leading, spacing: 14) { logMeal }
+        VStack(alignment: .leading, spacing: 14) { recent(content) }.id("food-recent")
+        VStack(alignment: .leading, spacing: 14) { today(content) }.id("food-today")
+        day
+    }
+
+    /// The day around the meals: its dial, the drinks, the supplements and the kitchen.
+    @ViewBuilder
+    private var day: some View {
         YourDayCard(today: plan.range?.from, actions: HomeRows.dots(dependencies), supplements: true)
         ExplainSpot(.foodDay)
-        VStack(alignment: .leading, spacing: 14) { logMeal }
-        VStack(alignment: .leading, spacing: 14) { today(content) }.id("food-today")
         DrinksCard()
         FoodSupplementsSection().id("food-supplements")
         FoodLifeSection(life: dependencies.foodLife)
-        VStack(alignment: .leading, spacing: 14) { recent(content) }.id("food-recent")
     }
 
-    /// The meal the plan has for this hour, right under the scan.
+    private func openMacros(_ content: FoodViewModel.Content) {
+        router.push(content.member.profile?.hasBodyData == true ? .macros : .nutritionTargets)
+    }
+
+    /// The meal the plan has for this hour, right under the day's card.
     private var nowMeal: PlannedMeal? { FoodScanTop.planned(plan.todayDay, hour: HomeClock.hour()) }
 
     @ViewBuilder
@@ -282,7 +309,6 @@ private struct FoodScreen: View {
     private func today(_ content: FoodViewModel.Content) -> some View {
         let profile = content.member.profile
         let meals = model.todayMeals(content)
-        let openMacros: () -> Void = { router.push(profile?.hasBodyData == true ? .macros : .nutritionTargets) }
         HStack(spacing: 12) {
             FuelHeading(String(localized: "food.soFar", defaultValue: "So far today"))
             NavigationLink(value: Route.nutritionTargets) {
@@ -290,14 +316,16 @@ private struct FoodScreen: View {
                     Text(String(localized: "life.week.targets", defaultValue: "Your targets")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
                 }
-                .foregroundStyle(HomeTheme.day.button)
+                .foregroundStyle(LivingPage.food.ink)
+                .groundShade()
                 .fixedSize()
+                .padding(.trailing, 8)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
-        FoodTodayCard(meals: meals, profile: profile, onOpen: openMacros) { router.push($0.route) }
+        FoodTodayCard(meals: meals, profile: profile) { openMacros(content) }
         QualityCards(scores: MacroPageMath.quality(meals), fact: QualityFacts(meals: meals).line)
         FoodMicrosPane(trend: model.microTrend(content), today: MicroCoverage.overallDetail(meals: meals, sex: profile?.sex))
         CoachLink(topic: nil)
@@ -306,19 +334,28 @@ private struct FoodScreen: View {
     @ViewBuilder
     private func recent(_ content: FoodViewModel.Content) -> some View {
         let meals = model.recentMeals(content)
+        let shown = showsEarlier ? meals : Array(meals.prefix(Self.firstMeals))
         FuelHeading(String(localized: "data.recentMeals", defaultValue: "Recent meals"))
         if meals.isEmpty {
             Button { capture.openScan() } label: {
                 Text(String(localized: "food.empty.cta", defaultValue: "＋ No meals yet · snap your first"))
                     .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(HomeTheme.day.muted)
+                    .foregroundStyle(LivingPage.food.ink)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .fuelPane()
             }
             .buttonStyle(.plain)
         } else {
-            MealCardList(meals: meals, profile: content.member.profile, today: ISO8601.dayString(Date(), calendar: .current), felt: { MealFeltWord(model.reactions[$0.id]) }, more: more)
+            MealCardList(meals: shown, profile: content.member.profile, today: ISO8601.dayString(Date(), calendar: .current), felt: { MealFeltWord(model.reactions[$0.id]) }, more: more)
+            if meals.count > Self.firstMeals { earlier }
         }
+    }
+
+    private var earlier: some View {
+        TrendTextLink(title: showsEarlier
+            ? String(localized: "trends.food.fewerMeals", defaultValue: "Show fewer meals")
+            : String(localized: "trends.food.moreMeals", defaultValue: "Show earlier meals"), chevron: false) { showsEarlier.toggle() }
+            .groundShade().padding(.horizontal, 8)
     }
 
     /// Log again and favorite, by a long press on a card.

@@ -24,15 +24,14 @@ struct FoodDayTotals: Equatable, Sendable {
     }
 }
 
-/// Today's energy in words, over the day drawn in lines: what was eaten at its hour and what is still to come. Under it the five small
-/// instruments, whose names wear the colours of the lines: they are the drawing's legend too, and each opens its page. The rest of the card
-/// opens the macros, or the targets set-up while body data is missing.
+/// Today's energy in words, over the day drawn in lines: what was eaten at its hour and what is still to come, with the names of the lines
+/// under it. The five instruments stand on the page's first card (`FoodDayCard`). The card opens the macros, or the targets set-up while
+/// body data is missing.
 struct FoodTodayCard: View {
     let meals: [MealLog]
     let profile: MemberProfile?
     var extras = FoodDayPicture.Extras()
     let onOpen: () -> Void
-    let onPart: (FuelShare.Kind) -> Void
 
     private static let drawing: CGFloat = 200
 
@@ -41,21 +40,16 @@ struct FoodTodayCard: View {
 
     var body: some View {
         FoodDayReader(meals: meals, extras: extras) { picture in
-            VStack(alignment: .leading, spacing: 0) {
-                day(picture)
-                FuelInstrumentRow(shares: FuelShare.all(meals: meals, profile: profile), large: true, namesInColour: true, onOpen: onPart)
-                    .padding(.horizontal, 14).padding(.top, 16)
-            }
-            .padding(.bottom, 18)
-            .foregroundStyle(Color.white)
-            .background { ground }
-            .modifier(DeepCardRim())
-            .fuelClock()
+            day(picture)
+                .padding(.bottom, 20)
+                .foregroundStyle(Color.white)
+                .background { ground }
+                .modifier(DeepCardRim())
+                .fuelClock()
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    /// Everything above the instruments is one button.
     private func day(_ picture: FoodDayPicture) -> some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 0) {
@@ -63,7 +57,7 @@ struct FoodTodayCard: View {
                 FoodDayDrawing(picture: picture)
                     .frame(height: Self.drawing)
                     .overlay { FoodDayHours(picture: picture, height: Self.drawing) }
-                FoodDayLegend(showsLines: false).padding(.horizontal, 20).padding(.top, 26)
+                FoodDayLegend(picture).padding(.horizontal, 20).padding(.top, 26)
             }
             .padding(.top, 18)
             .frame(maxWidth: .infinity, alignment: .leading)

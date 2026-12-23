@@ -85921,6 +85921,38 @@
           }
         }
       }
+    },
+    "food.day.count.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One meal today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un repas aujourd’hui"
+          }
+        }
+      }
+    },
+    "food.day.count.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld meals today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld repas aujourd’hui"
+          }
+        }
+      }
     }
   }
 }

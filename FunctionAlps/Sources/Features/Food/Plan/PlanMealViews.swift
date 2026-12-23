@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The top of the plan: the meal that comes next, on its own photo. Without a plan, the moving green and a title.
+/// The first card of the plan: the meal that comes next, on its own photo. Without a plan, the moving green and a title.
 struct PlanHero: View {
     @Bindable var plan: MealPlanViewModel
 

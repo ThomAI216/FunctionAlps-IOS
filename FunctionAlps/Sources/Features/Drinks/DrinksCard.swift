@@ -12,7 +12,7 @@ struct DrinksCard: View {
             if service.phase != .unavailable { card }
         }
         .task { await service.load() }
-        .sheet(isPresented: $choosing) { DrinkAddSheet(service: service, day: service.todayKey) }
+        .sheet(isPresented: $choosing) { DrinkAddSheet(service: service, day: service.todayKey).offGround() }
     }
 
     private var card: some View {

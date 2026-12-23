@@ -82,6 +82,7 @@ struct QualityCards: View {
         .fuelClock()
         .sheet(item: $explaining) { kind in
             ScoreExplainerView(kind: kind, mealScore: ofOneMeal ? scores.map { kind.value(in: $0) } : nil)
+                .offGround()
         }
     }
 }
