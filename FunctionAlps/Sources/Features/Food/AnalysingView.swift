@@ -50,6 +50,13 @@ struct AnalysingView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
+                    if !isPhoto, let words = model.request.input.trimmedDescription {
+                        Text(verbatim: "“\(words)”").font(FATypography.sans(17, relativeTo: .body))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(4).minimumScaleFactor(0.8)
+                            .padding(.top, -14)
+                            .accessibilityHidden(true)
+                    }
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(steps, id: \.label) { stepRow($0) }
                     }
@@ -73,19 +80,19 @@ struct AnalysingView: View {
                     .frame(width: side - 52, height: side - 52)
                     .clipShape(Circle())
             } else {
-                VStack(spacing: 12) {
-                    FAOrbMark(size: side * 0.3, tone: .white)
-                    Text(verbatim: "“\(model.request.input.trimmedDescription ?? "")”")
-                        .font(FATypography.display(19, relativeTo: .title3))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(4).minimumScaleFactor(0.8)
-                }
-                .padding(.horizontal, side * 0.16)
+                MealArt(input: described, style: .plate)
+                    .frame(width: side - 40, height: side - 40)
             }
         }
         .frame(width: side, height: side)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isPhoto ? String(localized: "capture.photo.a11y", defaultValue: "Your meal photo") : model.request.input.trimmedDescription ?? "")
+    }
+
+    /// The member's words until the foods are known, then the foods themselves.
+    private var described: MealArtInput {
+        let found = MealArtInput(meal: model.latest)
+        return found.foods.isEmpty ? MealArtInput(words: model.request.input.trimmedDescription ?? "") : found
     }
 
     private var title: String {

@@ -322,3 +322,13 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - Lab line: `FineArtKind.standing` shows the released status only (in the band, just outside, far from it). A true position needs ranges in the release contract (CLINICAL).
 - Library: the track's days are whole cards; energy has its own bright yellow (`FuelGround.Look.sun`).
 - "Your day" widget: nothing written in the circle, one small dot an hour.
+
+## A meal's page, the same after a scan and days later (2026-12-23, the owner's words and approved mockup; new in iOS, no Expo counterpart)
+
+- **One order on both pages** (`MealResultPage`, `MealDetailView`): the member's photo, or the meal drawn; the name with its hour small at the end of the line; the foods; the energy; the quality of the plate; the digestion and how it went; every micronutrient. A food's row opens the edit, "Add something I missed" opens it with an empty line, Orbi's "Did I get it right?" goes back up to it.
+- **The drawn plate** (`MealArt`, layout in `MealArtPlan`, tested): a meal without a photo is drawn from its own foods and macros, the same plate every time for the same meal. Also in the reading circle for a described meal, from the member's words. A photo always wins.
+- **The five instruments** (`MealNumbersCard`, `MealShareRow`): the kit's `FuelInstrument`, filled to the meal's share of the day's target. No target: whole and without a percent. No value: "No data".
+- **Quality** (`MealScoresPane`): each score with one reason, from `MealScoring` (`ScoreResult.reason`), whose sentences are now in the string catalogue.
+- **Estimated digestion profile** (`MealDigestionSection`, `MealDigestionProfile`): `member_meal_digestion` (docs/MEAL_DIGESTION.md). The range of hours is said, `drawn_minutes` only shapes the drawing, each line stands against a usual meal. A possible dip is only ever a question; the member's own answers show when the server has counted enough of them. No result, or a server without the function: the section is not there.
+- **"How did it go?"** (`MealFeltSection`, replaces `MealReactionSheet`): four thin cards in the check-in's look, saved in place. Same row in `nb_meal_reactions`; focus has no column and stays in `responses`. The notification `meal/<id>?rate=1` scrolls to it.
+- **Micronutrients** (`MealNutrientsSection`): minerals as tiles that fill, vitamins with their molecule, fatty acids on one card, each with the food that brought most of it (`MealNutrientSource`, silent when the foods explain less than half) and a tap to its page. What is not known is named in words.

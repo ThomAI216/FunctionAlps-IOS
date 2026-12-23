@@ -155,9 +155,12 @@ enum ShowcaseData {
     ], scores: MealScores(inflammation: 84, glycemic: 79, digestion: 81))
 
     private static let dinner = Plate(type: .dinner, hour: 19, minute: 30, name: "Baked salmon, sweet potato and green beans", photo: dinnerPlate, items: [
-        MealItem(name: "baked salmon", estimatedGrams: 130, kcal: 270, proteinG: 28, carbsG: 0, fatG: 17, flags: ["omega3"]),
-        MealItem(name: "sweet potato", estimatedGrams: 150, kcal: 129, proteinG: 2.4, carbsG: 30, fatG: 0.2, fiberG: 4.5, flags: ["fiber"]),
-        MealItem(name: "green beans", estimatedGrams: 100, kcal: 31, proteinG: 1.8, carbsG: 7, fatG: 0.2, fiberG: 2.7, flags: ["plants"]),
+        MealItem(name: "baked salmon", estimatedGrams: 130, kcal: 270, proteinG: 28, carbsG: 0, fatG: 17, flags: ["omega3"],
+                 micros: ["epa_mg": 740, "dha_mg": 1180, "vitamin_d_mcg": 13, "b12_mcg": 4.6, "selenium_mcg": 36, "iodine_mcg": 30, "phosphorus_mg": 320, "potassium_mg": 480, "magnesium_mg": 35, "choline_mg": 100]),
+        MealItem(name: "sweet potato", estimatedGrams: 150, kcal: 129, proteinG: 2.4, carbsG: 30, fatG: 0.2, fiberG: 4.5, flags: ["fiber"],
+                 micros: ["vitamin_a_mcg": 590, "potassium_mg": 510, "magnesium_mg": 28, "vitamin_c_mg": 29, "iron_mg": 1, "calcium_mg": 45, "zinc_mg": 0.4]),
+        MealItem(name: "green beans", estimatedGrams: 100, kcal: 31, proteinG: 1.8, carbsG: 7, fatG: 0.2, fiberG: 2.7, flags: ["plants"],
+                 micros: ["folate_mcg": 40, "vitamin_c_mg": 12, "magnesium_mg": 23, "iron_mg": 1, "zinc_mg": 0.9, "potassium_mg": 250, "calcium_mg": 37]),
     ], scores: MealScores(inflammation: 88, glycemic: 72, digestion: 80))
 
     private static let snack = Plate(type: .snack, hour: 10, minute: 30, name: "Apple and almonds", photo: nil, items: [
@@ -208,7 +211,12 @@ enum ShowcaseData {
         return out.filter { $0.loggedAt >= since && $0.loggedAt <= now }
     }
 
-    static func meal(id: String) -> MealLog? { meals(since: .distantPast).first { $0.id == id } }
+    /// The salmon dinner again, told in words instead of photographed.
+    static let drawnMealId = "showcase-meal-drawn"
+    static func meal(id: String) -> MealLog? {
+        guard id == drawnMealId else { return meals(since: .distantPast).first { $0.id == id } }
+        return meal(Plate(type: dinner.type, hour: dinner.hour, minute: dinner.minute, name: dinner.name, photo: nil, items: dinner.items, scores: dinner.scores), ago: 1, id: id)
+    }
 
     // MARK: Scores (the shape `member-scores` returns, so it decodes like the real thing)
 

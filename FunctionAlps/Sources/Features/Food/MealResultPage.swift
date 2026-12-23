@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The meal once it is read (owner, 2026-12-23): the plate across the top with its name, then on the cream sheet its energy and macros on
-/// the moving green, the foods, the three scores, and one button.
+/// The meal once it is read (owner, 2026-12-23): the plate across the top, then on the cream sheet its name and hour, the foods it found,
+/// its energy, the quality of the plate, its digestion and how it went, and every micronutrient in it.
 struct MealResultPage: View {
     @Bindable var model: CaptureViewModel
     let onFinish: () -> Void
@@ -10,6 +10,7 @@ struct MealResultPage: View {
 
     @Environment(AppDependencies.self) private var dependencies
     @State private var lens: ProtocolLayer?
+    @State private var nutrient: MealNutrientLink?
     private var meal: MealLog? { model.displayed }
     private var numbersReady: Bool { meal?.status == .complete && meal?.scores != nil }
     private var editing: Bool { model.edit?.editing ?? false }
@@ -17,31 +18,22 @@ struct MealResultPage: View {
     private var needsAttention: Bool { if case .attention = model.phase { return true } else { return false } }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 0) {
-                MealPlateTop(photo: model.request.input.photos.first.flatMap(UIImage.init(data:)), meal: meal)
-                VStack(alignment: .leading, spacing: 16) {
-                    if needsAttention, let meal {
-                        attention(meal)
-                    } else {
-                        MealNumbersCard(meal: meal, ready: numbersReady).opacity(reanalyzing ? 0.5 : 1)
-                        foods
-                        if numbersReady, !editing, let scores = meal?.scores {
-                            MealScoresPane(scores: scores).opacity(reanalyzing ? 0.5 : 1)
-                        }
-                    }
-                    if !editing { next }
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    MealPlateTop(photo: model.request.input.photos.first.flatMap(UIImage.init(data:)), meal: meal)
+                    VStack(alignment: .leading, spacing: 30) { sheet(proxy) }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 28)
+                        .padding(.bottom, 40)
+                        .frame(maxWidth: .infinity)
+                        .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)) }
+                        .reportsUnderClock()
+                        .padding(.top, -34)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 20)
-                .padding(.bottom, 40)
-                .frame(maxWidth: .infinity)
-                .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous)) }
-                .reportsUnderClock()
-                .padding(.top, -36)
             }
+            .ignoresSafeArea(edges: .top)
         }
-        .ignoresSafeArea(edges: .top)
         .clockVeil()
         .background(HomeTheme.day.sheetTop.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
@@ -53,6 +45,8 @@ struct MealResultPage: View {
         .sheet(item: Binding(get: { lens?.why }, set: { lens?.why = $0 })) { flag in
             ProtocolWhySheet(flag: flag).presentationDetents([.medium]).presentationDragIndicator(.visible)
         }
+        // This page covers the tabs, so a nutrient's page opens over it.
+        .sheet(item: $nutrient) { MealNutrientPage(link: $0) }
         .overlay(alignment: .bottom) {
             if let food = model.edit?.learnedFood {
                 LearnedToast(food: food) { model.edit?.learnedFood = nil }
@@ -62,20 +56,54 @@ struct MealResultPage: View {
         .animation(.spring(duration: 0.35, bounce: 0.15), value: model.edit?.learnedFood)
     }
 
+    @ViewBuilder private func sheet(_ proxy: ScrollViewProxy) -> some View {
+        let dim: Double = reanalyzing ? 0.5 : 1
+        VStack(alignment: .leading, spacing: 14) {
+            MealTitle(name: meal?.displayName ?? String(localized: "capture.scanning.plate", defaultValue: "Scanning your plate…"),
+                      hour: meal.map { $0.loggedAt.formatted(date: .omitted, time: .shortened) })
+            if !needsAttention { foods }
+        }
+        .id("meal.foods")
+        if needsAttention, let meal {
+            attention(meal)
+        } else {
+            MealNumbersCard(meal: meal, ready: numbersReady).opacity(dim)
+            if !editing { read(dim) }
+        }
+        if !editing {
+            if numbersReady, let edit = model.edit, edit.canAdjust {
+                MealOrbiAsk {
+                    edit.beginEdit()
+                    withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo("meal.foods", anchor: .top) }
+                }
+            }
+            next
+        }
+    }
+
+    /// What the finished meal says. The digestion and the nutrients are the stored meal's: the server counts them, not the local edit.
+    @ViewBuilder private func read(_ dim: Double) -> some View {
+        if numbersReady, let meal, let scores = meal.scores { MealScoresPane(scores: scores, items: meal.items).opacity(dim) }
+        if let stored = model.latest, stored.isAnalysed {
+            VStack(alignment: .leading, spacing: 18) {
+                MealDigestionSection(meal: stored).opacity(dim)
+                MealFeltSection(mealId: stored.id)
+            }
+            MealNutrientsSection(meal: stored) { nutrient = MealNutrientLink(route: $0) }.opacity(dim)
+        }
+    }
+
     @ViewBuilder private var foods: some View {
         if editing, let edit = model.edit {
             MealItemsEditor(model: edit).fuelPane(radius: 28, padding: 18)
         } else if let meal, !meal.items.isEmpty {
+            let edit: (() -> Void)? = model.edit.flatMap { edit in edit.canAdjust && !edit.reanalyzing ? { edit.beginEdit() } : nil }
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(localized: "meal.items.title", defaultValue: "On the plate"))
-                    .font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
-                    .accessibilityAddTraits(.isHeader)
                 if numbersReady, let flags = lens?.flags, flags.isEmpty { ProtocolFitsLine() }
-                MealItemRows(items: meal.items, numbersReady: numbersReady && !reanalyzing, protocolFlags: lens?.flags) { lens?.why = $0 }
-                if numbersReady { FlagLegend(flags: FoodFlag.flags(in: meal.items)) }
+                MealItemRows(items: meal.items, numbersReady: numbersReady && !reanalyzing, protocolFlags: lens?.flags, onWhy: { lens?.why = $0 }, onEdit: edit)
                 if let edit = model.edit { MealAdjustBar(model: edit) }
+                if numbersReady { FlagLegend(flags: FoodFlag.flags(in: meal.items)) }
             }
-            .fuelPane(radius: 28, padding: 18)
         }
     }
 
@@ -93,7 +121,7 @@ struct MealResultPage: View {
             // The question above carries the main button; leaving is the quiet way out.
             quiet(String(localized: "capture.keep", defaultValue: "Keep it as is"), action: onFinish)
         } else {
-            FuelButton(title: String(localized: "capture.goHome", defaultValue: "Go back to home")) {
+            FuelButton(title: String(localized: "meal.saveToday", defaultValue: "Save to today")) {
                 model.edit?.persistOnExit()
                 onFinish()
             }
@@ -130,143 +158,5 @@ struct MealResultPage: View {
             }
         }
         .padding(.horizontal, 4)
-    }
-}
-
-// MARK: - Its pieces
-
-/// The plate across the top of the page, its name on it.
-private struct MealPlateTop: View {
-    let photo: UIImage?
-    let meal: MealLog?
-
-    var body: some View {
-        Color.clear
-            .frame(height: 360)
-            .frame(maxWidth: .infinity)
-            .background {
-                // The picture fills more than its place: it is cut to it here.
-                Color.clear.overlay { picture }.overlay {
-                    LinearGradient(stops: [.init(color: .black.opacity(0.28), location: 0), .init(color: .clear, location: 0.35), .init(color: .black.opacity(0.66), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                }
-                .clipped()
-                .stretchesOnPull()
-                .allowsHitTesting(false)
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 6) {
-                    if photo == nil {
-                        Text(String(localized: "meal.mockup", defaultValue: "Mockup image · to illustrate your plate"))
-                            .font(FATypography.sans(13, relativeTo: .footnote))
-                    }
-                    Text(meal?.displayName ?? String(localized: "capture.scanning.plate", defaultValue: "Scanning your plate…"))
-                        .font(FATypography.display(32, relativeTo: .largeTitle))
-                        .lineLimit(3).minimumScaleFactor(0.7)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 20).padding(.bottom, 54)
-            }
-    }
-
-    @ViewBuilder private var picture: some View {
-        if let photo {
-            Image(uiImage: photo).resizable().scaledToFill()
-        } else {
-            FuelGround(.green)
-                .overlay {
-                    AsyncImage(url: MealPlaceholderImage.url(mealType: meal?.mealType, dishName: meal?.name ?? "")) { phase in
-                        if case .success(let image) = phase { image.resizable().scaledToFill() }
-                    }
-                }
-        }
-    }
-}
-
-/// The meal's energy and macros. Before they are known the card says what is happening: a zero would read as a fact.
-private struct MealNumbersCard: View {
-    let meal: MealLog?
-    let ready: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if ready, let meal {
-                FuelNumber(value: "\(Int((meal.totalCalories ?? 0).rounded()))", unit: String(localized: "recipe.kcal", defaultValue: "kcal"), size: 60)
-                HStack(alignment: .top, spacing: 12) {
-                    part(String(localized: "macros.protein", defaultValue: "Protein"), meal.totalProteinG, .protein)
-                    part(String(localized: "macros.carbs", defaultValue: "Carbs"), meal.totalCarbsG, .carbs)
-                    part(String(localized: "macros.fats", defaultValue: "Fats"), meal.totalFatG, .fat)
-                }
-                Label(String(localized: "meal.logged", defaultValue: "Logged to your day"), systemImage: "checkmark")
-                    .font(FATypography.sans(15, relativeTo: .callout))
-            } else {
-                HStack(spacing: 12) {
-                    ProgressView().tint(.white)
-                    Text(meal?.items.isEmpty == false
-                        ? String(localized: "meal.working.pricing", defaultValue: "Looking up the nutrition…")
-                        : String(localized: "meal.working.reading", defaultValue: "Reading your plate…"))
-                        .font(FATypography.sans(17, relativeTo: .body))
-                }
-                .frame(minHeight: 60)
-            }
-        }
-        .fuelGroundCard(.green, padding: 22, radius: 32)
-        .animation(.easeInOut(duration: 0.5), value: ready)
-    }
-
-    private func part(_ name: String, _ grams: Double?, _ tint: FuelTint) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Capsule().fill(tint.onColour).frame(height: 4).accessibilityHidden(true)
-            FuelNumber(value: grams.map { "\(Int($0.rounded()))" } ?? "–", unit: "g", size: 26)
-            Text(name).font(FATypography.sans(14, relativeTo: .footnote)).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// The three scores, a line each with what it says; a tap explains it.
-private struct MealScoresPane: View {
-    let scores: MealScores
-    @State private var explaining: MealScoreKind?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(String(localized: "meal.scores.title", defaultValue: "How this meal reads"))
-                .font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(MealScoreKind.allCases) { kind in
-                if kind != MealScoreKind.allCases.first { Rectangle().fill(HomeTheme.day.ink.opacity(0.1)).frame(height: 0.7) }
-                line(kind)
-            }
-        }
-        .fuelPane(radius: 28, padding: 18)
-        .sheet(item: $explaining) { kind in
-            ScoreExplainerView(kind: kind, mealScore: kind.value(in: scores))
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
-    }
-
-    private func line(_ kind: MealScoreKind) -> some View {
-        let value = kind.value(in: scores)
-        return Button { explaining = kind } label: {
-            HStack(spacing: 14) {
-                ScoreWheel(value: value, color: kind.color, size: 56)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(kind.title).font(FATypography.sans(17, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-                    Text(kind.verdict(value)).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(kind.title): \(value) out of 100. \(kind.verdict(value))")
     }
 }

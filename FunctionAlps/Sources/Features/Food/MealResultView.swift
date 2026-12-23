@@ -11,6 +11,7 @@ struct MealItemRows: View {
     /// The Protocol Lens (coached mode only): nil = the layer is invisible.
     var protocolFlags: [ProtocolLens.Flag]? = nil
     var onWhy: (ProtocolLens.Flag) -> Void = { _ in }
+    var onEdit: (() -> Void)? = nil
     @State private var revealedItems = 0
     @State private var revealedNumbers = 0
 
@@ -19,14 +20,14 @@ struct MealItemRows: View {
             ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                 if i >= revealedItems {
                     VStack(alignment: .leading, spacing: 7) {
-                        ShimmerBar(height: 13, radius: 7).frame(maxWidth: 200)
-                        ShimmerBar(height: 11, radius: 6).frame(maxWidth: 280)
+                        ShimmerBar(height: 13, radius: 7).frame(maxWidth: 170)
+                        ShimmerBar(height: 11, radius: 6).frame(maxWidth: 230)
                     }
-                    .padding(.vertical, 12)
+                    .padding(.leading, 54)
+                    .frame(minHeight: 68)
                 } else {
-                    MealItemRow(item: item, numbers: numbersReady && i < revealedNumbers, protocolFlag: protocolFlags?.first { $0.item == item.name }, onWhy: onWhy)
+                    MealItemRow(item: item, numbers: numbersReady && i < revealedNumbers, protocolFlag: protocolFlags?.first { $0.item == item.name }, onWhy: onWhy, onEdit: onEdit)
                 }
-                Divider().overlay(FAColor.separator)
             }
         }
         .task(id: items.count) {
@@ -47,67 +48,93 @@ struct MealItemRows: View {
     }
 }
 
-/// One ingredient: name · grams, its flags, then the per-item macro line (or a shimmer).
+/// One food of the meal: its pictogram, its name, protein, carbs and fats, then its energy and amount. The whole row opens the edit.
 struct MealItemRow: View {
     let item: MealItem
     var numbers = true
     var protocolFlag: ProtocolLens.Flag? = nil
     var onWhy: (ProtocolLens.Flag) -> Void = { _ in }
+    var onEdit: (() -> Void)? = nil
+
+    private var priced: Bool { numbers && item.kcal != nil && !item.needsReview }
+    /// The household amount the member picked says more than grams.
+    private var amount: String? {
+        item.portionLabel.map { String(localized: String.LocalizationValue($0)) } ?? item.estimatedGrams.map { "\(Int($0.rounded())) g" }
+    }
 
     var body: some View {
-        let flags = FoodFlag.flags(of: item)
-        let shown = flags.prefix(4)
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(item.name.prefix(1).uppercased() + String(item.name.dropFirst()) + (item.estimatedGrams.map { " · \(Int($0.rounded()))g" } ?? ""))
-                    .font(FATypography.sans(16, .medium, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-                Spacer(minLength: 6)
-                HStack(spacing: 6) {
-                    ForEach(Array(shown)) { FoodFlagIcon(flag: $0) }
-                    if flags.count > shown.count {
-                        Text("+\(flags.count - shown.count)").font(FATypography.sans(9.5, .bold, relativeTo: .caption2)).foregroundStyle(FAColor.inkSecondary)
-                    }
+        HStack(alignment: .center, spacing: 14) {
+            MealFoodMark(item: item)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.name.prefix(1).uppercased() + String(item.name.dropFirst())).font(FATypography.sans(16.5, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if priced, let kcal = item.kcal { energy(kcal) }
                 }
-            }
-            if item.fromHabit == true {
-                // The server filled or adjusted this item from the member's own habits — said out loud; removing it works as for any item.
-                let label = String(localized: "meal.item.fromHabit", defaultValue: "From your habits")
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
-                    Text(label)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    detail
+                    Spacer(minLength: 4)
+                    if let amount { Text(amount).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted).lineLimit(1).fixedSize() }
                 }
-                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(label)
-            }
-            if let protocolFlag { ProtocolMarker(flag: protocolFlag, onWhy: onWhy) }
-            if item.needsReview {
-                // The resolver could not identify this food and answered with zeros — said out loud, never counted silently.
-                Text(String(localized: "meal.item.notCounted", defaultValue: "Not in our food database · not counted"))
-                    .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(FuelTint.fat.deep)
-            } else if numbers, let kcal = item.kcal {
-                Self.numbersLine(item, kcal: kcal)
-                    .font(FATypography.sans(14, relativeTo: .footnote))
-            } else {
-                // A zero here would read as a FACT, so the space where the numbers go shimmers instead.
-                ShimmerBar(height: 10, radius: 5).frame(maxWidth: 210).padding(.top, 2)
+                if item.fromHabit == true { habit }
+                if let protocolFlag { ProtocolMarker(flag: protocolFlag, onWhy: onWhy) }
             }
         }
         .padding(.vertical, 10)
+        .frame(minHeight: 68)
+        .contentShape(Rectangle())
+        .onTapGesture { onEdit?() }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(onEdit == nil ? [] : .isButton)
+        .accessibilityAction { onEdit?() }
     }
 
-    /// One step at a time: as a single sum, newer compilers give up on it.
-    private static func numbersLine(_ item: MealItem, kcal: Double) -> Text {
-        let energy: Text = Text("\(Int(kcal.rounded())) kcal").foregroundColor(FAColor.forestSoft).bold()
-        let dot: Text = Text("  ·  ").foregroundColor(FAColor.inkSecondary)
-        let gap: Text = Text("  ").foregroundColor(FAColor.inkSecondary)
-        let protein: Text = Text("P \(Int((item.proteinG ?? 0).rounded()))").foregroundColor(FAColor.protein).bold()
-        let carbs: Text = Text("C \(Int((item.carbsG ?? 0).rounded()))").foregroundColor(FAColor.carbs).bold()
-        let fat: Text = Text("F \(Int((item.fatG ?? 0).rounded()))").foregroundColor(FuelTint.fat.deep).bold()
-        let start: Text = energy + dot + protein
-        let line: Text = start + gap + carbs
-        return line + gap + fat
+    private func energy(_ kcal: Double) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(verbatim: "\(Int(kcal.rounded()))").font(FATypography.sans(16.5, relativeTo: .body)).monospacedDigit()
+            Text(String(localized: "recipe.kcal", defaultValue: "kcal")).font(FATypography.sans(13, relativeTo: .footnote))
+        }
+        .foregroundStyle(HomeTheme.day.ink)
+        .lineLimit(1).fixedSize()
+    }
+
+    @ViewBuilder private var detail: some View {
+        if item.needsReview {
+            // The resolver could not identify this food and answered with zeros — said out loud, never counted silently.
+            Text(String(localized: "meal.item.notCounted", defaultValue: "Not in our food database · not counted"))
+                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FuelTint.fat.deep)
+        } else if priced {
+            FlowLayout(spacing: 9) {
+                macro(String(localized: "macros.protein", defaultValue: "Protein"), item.proteinG, .protein)
+                macro(String(localized: "macros.carbs", defaultValue: "Carbs"), item.carbsG, .carbs)
+                macro(String(localized: "macros.fats", defaultValue: "Fats"), item.fatG, .fat)
+            }
+        } else {
+            // A zero here would read as a FACT, so the space where the numbers go shimmers instead.
+            ShimmerBar(height: 10, radius: 5).frame(maxWidth: 170).padding(.vertical, 4)
+        }
+    }
+
+    @ViewBuilder private func macro(_ name: String, _ grams: Double?, _ tint: FuelTint) -> some View {
+        if let grams {
+            HStack(spacing: 5) {
+                Circle().fill(tint.main).frame(width: 7, height: 7).accessibilityHidden(true)
+                Text("\(name) \(Int(grams.rounded()))").font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted).monospacedDigit()
+            }
+        }
+    }
+
+    /// The server filled or adjusted this item from the member's own habits — said out loud; removing it works as for any item.
+    private var habit: some View {
+        let label = String(localized: "meal.item.fromHabit", defaultValue: "From your habits")
+        return HStack(spacing: 4) {
+            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
+            Text(label)
+        }
+        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
     }
 }
 

@@ -7,23 +7,25 @@ struct ProtocolWhySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(EditableItemList<EmptyView>.capFirst(flag.item)).font(FATypography.sans(16, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-            if let label = ProtocolLens.label(for: flag.protocolKey) {
-                Text(label).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary)
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(EditableItemList<EmptyView>.capFirst(flag.item)).font(FATypography.display(28, relativeTo: .title)).foregroundStyle(HomeTheme.day.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if let label = ProtocolLens.label(for: flag.protocolKey) {
+                    Text(label).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.green)
+                }
+                if let why = ProtocolLens.why(for: flag.protocolKey) {
+                    Text(why).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                }
+                Text(String(localized: "protocol.why.close", defaultValue: "Nothing to fix right now · just something we’ll explore together."))
+                    .font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+                FuelButton(title: String(localized: "protocol.why.gotIt", defaultValue: "Got it")) { dismiss() }.padding(.top, 8)
             }
-            if let why = ProtocolLens.why(for: flag.protocolKey) {
-                Text(why).font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.ink).fixedSize(horizontal: false, vertical: true)
-            }
-            Text(String(localized: "protocol.why.close", defaultValue: "Nothing to fix right now · just something we’ll explore together."))
-                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary).fixedSize(horizontal: false, vertical: true)
-            HStack { Spacer(); Button { dismiss() } label: {
-                Text(String(localized: "protocol.why.gotIt", defaultValue: "Got it")).font(FATypography.sans(14, .bold, relativeTo: .body)).foregroundStyle(FAColor.ink).padding(.vertical, 8).padding(.horizontal, 16)
-            }.buttonStyle(.plain) }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 24).padding(.top, 36).padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(FAColor.warm)
+        .fuelSheet()
     }
 }
 

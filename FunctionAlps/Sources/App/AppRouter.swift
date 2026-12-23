@@ -477,7 +477,7 @@ final class AppRouter {
         return parts.dropFirst().first
     }
 
-    /// Set by a `meal/<id>?rate=1` route; the meal page opens the reaction sheet and clears it.
+    /// Set by a `meal/<id>?rate=1` route; the meal page goes to "How did it go?" and clears it.
     var pendingRateMealId: String?
     /// Set by `documents/report/<id>`; the Documents page opens that consultation report once loaded and clears it.
     var pendingReportId: String?

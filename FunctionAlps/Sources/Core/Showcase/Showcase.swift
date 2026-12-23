@@ -88,6 +88,8 @@ enum Showcase {
         case foodFilm = "food-film"
         /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
         case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
+        /// A meal logged with words, drawn; its "How did it go?" with its cards open; its digestion; its nutrients (2026-12-23).
+        case mealDrawn = "meal-drawn", mealFelt = "meal-felt", mealDigestion = "meal-digestion", mealNutrients = "meal-nutrients"
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -223,6 +225,8 @@ enum Showcase {
         case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
         case .food, .foodBottom, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
+        case .mealDrawn, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"
+        case .mealFelt: "functionalps://meal/\(ShowcaseData.drawnMealId)?rate=1"
         case .macros, .macrosBottom: "functionalps://nutrition/macros"
         case .macroProtein, .macroProteinBottom: "functionalps://nutrition/macro/protein"
         case .nutritionTargets, .nutritionTargetsBottom: "functionalps://nutrition/targets"
