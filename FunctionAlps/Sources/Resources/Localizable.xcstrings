@@ -16381,7 +16381,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Score fonctionnel %@"
+            "value": "Score Fonctionnel %@"
           }
         }
       }
@@ -39213,7 +39213,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En savoir plus sur votre score fonctionnel"
+            "value": "En savoir plus sur votre Score Fonctionnel"
           }
         }
       }
@@ -39294,6 +39294,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pour aller plus loin"
+          }
+        }
+      }
+    },
+    "signal.about.others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The other signals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les autres signaux"
+          }
+        }
+      }
+    },
+    "signal.about.six": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your six signals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos six signaux"
           }
         }
       }
@@ -73095,13 +73127,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Functional score"
+            "value": "Functional Score"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Score fonctionnel"
+            "value": "Score Fonctionnel"
           }
         }
       }
@@ -73117,7 +73149,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revenir à votre score fonctionnel"
+            "value": "Revenir à votre Score Fonctionnel"
           }
         }
       }
@@ -76653,7 +76685,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre score fonctionnel, 14 derniers jours"
+            "value": "Votre Score Fonctionnel, 14 derniers jours"
           }
         }
       }
