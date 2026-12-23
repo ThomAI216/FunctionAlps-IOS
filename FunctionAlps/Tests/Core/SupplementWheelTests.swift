@@ -18,7 +18,7 @@ struct SupplementDayTests {
     func lenient() throws {
         let day = try read(#"""
         {"day":"2026-12-23","new":1,"taken":[
-          {"id":"own:1","name":"Coffee pill","moment":"morning","at":"08:00","ticked":true,"effect":{"kind":"felt","starts":20,"peaks":45.0,"ends":300,"half_life_min":240,"label":"Caffeine","words":"  ","empty_stomach":true,"caution":"Not late."}},
+          {"id":"own:1","name":"Coffee pill","moment":"morning","at":"08:00","ticked":true,"effect":{"kind":"felt","starts":20,"peaks":45.0,"ends":300,"ends_floor":true,"label":"Caffeine","words":"  ","empty_stomach":true,"caution":"Not late."}},
           {"id":"p2","name":"Vitamin D","moment":"noon","at":null,"ticked":false,"effect":{"kind":"builds","words":"Over weeks."}},
           {"id":"p3","name":"Later","moment":"never","at":"07:00","ticked":"yes","effect":{"kind":"magic"}},
           {"name":"No id"}, 7]}
@@ -26,7 +26,7 @@ struct SupplementDayTests {
         #expect(day.taken.map(\.supplementId) == ["own:1", "p2", "p3"])
         #expect(day.taken[0].id == "own:1.morning")
         #expect(day.taken[0].minute == 480)
-        #expect(day.taken[0].effect?.course == .init(starts: 20, peaks: 45, ends: 300, halfLife: 240))
+        #expect(day.taken[0].effect?.course == .init(starts: 20, peaks: 45, ends: 300, endsFloor: true))
         #expect(day.taken[0].effect?.emptyStomach == true)
         #expect(day.taken[0].effect?.caution == "Not late.")
         #expect(day.taken[0].effect?.words == nil)
@@ -57,22 +57,15 @@ struct DialSupplementsTests {
     func midnight() throws {
         let wheel = layer([taken("Late", "22:30", moment: .bedtime, effect: coffee)])
         let item = try #require(wheel.items.first)
-        #expect(item.lane == 0)
         let whole = DialLight.reach(0, minute: item.minute, course: try #require(item.course))
         #expect(whole.from == 1370)
         #expect(whole.to == 1650)
-        #expect(item.light(at: 0) > 0)
-        #expect(item.light(at: 3 * 60) > 0)
-        #expect(item.light(at: 4 * 60) == 0)
-        #expect(item.light(at: 22 * 60 + 40) == 0)
     }
 
     @Test("It rises to the strongest time and fades: every stronger part lies inside the weaker one")
     func shape() throws {
         let item = try #require(layer([taken("A", "08:00", effect: coffee)]).items.first)
         let course = try #require(item.course)
-        #expect(item.light(at: 525) == 1)
-        #expect(item.light(at: 600) > item.light(at: 700))
         let steps = (0...10).map { DialLight.reach(Double($0) / 10, minute: item.minute, course: course) }
         for (outer, inner) in zip(steps, steps.dropFirst()) {
             #expect(inner.from >= outer.from)
@@ -82,68 +75,90 @@ struct DialSupplementsTests {
         #expect(abs(steps[10].to - 525) < 0.001)
     }
 
-    @Test("Without a start it fades in from when it is taken; without an end it fades over a half-life, else a short while")
+    @Test("Without a start it fades in from when it is taken; without an end it fades over a short while")
     func missingEnds() throws {
         let peakOnly = try #require(SupplementEffect(kind: .felt, peaks: 50).course)
         #expect(peakOnly.from == 0)
         #expect(peakOnly.to == 140)
-        #expect(SupplementEffect(kind: .felt, peaks: 50, halfLife: 65).course?.to == 115)
-        #expect(SupplementEffect(kind: .felt, peaks: 50, halfLife: 0).course?.to == 140)
         // Never round the ring into itself.
-        #expect(SupplementEffect(kind: .felt, peaks: 120, halfLife: 3000).course?.to == 1410)
-        let item = try #require(layer([taken("A", "08:00", effect: SupplementEffect(kind: .felt, peaks: 50))]).items.first)
-        #expect(item.lane == 0)
-        #expect(item.light(at: 480) == 0)
-        #expect(item.light(at: 530) == 1)
-        #expect(item.light(at: 615) < 0.05)
-        #expect(item.light(at: 620) == 0)
+        #expect(SupplementEffect(kind: .felt, peaks: 1400).course?.to == 1410)
     }
 
-    @Test("Three rings at most, a free ring used again, over midnight too")
-    func packing() {
-        #expect(DialSupplements.pack([(480, 300), (490, 300), (500, 300), (510, 300)]) == [0, 1, 2, nil])
-        #expect(DialSupplements.pack([(480, 300), (840, 200)]) == [0, 0])
-        #expect(DialSupplements.pack([(480, 300), (800, 200)]) == [0, 1])
-        #expect(DialSupplements.pack([(1380, 240), (120, 60)]) == [0, 1])
-        #expect(DialSupplements.pack([(60, 60), (1380, 240)]) == [0, 1])
-        #expect(DialSupplements.pack([]).isEmpty)
+    @Test("An end that is only the longest time tested: still light there, faded after it, and said as at least")
+    func floor() throws {
+        let floor = SupplementEffect(kind: .felt, peaks: 45, ends: 300, endsFloor: true)
+        #expect(floor.course?.to == 390)
+        #expect(SupplementEffect(kind: .felt, peaks: 45, ends: 1430, endsFloor: true).course?.to == 1430)
+        #expect(SupplementEffect(kind: .felt, peaks: 45, endsFloor: true).course?.endsFloor == false)
+        #expect(try JSON.decode(SupplementEffect.self, from: Data(#"{"kind":"felt","peaks":45,"ends":300}"#.utf8)).course?.endsFloor == false)
+        let item = taken("Caffeine", "08:00", effect: floor)
+        // A faint light still reaches past the end itself.
+        #expect(DialLight.reach(0.1, minute: 480, course: try #require(floor.course)).to > 780)
+        #expect(SupplementEffectWords.effect(item) == "Strongest around 08:45, acts at least until 13:00")
+        #expect(SupplementEffectWords.times(item).map(SupplementEffectWords.short) == ["strongest about 08:45", "at least until 13:00"])
+        #expect(SupplementEffectWords.times(taken("Caffeine", "08:14", effect: floor))?.to == "13:00")
+        // The bank's own caffeine row, as the server sends it.
+        let row = try JSON.decode(SupplementEffect.self, from: Data(#"{"key":"caffeine","kind":"felt","peaks":100,"ends":360,"ends_floor":true,"label":"Caffeine","words":"x"}"#.utf8))
+        #expect(row.key == "caffeine")
+        #expect(row.course?.from == 0)
+        #expect(row.course?.to == 450)
+        #expect(SupplementEffectWords.effect(taken("Pre", "08:00", effect: row)) == "Caffeine: strongest around 09:40, acts at least until 14:00")
+        let both = taken("Caffeine", "08:00", effect: SupplementEffect(kind: .felt, starts: 20, peaks: 45, ends: 300, endsFloor: true))
+        #expect(SupplementEffectWords.effect(both) == "Acts from about 08:20, at least until 13:00, strongest around 08:45")
     }
 
-    @Test("What was taken gets its ring before what is planned; the one left over is named")
-    func order() {
-        let wheel = layer([taken("Plan", "08:00", false, effect: coffee), taken("A", "08:05", effect: coffee), taken("B", "08:06", effect: coffee), taken("C", "08:07", effect: coffee)], now: 7 * 60)
-        #expect(wheel.undrawn.map(\.name) == ["Plan"])
-    }
-
-    @Test("Not ticked and its time gone: a capsule, and no light that says it acts")
+    @Test("Not ticked and its time gone: a sign, and no light that says it acts")
     func missed() {
         let list = [taken("A", "08:00", false, effect: coffee)]
-        #expect(layer(list, now: 7 * 60).items.first?.lane == 0)
-        #expect(layer(list, now: 9 * 60).items.first?.lane == nil)
+        #expect(layer(list, now: 7 * 60).items.first?.course != nil)
+        #expect(layer(list, now: 9 * 60).items.first?.course == nil)
         #expect(layer(list, now: 9 * 60).marks.count == 1)
         // A bedtime after midnight is still ahead in the evening.
-        #expect(layer([taken("B", "00:15", false, moment: .bedtime, effect: coffee)], now: 22 * 60).items.first?.lane == 0)
+        #expect(layer([taken("B", "00:15", false, moment: .bedtime, effect: coffee)], now: 22 * 60).items.first?.course != nil)
     }
 
-    @Test("Taken together: one capsule with a count; ticked and not ticked never share one")
+    @Test("Taken together: one sign with a count; ticked and not, or a bean and a capsule, never share one")
     func marks() {
-        let wheel = layer([taken("A", "08:00"), taken("B", "08:10"), taken("C", "08:05", false), taken("D", "12:30"), taken("E", "")])
-        #expect(wheel.marks.map(\.ids) == [["A.morning", "B.morning"], ["C.morning"], ["D.morning"]])
-        #expect(wheel.items.count == 4)
-        #expect(wheel.tickedCount == 3)
+        let wheel = layer([taken("A", "08:00"), taken("B", "08:10"), taken("C", "08:05", false), taken("Coffee", "08:00"), taken("D", "12:30"), taken("E", "")])
+        #expect(wheel.marks.map(\.ids) == [["A.morning", "B.morning"], ["Coffee.morning"], ["C.morning"], ["D.morning"]])
+        #expect(wheel.marks.map(\.sign) == [.capsule, .bean, .capsule, .capsule])
+        #expect(wheel.items.count == 5)
+        #expect(wheel.tickedCount == 4)
+        // Side by side, never on top of each other.
+        let places = wheel.places(track: 150, width: 17)
+        #expect(zip(places, places.dropFirst()).allSatisfy { abs($1 - $0) > 25 })
+        #expect(DialSupplements.empty.places(track: 150, width: 17).isEmpty)
     }
 
-    @Test("A finger means the capsule beside it, else the light there; a tap goes through a shared capsule")
+    @Test("A finger means the sign beside it; a tap goes through what stands together, then lets go")
     func touch() {
-        let wheel = layer([taken("A", "08:00", effect: coffee), taken("B", "08:00")])
-        #expect(wheel.hits(475) == ["A.morning", "B.morning"])
-        #expect(wheel.hits(660) == ["A.morning"])
-        #expect(wheel.hits(1000).isEmpty)
-        #expect(wheel.tapped(480, chosen: nil) == "A.morning")
-        #expect(wheel.tapped(480, chosen: "A.morning") == "B.morning")
+        let wheel = layer([taken("Coffee", "08:00", effect: coffee), taken("B", "08:00")])
+        #expect(wheel.hits(475) == ["Coffee.morning", "B.morning"])
+        #expect(wheel.hits(660).isEmpty)
+        #expect(wheel.tapped(480, chosen: nil) == "Coffee.morning")
+        #expect(wheel.tapped(480, chosen: "Coffee.morning") == "B.morning")
         #expect(wheel.tapped(480, chosen: "B.morning") == nil)
-        #expect(wheel.tapped(1000, chosen: "A.morning") == nil)
-        #expect(layer([]).hits(480).isEmpty)
+        #expect(wheel.tapped(1000, chosen: "B.morning") == nil)
+        #expect(layer([taken("A", "23:50")]).hits(10) == ["A.morning"])
+        #expect(DialSupplements.empty.hits(480).isEmpty)
+    }
+
+    @Test("A bean for caffeine and cacao, a drop for a drink, a capsule for the rest")
+    func signs() {
+        func sign(_ name: String, _ key: String? = nil, label: String? = nil) -> SupplementSign {
+            SupplementSign.of(taken(name, "08:00", effect: key == nil && label == nil ? nil : SupplementEffect(kind: .felt, key: key, peaks: 50, label: label)))
+        }
+        #expect(sign("Pre", "caffeine") == .bean)
+        #expect(sign("Pre", label: "Caféine") == .bean)
+        #expect(sign("Café du matin") == .bean)
+        #expect(sign("Theobromine") == .bean)
+        #expect(sign("Magnesium", "magnesium") == .capsule)
+        #expect(sign("Coffee flavoured collagen", "collagen") == .capsule)
+        #expect(sign("Caffeine free complex") == .capsule)
+        #expect(sign("Salts", "electrolytes") == .drop)
+        #expect(sign("Magnesium drink", "magnesium") == .drop)
+        #expect(sign("L-theanine") == .capsule)
+        #expect(sign("Vitamin D3") == .capsule)
     }
 
     @Test("In words: rounded clock times, the compound named only when the product does not say it")
@@ -153,7 +168,7 @@ struct DialSupplementsTests {
         #expect(SupplementEffectWords.effect(item) == "Acts from about 08:20 to about 13:00, strongest around 08:45")
         #expect(SupplementEffectWords.effect(taken("Pre", "08:00", effect: coffee))?.hasPrefix("Caffeine: acts from about 08:20") == true)
         // What no source gives is not said, whatever is drawn.
-        let peak = taken("Taurine", "08:00", effect: SupplementEffect(kind: .felt, peaks: 90, halfLife: 60))
+        let peak = taken("Taurine", "08:00", effect: SupplementEffect(kind: .felt, peaks: 90))
         #expect(SupplementEffectWords.effect(peak) == "Strongest around 09:30")
         #expect(SupplementEffectWords.times(peak).map(SupplementEffectWords.short) == ["strongest about 09:30"])
         #expect(SupplementEffectWords.effect(taken("Y", "08:00", effect: SupplementEffect(kind: .felt, starts: 10, peaks: 50))) == "Acts from about 08:10, strongest around 08:50")

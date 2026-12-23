@@ -28,11 +28,11 @@ struct DayDial: View {
     let tours: Bool
     /// The day's actions, as dots outside the ring.
     let actions: [DialAction]
-    /// When the supplements are taken and how long they act, inside the ring. Nil = the page does not show them.
+    /// When the supplements are taken, as signs outside the ring. Nil = the page does not show them.
     let supplements: DialSupplements?
-    /// The one supplement that keeps its light.
+    /// The one supplement whose hours are lit inside the ring.
     let supplement: String?
-    /// The bars step back, for a page about what lies inside them.
+    /// The bars step back, for a page about something else.
     let quiet: Bool
     let onMove: (@MainActor (Int) -> Void)?
     let onPick: (@MainActor (Int) -> Void)?
@@ -78,11 +78,17 @@ struct DayDial: View {
     private var large: Bool { look == .large }
     /// The room around the ring: "12:00" and "Midnight", the triangle, the dots.
     private var edge: CGFloat {
+        let more = supplements != nil
         switch look {
-        case .large: return actions.isEmpty ? 20 : 26
-        case .compact: return actions.isEmpty ? 11 : 19
+        case .large: return actions.isEmpty ? (more ? 23 : 20) : (more ? 33 : 26)
+        case .compact: return actions.isEmpty ? (more ? 14 : 11) : (more ? 24 : 19)
         case .still: return 1
         }
+    }
+    /// The supplements' own track, outside the actions' dots.
+    private var track: CGFloat {
+        if large { return actions.isEmpty ? 10 : 20 }
+        return actions.isEmpty ? 8 : 17
     }
     private var radius: CGFloat { size / 2 - edge }
     private var still: Bool { reduceMotion || !onScreen || scenePhase != .active || (look == .still && settled) }
@@ -92,9 +98,11 @@ struct DayDial: View {
         ZStack {
             shade
             ring.opacity(quiet ? 0.42 : 1)
-            if let supplements { DialSupplementLayer(supplements: supplements, radius: radius, chosen: supplement, faint: !lit.isEmpty, still: still) }
+            if let supplements, look != .still {
+                DialSupplementLayer(supplements: supplements, radius: radius, reach: track, small: !large, chosen: supplement, faint: !lit.isEmpty, still: still)
+            }
             if large { edgeLabels }
-            if look != .still { DialHand(aim: aim, radius: radius, quick: finger != nil, small: !large || supplements != nil, lift: lift) }
+            if look != .still { DialHand(aim: aim, radius: radius, quick: finger != nil, small: !large, lift: lift) }
             if let handle { knob(handle) }
             if center == .sleep, look != .compact { middle }
         }
@@ -221,8 +229,9 @@ struct DayDial: View {
         .accessibilityHidden(true)
     }
 
-    /// The triangle stands where a word is: the word steps out.
+    /// The triangle or a supplement stands where a word is: the word steps out.
     private func covered(_ minute: Int, by reach: Int) -> Bool {
+        if signs.contains(where: { abs(DialMath.way(from: Double(minute), to: $0)) <= Double(reach) }) { return true }
         guard let aim else { return false }
         return DialClock.distance(minute, Int(aim) % 1440) <= reach
     }
@@ -268,11 +277,21 @@ struct DayDial: View {
         return stop?.aim
     }
 
-    /// The triangle steps out where a dot stands under it.
+    /// Where the supplements' signs stand.
+    private var signs: [Double] {
+        guard let supplements, look != .still else { return [] }
+        return supplements.places(track: Double(radius + track), width: DialSupplementLayer.room(supplements, small: !large))
+    }
+
+    /// The triangle steps out where a dot or a sign stands under it.
     private var lift: CGFloat {
         guard let aim else { return 0 }
         let room = DialDots.room(radius: radius)
         let near = DialDots.minutes(actions, radius: radius).contains { abs(DialMath.way(from: aim, to: $0)) < room }
+        let reach: Double = 13 / (Double(radius + track) * 2 * .pi) * Double(DialClock.day)
+        let sign = signs.contains { abs(DialMath.way(from: aim, to: $0)) < reach }
+        // Without dots the signs stand on the triangle's own track.
+        if sign { return near ? track + 1 : (actions.isEmpty ? 11 : 0) }
         return near ? 11 : 0
     }
 
@@ -313,8 +332,7 @@ struct DayDial: View {
         .foregroundStyle(Color.white)
         .lineLimit(large ? 2 : 1)
         .minimumScaleFactor(0.6)
-        // The supplements' rings lie closer to the middle than the bars.
-        .frame(width: radius * (supplements == nil ? 1.06 : 0.9))
+        .frame(width: radius * 1.06)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

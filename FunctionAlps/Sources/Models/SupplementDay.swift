@@ -19,19 +19,25 @@ struct SupplementEffect: Decodable, Sendable, Equatable {
         let starts: Int?
         let peaks: Int
         let ends: Int?
-        /// Until half of it has left the body.
-        var halfLife: Int? = nil
+        /// The end is only the longest time a study tested: it acts at least until then.
+        var endsFloor = false
 
         /// Where the light begins: without a start, when it is taken.
         var from: Int { starts ?? 0 }
-        /// Where the light has faded: without an end, a half-life after the strongest moment, else a short while. Only for drawing.
-        var to: Int { ends ?? min(peaks + (halfLife ?? Self.softly), Self.longest) }
+        /// Where the light has faded, only for drawing. Without an end it fades over a fixed 90 minutes after the strongest moment (the
+        /// server sends no half-life: the bank has a low and a high one). An end that is a floor still has light, and fades after it.
+        var to: Int {
+            guard let ends else { return min(peaks + Self.softly, Self.longest) }
+            return endsFloor ? max(ends, min(ends + Self.softly, Self.longest)) : ends
+        }
 
         private static let softly = 90
         fileprivate static let longest = 1410
     }
 
     let kind: Kind
+    /// The compound's key in the bank, "caffeine".
+    let key: String?
     /// Only for `felt`, and only with a strongest moment. Nil when the times do not make sense: nothing is drawn or said then.
     let course: Course?
     /// The compound, when it is not the product's own name: "Caffeine".
@@ -42,21 +48,22 @@ struct SupplementEffect: Decodable, Sendable, Equatable {
     /// The approved word of care, for the supplement's own page.
     let caution: String?
 
-    init(kind: Kind, starts: Int? = nil, peaks: Int? = nil, ends: Int? = nil, halfLife: Int? = nil, label: String? = nil, words: String? = nil,
+    init(kind: Kind, key: String? = nil, starts: Int? = nil, peaks: Int? = nil, ends: Int? = nil, endsFloor: Bool = false, label: String? = nil, words: String? = nil,
          emptyStomach: Bool? = nil, caution: String? = nil) {
         self.kind = kind
+        self.key = key
         self.label = label
         self.words = words
         self.emptyStomach = emptyStomach
         self.caution = caution
-        course = kind == .felt ? Self.course(starts: starts, peaks: peaks, ends: ends, halfLife: halfLife) : nil
+        course = kind == .felt ? Self.course(starts: starts, peaks: peaks, ends: ends, endsFloor: endsFloor) : nil
     }
 
-    private static func course(starts: Int?, peaks: Int?, ends: Int?, halfLife: Int?) -> Course? {
+    private static func course(starts: Int?, peaks: Int?, ends: Int?, endsFloor: Bool) -> Course? {
         guard let peaks, peaks >= 0, peaks < Course.longest else { return nil }
         if let starts, starts < 0 || starts > peaks { return nil }
         if let ends, ends < peaks || ends <= (starts ?? 0) || ends >= 1440 { return nil }
-        return Course(starts: starts, peaks: peaks, ends: ends, halfLife: halfLife.flatMap { $0 > 0 ? $0 : nil })
+        return Course(starts: starts, peaks: peaks, ends: ends, endsFloor: ends != nil && endsFloor)
     }
 
     init(from decoder: any Decoder) throws {
@@ -73,11 +80,11 @@ struct SupplementEffect: Decodable, Sendable, Equatable {
             let raw = ((try? c.decodeIfPresent(String.self, forKey: key)) ?? nil)?.trimmingCharacters(in: .whitespacesAndNewlines)
             return raw?.isEmpty == false ? raw : nil
         }
-        self.init(kind: kind, starts: minutes(.starts), peaks: minutes(.peaks), ends: minutes(.ends), halfLife: minutes(.halfLifeMin),
+        self.init(kind: kind, key: text(.key), starts: minutes(.starts), peaks: minutes(.peaks), ends: minutes(.ends), endsFloor: ((try? c.decodeIfPresent(Bool.self, forKey: .endsFloor)) ?? nil) ?? false,
                   label: text(.label), words: text(.words), emptyStomach: (try? c.decodeIfPresent(Bool.self, forKey: .emptyStomach)) ?? nil, caution: text(.caution))
     }
 
-    private enum CodingKeys: String, CodingKey { case kind, starts, peaks, ends, halfLifeMin, label, words, emptyStomach, caution }
+    private enum CodingKeys: String, CodingKey { case kind, key, starts, peaks, ends, endsFloor, label, words, emptyStomach, caution }
 }
 
 /// One supplement at one of its moments today.

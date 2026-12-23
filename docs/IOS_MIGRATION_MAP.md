@@ -187,7 +187,7 @@ Contract: `docs/FOOD_LIFE.md` (day, kitchen, plan) and `docs/SUPPLEMENTS_SCAN.md
 - **Nutrition pages:** macros, micronutrients and targets rebuilt on `FuelScene`; each nutrient shows where to find it, and food and supplements apart.
 - **Orbi answers with cards** (`Core/Coach/CoachCards.swift`, `Features/Coach/Cards/`): recipe, day, meal, nutrient, groceries. An unknown kind of card is left out, never an error, so new ones can be added on the server first.
 - **Supplements:** photographed, read on the phone (Apple Vision; the photo never leaves it), looked up, checked by the member, then ticked and reminded with the prescribed ones. The app never says how much to take. Every added product reaches the practitioner's review list.
-- **Supplements on the wheel** (`SupplementDay`, `DialSupplements`, `SupplementWheelCard`): when each one is taken, and for approved effects from when to when it acts, drawn inside the day's circle and said in words. Home has a card when a moment is near or open (`SupplementDue`, `HomeSupplementMoment`). Contract: `docs/SUPPLEMENTS_ENGINE.md`.
+- **Supplements on the wheel** (`SupplementDay`, `DialSupplements`, `SupplementWheelCard`): when each one is taken, and for approved effects from when to when it acts, as a sign outside the day's circle (capsule, bean, drop), its hours lit inside only for the chosen one and said in words (frames: `docs/design/supplement-wheel-frames.jpg`). Home has a card when a moment is near or open (`SupplementDue`, `HomeSupplementMoment`). Contract: `docs/SUPPLEMENTS_ENGINE.md`.
 
 ## Decisions for the owner
 - **Bundle id**: keep `com.functionalps.patient` (ship as an update to the existing record) or start `ch.functionalps.app` (parallel app). Default in `Config/Base.xcconfig` is the former.

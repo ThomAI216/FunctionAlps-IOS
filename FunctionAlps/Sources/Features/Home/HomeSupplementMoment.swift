@@ -137,16 +137,18 @@ private struct HomeSupplementMomentCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// The pill lies behind the words, and turns a little further when everything is taken.
+    /// One large pill lies in the middle behind the words, very faint, and turns a little when everything is taken.
     private var ground: some View {
-        FuelGround(SupplementLook.ground).overlay(alignment: .topTrailing) {
-            CapsuleInstrument(ingredients: max(2, card.rows.count))
-                .frame(width: 236, height: 94)
-                .rotationEffect(.degrees(card.isDone ? -40 : -28))
-                .scaleEffect(card.isDone ? 1.08 : 1)
-                .opacity(card.isDone ? 0.6 : 0.4)
-                .offset(x: 62, y: -14)
-                .animation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.3), value: card.isDone)
+        FuelGround(SupplementLook.ground).overlay {
+            GeometryReader { proxy in
+                let width: CGFloat = proxy.size.width * 0.96
+                CapsuleInstrument(ingredients: max(2, card.rows.count))
+                    .frame(width: width, height: width / 2.7 + 6)
+                    .rotationEffect(.degrees(card.isDone ? -16 : -10))
+                    .opacity(card.isDone ? 0.26 : 0.17)
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            }
+            .animation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.3), value: card.isDone)
         }
         .clipped()
         .allowsHitTesting(false)

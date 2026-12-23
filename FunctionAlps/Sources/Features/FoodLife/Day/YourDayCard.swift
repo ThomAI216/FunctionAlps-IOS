@@ -12,7 +12,7 @@ struct YourDayCard: View {
     /// The member's today, "yyyy-MM-dd".
     var today: String? = nil
     var actions: [DialAction] = []
-    /// Shows inside the ring when the supplements are taken and how long they act.
+    /// Shows outside the ring when the supplements are taken.
     var supplements = false
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.dynamicTypeSize) private var typeSize

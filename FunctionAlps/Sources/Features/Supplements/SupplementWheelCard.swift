@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "Your supplements today": the member's day steps back, and the supplements stand in its light. A finger on a capsule or on a
-/// light says in the middle which one it is and how long it acts; the lines under the wheel say the same to everybody.
+/// "Your supplements today": the member's day, with each supplement at its time outside the ring. A finger on one, or on its line
+/// under the wheel, lights the hours it acts and says them in the middle; the lines say the same to everybody.
 struct SupplementWheelCard: View {
     @Environment(AppDependencies.self) private var dependencies
     /// `SupplementTaken.id`
@@ -31,6 +31,7 @@ struct SupplementWheelCard: View {
                 Text(String(localized: "supp.wheel.title", defaultValue: "Your supplements today")).font(FATypography.display(26, relativeTo: .title2))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
+                if let layer, !layer.items.isEmpty { quiet(SupplementEffectWords.count(layer.tickedCount, of: layer.items.count)) }
                 wheel(layer)
                 under(layer)
             }
@@ -55,10 +56,10 @@ struct SupplementWheelCard: View {
     private func wheel(_ layer: DialSupplements?) -> some View {
         let size: CGFloat = min(330, max(220, width))
         let shown = shown(layer)
-        return DayDial(day: dial, size: size, center: .none, supplements: layer, supplement: shown, quiet: true)
+        return DayDial(day: dial, size: size, center: shown == nil ? .sleep : .none, supplements: layer ?? .empty, supplement: shown, quiet: true)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .overlay { middle(layer, shown: shown, size: size) }
+            .overlay { middle(shown: shown, size: size) }
             .overlay {
                 if let layer { touches(layer, size: size) }
             }
@@ -90,23 +91,21 @@ struct SupplementWheelCard: View {
             }
         return Color.clear
             .frame(width: size, height: size)
-            .contentShape(DialRing(edge: 20, depth: 0.55), eoFill: true)
+            .contentShape(DialRing(edge: 20), eoFill: true)
             .highPriorityGesture(drag)
             .accessibilityHidden(true)
     }
 
     // MARK: The middle
 
-    private func middle(_ layer: DialSupplements?, shown: String?, size: CGFloat) -> some View {
+    /// Nothing chosen: the dial keeps its own number.
+    private func middle(shown: String?, size: CGFloat) -> some View {
         VStack(spacing: 2) {
             if let item = taken.first(where: { $0.id == shown }) {
                 Text(item.name).font(.custom(FATypography.displayFace, size: 18)).lineLimit(2).minimumScaleFactor(0.7).padding(.bottom, 2)
                 ForEach(lines(item), id: \.self) { line in
                     Text(line).font(.system(size: 12.5)).lineLimit(1).minimumScaleFactor(0.65)
                 }
-            } else if let layer, !layer.items.isEmpty {
-                Text(String(layer.tickedCount)).font(.system(size: size * 0.155, weight: .light)).monospacedDigit().contentTransition(.numericText())
-                Text(String(localized: "supp.wheel.of", defaultValue: "of \(layer.items.count) taken")).font(.system(size: 15))
             }
         }
         .multilineTextAlignment(.center)
@@ -146,7 +145,7 @@ struct SupplementWheelCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(taken) { item in row(item) }
             }
-            notes(layer)
+            notes
         }
     }
 
@@ -154,7 +153,7 @@ struct SupplementWheelCard: View {
         let on = chosen == item.id
         return Button { chosen = on ? nil : item.id } label: {
             HStack(alignment: .top, spacing: 12) {
-                DialSupplementKey(ticked: item.ticked).padding(.top, 2)
+                DialSupplementKey(sign: SupplementSign.of(item), ticked: item.ticked).padding(.top, 2)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name).font(FATypography.sans(17, on ? .semibold : .regular, relativeTo: .body))
                     if let time = SupplementEffectWords.taken(item) { small(time) }
@@ -176,18 +175,11 @@ struct SupplementWheelCard: View {
     }
 
     @ViewBuilder
-    private func notes(_ layer: DialSupplements?) -> some View {
+    private var notes: some View {
         if taken.allSatisfy({ $0.effect == nil }) {
             quiet(SupplementEffectWords.checking)
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                if let hidden = layer?.undrawn, !hidden.isEmpty {
-                    quiet(String(localized: "supp.wheel.undrawn", defaultValue: "Also acting, not drawn here: \(hidden.map(\.name).formatted(.list(type: .and)))."))
-                }
-                if taken.contains(where: { $0.effect?.course != nil }) {
-                    quiet(String(localized: "supp.wheel.bodies", defaultValue: "These times are approximate: every body is different."))
-                }
-            }
+        } else if taken.contains(where: { $0.effect?.course != nil }) {
+            quiet(String(localized: "supp.wheel.bodies", defaultValue: "These times are approximate: every body is different."))
         }
     }
 

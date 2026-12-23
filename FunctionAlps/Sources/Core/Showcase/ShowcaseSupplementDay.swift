@@ -5,7 +5,7 @@ import SwiftUI
 /// or a compound, and none may be copied into the bank.
 enum ShowcaseSupplementDay {
     static func day(checking: Bool) -> SupplementDay {
-        let caffeine = SupplementEffect(kind: .felt, peaks: 45, ends: 300, label: "Caffeine", words: nil)
+        let caffeine = SupplementEffect(kind: .felt, peaks: 45, ends: 300, endsFloor: true, label: "Caffeine", words: nil)
         let builds = SupplementEffect(kind: .builds)
         func item(_ id: String, _ name: String, _ moment: SupplementMoment, _ at: String, _ ticked: Bool, _ effect: SupplementEffect?) -> SupplementTaken {
             SupplementTaken(supplementId: id, name: name, moment: moment, at: at, ticked: ticked, effect: checking ? nil : effect)

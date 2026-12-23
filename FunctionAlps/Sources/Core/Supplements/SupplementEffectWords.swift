@@ -17,14 +17,20 @@ enum SupplementEffectWords {
         let from: String?
         let peak: String
         let to: String?
+        /// `to` is only the longest time tested: "at least until", never "until".
+        var atLeast = false
     }
 
     /// The clock times of a felt effect, rounded: more would promise what nobody can know.
     static func times(_ item: SupplementTaken) -> Times? {
         guard let minute = item.minute, let course = item.effect?.course else { return nil }
         let from = course.starts.map { DialClock.text(round(minute + $0, to: 5)) }
-        let to = course.ends.map { DialClock.text(round(minute + $0, to: $0 < 120 ? 5 : 15)) }
-        return Times(from: from, peak: DialClock.text(round(minute + course.peaks, to: 5)), to: to)
+        let to = course.ends.map { ends in
+            let step = ends < 120 ? 5 : 15, end = minute + ends
+            // "At least until" never rounds up.
+            return DialClock.text(course.endsFloor ? end / step * step : round(end, to: step))
+        }
+        return Times(from: from, peak: DialClock.text(round(minute + course.peaks, to: 5)), to: to, atLeast: course.endsFloor)
     }
 
     private static func round(_ minutes: Int, to step: Int) -> Int { Int((Double(minutes) / Double(step)).rounded()) * step }
@@ -47,6 +53,10 @@ enum SupplementEffectWords {
 
     private static func sentence(_ times: Times) -> String {
         switch (times.from, times.to) {
+        case let (from?, to?) where times.atLeast:
+            String(localized: "supp.wheel.actsAtLeast", defaultValue: "Acts from about \(from), at least until \(to), strongest around \(times.peak)")
+        case let (nil, to?) where times.atLeast:
+            String(localized: "supp.wheel.strongestAtLeast", defaultValue: "Strongest around \(times.peak), acts at least until \(to)")
         case let (from?, to?): String(localized: "supp.wheel.acts", defaultValue: "Acts from about \(from) to about \(to), strongest around \(times.peak)")
         case let (from?, nil): String(localized: "supp.wheel.actsFrom", defaultValue: "Acts from about \(from), strongest around \(times.peak)")
         case let (nil, to?): String(localized: "supp.wheel.actsUntil", defaultValue: "Strongest around \(times.peak), until about \(to)")
@@ -57,6 +67,10 @@ enum SupplementEffectWords {
     /// The same for the middle of the wheel, a few words a line.
     static func short(_ times: Times) -> [String] {
         let peak = String(localized: "supp.wheel.short.peak", defaultValue: "strongest about \(times.peak)")
+        if times.atLeast, let to = times.to {
+            let start = times.from.map { [String(localized: "supp.wheel.short.from", defaultValue: "from about \($0)")] } ?? []
+            return start + [peak, String(localized: "supp.wheel.short.atLeast", defaultValue: "at least until \(to)")]
+        }
         switch (times.from, times.to) {
         case let (from?, to?): return [String(localized: "supp.wheel.short.span", defaultValue: "about \(from) to \(to)"), peak]
         case let (from?, nil): return [String(localized: "supp.wheel.short.from", defaultValue: "from about \(from)"), peak]
