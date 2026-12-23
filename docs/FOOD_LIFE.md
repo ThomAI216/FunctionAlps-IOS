@@ -92,6 +92,20 @@ food are matched with `food_item_meta.shopping_food_id`. Below zero stops at zer
 AI refusals: 403 `consent_required` / `ai_off` / `no_member`, 429 `daily_limit`, 422 `unreadable`, 503 `unavailable`.
 Switches (server secrets, off until the owner says so): `NUTRITION_COACH_ENABLED`, `FOOD_LIFE_AI_ENABLED` (talk and menu).
 
+## Drinks (owner, 2026-12-23)
+
+"I also want to be able to add the coffees, caffeines, and other things that people consume." Migration `20261223122000_member_drinks.sql`: written, not applied. Local proof: `supabase/tests/member_drinks_local.sql`.
+
+- **What the member sees.** One card on the Food page (`DrinksCard`): the day's level rising, a warm drop at each coffee, one tap for their usual ones, "+" for any other. The page `functionalps://nutrition/life/drinks`: today or yesterday, each drink with its time and amount, change or remove. `HomeDrinksRow` is ready for Home and not placed.
+- **Rules.** Caffeine, sugar and alcohol are plain numbers with "about", all in the same ink. Nothing scores, no limit or goal is stated, and nothing says how long caffeine acts: that text comes only from approved content.
+- **`drink_catalogue`** (reference): name, group, usual sizes, caffeine per 100 ml or per serving (drinks made from espresso), sugar per 100 ml, vol%. Every row names its public source and is `checked = false` until the practice has looked at it; a checked row is never written over by the migration. A null figure is "no figure found" and is never counted as zero (matcha, mate, kombucha).
+- **`member_drinks`**: what, how much, when, and the three figures as they were when it was written. `operational`: erased with the member, in their data copy as `drinks`. The clinic can read it, as it reads meals.
+- **RPCs** (each answers the whole day): `member_drinks(p_day)`, `member_drink_add(p_key, p_ml, p_at, p_label, p_day, p_via)`, `member_drink_update(p_id, p_ml, p_at, p_day)`, `member_drink_remove(p_id)`; and `member_drink_favourites()`, up to 4 of the last 60 days. Times from the last 7 days up to now. `p_day` is the phone's day, taken when it is at most one day from the member's own time zone.
+- **Water and `patient_daily_checkins.hydration_ml`.** The Expo app's glass counter writes that total as a whole number; the clinic and the website read it. A drink of the group `water` adds its ml and remembers it in `counted_ml`, so it counts once, and changing or removing it takes back exactly its share. The day's check-in row is never created from here, because other readers take the row's existence for a check-in done. Water drunk before the check-in joins the total the next time the member's drinks are read or written, up to 7 days later. One gap stays: the Expo counter holds its number in memory, so if both apps are used at the same moment its next glass can write over water added here.
+- **A coffee inside a meal** stays with the meal; it is not copied to the drinks.
+- **For the dial**: `DrinksService.caffeineTimes` (minute, mg) and `DrinkLogic.caffeineMarks`, which puts them on the dial's grid with a weight from 0 to 1.
+- **Not built.** Saying or typing a drink: no function recognises drinks today (`food-life-extract` only reads the time of the last coffee of an ordinary week); it needs an intent that answers key, ml and time, then `member_drink_add(p_via 'voice')`. Apple Health: the app only reads Health and says so in its permission texts; writing water and caffeine needs a new permission, new texts and a way not to count twice.
+
 ## The dial
 96 bars, 15 minutes each, noon on top, midnight at the bottom. Night purple, awake pale, work soft blue-grey, training orange, meals green, the
 hours after a meal digestion (a soft yellow-green fading out). Digestion is drawn, not measured: about 3 h after a main meal, 1.5 h after a snack.

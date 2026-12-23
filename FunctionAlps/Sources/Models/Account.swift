@@ -58,6 +58,7 @@ enum ExportTables {
         ("pantry", "member_pantry_items"),
         ("pantryEvents", "member_pantry_events"),
         ("paidPrices", "member_paid_prices"),
+        ("drinks", "member_drinks"),
         ("wearableDays", "wearable_daily"),
         ("aiUsage", "member_ai_usage"),
     ]

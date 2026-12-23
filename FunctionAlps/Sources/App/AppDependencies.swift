@@ -18,6 +18,8 @@ final class AppDependencies {
     let mealPlan: MealPlanService
     /// "Food that fits your life": the member's week, the days worked out from it, the pantry, recipes, food money.
     let foodLife: FoodLifeService
+    /// What the member drinks, with the time: the food page, the drinks page and Home's quick add.
+    let drinks: DrinksService
     let checkins: CheckinService
     let library: LibraryService
     /// "The FunctionAlps Show" in the Library (CLINICAL library API + experiment progress).
@@ -87,6 +89,12 @@ final class AppDependencies {
         self.mealPlan = MealPlanService(backend: backend, freshness: freshness)
         let foodLife = FoodLifeService(backend: backend, members: members)
         self.foodLife = foodLife
+        #if DEBUG
+        let drinks = DrinksService(backend: backend, auth: auth, now: ShowcaseDrinks.clock())
+        #else
+        let drinks = DrinksService(backend: backend, auth: auth)
+        #endif
+        self.drinks = drinks
         self.checkins = CheckinService(backend: backend, freshness: freshness)
         self.library = LibraryService(backend: backend)
         self.shows = ShowService(backend: backend)
@@ -124,12 +132,13 @@ final class AppDependencies {
         self.signals = SignalContentService(backend: backend)
         self.backend = backend
         // A session that ends (sign-out, dead token) drops everything cached for that member.
-        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements] in
+        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, drinks] in
             await members.invalidate()
             await unlocks.reset()
             await trends.reset()
             await foodLife.reset()
             await supplements.reset()
+            await drinks.reset()
         }
     }
 

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The moving colour. `FuelGround` fills whatever holds it; it rests with Reduce Motion, off screen and in the background.
 struct FuelGround: View {
-    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy }
+    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, drinks }
     let look: Look
     @State private var drift = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -47,6 +47,7 @@ struct FuelGround: View {
         case .green: return stops(0x173F3A, 0x1B4939, 0x1F5138, 0x37714A, 0.3, 0.55)
         case .night: return stops(0x16133F, 0x2A2266, 0x47358C, 0x5C4AA0, 0.4, 0.76)
         case .energy: return stops(0x1C2434, 0x4A3440, 0x9C4A24, 0xC4622A, 0.36, 0.8)
+        case .drinks: return stops(0x0A6680, 0x0C7289, 0x0E7B8C, 0x107A84, 0.4, 0.76)
         }
     }
 
@@ -64,6 +65,7 @@ struct FuelGround: View {
         case .green: [Glow(color: 0x96C478, alpha: 0.55, x: 0.88, y: 0.96, w: 0.92, h: 1.2), Glow(color: 0x3C8C8C, alpha: 0.45, x: 0.14, y: 0.08, w: 1, h: 1.2)]
         case .night: [Glow(color: 0x9C7BE8, alpha: 0.5, x: 0.88, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x3A4CC0, alpha: 0.5, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
         case .energy: [Glow(color: 0xF4742C, alpha: 0.6, x: 0.9, y: 0.92, w: 0.96, h: 1.1), Glow(color: 0x6078AA, alpha: 0.5, x: 0.3, y: 0, w: 1, h: 1)]
+        case .drinks: [Glow(color: 0x86F0E4, alpha: 0.34, x: 0.92, y: 0.66, w: 0.96, h: 0.8), Glow(color: 0x1FA0C8, alpha: 0.3, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         }
     }
 

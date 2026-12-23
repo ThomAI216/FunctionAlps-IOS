@@ -24,7 +24,7 @@ struct ExportTests {
         let backend = RecordingBackend()
         _ = await AccountService(backend: backend).exportBundle(patientId: "p1")
         #expect(Set(ExportTables.ordered.map(\.key)).count == ExportTables.ordered.count)
-        for table in ["member_food_life", "member_day_changes", "member_pantry_items", "member_paid_prices", "member_supplement_items", "member_supplement_ticks", "supplement_logs", "patient_day_feelings", "patient_checkin_moments", "training_session_runs", "wearable_daily"] {
+        for table in ["member_food_life", "member_day_changes", "member_pantry_items", "member_paid_prices", "member_drinks", "member_supplement_items", "member_supplement_ticks", "supplement_logs", "patient_day_feelings", "patient_checkin_moments", "training_session_runs", "wearable_daily"] {
             #expect(backend.calls.filter { $0 == "rows:\(table)" }.count == 1, "\(table)")
         }
     }
