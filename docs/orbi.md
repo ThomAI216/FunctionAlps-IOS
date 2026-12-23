@@ -10,9 +10,10 @@ the sentences Orbi writes himself.
 
 ## `supabase/functions/orbi`
 Request (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}],
-actions: [{id, name}], supplements: [{id, name}], recent: [{ref, type, about}]}`. `menu` = the check-in's (`checkin-extract`).
+actions: [{id, name}], supplements: [{id, name}], workouts, exercises, articles, bank (same shape, at most 120 each), recent: [{ref, type, about}]}`. `menu` = the check-in's (`checkin-extract`).
 `recent` = the acts already done in this conversation, under the phone's own refs.
-Reply: `{say, ask, acts, fixed}`. `fixed` = `{kind: "emergency"|"referral", answer}` and nothing else (words that need a person; no model).
+Reply: `{say, ask, acts, fixed, referral}`. `referral` true = they asked for a diagnosis, a dose, a treatment or a reading: `say` is the fixed
+sentence, the phone adds "Write to your practitioner". `fixed` = `{kind: "emergency"|"referral", answer}` and nothing else (words that need a person; no model).
 403 `consent_required`/`ai_off`, 422 `unreadable`, 503 `unavailable`.
 
 | `type` | fields (absent = not said) | the phone does |
@@ -28,7 +29,30 @@ Reply: `{say, ask, acts, fixed}`. `fixed` = `{kind: "emergency"|"referral", answ
 | `open` | `page` | opens it |
 | `message` | `words` | a draft; the member sends it |
 | `note` | `words` | today's note |
+| `show_workouts` · `show_exercises` · `show_articles` | `ids` | cards that open them |
+| `suggest_actions` | `ids` (the action bank) | cards with "Add" |
+| `recipes` | `query`, `slot`, `max_minutes`, `prep` | recipe cards |
+| `tips` | `ids` (closed list `TIPS`) | small cards, the app's own approved words |
+| `photo` | `of` (meal, menu, supplement) | a camera button |
+| `discomfort` | `area`, `words` | the fixed script below |
 
 `ref` on an act = it completes the one already done ("it was hard" → `{type: "workout", ref, effort: "hard"}`); the phone changes that card.
 The model never writes: it sorts and copies, `orbi.ts` checks every value against what the phone offered, the phone acts as the member.
 There is no act for a dose, a treatment, a diagnosis, the practitioner's plan or a deletion.
+
+## The barriers
+1. **Closed in.** The model has no tool, no database, no address. It sees the lists this member's phone sent, read under their own session (row
+   level security). Nobody else's data can be asked for, whatever the words say. Tests: `orbi/tests/orbi.test.ts`.
+2. **Closed list of acts.** Code drops any act, id, page or value that was not offered. A hidden instruction can at most pick a wrong item.
+3. **Before the model** (`guard.ts`): emergency, self-harm, eating disorder → the fixed answer, no model. Diagnosis, dose, treatment, labs → what
+   they did is still written down, the sentence is the fixed referral.
+4. **After the model**: a sentence that names a condition, a treatment, a dose, or says "nothing serious" is not shown.
+5. **Everything done has Undo; a plan or a message waits for a yes.**
+
+## An ache ("I have a bit of neck pain")
+CLINICAL `AI_WELLNESS_REGULATORY_ARCHITECTURE` §13-15: no symptom triage, no urgency classification in v1. So no model asks, reads or weighs
+the answers. The phone runs one fixed form (since when, how it started, "do you also notice"), says first that the answers go to the
+FunctionAlps team, and sends them as an ordinary member message (`patient_messages`), which emails the practice within seconds. Everybody sees the same
+notice about when to see a professional. General mobility from the published exercises is offered only when nothing on the form was ticked and
+there was no shock, as an exclusion rule, "for every day", never as a treatment.
+**Before any member gets this: a regulatory assessment** (symptom questions are on the list that needs one) and the clinical team's approval of the words.
