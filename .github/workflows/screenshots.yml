@@ -326,6 +326,9 @@ jobs:
           shoot 00f3-home-waiting-evening home-waiting-evening 14
           shoot 00g-feel feel 12
           shoot 00g2-morning morning-top 12
+          shoot 00g9-dawn checkin-dawn 13
+          shoot 00g9-noon checkin-noon 13
+          shoot 00g9-night checkin-night 13
           # The morning told to Orbi: he offers it, the cards arrive while the member talks, the end.
           shoot 00g6-talk-offer talk-offer 12
           shoot 00g7-talk-live talk-live 12
@@ -367,6 +370,9 @@ jobs:
           # sliders, the stool card, the Bristol chart, the red-flag card with the voice note.
           shoot 01-today today 12
           shoot 30-checkin-sleep checkin-sleep 10
+          shoot 29-dawn checkin-dawn 13
+          shoot 29-noon checkin-noon 13
+          shoot 29-night checkin-night 13
           shoot 31-checkin-wearable checkin-wearable 10
           shoot 02-checkin checkin
           shoot 32-checkin-stool checkin-stool 11

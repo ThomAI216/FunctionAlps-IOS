@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The ground every check-in card stands on: its signal's living colour once answered, breathing grey until then.
+/// The ground every check-in card stands on: its signal's living colour once answered; until then breathing grey, or the page's glass.
 struct CheckinCardShell<Content: View>: View {
     let kind: SignalKind
     /// Nil while the card waits.
     let score: Double?
     let heard: Bool
     let dark: Bool
+    /// In the check-in: Home's ground shows through a card that waits.
+    var paint: CheckinPaint? = nil
     @ViewBuilder let content: Content
 
     private var scrim: Color {
@@ -21,26 +23,42 @@ struct CheckinCardShell<Content: View>: View {
         }
     }
 
+    private var rim: Color {
+        if score == nil, let paint { return paint.page.glassRim }
+        return Color.white.opacity(0.16)
+    }
+    private var heardRim: Color { paint?.theme.green ?? Color(hex: 0x3B774D) }
+
+    @ViewBuilder
+    private var waitingGround: some View {
+        if let paint {
+            SignalWaitingGround(kind: kind, dark: dark, pane: paint.page.glass, strength: CheckinTone.hint(dark: dark))
+                .background { paint.foot.opacity(CheckinTone.under(dark: dark)) }
+        } else {
+            SignalWaitingGround(kind: kind, dark: dark)
+        }
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         content
             .padding(.top, 18).padding(.horizontal, 20).padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(CheckinCardInk(kind: kind, waiting: score == nil, dark: dark).main)
+            .foregroundStyle(CheckinCardInk(kind: kind, waiting: score == nil, dark: dark, paint: paint).main)
             .background {
                 ZStack {
                     if let score {
                         SignalField(kind: kind, score: score, dark: dark).overlay { scrim }.transition(.opacity)
                     } else {
-                        SignalWaitingGround(kind: kind, dark: dark).transition(.opacity)
+                        waitingGround.transition(.opacity)
                     }
                 }
                 .animation(.easeOut(duration: 0.7), value: score == nil)
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false) }
+            .overlay { shape.strokeBorder(rim, lineWidth: 1).allowsHitTesting(false) }
             .overlay {
-                if heard { shape.inset(by: -4).stroke(Color(hex: 0x3B774D), lineWidth: 2).allowsHitTesting(false) }
+                if heard { shape.inset(by: -4).stroke(heardRim, lineWidth: 2).allowsHitTesting(false) }
             }
             .animation(.easeInOut(duration: 0.3), value: heard)
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -57,9 +75,11 @@ struct CheckinCard: View {
     var brief = false
     /// Several cards on one screen: the name, the number and the slider, without the drawing.
     var slim = false
+    /// The check-in's own ground; nil on Orbi's page.
+    var paint: CheckinPaint? = nil
 
     private var step: Int? { model.step(kind) }
-    private var ink: CheckinCardInk { CheckinCardInk(kind: kind, waiting: step == nil, dark: dark) }
+    private var ink: CheckinCardInk { CheckinCardInk(kind: kind, waiting: step == nil, dark: dark, paint: paint) }
     private var isHeard: Bool { model.heard.contains(kind) }
     private var word: String { step.map { SignalText.word(kind, $0) } ?? (kind == .motivation ? SignalText.question(.motivation) : String(localized: "checkin.card.slide", defaultValue: "Slide")) }
     /// The number the member reads (stress counts tension).
@@ -68,7 +88,7 @@ struct CheckinCard: View {
     private var wordIsLarge: Bool { hasRing || kind == .stress }
 
     var body: some View {
-        CheckinCardShell(kind: kind, score: step.map(Double.init), heard: isHeard, dark: dark) {
+        CheckinCardShell(kind: kind, score: step.map(Double.init), heard: isHeard, dark: dark, paint: paint) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     CheckinCardName(kind: kind, heard: isHeard)

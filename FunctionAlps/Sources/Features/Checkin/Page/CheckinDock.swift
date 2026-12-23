@@ -4,7 +4,7 @@ import SwiftUI
 struct CheckinDock: View {
     let model: CheckinPageModel
     let speech: LiveSpeech?
-    let theme: HomeTheme
+    let paint: CheckinPaint
     let finishing: Bool
     let onOrbi: () -> Void
     let onDone: () -> Void
@@ -27,9 +27,7 @@ struct CheckinDock: View {
         .padding(.leading, 16).padding(.trailing, 12)
         .padding(.top, 36).padding(.bottom, 8)
         .background {
-            LinearGradient(stops: [.init(color: theme.sheetBottom.opacity(0), location: 0), .init(color: theme.sheetBottom, location: 0.45), .init(color: theme.sheetBottom, location: 1)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
+            CheckinFoot(paint: paint, full: 0.45)
         }
         .animation(.easeInOut(duration: 0.3), value: talks)
         .onChange(of: listening) { _, on in if on { began = Date() } }
@@ -43,7 +41,7 @@ struct CheckinDock: View {
             }
             .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .background(theme.button, in: Capsule())
+            .background(paint.theme.button, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -52,9 +50,9 @@ struct CheckinDock: View {
 
     private var orbi: some View {
         Button(action: onOrbi) {
-            FAOrbMark(size: talks ? 84 : 74)
+            FAOrbMark(size: talks ? 84 : 74, tone: paint.orb)
                 .background {
-                    if talks { Circle().fill(Color(hex: 0x3B774D, opacity: 0.22)).blur(radius: 14).padding(-10) }
+                    if talks { Circle().fill(Color(hex: 0x3B774D, opacity: paint.dark ? 0.5 : 0.22)).blur(radius: 14).padding(-10) }
                 }
                 .contentShape(Circle())
         }
@@ -67,19 +65,19 @@ struct CheckinDock: View {
         HStack(spacing: 10) {
             Text(listening ? String(localized: "checkin.talk.listening", defaultValue: "I'm listening. Talk and slide.")
                  : speech?.transcribing == true ? String(localized: "note.voice.transcribing", defaultValue: "Writing it down…") : String(localized: "story.extracting", defaultValue: "Reading what you said…"))
-                .font(FATypography.sans(15, .semibold, relativeTo: .callout)).foregroundStyle(theme.ink)
+                .font(FATypography.sans(15, .semibold, relativeTo: .callout)).foregroundStyle(paint.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if listening {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let left = max(0, Int(SpeechDictation.storySeconds - context.date.timeIntervalSince(began)))
-                    Text(verbatim: String(format: "%d:%02d", left / 60, left % 60)).font(FATypography.sans(15, relativeTo: .callout)).monospacedDigit().foregroundStyle(theme.muted)
+                    Text(verbatim: String(format: "%d:%02d", left / 60, left % 60)).font(FATypography.sans(15, relativeTo: .callout)).monospacedDigit().foregroundStyle(paint.soft)
                 }
-            } else { ProgressView().tint(theme.ink) }
+            } else { ProgressView().tint(paint.ink) }
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, minHeight: 58)
-        .modifier(HomeGlass(theme: theme, radius: 29))
+        .modifier(CheckinPane(paint: paint, radius: 29, firm: true))
     }
 
     private enum Strip { case filled(String), problem(String) }
@@ -98,18 +96,18 @@ struct CheckinDock: View {
         HStack(spacing: 10) {
             switch strip {
             case .filled(let text):
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(theme.green).accessibilityHidden(true)
-                Text(text).lineLimit(2).foregroundStyle(theme.ink)
+                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(paint.theme.green).accessibilityHidden(true)
+                Text(text).lineLimit(2).foregroundStyle(paint.ink)
                 Spacer(minLength: 0)
                 Button(String(localized: "story.undo", defaultValue: "Undo")) { model.undoFill() }
-                    .buttonStyle(.plain).font(FATypography.sans(14, .semibold, relativeTo: .callout)).foregroundStyle(theme.green).frame(minHeight: 44)
+                    .buttonStyle(.plain).font(FATypography.sans(14, .semibold, relativeTo: .callout)).foregroundStyle(paint.theme.green).frame(minHeight: 44)
             case .problem(let text):
-                Text(text).foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+                Text(text).foregroundStyle(paint.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
             }
         }
         .font(FATypography.sans(14, relativeTo: .callout))
         .padding(.horizontal, 18)
-        .modifier(HomeGlass(theme: theme, radius: 22))
+        .modifier(CheckinPane(paint: paint, radius: 22, firm: true))
         .transition(.opacity)
     }
 }

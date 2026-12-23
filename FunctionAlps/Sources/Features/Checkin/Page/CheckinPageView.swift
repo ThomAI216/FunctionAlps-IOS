@@ -28,18 +28,20 @@ struct CheckinPageView: View {
     @State private var called = false
     @State private var ask: String?
 
+    /// Home's ground at the hour the check-in was opened: it stays the same until it closes.
+    @State private var paint = CheckinPaint.now()
+
     private enum Talk { case offered, on }
     /// The loaded day has been shown once.
     @State private var isOpen = false
 
     private var route: Route { yesterday ? .checkinYesterday : slot.map { .checkin($0) } ?? .feel }
-    private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            paint.foot.ignoresSafeArea()
             if savedShown {
-                CheckinSavedView(theme: theme, onHome: goHome).transition(.opacity)
+                CheckinSavedView(paint: paint, onHome: goHome).livingGround(paint.page).transition(.opacity)
             } else if let model {
                 switch model.phase {
                 case .ready:
@@ -47,15 +49,15 @@ struct CheckinPageView: View {
                         if let talk, let speech { talkPage(model, speech, talk).transition(.opacity) } else { page(model).transition(.opacity) }
                     }
                     .onAppear { opened(model) }
-                case .loading: FALoadingState()
-                case .failed:
-                    FAErrorState(title: String(localized: "feel.error.title", defaultValue: "Couldn't open your check-in"),
-                                 message: String(localized: "feel.error.message", defaultValue: "Check your connection and try again.")) { Task { await model.load() } }
-                        .padding(20).background(FAColor.cream, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).padding(20)
+                case .loading: CheckinLoadingView(paint: paint).livingGround(paint.page)
+                case .failed: CheckinErrorView(paint: paint) { Task { await model.load() } }.livingGround(paint.page)
                 }
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        // The status bar and the system's own pieces follow this page's ground.
+        .onAppear { router.checkinIsDark = paint.dark }
+        .onChange(of: paint.dark) { _, dark in router.checkinIsDark = dark }
         .task { await start() }
         .onChange(of: router.orbiCalls) { calledAgain() }
         // Orbi opened over the page: this microphone closes.
@@ -74,6 +76,7 @@ struct CheckinPageView: View {
                 Task {
                     guard await model.flush() else { return }
                     self.model = nil
+                    paint = .now()
                     await start()
                 }
             }
@@ -139,7 +142,7 @@ struct CheckinPageView: View {
     }
 
     private func talkPage(_ model: CheckinPageModel, _ speech: LiveSpeech, _ talk: Talk) -> some View {
-        CheckinTalkView(model: model, speech: speech, theme: theme, offered: talk == .offered, ask: ask, finishing: finishing,
+        CheckinTalkView(model: model, speech: speech, paint: paint, offered: talk == .offered, ask: ask, finishing: finishing,
                         onTalk: { self.talk = .on; speech.toggle() },
                         onCards: { show(nil) },
                         onLeave: { router.pop() },
@@ -159,20 +162,21 @@ struct CheckinPageView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     header(model)
-                    if model.kind == .daily { EveningFollowupCard(slot: .evening, catchingUp: model.catchingUp).modifier(HomeWarmGround(on: theme.dark)) }
+                    if model.kind == .daily { EveningFollowupCard(slot: .evening, catchingUp: model.catchingUp, paint: paint) }
                     cards(model)
                     if model.kind == .morning { rest(model) }
-                    CheckinNoteCard(model: model, theme: theme)
-                    if let reply = model.fixedReply { CheckinFixedReply(reply: reply, theme: theme) { router.push(.messages) } }
+                    CheckinNoteCard(model: model, paint: paint)
+                    if let reply = model.fixedReply { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { router.push(.messages) } }
                     if model.missedYesterday { yesterdayRow }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 150)
+                .livingGround(paint.page)
             }
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .bottom) {
-                CheckinDock(model: model, speech: speech, theme: theme, finishing: finishing, onOrbi: { show(.on); speech?.toggle() }, onDone: { done(model) })
+                CheckinDock(model: model, speech: speech, paint: paint, finishing: finishing, onOrbi: { show(.on); speech?.toggle() }, onDone: { done(model) })
             }
             .task { await arrive(model, proxy) }
             #if DEBUG
@@ -184,21 +188,22 @@ struct CheckinPageView: View {
     private func header(_ model: CheckinPageModel) -> some View {
         HStack(spacing: 12) {
             Button { router.pop() } label: {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.ink)
-                    .frame(width: 44, height: 44).background(theme.chip, in: Circle())
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(paint.ink)
+                    .frame(width: 44, height: 44).modifier(CheckinPane(paint: paint, radius: 22))
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "scores.back", defaultValue: "Back"))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title(model)).font(FATypography.display(26, relativeTo: .title)).foregroundStyle(theme.ink)
+                Text(title(model)).font(FATypography.display(26, relativeTo: .title)).foregroundStyle(paint.ink)
                     .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 status(model)
             }
             Spacer(minLength: 0)
             ZStack {
-                FeelingRing(values: model.values, theme: theme, size: 76)
+                FeelingRing(values: model.values, theme: paint.theme, size: 76)
                 if let average = model.values.average {
-                    Text(SignalText.average(average)).font(FATypography.sans(25, relativeTo: .title2)).monospacedDigit().tracking(-0.8).foregroundStyle(theme.ink)
+                    Text(SignalText.average(average)).font(FATypography.sans(25, relativeTo: .title2)).monospacedDigit().tracking(-0.8).foregroundStyle(paint.ink)
                         .lineLimit(1).minimumScaleFactor(0.6).frame(width: 50)
                 }
             }
@@ -206,6 +211,7 @@ struct CheckinPageView: View {
             .accessibilityLabel(model.values.average.map(SignalText.average) ?? "")
             .accessibilityHidden(model.values.average == nil)
         }
+        .modifier(CheckinHush(paint: paint))
     }
 
     private func title(_ model: CheckinPageModel) -> String {
@@ -218,14 +224,18 @@ struct CheckinPageView: View {
         switch model.saveState {
         case .failed:
             Button { Task { await model.flush() } } label: {
-                Text(String(localized: "checkin.save.retry", defaultValue: "Not saved yet. Tap to try again")).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(theme.dark ? Color(hex: 0xF5B27A) : FAColor.danger)
-                    .frame(minHeight: 30).contentShape(Rectangle())
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Image(systemName: "exclamationmark.circle.fill").accessibilityHidden(true)
+                    Text(String(localized: "checkin.save.retry", defaultValue: "Not saved yet. Tap to try again"))
+                }
+                .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(paint.ink)
+                .frame(minHeight: 30).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         case .saved:
-            Text(String(localized: "checkin.save.saved", defaultValue: "Saved")).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
+            Text(String(localized: "checkin.save.saved", defaultValue: "Saved")).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(paint.soft)
         case .idle, .saving:
-            Text(String(localized: "checkin.save.auto", defaultValue: "Saves as you go")).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
+            Text(String(localized: "checkin.save.auto", defaultValue: "Saves as you go")).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(paint.soft)
         }
     }
 
@@ -234,13 +244,14 @@ struct CheckinPageView: View {
         ForEach(CheckinSheet.cards(model.kind)) { kind in
             if model.kind == .morning, kind == .motivation {
                 Text(String(localized: "checkin.morning.feel", defaultValue: "How do you feel about today?"))
-                    .font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(theme.ink)
+                    .font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(paint.ink)
+                    .modifier(CheckinHush(paint: paint))
                     .padding(.top, 10).padding(.leading, 4)
                     .accessibilityAddTraits(.isHeader)
             }
             card(model, kind)
         }
-        if model.kind == .morning { CheckinInfluenceCard(model: model, theme: theme) }
+        if model.kind == .morning { CheckinInfluenceCard(model: model, paint: paint) }
     }
 
     @ViewBuilder
@@ -251,7 +262,8 @@ struct CheckinPageView: View {
         } else {
             Button { withAnimation(.easeInOut(duration: 0.3)) { revealed = true } } label: {
                 Text(String(localized: "morning.reveal.title", defaultValue: "Reveal the rest of the day"))
-                    .font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(theme.green)
+                    .font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(paint.ink)
+                    .modifier(CheckinHush(paint: paint))
                     .frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -262,7 +274,7 @@ struct CheckinPageView: View {
     private func card(_ model: CheckinPageModel, _ kind: SignalKind) -> some View {
         let isOpen = Binding(get: { open.contains(kind) }, set: { if $0 { open.insert(kind) } else { open.remove(kind) } })
         Group {
-            if kind == .sleep { CheckinSleepCard(model: model, dark: theme.dark, open: isOpen) } else { CheckinCard(model: model, kind: kind, dark: theme.dark, open: isOpen) }
+            if kind == .sleep { CheckinSleepCard(model: model, paint: paint, open: isOpen) } else { CheckinCard(model: model, kind: kind, dark: paint.dark, open: isOpen, paint: paint) }
         }
         .id(kind.rawValue)
     }
@@ -271,12 +283,12 @@ struct CheckinPageView: View {
         Button { router.push(.checkinYesterday) } label: {
             HStack(spacing: 12) {
                 Text(String(localized: "morning.yesterday.prompt", defaultValue: "You didn’t do yesterday’s check-in. Do it now to keep your momentum?"))
-                    .font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(theme.ink).multilineTextAlignment(.leading)
+                    .font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(paint.ink).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(paint.soft).accessibilityHidden(true)
             }
             .padding(.horizontal, 20).padding(.vertical, 16)
-            .modifier(HomeGlass(theme: theme, radius: 26))
+            .modifier(CheckinPane(paint: paint, radius: 26))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -350,56 +362,6 @@ struct CheckinPageView: View {
     }
 }
 
-/// The end of a check-in, a first one or one that was changed.
-private struct CheckinSavedView: View {
-    let theme: HomeTheme
-    let onHome: () -> Void
-
-    var body: some View {
-        VStack(spacing: 26) {
-            Spacer()
-            FAOrbMark(size: 150, tone: theme.dark ? .white : .brand).accessibilityHidden(true)
-            Text(String(localized: "checkin.saved.title", defaultValue: "Your check-in is saved."))
-                .font(FATypography.display(35, relativeTo: .largeTitle)).foregroundStyle(theme.ink)
-                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            TalkButton(title: String(localized: "checkin.saved.home", defaultValue: "Back to Home"), theme: theme, main: true, action: onHome)
-        }
-        .padding(.horizontal, 24).padding(.bottom, 24)
-        .sensoryFeedback(.success, trigger: true)
-    }
-}
-
-/// The member's own words for the care team: typed here, or said to Orbi. What they say also fills what is still open above.
-private struct CheckinNoteCard: View {
-    let model: CheckinPageModel
-    let theme: HomeTheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(String(localized: "story.more.title", defaultValue: "Anything else about today?"))
-                .font(FATypography.sans(16, .semibold, relativeTo: .headline)).foregroundStyle(theme.ink)
-            TextField(String(localized: "checkin.note.orbi", defaultValue: "Type it here, or tap Orbi and say it"),
-                      text: Binding(get: { model.sheet.note }, set: { next in model.edit { $0.note = next } }), axis: .vertical)
-                .lineLimit(1...10)
-                .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(theme.ink)
-                .frame(minHeight: 44)
-            if model.hasUnreadWords, !model.reading {
-                Button { Task { await model.readNote() } } label: {
-                    Text(String(localized: "story.fill", defaultValue: "Fill in the check-in from this")).font(FATypography.sans(14, .semibold, relativeTo: .callout)).foregroundStyle(theme.green)
-                        .frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20).padding(.vertical, 16)
-        .modifier(HomeGlass(theme: theme, radius: 26))
-        .id("showcase.note")
-    }
-}
-
 #if DEBUG
 extension CheckinPageView {
     /// Opens and frames what a screenshot is about (there is no finger in the simulator).
@@ -409,7 +371,7 @@ extension CheckinPageView {
         case .checkinStool, .bristolChart: await show(.digestion, proxy)
         case .checkinSleep: open.insert(.sleep)
         case .checkinNote: try? await Task.sleep(for: .seconds(1.5)); proxy.scrollTo("showcase.note", anchor: .center)
-        case .morningBottom:
+        case .morningBottom, .checkinNoon:
             revealed = true
             try? await Task.sleep(for: .seconds(1.5)); proxy.scrollTo(SignalKind.digestion.rawValue, anchor: .center)
         case .morningYesterday: try? await Task.sleep(for: .seconds(1.5)); proxy.scrollTo("showcase.yesterday", anchor: .center)
