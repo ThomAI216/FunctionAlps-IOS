@@ -231,8 +231,10 @@ final class AppRouter {
     /// Bumped when a check-in has saved after its page closed: Home, already on screen, reads again.
     var homeChanges = 0
 
-    /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
-    var homeIsDark = false
+    /// The ground Home stands on now, as Home says it: nil while it is still being read. The bar and the status bar follow it.
+    var homeGround: LivingPage?
+    /// Home wears its evening look.
+    var homeIsDark: Bool { homeGround?.dark == true }
 
     /// The ground of the open check-in, dark or light: taken when it opens and kept until it closes, whatever Home shows by then.
     var checkinIsDark: Bool?
@@ -255,7 +257,7 @@ final class AppRouter {
     /// Unread messages from the practice, as Home last read them; the profile orb shows them.
     var unreadMessages = 0
     /// What the page on screen stands on, from the place alone: the bar and the status bar never lag behind a tab or a pushed page.
-    var ground: PageGround { PageGround.of(tab: tab, atRoot: isAtRoot, darkHome: showsDarkHome) }
+    var ground: PageGround { PageGround.of(tab: tab, atRoot: isAtRoot, darkHome: showsDarkHome, home: homeGround) }
     var showsDarkHome: Bool {
         if let dark = checkinLook { return dark }
         return homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true)

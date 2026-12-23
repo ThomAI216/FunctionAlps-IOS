@@ -3,23 +3,23 @@ import SwiftUI
 /// "How you feel", over the signal cards, with the day's average; the ring itself stands at the top of the page. A tap opens the check-in.
 struct HomeFeelHeading: View {
     let values: FeelingValues
-    let theme: HomeTheme
+    let page: LivingPage
 
     var body: some View {
         NavigationLink(value: Route.feel) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "ob.welcome.feel.title", defaultValue: "How you feel"))
-                        .font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(theme.ink)
+                        .font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(page.ink)
                     if let average = values.average {
                         Text(verbatim: "\(SignalText.average(average)) · \(SignalText.feeling(average))")
-                            .font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(theme.muted)
+                            .font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(page.muted)
                     }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.muted)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(page.muted)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())

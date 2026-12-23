@@ -82,9 +82,8 @@ struct BottomBar: View {
     @ViewBuilder
     private var floor: some View {
         switch ground {
-        case .page(let page): Color(hex: page.barTone)
+        case .page(let page): Color(page.bar)
         case .night: Color(hex: 0x181B1F)
-        case .home: HomeTheme.day.sheetBottom
         case .cream: FloatGround()
         }
     }

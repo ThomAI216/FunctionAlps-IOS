@@ -1,0 +1,115 @@
+import Foundation
+import Testing
+@testable import FunctionAlps
+
+/// The living ground (docs/LIVING_GROUND.md): the right side of the day, no jump between two minutes, words that read at every hour, and
+/// drawings that stand where they stood yesterday.
+@Suite("Living ground")
+struct LivingGroundTests {
+    /// Every five minutes of a day.
+    private static let hours: [Double] = stride(from: 0, to: 24, by: 1.0 / 12).map { $0 }
+
+    @Test func lightFromHalfPastFiveUntilTwentyFourPastFive() {
+        #expect([0, 3, 5.4, 17.4, 18, 23.9].allSatisfy { LivingPage.home(hour: $0).dark })
+        #expect([5.5, 6.4, 9, 12, 17, 17.39].allSatisfy { !LivingPage.home(hour: $0).dark })
+        #expect(LivingPage.trends.dark && LivingPage.library.dark && LivingPage.food.dark)
+    }
+
+    @Test func homeWearsTheLookOfItsGround() {
+        for hour in Self.hours {
+            let page = LivingPage.home(hour: hour)
+            #expect(HomeTheme.on(page).dark == page.dark)
+            #expect((LivingSky.at(hour).night > 0) == page.dark)
+        }
+    }
+
+    private static func far(_ a: SignalRGB, _ b: SignalRGB) -> Double { max(abs(a.r - b.r), abs(a.g - b.g), abs(a.b - b.b)) }
+
+    @Test func theColoursNeverJumpExceptAtTheTwoSwitches() {
+        for (before, now) in zip(Self.hours, Self.hours.dropFirst()) where LivingHour.isDark(before) == LivingHour.isDark(now) {
+            let a = LivingSky.at(before), b = LivingSky.at(now)
+            let steps = [Self.far(a.deep, b.deep), Self.far(a.middle, b.middle), Self.far(a.low, b.low), Self.far(a.light, b.light),
+                         Self.far(a.corner, b.corner), Self.far(a.veil, b.veil), Self.far(a.shade, b.shade), Self.far(a.tint, b.tint),
+                         abs(a.night - b.night), abs(a.clouds - b.clouds), abs(a.stars - b.stars), abs(a.veils - b.veils)]
+            #expect(steps.allSatisfy { $0 < 0.07 }, "\(before)")
+        }
+        // Midnight is no switch either.
+        #expect(LivingSky.at(0).deep == LivingSky.at(24).deep)
+    }
+
+    @Test func theHoursHaveTheirCloudsAndStars() {
+        #expect(LivingSky.at(6.5).clouds == 1)
+        #expect(LivingSky.at(8).clouds == 0)
+        #expect(LivingSky.at(12.5).patches == 1.25)
+        #expect(LivingSky.at(12.5).stars == 0)
+        // The early evening has the fewest of both.
+        #expect(LivingSky.at(18.6).clouds < LivingSky.at(21.5).clouds)
+        #expect(LivingSky.at(18.6).stars < LivingSky.at(21.5).stars)
+    }
+
+    @Test func wordsReadAtEveryHour() {
+        for hour in Self.hours {
+            let page = LivingPage.home(hour: hour), sky = LivingSky.at(hour)
+            // The slope, the shade by day and the light by night at the most they are ever mixed in.
+            let worst = page.dark ? sky.low.mixed(with: sky.light, 0.4) : sky.middle.mixed(with: sky.shade, 0.7)
+            for ground in [sky.deep, sky.middle, sky.low, worst] {
+                #expect(MealInk.contrast(page.inkTone, ground) >= 4.5, "\(hour)")
+                let quiet = page.dark ? ground.mixed(with: page.inkTone, LivingPage.mutedShare) : page.mutedTone
+                #expect(MealInk.contrast(quiet, ground) >= 4.5, "\(hour)")
+            }
+            #expect(MealInk.contrast(page.inkTone, page.bar) >= 4.5, "\(hour)")
+        }
+        for page in [LivingPage.trends, .library, .food] { #expect(MealInk.contrast(page.inkTone, page.bar) >= 4.5) }
+    }
+
+    @Test func theSheetOfTheLibraryIsAlwaysTheSame() {
+        let net = LivingNet.sheet
+        #expect(net == LivingNet())
+        #expect(net.points.count == LivingNet.rows * LivingNet.columns)
+        #expect(Set(net.links).count == net.links.count)
+        #expect(net.links.allSatisfy { $0.a < $0.b && $0.b < net.points.count })
+        // Three each, shared by two: never fewer than half of that, never more.
+        #expect(net.links.count >= net.points.count * 3 / 2 && net.links.count <= net.points.count * 3)
+        // It breathes, it does not travel: every point stays near its place.
+        let one = net.places(at: 0, strength: 1, seed: 0, titled: true), two = net.places(at: 600, strength: 1, seed: 0, titled: true)
+        #expect(zip(one, two).allSatisfy { abs($0.x - $1.x) <= 14.01 && $0.y.isFinite && $1.strength >= 0 && $1.strength <= 1 })
+    }
+
+    @Test func theTideStartsAtItsUpperEdgeAndHasGoneAtItsLowerOne() {
+        for time in [0.0, 7, 40, 1_900] {
+            let dots = LivingSea.dots(at: time, seed: 0, returning: false, strength: 1)
+            #expect(!dots.isEmpty)
+            #expect(dots.filter { $0.strength > 0.02 }.allSatisfy { $0.y > 0 && $0.y < LivingSea.scoreHeight && $0.strength <= 1 })
+        }
+    }
+
+    @Test func everyPageHasItsDrawingsAllTheWayDown() {
+        #expect(LivingPlan.regions(.home(hour: 12), length: 3_000).isEmpty)
+        #expect(LivingPlan.regions(.library, length: 900).count == 1)
+        #expect(LivingPlan.regions(.trends, length: 4_000).count == 8)
+        for page in [LivingPage.home(hour: 21), .library, .trends, .food] {
+            let regions = LivingPlan.regions(page, length: 4_000)
+            #expect(Set(regions.map(\.id)).count == regions.count)
+            #expect(regions.allSatisfy { $0.top < 4_000 })
+        }
+    }
+
+    @Test func foodKeepsQuietBehindItsTitle() {
+        #expect(LivingMeal.calm(120, 120) < 0.1)
+        #expect(LivingMeal.calm(340, 120) == 1)
+        #expect(LivingMeal.calm(120, 900) == 0.5)
+        #expect(LivingMeal.specks(tile: 2) == LivingMeal.specks(tile: 2))
+        // Every cluster and every molecule stands on one tile, once.
+        let tiles = 0..<8
+        #expect(tiles.flatMap { LivingMeal.clusters(tile: $0) }.count == (0..<160).map(LivingMeal.cluster).filter { $0.y < 8 * LivingMeal.tile }.count)
+        #expect(tiles.flatMap { LivingMeal.molecules(tile: $0) }.count == (0..<160).map(LivingMeal.molecule).filter { $0.y < 8 * LivingMeal.tile }.count)
+    }
+
+    @Test func moreStarsAsTheNightComesAndNoneMoves() {
+        let early = LivingStars.stars(tile: 2, sky: .at(18.6), mountain: true), late = LivingStars.stars(tile: 2, sky: .at(21.5), mountain: true)
+        #expect(!early.isEmpty && early.count * 3 < late.count)
+        let places = Set(late.map { [$0.x, $0.y] })
+        #expect(early.allSatisfy { places.contains([$0.x, $0.y]) })
+        #expect(LivingStars.stars(tile: 2, sky: .at(12), mountain: true).isEmpty)
+    }
+}

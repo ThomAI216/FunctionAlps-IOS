@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The loaded Home: the mountain, then the sheet with Orbi and his question and the large card of the moment (the day, the meal or the
-/// workout). The day's circle stood at the top for one build (87): too much there, it is a card again (owner, 2026-12-23).
+/// The loaded Home: the mountain melting into the ground of the hour, and on that ground Orbi and his question, then the large card of
+/// the moment (the day, the meal or the workout). The day's circle stood at the top for one build (87): too much there, it is a card again (owner, 2026-12-23).
 struct HomePage: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -16,7 +16,8 @@ struct HomePage: View {
 
     private var hour: Int { HomeClock.hour(at: now) }
     private var minuteOfDay: Int { HomeClock.minuteOfDay(at: now) }
-    private var theme: HomeTheme { hour >= HomeLayout.eveningHour ? .night : .day }
+    private var page: LivingPage { HomeClock.page(at: now) }
+    private var theme: HomeTheme { .on(page) }
     private var values: FeelingValues {
         FeelingValues.today(moments: content.today.moments, feeling: content.today.dayFeeling, gut: content.today.checkin?.gutOverall)
     }
@@ -35,12 +36,12 @@ struct HomePage: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    HomeHero(moment: moment, greeting: greeting, name: content.member.firstName, date: now, trackDay: trackDay, line: line,
+                    HomeHero(page: page, moment: moment, greeting: greeting, name: content.member.firstName, date: now, trackDay: trackDay, line: line,
                              values: values)
-                        .background(alignment: .bottom) { Color(hex: 0x16301F).frame(height: 1200) }   // pulling down shows the picture's own green
-                    sheet(cards, ask: ask(moment), workout: workout, rows: rows)
+                    under(cards, ask: ask(moment), workout: workout, rows: rows)
                 }
                 .steadyWidth()
+                .livingGround(page, mountain: true)
                 #if DEBUG
                 .background(alignment: .top) { ShowcasePageMarks() }
                 #endif
@@ -55,7 +56,7 @@ struct HomePage: View {
             #if DEBUG
             .task {
                 // The showcase frames one page of a long Home.
-                guard ShowcaseTrack.isOn, ShowcaseTrack.page > 0 else { return }
+                guard ShowcaseTrack.isOn || Showcase.homeClock != nil, ShowcaseTrack.page > 0 else { return }
                 try? await Task.sleep(for: .seconds(4))
                 proxy.scrollTo("fa-page-\(ShowcaseTrack.page)", anchor: .top)
             }
@@ -71,8 +72,8 @@ struct HomePage: View {
             #endif
         }
         .clockVeil(dark: theme.dark)
-        .background { theme.sheetBottom.ignoresSafeArea() }
-        .onChange(of: theme.dark, initial: true) { _, dark in router.homeIsDark = dark }
+        .background { Color(page.base).ignoresSafeArea() }
+        .onChange(of: page, initial: true) { _, page in router.homeGround = page }
         .onChange(of: content.today.unreadClinicianMessages, initial: true) { _, unread in router.unreadMessages = unread }
         .onChange(of: widgetDay(rows), initial: true) { _, day in dependencies.widgets.take(day) }
         .onChange(of: content.today.meals.map(\.id), initial: true) { _, _ in dependencies.walks.setLogged(content.today.meals, day: content.today.day) }
@@ -135,19 +136,19 @@ struct HomePage: View {
         return String(localized: "home.hero.slept", defaultValue: "\(minutes / 60) h \(minutes % 60) min of sleep")
     }
 
-    // MARK: The sheet
+    // MARK: Under the mountain
 
     /// The cards almost touch the screen's edges; what has no ground of its own keeps the page's 20.
     private static let margin: CGFloat = 12
 
-    private func sheet(_ cards: [HomeCard], ask: HomeAsk, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
+    private func under(_ cards: [HomeCard], ask: HomeAsk, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 16) {
-            HomeOrbiAsk(ask: ask, theme: theme) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
+            HomeOrbiAsk(ask: ask, page: page) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
             notices
             HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
                 VStack(alignment: .leading, spacing: 8) {
                     if let hint = card.hint {
-                        Text(hint).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
+                        Text(hint).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(page.muted)
                     }
                     block(card, workout: workout, rows: rows)
                 }
@@ -156,16 +157,10 @@ struct HomePage: View {
             Color.clear.frame(height: 1).id("showcase.homeEnd")
         }
         .padding(.horizontal, Self.margin)
-        .padding(.top, 14)
+        .padding(.top, 16)
         .padding(.bottom, FASpacing.navBarClearance)
         .frame(maxWidth: .infinity)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
-                .fill(LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom))
-                .shadow(color: Color(hex: 0x16301F, opacity: 0.35), radius: 15, y: -10)
-        }
         .reportsUnderClock()
-        .padding(.top, -28)
     }
 
     @ViewBuilder
@@ -194,7 +189,7 @@ struct HomePage: View {
                 .id("showcase.homeFood")
         case .signals:
             VStack(alignment: .leading, spacing: 12) {
-                HomeFeelHeading(values: values, theme: theme)
+                HomeFeelHeading(values: values, page: page)
                 HomeSignalsBlock(theme: theme, values: values, sleepHours: model.lastNightSleep) { router.openCheckin(card: $0) }
             }
             .padding(.top, 14).padding(.horizontal, 8)
@@ -204,8 +199,8 @@ struct HomePage: View {
     /// What must be seen before anything else: the doctor signpost, and the track when it asks for something.
     @ViewBuilder
     private var notices: some View {
-        if content.today.checkin?.redFlags.any == true { RedFlagSignpostCard().modifier(HomeWarmGround(on: theme.dark)) }
-        if trackAsks { FoundationTrackCard(onOpen: onQuestionnaire).modifier(HomeWarmGround(on: theme.dark)) }
+        if content.today.checkin?.redFlags.any == true { RedFlagSignpostCard().modifier(HomeWarmGround(on: true)) }
+        if trackAsks { FoundationTrackCard(onOpen: onQuestionnaire).modifier(HomeWarmGround(on: true)) }
     }
 
     private var trackAsks: Bool {
@@ -219,14 +214,14 @@ struct HomePage: View {
     /// Kept from the earlier Home, after the page's own cards.
     @ViewBuilder
     private var extras: some View {
-        if let trackDay, let slug = dependencies.track.today?.readSlug { TrackHomeReadCard(slug: slug, day: trackDay).modifier(HomeWarmGround(on: theme.dark)) }
-        if TrackLogic.showsFeatureBanner(trackDay: trackDay) { TrackFeatureBanner().modifier(HomeWarmGround(on: theme.dark)) }
+        if let trackDay, let slug = dependencies.track.today?.readSlug { TrackHomeReadCard(slug: slug, day: trackDay).modifier(HomeWarmGround(on: true)) }
+        if TrackLogic.showsFeatureBanner(trackDay: trackDay) { TrackFeatureBanner().modifier(HomeWarmGround(on: true)) }
         if content.newResources > 0 {
             Button { router.openSentTrack() } label: { NewResourcesCard(count: content.newResources, from: content.careTeam.firstName) }
                 .buttonStyle(.plain)
-                .modifier(HomeWarmGround(on: theme.dark))
+                .modifier(HomeWarmGround(on: true))
         }
-        ProtocolReviewCard().modifier(HomeWarmGround(on: theme.dark))
+        ProtocolReviewCard().modifier(HomeWarmGround(on: true))
     }
 
     // MARK: Food
@@ -280,7 +275,7 @@ struct HomePage: View {
     }
 }
 
-/// The older cards are glass made for the light wall; in the evening they get a warm ground so their dark text stays readable.
+/// The older cards are glass made for the light wall; on a coloured ground they get a warm one so their dark text stays readable.
 struct HomeWarmGround: ViewModifier {
     let on: Bool
 

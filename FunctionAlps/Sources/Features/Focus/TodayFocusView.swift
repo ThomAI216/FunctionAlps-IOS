@@ -9,7 +9,7 @@ struct TodayFocusView: View {
     @State private var model: HomeViewModel?
 
     private var hour: Int { HomeClock.hour() }
-    private var theme: HomeTheme { hour >= HomeLayout.eveningHour ? .night : .day }
+    private var theme: HomeTheme { .now }
 
     private var trackDay: Int? {
         if case .today(let day) = dependencies.track.mode { return day }

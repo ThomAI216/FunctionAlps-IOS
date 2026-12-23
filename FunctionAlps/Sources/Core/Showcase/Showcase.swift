@@ -72,6 +72,8 @@ enum Showcase {
         case homeRecipe = "home-recipe", homeRecipeEvening = "home-recipe-evening", homeScan = "home-scan"
         /// Home at its day card in the morning, the whole card in view.
         case homeDay = "home-day"
+        /// Home on the ground of the hour (`LivingPage`): dawn, noon, early evening, night. `-FAPage 1` and on for the page further down.
+        case homeDawn = "home-dawn", homeNoon = "home-noon", homeDusk = "home-dusk", homeNight = "home-night"
         /// Home's end before any answer: the squares wait in grey, by day and in the evening.
         case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
@@ -153,16 +155,29 @@ enum Showcase {
         case .supplementWheel: 14
         case .checkinNoon, .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
         case .homeTraining: 17
+        case .homeDawn, .homeNoon, .homeDusk, .homeNight: homeClock.map { clock in Int(clock) }
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         case .checkinNight: 22
         default: nil
         }
     }
 
+    /// The same with its minutes, for what follows the light: 24 hours in decimals.
+    static var homeClock: Double? {
+        switch screen {
+        case .homeDawn: 6.5
+        case .homeNoon: 12.5
+        case .homeDusk: 18.6
+        case .homeNight: 21.6
+        default: homeHour.map { hour in Double(hour) }
+        }
+    }
+
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
         switch screen {
-        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom: true
+        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom,
+             .homeDawn, .homeNoon, .homeDusk, .homeNight: true
         default: false
         }
     }
@@ -235,7 +250,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeNoon, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice: "functionalps://orbi"
         case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"

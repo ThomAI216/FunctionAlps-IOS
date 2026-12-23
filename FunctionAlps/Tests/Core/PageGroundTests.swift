@@ -40,22 +40,25 @@ struct PageGroundTests {
 
     @Test("The bar follows the place: the page's colour on the four main pages, cream on what they open")
     func places() {
-        #expect(PageGround.of(tab: .trends, atRoot: true, darkHome: false) == .page(.trends))
-        #expect(PageGround.of(tab: .food, atRoot: true, darkHome: false) == .page(.food))
-        #expect(PageGround.of(tab: .library, atRoot: true, darkHome: false) == .page(.library))
+        #expect(PageGround.of(tab: .trends, atRoot: true, darkHome: false, home: nil) == .page(.trends))
+        #expect(PageGround.of(tab: .food, atRoot: true, darkHome: false, home: nil) == .page(.food))
+        #expect(PageGround.of(tab: .library, atRoot: true, darkHome: false, home: nil) == .page(.library))
         for tab in [AppRouter.Tab.trends, .food, .library, .profile] {
-            #expect(PageGround.of(tab: tab, atRoot: false, darkHome: false) == .cream)
+            #expect(PageGround.of(tab: tab, atRoot: false, darkHome: false, home: nil) == .cream)
         }
-        #expect(PageGround.of(tab: .home, atRoot: true, darkHome: false) == .home)
-        // Home in the evening, and the check-in opened from any tab.
-        #expect(PageGround.of(tab: .home, atRoot: true, darkHome: true) == .night)
-        #expect(PageGround.of(tab: .trends, atRoot: false, darkHome: true) == .night)
+        // Home on the ground of its hour, and cream while it is still being read.
+        let noon = LivingPage.home(hour: 12), night = LivingPage.home(hour: 21)
+        #expect(PageGround.of(tab: .home, atRoot: true, darkHome: false, home: noon) == .page(noon))
+        #expect(PageGround.of(tab: .home, atRoot: true, darkHome: true, home: night) == .page(night))
+        #expect(PageGround.of(tab: .home, atRoot: true, darkHome: false, home: nil) == .cream)
+        // The check-in opened from any tab in the evening.
+        #expect(PageGround.of(tab: .trends, atRoot: false, darkHome: true, home: nil) == .night)
     }
 
     @Test("White signs only where the ground is dark")
     func dark() {
         #expect([PageGround.night, .page(.trends), .page(.food), .page(.library)].allSatisfy { $0.dark })
-        #expect(!PageGround.cream.dark && !PageGround.home.dark)
+        #expect(!PageGround.cream.dark && !PageGround.page(.home(hour: 12)).dark && PageGround.page(.home(hour: 21)).dark)
     }
 
     @Test("The ring's six colours stand out on navy at every score, and a bright one is left alone")

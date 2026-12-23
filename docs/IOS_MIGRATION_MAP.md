@@ -371,3 +371,8 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 One conversation over the app: what the member says becomes a large card each (meal, drink, workout, check-in, supplements, actions, plan,
 question, offers, the ache form, photo). iOS only; no web or Expo counterpart. Detail and limits: `docs/orbi.md` → "The app". Written on
 Windows/Linux without a compiler: CI is its first build.
+
+## The living ground (2026-12-23, the owner's approved boards; new in iOS, no Expo counterpart)
+- Home follows the hour, Trends is navy, the Library dark green, Food dark red into orange, each from edge to edge: `docs/LIVING_GROUND.md`. Home's cream sheet is gone; its mountain melts into the ground, by day softly, at dawn and in the evening through clouds.
+- Home turns dark at 17:24 and light at 5:30 (it was 18:00 to midnight), with everything that wears its look.
+- The day's card: the counts of morning, day and evening stand under the circle, right above the actions.

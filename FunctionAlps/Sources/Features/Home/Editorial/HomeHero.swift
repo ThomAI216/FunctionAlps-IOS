@@ -1,8 +1,12 @@
 import SwiftUI
 
 /// The top of Home: the moment's mountain, kept clear, with the date, the greeting, one line, and opposite them the member's own score
-/// of the day with an arc per answer. Orbi stands under it, on the sheet (owner, 2026-12-23).
+/// of the day with an arc per answer. The picture has no lower edge: it melts into the page's ground, where Orbi stands.
 struct HomeHero: View {
+    /// Its height with words of the usual size; the mountain's foot is placed for it.
+    private static let height: CGFloat = 372
+
+    let page: LivingPage
     let moment: HomeMoment
     let greeting: String
     let name: String
@@ -14,14 +18,6 @@ struct HomeHero: View {
     let values: FeelingValues
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var photo: String {
-        switch moment {
-        case .morning: "top-morning"
-        case .midday, .training: "top-day"
-        case .evening: "checkin-evening"
-        }
-    }
-
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
         layout {
@@ -30,34 +26,20 @@ struct HomeHero: View {
         }
         .padding(.leading, 20).padding(.trailing, 14)
         .padding(.top, 118)   // under the profile orb
-        .padding(.bottom, 104)   // the picture shows here; the sheet covers the last 28
-        .frame(maxWidth: .infinity, minHeight: 372, alignment: .topLeading)
-        .background { backdrop.stretchesOnPull() }
-    }
-
-    private var backdrop: some View {
-        Color(hex: 0x16301F)
-            .overlay {
-                if let image = FAMedia.image(photo, ext: "jpg") {
-                    Image(uiImage: image).resizable().scaledToFill()
-                }
+        .padding(.bottom, 104)   // the picture shows here, and melts
+        .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .topLeading)
+        .background(alignment: .top) {
+            GeometryReader { geo in
+                mountain(width: geo.size.width, extra: max(0, geo.size.height - Self.height)).stretchesOnPull()
             }
-            .overlay { LinearGradient(stops: shade, startPoint: .top, endPoint: .bottom) }
-            .clipped()
-            // Clipping does not stop the picture's spilled edges from taking touches.
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        }
     }
 
-    /// Only behind the words; the mountain stays clear under them.
-    private var shade: [Gradient.Stop] {
-        let tone: UInt32 = moment == .evening ? 0x061014 : 0x0E2228
-        return [
-            .init(color: Color(hex: tone, opacity: 0.52), location: 0),
-            .init(color: Color(hex: tone, opacity: 0.4), location: 0.5),
-            .init(color: Color(hex: tone, opacity: 0.1), location: 0.76),
-            .init(color: Color(hex: tone, opacity: 0.24), location: 1),
-        ]
+    @ViewBuilder
+    private func mountain(width: CGFloat, extra: CGFloat) -> some View {
+        if case .home(let hour) = page, width > 0 {
+            LivingMountainView(hour: hour, mountain: .at(hour, morning: moment == .morning), width: width, extra: extra)
+        }
     }
 
     /// "Mercredi 23 décembre": it opens the page, so it takes a capital in French too.
