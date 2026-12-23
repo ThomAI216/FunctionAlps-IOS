@@ -5,6 +5,7 @@ import SwiftUI
 /// and a failed change changes nothing.
 struct ConsentsView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @State private var bundle: AccountService.ConsentsBundle?
     @State private var loadError = false
     @State private var saveError = false
@@ -118,6 +119,9 @@ struct ConsentsView: View {
         do {
             // Saying no after a yes is a withdrawal.
             if !granted, row.accepted { try await dependencies.account.withdrawOrbi() } else { try await dependencies.account.decideOrbi(row, granted: granted) }
+            // At once: with a yes the middle button opens Orbi, without it the check-in talk.
+            CoachFeature.orbiAnswered(granted)
+            router.orbiModel = nil
             orbi = (try? await dependencies.account.orbiConsent()) ?? orbi
             showOrbi = false
         } catch {

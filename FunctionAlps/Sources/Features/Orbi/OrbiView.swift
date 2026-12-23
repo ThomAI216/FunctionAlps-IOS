@@ -15,8 +15,10 @@ struct OrbiView: View {
     /// Before the microphone: the choice about Claude is read, and asked once.
     @State private var gate: Gate = .checking
     @State private var saving = false
+    @State private var saveProblem: String?
 
-    private enum Gate: Equatable { case checking, asking(OrbiConsent), open }
+    /// `unreachable`: they have not said yes and the words could not be read.
+    private enum Gate: Equatable { case checking, asking(OrbiConsent), unreachable, open }
 
     private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
 
@@ -25,7 +27,11 @@ struct OrbiView: View {
             LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             if let model, let speech {
                 if case .asking(let row) = gate {
-                    OrbiConsentView(row: row, busy: saving, onClose: { router.orbiShown = false }) { granted in choose(row, granted: granted, model) }
+                    OrbiConsentView(row: row, busy: saving, problem: saveProblem, onClose: { router.orbiShown = false }) { granted in
+                        choose(row, granted: granted, model, speech)
+                    }
+                } else if gate == .unreachable {
+                    unreachable(model)
                 } else {
                     content(model, speech)
                 }
@@ -34,6 +40,13 @@ struct OrbiView: View {
         .preferredColorScheme(asking || !theme.dark ? .light : .dark)
         .onAppear { open() }
         .onChange(of: router.orbiOpenings) { listenIfAsked() }
+        .onChange(of: model?.choiceAsked) { old, new in
+            // The server wants the choice first: the microphone closes and the page shows.
+            guard old != nil, let model, let new, new > 0 else { return }
+            speech?.leave()
+            gate = .checking
+            Task { await settle(model, required: true) }
+        }
         .onChange(of: scenePhase) { _, phase in
             // The microphone never stays open behind another app.
             if phase == .background { speech?.leave() }
@@ -84,47 +97,68 @@ struct OrbiView: View {
 
     private var asking: Bool { if case .asking = gate { true } else { false } }
 
-    /// No row, or a choice already made: straight on. A read that fails goes on too: without a yes the server keeps to Switzerland.
-    private func settle(_ model: OrbiModel) async {
-        if !model.choiceSettled {
+    private func unreachable(_ model: OrbiModel) -> some View {
+        VStack(spacing: 12) {
+            bar
+            Spacer()
+            line(OrbiModel.words(.unavailable), strong: true)
+            TalkLink(title: String(localized: "action.retry", defaultValue: "Try again"), theme: theme) {
+                gate = .checking
+                Task { await settle(model) }
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+    }
+
+    /// Whether the page comes first. Nothing is listened to or sent before this says so. `required`: the server asked for the choice.
+    private func settle(_ model: OrbiModel, required: Bool = false) async {
+        if required || !model.choiceSettled {
             do {
                 let row = try await dependencies.account.orbiConsent()
-                if let row, OrbiChoice(row) == .ask {
+                let choice = OrbiChoice(row)
+                if let row, required || choice == .ask || (choice == .notNow && !CoachFeature.isOpenForMember) {
+                    saveProblem = nil
                     gate = .asking(row)
                     return
                 }
                 model.choiceSettled = true
             } catch {
                 Log.data.error("orbi.consent: \(String(describing: error), privacy: .public)")
+                // Who has Orbi already goes on: the server still refuses without a yes.
+                if required || !CoachFeature.isOpenForMember { gate = .unreachable; return }
             }
         }
         gate = .open
         listenIfAsked()
     }
 
-    private func choose(_ row: OrbiConsent, granted: Bool, _ model: OrbiModel) {
+    /// A yes is saved before Orbi opens. "Not now" closes him, and the middle button keeps the check-in talk.
+    private func choose(_ row: OrbiConsent, granted: Bool, _ model: OrbiModel, _ speech: LiveSpeech) {
         guard !saving else { return }
         saving = true
+        saveProblem = nil
         Task {
+            defer { saving = false }
             do {
                 try await dependencies.account.decideOrbi(row, granted: granted)
-                model.choiceSettled = true
             } catch {
                 Log.data.error("orbi.consent.save: \(String(describing: error), privacy: .public)")
-                model.notice = OrbiConsentView.notSaved
+                if granted { saveProblem = OrbiConsentView.notSaved } else { router.orbiShown = false }
+                return
             }
-            saving = false
+            CoachFeature.orbiAnswered(granted)
+            guard granted else {
+                router.orbiModel = nil
+                router.orbiShown = false
+                return
+            }
+            model.choiceSettled = true
             gate = .open
-            listenIfAsked()
+            // Words that waited for the yes go now.
+            await model.sendAgain()
+            if !speech.listening { listenIfAsked() }
         }
-    }
-
-    private func ear(for model: OrbiModel) -> LiveSpeech {
-        let meals = dependencies.meals
-        let recorder = SpeechDictation(purpose: .answer, maxSeconds: SpeechDictation.storySeconds) { audio, mime in try await meals.transcribe(audio: audio, mimeType: mime) }
-        let ear = LiveSpeech(recorder: recorder, silence: .seconds(8))
-        ear.onFinal = { words in Task { await model.say(words) } }
-        return ear
     }
 
     /// Called from the middle button: he listens at once, visibly.
@@ -227,7 +261,6 @@ struct OrbiView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
-                    if let notice = model.notice { line(notice, strong: true) }
                     if model.conversation.isEmpty { examples }
                     ForEach(model.conversation.items) { item in
                         OrbiItemView(model: model, item: item, theme: theme)

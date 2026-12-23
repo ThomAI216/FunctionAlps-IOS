@@ -84615,13 +84615,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I agree"
+            "value": "I agree, let's start"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "J'accepte"
+            "value": "J'accepte et je commence"
           }
         }
       }
@@ -84631,13 +84631,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No, keep Orbi in Switzerland"
+            "value": "Not now"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non, garder Orbi en Suisse"
+            "value": "Pas maintenant"
           }
         }
       }
@@ -84647,13 +84647,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your choice couldn't be saved. Orbi goes on without Claude."
+            "value": "Your choice couldn't be saved."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre choix n'a pas pu être enregistré. Orbi continue sans Claude."
+            "value": "Votre choix n'a pas pu être enregistré."
+          }
+        }
+      }
+    },
+    "orbi.error.choice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbi needs your agreement first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbi a d'abord besoin de votre accord."
           }
         }
       }

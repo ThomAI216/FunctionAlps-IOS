@@ -76,7 +76,8 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
   link opens Orbi over it.
 - Screenshots: `orbi-empty`, `orbi-cards`, `orbi-plan`, `orbi-ache`, `orbi-offers`. Tests: `Tests/Core/OrbiTests.swift`.
-- **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): `member_orbi_consent` gives the words and the choice; no row =
-  nothing changes. Undecided → the page shows before the microphone; yes and no are recorded (`record_consent_batch`, channel `orbi`).
-  The consents page has the same row to accept or withdraw. A choice that cannot be saved is said, and Orbi goes on without Claude.
+- **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): Orbi runs on Claude; without a yes there is no Orbi. The probe
+  answers `{open, choice}`; the middle button opens Orbi when `open`, or when `choice` and the member has not answered. The page comes
+  before the microphone: "I agree, let's start" or "Not now" (recorded as no; Orbi closes, the check-in talk stays). A yes that cannot be
+  saved says so and does not open Orbi. The consents page accepts or withdraws later. 403 `choice_required` shows the page.
   Screenshot `orbi-choice` (sample words).

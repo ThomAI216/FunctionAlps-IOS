@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// "Orbi with Claude": the server's words and two answers that look the same, nothing chosen in advance. Shown the first time Orbi is
-/// opened, and from the consents page at any time.
+/// "Orbi with Claude": the server's words, "I agree, let's start" and "Not now", nothing chosen in advance. Orbi runs on Claude: nothing
+/// is sent before the yes. Shown the first time Orbi is opened, and from the consents page at any time.
 struct OrbiConsentView: View {
     let row: OrbiConsent
     var busy = false
-    /// A sentence under the buttons (the consents page, when a change was not saved).
+    /// A sentence under the buttons, when an answer was not saved.
     var problem: String?
     let onClose: () -> Void
     let onChoose: (Bool) -> Void
@@ -46,8 +46,13 @@ struct OrbiConsentView: View {
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 if busy { ProgressView().tint(theme.green) }
-                TalkButton(title: String(localized: "orbi.consent.agree", defaultValue: "I agree"), theme: theme, main: false) { onChoose(true) }
-                TalkButton(title: String(localized: "orbi.consent.refuse", defaultValue: "No, keep Orbi in Switzerland"), theme: theme, main: false) { onChoose(false) }
+                if row.accepted {
+                    TalkButton(title: String(localized: "consents.withdraw", defaultValue: "Withdraw"), theme: theme, main: false) { onChoose(false) }
+                } else {
+                    TalkButton(title: problem == nil ? String(localized: "orbi.consent.agree", defaultValue: "I agree, let's start") : String(localized: "action.retry", defaultValue: "Try again"),
+                               theme: theme, main: true) { onChoose(true) }
+                    TalkButton(title: String(localized: "orbi.consent.refuse", defaultValue: "Not now"), theme: theme, main: false) { onChoose(false) }
+                }
             }
             .disabled(busy)
             .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 8)
@@ -57,6 +62,6 @@ struct OrbiConsentView: View {
     }
 
     static var notSaved: String {
-        String(localized: "orbi.consent.notSaved", defaultValue: "Your choice couldn't be saved. Orbi goes on without Claude.")
+        String(localized: "orbi.consent.notSaved", defaultValue: "Your choice couldn't be saved.")
     }
 }

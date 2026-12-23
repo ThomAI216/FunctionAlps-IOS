@@ -12,6 +12,7 @@ extension SupabaseBackend {
             switch (try? JSON.decode(OrbiRefusal.self, from: reply.body))?.error {
             case "consent_required": throw OrbiError.consentRequired
             case "ai_off": throw OrbiError.aiOff
+            case "choice_required": throw OrbiError.choiceRequired
             default: throw AppError.fromStatus(403, body: reply.body)
             }
         }

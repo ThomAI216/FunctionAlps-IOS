@@ -2,12 +2,12 @@ import Foundation
 
 /// Where a call to Orbi goes: one decision, here.
 extension AppRouter {
-    /// The conversation that does everything is open for this member (the server said so), or the screenshots.
+    /// The member has Orbi (the server said so), or it is theirs once they accept and they have not answered; or the screenshots.
     static var orbiIsAmbient: Bool {
         #if DEBUG
-        return CoachFeature.isOpenForMember || Showcase.isOn
+        return CoachFeature.isOpenForMember || CoachFeature.offersOrbi || Showcase.isOn
         #else
-        return CoachFeature.isOpenForMember
+        return CoachFeature.isOpenForMember || CoachFeature.offersOrbi
         #endif
     }
 

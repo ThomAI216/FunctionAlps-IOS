@@ -266,7 +266,7 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
     /// Throws `CoachError` for the refusals it names. Default: not available.
     func askCoach(_ request: CoachRequest) async throws -> CoachReply
     /// Whether the coach is open for the member signed in. Nothing is read or counted for it.
-    func coachIsOpen() async throws -> Bool
+    func coachDoor() async throws -> CoachDoor
 
     /// Whatever the member says → the acts to do (`orbi`, docs/orbi.md).
     func orbi(_ request: OrbiRequest) async throws -> OrbiReply
@@ -598,7 +598,7 @@ extension FunctionAlpsBackend {
 extension FunctionAlpsBackend {
     /// None, for the samples and the tests that do not speak of them.
     func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow] { [] }
-    func coachIsOpen() async throws -> Bool { false }
+    func coachDoor() async throws -> CoachDoor { CoachDoor(open: false) }
     func orbi(_ request: OrbiRequest) async throws -> OrbiReply { throw AppError.unknown(detail: "orbi not supported") }
     func exerciseLibrary() async throws -> [TrainingExercise] { [] }
     func orbiConsent(locale: String) async throws -> OrbiConsent? { nil }

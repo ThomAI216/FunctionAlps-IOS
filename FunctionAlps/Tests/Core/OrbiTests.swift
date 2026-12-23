@@ -223,16 +223,26 @@ struct OrbiChoiceTests {
     func choice() {
         #expect(OrbiChoice(nil) == .notOpen)
         #expect(OrbiChoice(row(accepted: false, decided: false)) == .ask)
-        #expect(OrbiChoice(row(accepted: true, decided: true)) == .claude)
-        #expect(OrbiChoice(row(accepted: false, decided: true)) == .switzerland)
+        #expect(OrbiChoice(row(accepted: true, decided: true)) == .accepted)
+        #expect(OrbiChoice(row(accepted: false, decided: true)) == .notNow)
         // A new version is undecided again, whatever was said to the last one.
         #expect(OrbiChoice(row(version: "2", accepted: false, decided: false)) == .ask)
+    }
+
+    @Test("The way in shows the page only when Orbi is offered and not answered")
+    func door() {
+        let undecided = row(accepted: false, decided: false)
+        #expect(CoachDoor(open: false, choice: true).offers(undecided))
+        #expect(!CoachDoor(open: false, choice: true).offers(row(accepted: false, decided: true)))
+        #expect(!CoachDoor(open: false, choice: true).offers(nil))
+        #expect(!CoachDoor(open: false).offers(undecided))
+        #expect(!CoachDoor(open: true, choice: true).offers(undecided))
     }
 
     @Test("The server's row is read")
     func decoding() throws {
         let json = #"[{"consent_key":"orbi_claude","version":"1","locale":"fr","title":"T","summary":"S","body_md":"B","content_hash":"h","accepted":false,"decided":true}]"#
         let rows = try JSON.decode([OrbiConsent].self, from: Data(json.utf8))
-        #expect(rows.first?.bodyMd == "B" && OrbiChoice(rows.first) == .switzerland)
+        #expect(rows.first?.bodyMd == "B" && OrbiChoice(rows.first) == .notNow)
     }
 }

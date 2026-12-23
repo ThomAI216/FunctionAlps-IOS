@@ -150,4 +150,4 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     }
 }
 
-enum OrbiError: Error, Sendable, Equatable { case consentRequired, aiOff, unreadable, unavailable }
+enum OrbiError: Error, Sendable, Equatable { case consentRequired, choiceRequired, aiOff, unreadable, unavailable }
