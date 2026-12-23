@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The pages of "Food that fits your life", also their names in `functionalps://nutrition/life/<page>`.
 enum FoodLifePage: String, Hashable, CaseIterable {
-    case hub, day, week, talk, different
+    case hub, day, week, talk, different, templates
     case work, sleep, sport, household, rhythm
     case prep, budget, menu
     case pantry, recipes
@@ -19,6 +19,7 @@ struct FoodLifePageView: View {
         case .week: LifeWeekView()
         case .talk: LifeTalkView()
         case .different: LifeDifferentView()
+        case .templates: DayTemplatesView()
         case .work: LifeWorkView()
         case .sleep: LifeSleepView()
         case .sport: LifeSportView()

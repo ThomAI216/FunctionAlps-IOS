@@ -7,6 +7,8 @@ enum FineArtKind: Hashable, Sendable {
     /// A lab line: how far from the range the light circles (`LabLook.out`).
     case standing(Double)
     case heart, sheets, bloom, talk, meet, linked, cube, voice
+    /// The moments of a day: a meal, a walk, deep work, digestion; then the kitchen's ring of fire and the line of energy.
+    case cloud, deep, gut, hob, charge
 
     /// Seconds between two frames: the two full fields are the heaviest to draw.
     var frameInterval: Double {
@@ -38,6 +40,11 @@ enum FineScene {
         case .sheets: sheets(&brush)
         case .linked: linked(brush)
         case .cube: cube(brush)
+        case .cloud: cloud(brush)
+        case .deep: deep(brush)
+        case .gut: gut(brush)
+        case .hob: hob(brush)
+        case .charge: charge(brush)
         }
     }
 }

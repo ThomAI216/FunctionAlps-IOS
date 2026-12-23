@@ -220,6 +220,9 @@ final class AppRouter {
 
     /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
     var homeIsDark = false
+
+    /// Unread messages from the practice, as Home last read them; the profile orb shows them.
+    var unreadMessages = 0
     var showsDarkHome: Bool { homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true) }
 
     /// The pages of the check-in: they wear Home's look, and their own bar at the bottom.
@@ -559,7 +562,7 @@ struct MainTabView: View {
     @ViewBuilder
     private var profileOrb: some View {
         if router.isAtRoot, router.tab != .profile, !scroll.scrolled.contains(router.tab) {
-            ProfileOrb(initials: initials, onDeep: profileOnDeep) { router.tab = .profile }
+            ProfileOrb(initials: initials, onDeep: profileOnDeep, unread: router.unreadMessages) { router.tab = .profile }
                 .padding(.trailing, 14).padding(.top, 2)
                 .transition(.opacity)
         }

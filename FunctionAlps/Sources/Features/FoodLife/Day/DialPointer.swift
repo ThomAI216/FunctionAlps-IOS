@@ -8,6 +8,9 @@ struct DialStop: Equatable, Sendable {
     var name: String
     /// False for a name somebody gave it (the practice's workout): it keeps its capital inside a sentence.
     var plain = true
+    /// How long it lasts, in minutes; 0 = a moment in time.
+    var length = 0
+    var kind: DialKind? = nil
 }
 
 /// A row the member tapped. A second tap on the same row counts again.
@@ -69,7 +72,7 @@ struct DialHand: View {
                 .offset(y: -(radius + (small ? 4.5 : 5) + lift))
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: lift)
         }
-        .rotationEffect(.degrees((turn - 720) / 4))
+        .rotationEffect(.degrees(turn / 4))
         .opacity(shown ? 1 : 0)
         .onAppear {
             guard let aim else { return }

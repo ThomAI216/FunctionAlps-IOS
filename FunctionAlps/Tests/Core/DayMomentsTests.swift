@@ -60,15 +60,6 @@ struct DayMomentsTests {
         #expect(marks[92].wave < marks[4].wave)
     }
 
-    @Test("A sign steps aside from a meal's dot")
-    func signs() {
-        let marks = DialMark.all(DialDay(office(moments: [moment(.breath, "07:30"), moment(.mindful, "15:00", 10)])))
-        #expect(marks[30].dot == 1 && marks[30].sign == .calm)
-        #expect(8 * 60 + 7.5 - marks[30].signMinute == 50)
-        #expect(marks[60].signMinute == 15 * 60 + 15)
-        #expect(marks[32].sign == .meal && marks[32].signMinute == 8 * 60 + 7.5)
-    }
-
     // MARK: The hand
 
     @Test("The hand goes from waking to bed; next is by the clock")

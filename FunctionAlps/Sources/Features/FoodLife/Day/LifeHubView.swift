@@ -1,37 +1,51 @@
 import SwiftUI
 
-/// "Your day": today on the dial, then every part of the member's life with what is known of it.
+/// "Your day" (owner, 2026-12-23): the circle with Orbi in its middle, then a few large cards on colour: the 24 hours, the week, the
+/// rhythm and the kitchen.
 struct LifeHubView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @State private var model = LifeEditModel(parts: [], previews: true)
-    @State private var selected: DialKind? = nil
-    @State private var width: CGFloat = 330
+    @State private var model = LifeEditModel(parts: [.sleep, .meals, .work, .training, .moments], previews: true)
+    @State private var picked: DialStop? = nil
 
     private var life: FoodLife { model.draft }
     /// The server's today. Nil until it answered.
     private var today: FoodDay? { model.preview?.days.first }
     private var weekday: Int { today?.weekday ?? PlanDates.isoWeekday(Date()) }
-    private var fromAnswers: [String] { dependencies.foodLife.read?.fromAnswers ?? [] }
 
     var body: some View {
-        FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: .minerals) {
-            if model.phase == .ready { hero }
+        let day = dial
+        let rows = actions(day)
+        let now = DayNow.pick(day: day, minute: HomeClock.minuteOfDay(), rows: rows)
+        FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: now.look) {
+            if model.phase == .ready {
+                HubHero(day: day, now: now, rows: rows, minute: HomeClock.minuteOfDay(), supplements: signs, picked: $picked, onTalk: { router.push(.foodLife(.talk)) }, onMove: { move() }) { row in
+                    HomeRows.toggle(row, dependencies)
+                }
+            }
         } sheet: {
             if model.phase == .ready {
                 if !model.isStored { invite }
                 if model.previewFailed { LifePreviewFailed { model.askPreview(after: .zero) } }
-                yourDays
-                follows
-                kitchen
-                LifeDifferentAsk(change: today?.change)
+                if model.isStored {
+                    HubDayCard(day: day, weekday: weekday, model: model)
+                    HubWeekCard(model: model)
+                }
+                HubRhythmCard(today: model.isStored ? today : nil)
+                HubKitchenCard(life: life)
+                LifeDifferentAsk(change: today?.change, showsOrbi: false)
                 order
             } else {
                 LifePhaseView(phase: model.phase) { Task { await model.load(dependencies) } }
             }
         }
         .task(id: dependencies.foodLife.version) { await model.load(dependencies) }
-        .task(id: dependencies.supplements.version) { await dependencies.supplements.loadDay() }
+        .task(id: dependencies.supplements.version) {
+            await dependencies.supplements.loadDay()
+            await dependencies.drinks.load()
+        }
+        // What was tapped may not be there any more after a save.
+        .onChange(of: model.saves) { picked = nil }
     }
 
     // MARK: Today
@@ -47,36 +61,36 @@ struct LifeHubView: View {
         return DialDay(life.day(weekday: weekday)).adding(walks)
     }
 
-    private var hero: some View {
-        let day = dial
-        let supplements = dependencies.supplements.dialLayer(at: Date())
-        return VStack(spacing: 14) {
-            DayDial(day: day, size: min(330, max(220, width)), selected: selected, center: day.asleepMinutes == nil ? .none : .sleep, tours: model.isStored,
-                    supplements: supplements)
-                .frame(maxWidth: .infinity)
-            if model.isStored { DialLegend(day: day, selected: $selected) }
-            if let supplements { DialSupplementLine(supplements: supplements) }
-        }
-        .padding(.top, 6)
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { measured in
-            if measured > 0 { width = measured }
-        }
+    /// Today's supplements and logged coffees, as signs on the circle.
+    private var signs: DialSupplements? {
+        let taken = dependencies.supplements.dialLayer(at: Date())
+        let coffees = DrinkLogic.caffeineMarks(dependencies.drinks.caffeineTimes)
+        if coffees.isEmpty { return taken }
+        return DialSupplements(taken ?? .empty, coffees: coffees)
+    }
+
+    /// The day's actions, with their own times where they have one.
+    private func actions(_ day: DialDay) -> [HomeActionRow] {
+        var trackDay: Int?
+        if case .today(let number) = dependencies.track.mode { trackDay = number }
+        let rows = HomeRows.own(dependencies, hour: HomeClock.hour(), showsTrack: trackDay != nil, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay))
+        return HomeDay.clocked(rows, day: day)
+    }
+
+    private func move() {
+        LifeDayPick.ask(weekday)
+        router.push(.foodLife(.day))
     }
 
     private var invite: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
-                FAOrbMark(size: 92).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(String(localized: "life.hub.tell", defaultValue: "Tell me your day")).font(FATypography.display(27, relativeTo: .title2))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(String(localized: "life.hub.tellSub", defaultValue: "I ask, you answer, and the circle fills in.")).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink2)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(String(localized: "life.hub.tell", defaultValue: "Tell me your day")).font(FATypography.display(27, relativeTo: .title2))
+                    .accessibilityAddTraits(.isHeader)
+                Text(String(localized: "life.hub.tellSub", defaultValue: "I ask, you answer, and the circle fills in.")).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink2)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             FuelButton(title: String(localized: "life.talk.talk", defaultValue: "Talk to Orbi")) { router.push(.foodLife(.talk)) }
             Button { router.push(.foodLife(.day)) } label: {
                 Text(String(localized: "life.talk.byHand", defaultValue: "Fill it in by hand")).font(FATypography.sans(17, .semibold, relativeTo: .headline))
@@ -85,40 +99,6 @@ struct LifeHubView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-        }
-    }
-
-    // MARK: The parts
-
-    private var yourDays: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            FuelHeading(String(localized: "life.hub.days", defaultValue: "Your days"))
-            LifeLinkRow(symbol: "clock", title: String(localized: "life.day.title", defaultValue: "Your 24 hours"), detail: todayLine, route: .foodLife(.day))
-            LifeLinkRow(symbol: "calendar", title: String(localized: "home.week.title", defaultValue: "Your week"), detail: String(localized: "life.talk.toWeek", defaultValue: "Seven days next to each other"), route: .foodLife(.week))
-            if model.isStored {
-                LifeLinkRow(symbol: "waveform", title: String(localized: "life.talk.talk", defaultValue: "Talk to Orbi"), detail: String(localized: "life.hub.talkSub", defaultValue: "Say what is new in your week"), route: .foodLife(.talk))
-            }
-        }
-    }
-
-    private var todayLine: String {
-        guard model.isStored else { return LifeSummary.notTold }
-        return DayWords.weekday(weekday) + ", " + LifeSummary.day(life.day(weekday: weekday))
-    }
-
-    private var follows: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            FuelHeading(String(localized: "life.hub.follows", defaultValue: "What your food follows"))
-            LifeTopicRows(life: life, weekday: weekday, topics: [.sleep, .work, .training, .rhythm, .household, .prep, .budget], known: model.isStored, fromAnswers: fromAnswers)
-        }
-    }
-
-    private var kitchen: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            FuelHeading(String(localized: "life.hub.kitchen", defaultValue: "In your kitchen, and out"))
-            LifeLinkRow(symbol: "cabinet", title: String(localized: "life.hub.pantry", defaultValue: "What is at home"), detail: String(localized: "life.hub.pantrySub", defaultValue: "Fridge, freezer and cupboard"), route: .foodLife(.pantry))
-            LifeLinkRow(symbol: "book", title: String(localized: "life.hub.recipes", defaultValue: "Recipes"), detail: String(localized: "life.hub.recipesSub", defaultValue: "For your time and your targets"), route: .foodLife(.recipes))
-            LifeLinkRow(symbol: "menucard", title: String(localized: "life.hub.menu", defaultValue: "Eating out"), detail: String(localized: "life.hub.menuSub", defaultValue: "Scan the menu, I help you choose"), route: .foodLife(.menu))
         }
     }
 

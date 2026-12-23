@@ -79,14 +79,15 @@ struct DayDialMathTests {
         #expect(Set(lengths).count == all.count)
     }
 
-    @Test("Noon on top, midnight at the bottom, clockwise, and back again")
+    @Test("Midnight on top, noon at the bottom, clockwise, and back again")
     func geometry() {
         let center = CGPoint(x: 100, y: 100)
-        let noon = DialMath.point(720, center: center, radius: 50)
-        #expect(abs(noon.x - 100) < 0.01 && abs(noon.y - 50) < 0.01)
         let midnight = DialMath.point(0, center: center, radius: 50)
-        #expect(abs(midnight.y - 150) < 0.01)
-        #expect(DialMath.point(1080, center: center, radius: 50).x > 149)
+        #expect(abs(midnight.x - 100) < 0.01 && abs(midnight.y - 50) < 0.01)
+        let six = DialMath.point(360, center: center, radius: 50)
+        #expect(abs(six.x - 150) < 0.01 && abs(six.y - 100) < 0.01)
+        let noon = DialMath.point(720, center: center, radius: 50)
+        #expect(abs(noon.y - 150) < 0.01)
         for minute in stride(from: 0, to: 1440, by: 45) {
             #expect(DialMath.minute(at: DialMath.point(Double(minute), center: center, radius: 80), center: center) == minute)
         }

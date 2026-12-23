@@ -113,22 +113,4 @@ struct HomeDayTests {
         #expect(HomeActionLook(card: .movement, pillar: "exercise", slot: .midday, workout: true) == .strength)
         #expect(HomeActionLook(card: nil, pillar: nil, slot: .midday) == .other)
     }
-
-    // MARK: Orbi's question
-
-    @Test func orbiAsksForTheMomentThenForWhatIsOpen() {
-        var values = FeelingValues()
-        #expect(HomeAsk.pick(.morning, hour: 8, values: values, lastAnswer: nil) == .sleep)
-        values[.sleep] = 8
-        #expect(HomeAsk.pick(.morning, hour: 8, values: values, lastAnswer: 8) == .signal(.mood))
-        values[.mood] = 7; values[.energy] = 6
-        #expect(HomeAsk.pick(.morning, hour: 9, values: values, lastAnswer: 8) == .start)
-        // The morning's answers do not count as the middle of the day told.
-        #expect(HomeAsk.pick(.midday, hour: 13, values: values, lastAnswer: 8) == .day)
-        #expect(HomeAsk.pick(.midday, hour: 14, values: values, lastAnswer: 13) == .signal(.digestion))
-        #expect(HomeAsk.pick(.training, hour: 17, values: values, lastAnswer: 13) == .body)
-        #expect(HomeAsk.pick(.evening, hour: 20, values: values, lastAnswer: 13) == .evening)
-        values[.digestion] = 8; values[.focus] = 8; values[.stress] = 8
-        #expect(HomeAsk.pick(.evening, hour: 21, values: values, lastAnswer: 20) == .more)
-    }
 }

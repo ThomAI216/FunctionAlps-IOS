@@ -16,7 +16,7 @@ struct RhythmResultView: View {
     private var trains: Bool { !training.isEmpty || model.preview?.days.contains { !$0.training.isEmpty } == true }
 
     var body: some View {
-        FuelScene(title: shown == nil ? DayWords.weekday(weekday) : String(localized: "rhythm.day.title", defaultValue: "Your training day"), look: .green) {
+        FuelScene(title: shown == nil ? DayWords.weekday(weekday) : String(localized: "rhythm.day.title", defaultValue: "Your active day"), look: .green) {
             hero
         } sheet: {
             if model.previewFailed { LifePreviewFailed { model.askPreview(after: .zero) } }

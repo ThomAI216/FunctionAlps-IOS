@@ -1,33 +1,48 @@
 import SwiftUI
 
-/// The dial's colours: a warm family that stays bright on the deep moving ground.
+/// The dial's colours, bright on the deep moving grounds (owner, 2026-12-23): sleep violet, meals gold, movement orange, work blue,
+/// free time green from a morning lime to an evening sea green.
 enum DialTint {
     typealias RGB = (r: Double, g: Double, b: Double)
 
     static func rgb(_ kind: DialKind) -> RGB {
         switch kind {
         case .sleep: return hex(0xC3A6FF)
-        case .awake: return hex(0xF3F4EC)
-        case .work: return hex(0xBFDCFF)
-        case .training: return hex(0xFF9D42)
-        case .meal: return hex(0xA5F07C)
+        case .awake: return free(0.5)
+        case .work: return hex(0x80A6FF)
+        case .training: return hex(0xFF8E46)
+        case .meal: return hex(0xFFCE60)
         case .digesting: return hex(0xE6F08C)
         case .calm: return hex(0x6EF0E2)
         case .writing: return hex(0xFF9EC9)
         }
     }
 
+    /// A short exercise snack or walk: a lighter orange.
+    static var snack: RGB { hex(0xFFA860) }
+    /// Free time that has passed: a pale grey-green.
+    static var past: RGB { hex(0xC9D1CC) }
+
+    /// Free time by the hour: 0 = waking up, 1 = bed.
+    static func free(_ along: Double) -> RGB {
+        let u: Double = min(1, max(0, along))
+        let red: Double = (184 - 104 * u) / 255
+        let green: Double = (240 - 18 * u) / 255
+        let blue: Double = (120 + 58 * u) / 255
+        return (red, green, blue)
+    }
+
     /// The same families, dark enough to read on the cream sheet.
     static func ink(_ kind: DialKind) -> Color {
         switch kind {
         case .sleep: return Color(hex: 0x6B4BC4)
-        case .awake: return Color(hex: 0x8A8F86)
-        case .work: return Color(hex: 0x3F6FA8)
-        case .training: return Color(hex: 0xD9640F)
-        case .meal: return Color(hex: 0x3E8A2E)
-        case .digesting: return Color(hex: 0x9AA32A)
-        case .calm: return Color(hex: 0x1E9E92)
-        case .writing: return Color(hex: 0xCF4A86)
+        case .awake: return Color(hex: 0x3F8050)
+        case .work: return Color(hex: 0x3B63B8)
+        case .training: return Color(hex: 0xC2560A)
+        case .meal: return Color(hex: 0x946200)
+        case .digesting: return Color(hex: 0x7C8420)
+        case .calm: return Color(hex: 0x16857A)
+        case .writing: return Color(hex: 0xC23D7B)
         }
     }
 
@@ -55,7 +70,8 @@ struct DialLegend: View {
 
     var body: some View {
         FuelFlow(spacing: 4) {
-            ForEach(day.kinds, id: \.self) { kind in entry(kind) }
+            // Digestion has no colour of its own on the ring: those hours are drawn as free time.
+            ForEach(day.kinds.filter { $0 != .digesting }, id: \.self) { kind in entry(kind) }
         }
     }
 
