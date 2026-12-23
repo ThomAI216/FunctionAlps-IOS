@@ -179,7 +179,8 @@ struct MarkShape: Shape {
                 let step = w * length / 4
                 for k in 0..<4 {
                     x += step
-                    path.addLine(to: CGPoint(x: x, y: y + (k % 2 == 0 ? h * 0.07 : -h * 0.07)))
+                    let rise: CGFloat = k % 2 == 0 ? h * 0.07 : h * -0.07
+                    path.addLine(to: CGPoint(x: x, y: y + rise))
                 }
             }
         case .ratio:
@@ -192,11 +193,10 @@ struct MarkShape: Shape {
             // What the food gives off: a centre and its rays.
             path.addEllipse(in: CGRect(x: w * 0.38, y: h * 0.38, width: w * 0.24, height: h * 0.24))
             for angle in stride(from: 0.0, to: 360.0, by: 45.0) {
-                let radians = angle * .pi / 180
-                let from = CGPoint(x: w * 0.5 + cos(radians) * w * 0.34, y: h * 0.5 + sin(radians) * h * 0.34)
-                let to = CGPoint(x: w * 0.5 + cos(radians) * w * 0.46, y: h * 0.5 + sin(radians) * h * 0.46)
-                path.move(to: from)
-                path.addLine(to: to)
+                let radians: Double = angle * .pi / 180
+                let across: CGFloat = w * CGFloat(cos(radians)), up: CGFloat = h * CGFloat(sin(radians))
+                path.move(to: CGPoint(x: rect.width / 2 + across * 0.34, y: rect.height / 2 + up * 0.34))
+                path.addLine(to: CGPoint(x: rect.width / 2 + across * 0.46, y: rect.height / 2 + up * 0.46))
             }
         case .notDrawn:
             // We have not drawn this one yet, and we do not invent it: three dots, nothing more.
