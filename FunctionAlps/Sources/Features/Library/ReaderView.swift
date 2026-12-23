@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The reader — the one screen in the app that goes QUIET. The wall steps back to warm paper
-/// (reading deserves stillness), serif headings carry the article, and the floating navbar is
-/// replaced by the mark-done bar. Body is `body_md` from `member_library_get`.
+/// The reader: the topic's colour field with the title, then the article quiet on the cream sheet; the floating navbar
+/// is replaced by the mark-done bar. Body is `body_md` from `member_library_get`.
 struct ReaderView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -18,39 +17,57 @@ struct ReaderView: View {
     @State private var articles: [LibraryArticle] = []
     @State private var readSlugs: Set<String> = []
 
-    private static let ink = Color(hex: 0x33332C)
-
     var body: some View {
-        VStack(spacing: 0) {
-            contextBar
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if !loaded {
-                        FALoadingState().padding(.top, 60)
-                    } else if let item {
-                        article(item)
-                    } else {
-                        FAErrorState(title: String(localized: "library.read.unavailable", defaultValue: "This article isn't available"), message: "", retryTitle: String(localized: "library.back", defaultValue: "Back to the library")) { dismiss() }
-                            .padding(.top, 40)
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 16)
-                .padding(.bottom, isLesson || marksRead ? 110 : 40)
+        LibraryScene(look: LibraryTopicArt.look(for: topic), backLabel: backLabel, heroHeight: 390, bottom: isLesson || marksRead ? 130 : 48) {
+            if item != nil { LibraryHeroArt(kind: LibraryTopicArt.art(for: topic).kind, alignment: .top) }
+        } head: {
+            if let item { heading(item) }
+        } sheet: {
+            if !loaded {
+                FALoadingState().padding(.top, 60)
+            } else if let item {
+                article(item)
+            } else {
+                FAErrorState(title: String(localized: "library.read.unavailable", defaultValue: "This article isn't available"), message: "", retryTitle: String(localized: "library.back", defaultValue: "Back to the library")) { dismiss() }
+                    .padding(.top, 40)
             }
         }
-        .background(FAColor.warm.ignoresSafeArea())
         .overlay(alignment: .bottom) {
             if isLesson, let item, !item.locked { markDoneBar(item) }
             else if marksRead, let item { markReadBar(item) }
         }
-        // The standard iOS navigation bar and its back button (owner, 2026-10-12: the small custom back control was poor):
-        // a 44 pt target that stays put while the page scrolls, VoiceOver and Dynamic Type for free, native swipe back.
-        // On the reader's warm paper; the context strip (track · lesson n of N · progress) sits under it.
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(FAColor.warm, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .task(id: slug) { await load() }
+    }
+
+    private var backLabel: String? {
+        router.tab == .library ? String(localized: "library.title", defaultValue: "Library") : nil
+    }
+
+    private var topic: String? {
+        foundationArticle?.topicKey ?? item?.pillar
+    }
+
+    /// The hero's words: where this read sits, its title, and the track's progress for a lesson.
+    @ViewBuilder
+    private func heading(_ item: ReaderResult) -> some View {
+        if isDemo {
+            LibraryPill(text: String(localized: "library.samplePreview", defaultValue: "Sample preview"))
+        }
+        LibraryHeroTitle(eyebrow: heroEyebrow(item), title: item.title)
+        if let track = item.track {
+            LibraryHeroProgress(fraction: Double(track.index + (done ? 1 : 0)) / Double(max(1, track.total)))
+                .padding(.top, 10)
+                .animation(.easeInOut, value: done)
+        }
+    }
+
+    private func heroEyebrow(_ item: ReaderResult) -> String {
+        if let track = item.track { return String(localized: "library.read.position", defaultValue: "\(track.title) · lesson \(track.index + 1) of \(track.total)") }
+        if foundationArticle != nil { return eyebrow(item) }
+        if let card = item.card, !item.locked, item.bodyMd != nil, let kicker = ResourceCardReader.kicker(card) { return kicker }
+        if item.supplement { return String(localized: "library.section.supplements", defaultValue: "Supplements") }
+        return item.pillar.prefix(1).uppercased() + String(item.pillar.dropFirst())
     }
 
     private var isLesson: Bool { item?.track != nil }
@@ -107,114 +124,65 @@ struct ReaderView: View {
         if await dependencies.library.completeLesson(patientId: patientId, trackSlug: track.slug, contentSlug: slug) == .ok { done = true }
     }
 
-    // MARK: Context bar (track name + position + honest progress line)
-
-    private var contextBar: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Text(contextLine).font(FATypography.sans(10.5, .bold, relativeTo: .caption)).foregroundStyle(FAColor.stone).lineLimit(1)
-                Spacer()
-            }
-            if let track = item?.track {
-                let pct = Double(track.index + (done ? 1 : 0)) / Double(max(1, track.total))
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.black.opacity(0.08))
-                        Capsule().fill(FALibraryColor.gold).frame(width: geo.size.width * pct)
-                    }
-                }
-                .frame(height: 4)
-                .animation(.easeInOut, value: done)
-            }
-        }
-        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 9)
-        .background(FAColor.warm)
-        .overlay(alignment: .bottom) { Divider().overlay(Color(hex: 0x1A1A16, opacity: 0.07)) }
-    }
-
-    private var contextLine: String {
-        if let track = item?.track { return String(localized: "library.read.position", defaultValue: "\(track.title) · lesson \(track.index + 1) of \(track.total)") }
-        if foundationArticle != nil { return String(localized: "library.title", defaultValue: "Library") }
-        if item?.kind == .resource { return item?.supplement == true ? String(localized: "library.section.supplements", defaultValue: "Supplements") : String(localized: "library.badge.resource", defaultValue: "Resource") }
-        return String(localized: "library.title", defaultValue: "Library")
-    }
-
     // MARK: Article
 
     @ViewBuilder
     private func article(_ item: ReaderResult) -> some View {
-        if isDemo {
-            Text(String(localized: "library.samplePreview", defaultValue: "Sample preview")).font(FATypography.sans(10.5, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.stone).padding(.bottom, 8)
-        }
         if let card = item.card, !item.locked, item.bodyMd != nil {
-            ResourceCardReader(title: item.title, bodyMd: item.bodyMd ?? "", card: card)
+            ResourceCardReader(bodyMd: item.bodyMd ?? "", card: card)
         } else {
-        Text(eyebrow(item).uppercased()).font(FATypography.sans(9, .bold, relativeTo: .caption2)).tracking(1.4).foregroundStyle(FALibraryColor.gold).padding(.bottom, 6)
-        Text(item.title).font(FATypography.display(24, relativeTo: .title)).foregroundStyle(FAColor.charcoal).padding(.bottom, 10)
-            .accessibilityAddTraits(.isHeader)
-        if foundationArticle != nil, let summary = item.article?.summary, !summary.isEmpty, opensOn == nil {
-            Text(summary).font(FATypography.sans(14, relativeTo: .body)).italic().foregroundStyle(Color(hex: 0x4A4A42)).lineSpacing(4).padding(.bottom, 12)
-        }
-
-        if let opensOn {
-            // Never openable before its day (a link, a search result): the page only says when it opens.
-            VStack(spacing: 8) {
-                Image(systemName: "lock").font(.system(size: 16, weight: .medium)).foregroundStyle(FALibraryColor.gold).accessibilityHidden(true)
-                Text(LibraryDayCopy.status(.locked(opensOnDay: opensOn))).font(FATypography.sans(13.5, .bold, relativeTo: .body)).foregroundStyle(FAColor.charcoal)
-                Text(LibrarySoftLockCopy.body(day: opensOn, today: today)).font(FATypography.sans(12.5, relativeTo: .footnote)).foregroundStyle(FAColor.stone).multilineTextAlignment(.center)
+            if foundationArticle != nil, let summary = item.article?.summary, !summary.isEmpty, opensOn == nil {
+                Text(summary).font(FATypography.display(22, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
+                    .lineSpacing(4).fixedSize(horizontal: false, vertical: true).padding(.bottom, 16)
             }
-            .frame(maxWidth: .infinity).padding(20)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: FACornerRadius.md, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: FACornerRadius.md, style: .continuous).strokeBorder(Color(hex: 0x1A1A16, opacity: 0.08), lineWidth: 1) }
-            .padding(.top, 8)
-        } else if item.locked || item.bodyMd == nil {
-            VStack(spacing: 8) {
-                Image(systemName: "lock").font(.system(size: 16, weight: .medium)).foregroundStyle(FALibraryColor.gold)
-                Text(lockCopy(item)).font(FATypography.sans(12.5, relativeTo: .footnote)).foregroundStyle(FAColor.stone).multilineTextAlignment(.center)
+            if let opensOn {
+                // Never openable before its day (a link, a search result): the page only says when it opens.
+                lockNote(title: LibraryDayCopy.status(.locked(opensOnDay: opensOn)), message: LibrarySoftLockCopy.body(day: opensOn, today: today))
+            } else if item.locked || item.bodyMd == nil {
+                lockNote(title: nil, message: lockCopy(item))
+            } else if let md = item.bodyMd {
+                ForEach(Array(LibraryMarkdown.parse(md).enumerated()), id: \.offset) { _, block in
+                    MarkdownBlockView(block: block, large: true)
+                }
             }
-            .frame(maxWidth: .infinity).padding(20)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: FACornerRadius.md, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: FACornerRadius.md, style: .continuous).strokeBorder(Color(hex: 0x1A1A16, opacity: 0.08), lineWidth: 1) }
-            .padding(.top, 8)
-        } else if let md = item.bodyMd {
-            ForEach(Array(LibraryMarkdown.parse(md).enumerated()), id: \.offset) { _, block in
-                MarkdownBlockView(block: block)
-            }
-        }
         }
 
         if marksRead, let article = foundationArticle {
-            LibraryPracticeSection(source: .article(slug: article.slug)).padding(.top, 20)
+            LibraryPracticeSection(source: .article(slug: article.slug), onDeep: true).padding(.top, 22)
             let next = FoundationLibraryLogic.readNext(after: article, articles: articles, today: today, readSlugs: readSlugs)
             if !next.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     LibrarySectionHead(title: String(localized: "library.readNext.title", defaultValue: "Read next"))
-                    LibraryReadGrid(items: next) { read in
-                        LibraryReadCard(kicker: [read.topic, read.minutes.map { String(localized: "library.minutes", defaultValue: "\($0) min") }].compactMap { $0 }.joined(separator: " · "),
-                                        title: read.title) { router.push(.read(read.slug)) }
+                    ForEach(next) { read in
+                        let line = [read.topic, read.minutes.map { String(localized: "library.minutes", defaultValue: "\($0) min") }].compactMap { $0 }.joined(separator: " · ")
+                        LibraryArtRow(topic: read.topicKey, title: read.title, subtitle: line) { router.push(.read(read.slug)) }
                     }
                 }
-                .padding(.top, 22)
+                .padding(.top, 34)
             }
         }
 
         if let pair = item.pair {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "library.pair.title", defaultValue: "Connected to this")).font(FATypography.display(15, relativeTo: .headline)).foregroundStyle(FAColor.charcoal)
+            VStack(alignment: .leading, spacing: 0) {
+                LibrarySectionHead(title: String(localized: "library.pair.title", defaultValue: "Connected to this"))
                 // Onto the stack the reader is on (Home, Profile or the Library), not always the Library's.
-                Button { router.push(.read(pair.slug)) } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "library.pair.kicker", defaultValue: "Go deeper").uppercased()).font(FATypography.sans(8.5, .bold, relativeTo: .caption2)).tracking(1.1).foregroundStyle(FALibraryColor.gold)
-                        Text(pair.title).font(FATypography.display(13.5, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color(hex: 0x1A1A16, opacity: 0.07), lineWidth: 1) }
-                }
-                .buttonStyle(.plain)
+                LibraryArtRow(topic: item.pillar, title: pair.title,
+                              subtitle: String(localized: "library.pair.kicker", defaultValue: "Go deeper")) { router.push(.read(pair.slug)) }
             }
-            .padding(.top, 22)
+            .padding(.top, 34)
         }
+    }
+
+    private func lockNote(title: String?, message: String) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: "lock").font(.system(size: 20)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
+            if let title { Text(title).font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink) }
+            Text(message).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 36)
     }
 
     /// "Sleep · 4 min · Foundation Track · Day 4" for a Foundation Track read; the pillar alone for the rest.
@@ -238,59 +206,53 @@ struct ReaderView: View {
     // MARK: Mark-done bar (lessons only)
 
     private func markDoneBar(_ item: ReaderResult) -> some View {
-        HStack(spacing: 10) {
-            Text(done ? String(localized: "library.done.saved", defaultValue: "Nice · progress saved") : String(localized: "library.read.lesson", defaultValue: "Lesson \((item.track?.index ?? 0) + 1) of \(item.track?.total ?? 0)"))
-                .font(FATypography.sans(10.5, relativeTo: .caption)).foregroundStyle(FAColor.stone).lineLimit(1)
-            Spacer()
-            Button { Task { await markDone() } } label: {
-                HStack(spacing: 6) {
-                    if done { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
-                    Text(done ? String(localized: "library.lesson.done", defaultValue: "Done") : marking ? String(localized: "state.saving", defaultValue: "Saving…") : String(localized: "library.markDone", defaultValue: "Mark as done"))
-                        .font(FATypography.sans(11.5, .bold, relativeTo: .caption))
+        readerBar(
+            title: done ? String(localized: "library.lesson.done", defaultValue: "Done")
+                : marking ? String(localized: "state.saving", defaultValue: "Saving…") : String(localized: "library.markDone", defaultValue: "Mark as done"),
+            note: done ? String(localized: "library.done.saved", defaultValue: "Nice · progress saved")
+                : String(localized: "library.read.lesson", defaultValue: "Lesson \((item.track?.index ?? 0) + 1) of \(item.track?.total ?? 0)")
+        ) { Task { await markDone() } }
+    }
+
+    /// One wide glass bar: the whole of it marks the read.
+    private func readerBar(title: String, note: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(FATypography.sans(16, .medium, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                    if !note.isEmpty {
+                        Text(note).font(FATypography.sans(15, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                    }
                 }
-                .foregroundStyle(FAColor.cream)
-                .padding(.horizontal, 16).padding(.vertical, 9)
-                .background(done ? FAColor.forestSoft : FAColor.forest, in: Capsule())
-                .opacity(marking ? 0.7 : 1)
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 34, weight: .light))
+                    .foregroundStyle(done ? HomeTheme.day.green : HomeTheme.day.muted)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .disabled(marking || done)
+            .padding(.leading, 24).padding(.trailing, 16).padding(.vertical, 10)
+            .frame(minHeight: 66)
+            .background(.regularMaterial, in: Capsule())
+            .overlay { Capsule().strokeBorder(Color.white.opacity(0.85), lineWidth: 1) }
+            .shadow(color: .black.opacity(0.16), radius: 14, y: 8)
+            .contentShape(Capsule())
+            .opacity(marking ? 0.7 : 1)
         }
-        .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
-        .background(Color.white.opacity(0.9), in: Capsule())
-        .overlay { Capsule().strokeBorder(Color(hex: 0x1A1A16, opacity: 0.08), lineWidth: 1) }
-        .padding(.horizontal, 14).padding(.bottom, 14)
+        .buttonStyle(.plain)
+        .disabled(marking || done)
+        .padding(.horizontal, 20).padding(.bottom, 14)
     }
 }
 
 extension ReaderView {
     /// "Mark as read" at the foot of a Foundation Track read: the same bar as a lesson's, with this read's words.
     fileprivate func markReadBar(_ item: ReaderResult) -> some View {
-        HStack(spacing: 10) {
-            Text(done ? String(localized: "library.done.saved", defaultValue: "Nice · progress saved")
-                 : (item.article?.minutes).map { String(localized: "library.readTime", defaultValue: "\($0) min read") } ?? "")
-                .font(FATypography.sans(10.5, relativeTo: .caption)).foregroundStyle(FAColor.stone).lineLimit(1)
-            Spacer()
-            Button { Task { await markRead() } } label: {
-                HStack(spacing: 6) {
-                    if done { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true) }
-                    Text(done ? String(localized: "library.read.done", defaultValue: "Read")
-                         : marking ? String(localized: "state.saving", defaultValue: "Saving…") : String(localized: "library.markRead", defaultValue: "Mark as read"))
-                        .font(FATypography.sans(11.5, .bold, relativeTo: .caption))
-                }
-                .foregroundStyle(FAColor.cream)
-                .padding(.horizontal, 16).padding(.vertical, 9)
-                .frame(minHeight: 44)
-                .background(done ? FAColor.forestSoft : FAColor.forest, in: Capsule())
-                .opacity(marking ? 0.7 : 1)
-            }
-            .buttonStyle(.plain)
-            .disabled(marking || done)
-        }
-        .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 4)
-        .background(Color.white.opacity(0.9), in: Capsule())
-        .overlay { Capsule().strokeBorder(Color(hex: 0x1A1A16, opacity: 0.08), lineWidth: 1) }
-        .padding(.horizontal, 14).padding(.bottom, 14)
+        readerBar(
+            title: done ? String(localized: "library.read.done", defaultValue: "Read")
+                : marking ? String(localized: "state.saving", defaultValue: "Saving…") : String(localized: "library.markRead", defaultValue: "Mark as read"),
+            note: done ? String(localized: "library.done.saved", defaultValue: "Nice · progress saved")
+                : (item.article?.minutes).map { String(localized: "library.readTime", defaultValue: "\($0) min read") } ?? ""
+        ) { Task { await markRead() } }
     }
 }
 
@@ -298,6 +260,8 @@ extension ReaderView {
 
 struct MarkdownBlockView: View {
     let block: LibraryMarkdown.Block
+    /// The reader's scale; the show's notes keep the compact one.
+    var large = false
     private static let ink = Color(hex: 0x33332C)
 
     var body: some View {
@@ -305,18 +269,18 @@ struct MarkdownBlockView: View {
         case .image(let src, let alt):
             ArticleFigure(src: src, alt: alt)
         case .heading(let level, let runs):
-            let size: CGFloat = level == 1 ? 20 : level == 2 ? 17 : 14.5
+            let size: CGFloat = large ? (level == 1 ? 28 : level == 2 ? 26 : 20) : (level == 1 ? 20 : level == 2 ? 17 : 14.5)
             runsText(runs, size: size, color: FAColor.charcoal, serif: true)
                 .lineSpacing(size * 0.25)
-                .padding(.top, 18).padding(.bottom, 7)
+                .padding(.top, large ? 26 : 18).padding(.bottom, large ? 10 : 7)
         case .paragraph(let runs):
-            runsText(runs, size: 13.5, color: Self.ink).lineSpacing(6).padding(.bottom, 12)
+            runsText(runs, size: large ? 17.5 : 13.5, color: Self.ink).lineSpacing(large ? 8 : 6).padding(.bottom, large ? 16 : 12)
         case .bullets(let items):
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, runs in
                     HStack(alignment: .top, spacing: 9) {
                         Circle().fill(FAColor.forestSoft).frame(width: 5, height: 5).padding(.top, 8)
-                        runsText(runs, size: 13, color: Self.ink).lineSpacing(5)
+                        runsText(runs, size: large ? 17 : 13, color: Self.ink).lineSpacing(large ? 7 : 5)
                     }
                 }
             }
@@ -325,8 +289,8 @@ struct MarkdownBlockView: View {
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(Array(items.enumerated()), id: \.offset) { i, runs in
                     HStack(alignment: .firstTextBaseline, spacing: 9) {
-                        Text("\(i + 1).").font(FATypography.sans(12.5, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.forestSoft).frame(minWidth: 16, alignment: .leading)
-                        runsText(runs, size: 13, color: Self.ink).lineSpacing(5)
+                        Text("\(i + 1).").font(FATypography.sans(large ? 16 : 12.5, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.forestSoft).frame(minWidth: 16, alignment: .leading)
+                        runsText(runs, size: large ? 17 : 13, color: Self.ink).lineSpacing(large ? 7 : 5)
                     }
                 }
             }
@@ -387,7 +351,7 @@ struct ArticleFigure: View {
                     .overlay { ProgressView().tint(FAColor.forestSoft) }
             }
             if !alt.isEmpty, inline != nil || !failed {
-                Text(alt).font(FATypography.sans(10.5, relativeTo: .caption)).foregroundStyle(FAColor.stone)
+                Text(alt).font(FATypography.sans(14, relativeTo: .caption)).foregroundStyle(FAColor.stone)
             }
         }
         .padding(.vertical, 8)

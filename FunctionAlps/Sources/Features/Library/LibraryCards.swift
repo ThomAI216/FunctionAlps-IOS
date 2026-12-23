@@ -195,11 +195,14 @@ struct LibrarySectionHead: View {
     let title: String
     var note: String? = nil
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Text(title).font(FATypography.display(16.5, relativeTo: .headline)).foregroundStyle(FAColor.ink)
-            if let note { Text(note).font(FATypography.sans(10.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary) }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(FATypography.display(26, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+                .accessibilityAddTraits(.isHeader)
+            if let note { Text(note).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted) }
         }
-        .padding(.bottom, 9)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 12)
     }
 }
 
@@ -268,42 +271,21 @@ struct Grid2<Item: Identifiable, Cell: View>: View {
     }
 }
 
-/// One item the practice sent with a message (`MessageResource`): the Library's "From your practitioner"
-/// row and the card under a message bubble. Tapping opens the reader; the open is stamped by the caller.
+/// One item the practice sent with a message (`MessageResource`), as a row of "Chosen for you".
+/// Tapping opens the reader; the open is stamped by the caller.
 struct SentResourceRow: View {
     let resource: MessageResource
     let onPress: () -> Void
 
     var body: some View {
-        Button(action: onPress) {
-            FACard(padded: false) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(FAColor.forestSoft.opacity(0.14))
-                        Image(systemName: resource.kind == .action ? "checklist" : "book")
-                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(FAColor.forest)
-                    }
-                    .frame(width: 38, height: 38)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text((resource.kind == .action
-                              ? String(localized: "library.badge.action", defaultValue: "Action")
-                              : String(localized: "library.badge.resource", defaultValue: "Resource")).uppercased())
-                            .font(FATypography.sans(8.5, .bold, relativeTo: .caption2)).tracking(1.1).foregroundStyle(FALibraryColor.gold)
-                        Text(resource.title).font(FATypography.display(14, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(resource.createdAt.formatted(.dateTime.day().month(.abbreviated)))
-                            .font(FATypography.sans(10, relativeTo: .caption2)).foregroundStyle(FAColor.stone)
-                    }
-                    Spacer(minLength: 0)
-                    if resource.openedAt == nil {
-                        Circle().fill(FAColor.forestSoft).frame(width: 7, height: 7)
-                            .accessibilityLabel(String(localized: "library.sent.new", defaultValue: "Not opened yet"))
-                    }
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.stoneLight)
-                }
-                .padding(12)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(resource.title)
+        LibraryArtRow(kind: resource.kind == .action ? .mind : .sheets, title: resource.title, subtitle: subtitle,
+                      end: resource.openedAt == nil ? .new : .read, onPress: onPress)
+    }
+
+    private var subtitle: String {
+        let kind = resource.kind == .action
+            ? String(localized: "library.badge.action", defaultValue: "Action")
+            : String(localized: "library.badge.resource", defaultValue: "Resource")
+        return "\(kind) · \(resource.createdAt.formatted(.dateTime.day().month(.abbreviated)))"
     }
 }

@@ -5,6 +5,7 @@ import SwiftUI
 struct WorkoutsPage: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
     @State private var filter = TrainingLogic.WorkoutFilter()
 
     private let theme = HomeTheme.day
@@ -13,7 +14,7 @@ struct WorkoutsPage: View {
         ScrollViewReader { scroller in
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    TrainingBackRow(title: String(localized: "library.title", defaultValue: "Library"))
+                    topRow
                     heading
                     states
                 }
@@ -44,14 +45,21 @@ struct WorkoutsPage: View {
         return []
     }
 
-    private var heading: some View {
-        HStack(alignment: .center) {
-            Text(String(localized: "training.library.title", defaultValue: "Workouts"))
-                .font(FATypography.display(36, relativeTo: .largeTitle)).foregroundStyle(theme.ink)
-                .accessibilityAddTraits(.isHeader)
+    private var topRow: some View {
+        HStack {
+            LibraryBackButton(label: String(localized: "library.title", defaultValue: "Library")) { dismiss() }
+                .foregroundStyle(theme.ink)
             Spacer(minLength: 8)
             if !items.isEmpty { filterMenu }
         }
+        .padding(.top, 4)
+    }
+
+    private var heading: some View {
+        Text(String(localized: "training.library.title", defaultValue: "Workouts"))
+            .font(FATypography.display(36, relativeTo: .largeTitle)).foregroundStyle(theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
@@ -126,15 +134,17 @@ struct WorkoutsPage: View {
             }
         }
         .scrollClipDisabled()
-        .padding(.bottom, 6)
+        .padding(.bottom, 2)
     }
 
     private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(FATypography.sans(14, .medium, relativeTo: .subheadline)).foregroundStyle(on ? Color.white : theme.ink2)
-                .padding(.horizontal, 15).padding(.vertical, 11)
-                .background(on ? theme.green : Color.white, in: Capsule())
-                .overlay { Capsule().strokeBorder(Color(hex: 0x16301F, opacity: on ? 0 : 0.08), lineWidth: 1) }
+            Text(title).font(FATypography.sans(15, on ? .semibold : .regular, relativeTo: .subheadline))
+                .foregroundStyle(on ? theme.ink : theme.muted)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(theme.green.opacity(on ? 0.12 : 0), in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -142,9 +152,10 @@ struct WorkoutsPage: View {
 
     private var filterMenu: some View {
         let narrowed = filter.level != nil || filter.audience != nil
+        let anyLevel = String(localized: "training.library.anyLevel", defaultValue: "Any level")
         return Menu {
             Picker(String(localized: "training.stat.level", defaultValue: "Level"), selection: $filter.level) {
-                Text(String(localized: "training.library.anyLevel", defaultValue: "Any level")).tag(TrainingLevel?.none)
+                Text(anyLevel).tag(TrainingLevel?.none)
                 ForEach(TrainingLevel.allCases) { level in Text(level.title).tag(TrainingLevel?.some(level)) }
             }
             Picker(String(localized: "training.library.madeFor", defaultValue: "Made for"), selection: $filter.audience) {
@@ -153,11 +164,13 @@ struct WorkoutsPage: View {
                 Text(TrainingLogic.audienceTitle("men")).tag(String?.some("men"))
             }
         } label: {
-            Image(systemName: "slider.horizontal.3").font(.system(size: 17, weight: .medium))
-                .foregroundStyle(narrowed ? Color.white : theme.ink2)
-                .frame(width: 44, height: 44)
-                .background(narrowed ? theme.green : Color.white, in: Circle())
-                .overlay { Circle().strokeBorder(Color(hex: 0x16301F, opacity: narrowed ? 0 : 0.08), lineWidth: 1) }
+            HStack(spacing: 6) {
+                if narrowed { Circle().fill(theme.green).frame(width: 8, height: 8).accessibilityHidden(true) }
+                Text(filter.level?.title ?? anyLevel).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+            }
+            .foregroundStyle(theme.green)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel(String(localized: "training.library.filter", defaultValue: "Filter by level"))
         .accessibilityAddTraits(narrowed ? .isSelected : [])

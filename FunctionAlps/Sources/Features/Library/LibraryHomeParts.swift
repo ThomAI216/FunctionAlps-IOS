@@ -1,9 +1,7 @@
 import SwiftUI
 
-// The pieces of the Library home (Thomas, 2026-11-10): day cards, the reads tied to the habits, video tiles, the
-// soft-lock sheet and the search results. Titles only, no striped covers; every card is the app's glass.
-
-private let todayBlue = Color(hex: 0x2563EB)
+// The pieces of the Library home: the search field, the Foundation Track's row of days, the topic cards, the video
+// tiles, and the read cards the habit page shares.
 
 // MARK: - Search field
 
@@ -12,12 +10,12 @@ struct LibrarySearchField: View {
     var focused: FocusState<Bool>.Binding
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .medium)).foregroundStyle(FAColor.inkSecondary)
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).foregroundStyle(HomeTheme.day.muted)
                 .accessibilityHidden(true)
             TextField(String(localized: "library.search.placeholder", defaultValue: "Search"), text: $text)
-                .font(FATypography.sans(14, relativeTo: .body))
-                .foregroundStyle(FAColor.ink)
+                .font(FATypography.sans(16, relativeTo: .body))
+                .foregroundStyle(HomeTheme.day.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
@@ -25,79 +23,98 @@ struct LibrarySearchField: View {
                 .accessibilityLabel(String(localized: "library.search.label", defaultValue: "Search the library"))
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 16)).foregroundStyle(FAColor.inkMuted)
-                        .frame(minWidth: 28, minHeight: 28)
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "library.search.clear", defaultValue: "Clear the search"))
             }
         }
-        .faFrost(cornerRadius: 14, horizontal: 12, vertical: 8)
+        .padding(.leading, 18).padding(.trailing, text.isEmpty ? 18 : 6)
+        .frame(minHeight: 54)
+        .background(Color.white.opacity(0.8), in: Capsule())
+        .overlay { Capsule().strokeBorder(HomeTheme.day.green.opacity(0.16), lineWidth: 1) }
     }
 }
 
-// MARK: - Chips ("For you · Track · Watch")
+// MARK: - The Foundation Track's row of days
 
-struct LibraryChipRail: View {
-    let active: LibraryViewModel.Anchor
-    let showForYou: Bool
-    let showWatch: Bool
-    var showWorkouts: Bool = false
-    let onSelect: (LibraryViewModel.Anchor) -> Void
+/// The open day is wide and in the middle, the others narrow beside it; a tap on a narrow one opens it in the row,
+/// a tap on the wide one opens the day (a day still to come only says when it opens).
+struct LibraryDayRail: View {
+    let groups: [LibraryDayGroup]
+    let today: Int?
+    let onOpen: (LibraryDayGroup) -> Void
 
-    var body: some View {
-        HStack(spacing: 7) {
-            if showWorkouts { chip(.workouts, String(localized: "training.library.chip", defaultValue: "Workouts")) }
-            if showForYou { chip(.forYou, String(localized: "library.chip.forYou", defaultValue: "For you")) }
-            chip(.track, String(localized: "library.chip.track", defaultValue: "Track"))
-            if showWatch { chip(.watch, String(localized: "library.chip.watch", defaultValue: "Watch")) }
-        }
+    @State private var openDay: Int?
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 276
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Today on the track; off it, the first open day with something left to read.
+    private var currentDay: Int? {
+        if let today, groups.contains(where: { $0.day == today }) { return today }
+        let unread = groups.first { $0.isOpenable && !$0.allRead }
+        return (unread ?? groups.last { $0.isOpenable } ?? groups.first)?.day
     }
 
-    private func chip(_ anchor: LibraryViewModel.Anchor, _ title: String) -> some View {
-        let on = active == anchor
-        return Button { onSelect(anchor) } label: {
-            Text(title).font(FATypography.sans(11.5, .bold, relativeTo: .caption)).foregroundStyle(on ? FAColor.cream : Color(hex: 0x4A4A42))
-                .padding(.horizontal, 13).padding(.vertical, 7)
-                .background(on ? FAColor.forest : Color.white.opacity(0.66), in: Capsule())
-                .overlay { Capsule().strokeBorder(on ? FAColor.forest : Color(hex: 0x1A1A16, opacity: 0.1), lineWidth: 1) }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-}
-
-// MARK: - A day of the Foundation Track
-
-struct LibraryDayCard: View {
-    let group: LibraryDayGroup
-    let onPress: () -> Void
-
     var body: some View {
-        Button(action: onPress) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(eyebrow.uppercased())
-                    .font(FATypography.sans(9, .bold, relativeTo: .caption2)).tracking(1.0)
-                    .foregroundStyle(group.phase == .today ? todayBlue : FALibraryColor.gold)
-                ForEach(group.reads) { read in
-                    Text(read.title)
-                        .font(FATypography.display(13.5, relativeTo: .subheadline))
-                        .foregroundStyle(group.isOpenable ? FAColor.charcoal : FAColor.stone)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+        ScrollViewReader { rail in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(groups) { group in
+                        LibraryDayPanel(group: group, open: group.day == openDay, height: height,
+                                        onTap: { tap(group, rail: rail) }, onOpen: { onOpen(group) })
+                            .id(group.day)
+                    }
                 }
-                Spacer(minLength: 4)
-                statusLine
+                .padding(.vertical, 2)
             }
-            .frame(width: 154, alignment: .leading)
-            .frame(minHeight: 132, alignment: .topLeading)
-            .padding(11)
-            .background(Color.white.opacity(group.isOpenable ? 0.62 : 0.34), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(border, style: StrokeStyle(lineWidth: group.phase == .today ? 2 : 1, dash: group.isOpenable ? [] : [4, 3]))
+            .contentMargins(.horizontal, 80, for: .scrollContent)
+            .task(id: today) {
+                let day = currentDay
+                openDay = day
+                try? await Task.sleep(for: .milliseconds(60))
+                if let day { rail.scrollTo(day, anchor: .center) }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+
+    private func tap(_ group: LibraryDayGroup, rail: ScrollViewProxy) {
+        guard group.day != openDay else {
+            onOpen(group)
+            return
+        }
+        withAnimation(reduceMotion ? nil : .timingCurve(0.2, 1, 0.3, 1, duration: 0.6)) {
+            openDay = group.day
+            rail.scrollTo(group.day, anchor: .center)
+        }
+    }
+}
+
+private struct LibraryDayPanel: View {
+    let group: LibraryDayGroup
+    let open: Bool
+    let height: CGFloat
+    let onTap: () -> Void
+    let onOpen: () -> Void
+
+    private var locked: Bool { !group.isOpenable }
+    private var topic: String? { group.reads.first?.topicKey }
+    private var ink: Color { locked ? HomeTheme.day.ink2 : .white }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: open ? 34 : 23, style: .continuous)
+        Button(action: onTap) {
+            Group {
+                if open { wide } else { narrow }
+            }
+            .foregroundStyle(ink)
+            .frame(width: open ? 222 : 46, alignment: .leading)
+            .frame(minHeight: height, alignment: .bottomLeading)
+            .background { ground }
+            .clipShape(shape)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -105,46 +122,67 @@ struct LibraryDayCard: View {
         .accessibilityHint(group.isOpenable
                            ? String(localized: "library.day.hint", defaultValue: "Opens this day's reads")
                            : String(localized: "library.day.hintLocked", defaultValue: "Shows when this day opens"))
+        .accessibilityAddTraits(.isButton)
+        // VoiceOver opens the day at once: the widening is for the eye.
+        .accessibilityAction { onOpen() }
     }
 
-    private var eyebrow: String {
-        let day = String(localized: "library.day.n", defaultValue: "Day \(group.day)")
-        return group.phase == .today ? "\(day) · \(String(localized: "library.day.today", defaultValue: "today"))" : day
-    }
-
-    private var border: Color {
-        switch group.phase {
-        case .today: todayBlue
-        case .future: Color(hex: 0x4A8A5C, opacity: 0.35)
-        default: Color(hex: 0x4A8A5C, opacity: 0.22)
+    @ViewBuilder
+    private var ground: some View {
+        if locked {
+            LinearGradient(colors: [Color(hex: 0xE9ECE8), Color(hex: 0xCBD3CD)], startPoint: .top, endPoint: .bottom)
+        } else {
+            FuelGround(LibraryTopicArt.look(for: topic))
         }
     }
 
-    private var statusLine: some View {
-        HStack(spacing: 4) {
-            Image(systemName: statusSymbol).font(.system(size: 10, weight: .bold)).accessibilityHidden(true)
-            Text(statusText).font(FATypography.sans(10, group.phase == .today ? .bold : .medium, relativeTo: .caption2))
-        }
-        .foregroundStyle(group.phase == .today && group.status != .read ? todayBlue : FAColor.stone)
+    private var narrow: some View {
+        Text(verbatim: "\(group.day)")
+            .font(FATypography.sans(17, group.phase == .today ? .bold : .medium, relativeTo: .body))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: 46)
+            .padding(.bottom, 16)
     }
 
-    private var statusSymbol: String {
-        switch group.status {
-        case .read: "checkmark.circle.fill"
-        case .partial: "circle.lefthalf.filled"
-        case .unread: "circle"
-        case .new: "sparkle"
-        case .locked: "lock.fill"
+    private var wide: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            FineArt(LibraryTopicArt.art(for: topic).kind, tint: locked ? HomeTheme.day.green : .white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 100)
+                .opacity(locked ? 0.45 : 1)
+            Spacer(minLength: 4)
+            if group.phase == .today { LibraryPill(text: String(localized: "library.day.todayPill", defaultValue: "Today")) }
+            HStack(spacing: 6) {
+                if locked { Image(systemName: "lock.fill").font(.system(size: 13)).accessibilityHidden(true) }
+                Text(String(localized: "library.day.n", defaultValue: "Day \(group.day)")).font(FATypography.sans(15, relativeTo: .subheadline))
+            }
+            ForEach(group.reads) { read in
+                Text(read.title)
+                    .font(FATypography.display(group.reads.count == 1 ? 24 : 19, relativeTo: .title3))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(meta).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(locked ? 1 : 0.92)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .multilineTextAlignment(.leading)
+        .padding(20)
+        .frame(width: 222, alignment: .leading)
     }
 
-    private var statusText: String { LibraryDayCopy.status(group.status) }
+    /// "7 min · Not read yet", or when the day opens.
+    private var meta: String {
+        let minutes = group.reads.compactMap(\.minutes)
+        let total: String? = !locked && !minutes.isEmpty && minutes.count == group.reads.count
+            ? String(localized: "library.minutes", defaultValue: "\(minutes.reduce(0, +)) min") : nil
+        return [total, LibraryDayCopy.status(group.status)].compactMap { $0 }.joined(separator: " · ")
+    }
 
     private var accessibilityLabel: String {
         let day = group.phase == .today
             ? String(localized: "library.day.a11yToday", defaultValue: "Day \(group.day), today")
             : String(localized: "library.day.n", defaultValue: "Day \(group.day)")
-        return ([day] + group.reads.map(\.title) + [statusText]).joined(separator: ". ")
+        return ([day] + group.reads.map(\.title) + [LibraryDayCopy.status(group.status)]).joined(separator: ". ")
     }
 }
 
@@ -212,28 +250,63 @@ struct LibraryReadGrid<Item: Identifiable, Cell: View>: View {
     }
 }
 
+// MARK: - By topic
+
+struct LibraryTopicCard: View {
+    let topic: LibrarySearch.Topic
+    let onPress: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
+        Button(action: onPress) {
+            ZStack(alignment: .topLeading) {
+                FuelGround(LibraryTopicArt.look(for: topic.key))
+                FineArt(LibraryTopicArt.art(for: topic.key).kind)
+                    .frame(width: 112, height: 90)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                Text(topic.name).font(FATypography.sans(17, .medium, relativeTo: .body)).foregroundStyle(Color.white)
+                    .padding(18)
+            }
+            .frame(maxWidth: .infinity, minHeight: 138)
+            .clipShape(shape)
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(topic.name)
+    }
+}
+
 // MARK: - A video tile
 
 struct LibraryVideoTile: View {
     let video: LibraryVideo
+    var look: FuelGround.Look = .minerals
     let onPress: () -> Void
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         Button(action: onPress) {
-            VStack(alignment: .leading, spacing: 6) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(LinearGradient(colors: [FAColor.forest, FAColor.forestDark], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    Image(systemName: "play.circle.fill").font(.system(size: 36)).foregroundStyle(.white.opacity(0.95)).accessibilityHidden(true)
-                }
-                .aspectRatio(16 / 9, contentMode: .fit)
-                Text(video.title).font(FATypography.display(13, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal)
+            VStack(alignment: .leading, spacing: 4) {
+                Image(systemName: "play.fill").font(.system(size: 17)).foregroundStyle(HomeTheme.day.ink)
+                    .frame(width: 46, height: 46).background(Color.white, in: Circle()).accessibilityHidden(true)
+                Spacer(minLength: 12)
+                Text(video.title).font(FATypography.sans(16, .medium, relativeTo: .body))
                     .multilineTextAlignment(.leading).lineLimit(2)
                 Text(LibraryVideoCopy.source(video))
-                    .font(FATypography.sans(9.5, .bold, relativeTo: .caption2))
-                    .foregroundStyle(video.isYouTube ? Color(hex: 0xB91C1C) : FAColor.forestSoft)
+                    .font(FATypography.sans(14, relativeTo: .footnote)).opacity(0.9)
             }
-            .contentShape(Rectangle())
+            .foregroundStyle(Color.white)
+            .padding(18)
+            .frame(maxWidth: .infinity, minHeight: 156, alignment: .leading)
+            .background {
+                ZStack(alignment: .topTrailing) {
+                    FuelGround(look)
+                    FineArt(.voice).frame(width: 130, height: 56).padding(.top, 14)
+                }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -245,151 +318,5 @@ struct LibraryVideoTile: View {
 enum LibraryVideoCopy {
     static func source(_ video: LibraryVideo) -> String {
         video.isYouTube ? String(localized: "library.video.youtube", defaultValue: "YouTube") : String(localized: "library.video.own", defaultValue: "FunctionAlps")
-    }
-}
-
-// MARK: - The soft-lock sheet ("Opens on day N")
-
-/// A day (or one read) still to come: it shows, it does not open.
-struct LibrarySoftLock: Identifiable, Equatable {
-    let day: Int
-    let titles: [String]
-    var id: Int { day }
-}
-
-struct LibrarySoftLockSheet: View {
-    let lock: LibrarySoftLock
-    let today: Int?
-    let dayTitle: String?
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 8) {
-            let eyebrow = [String(localized: "library.day.n", defaultValue: "Day \(lock.day)"), dayTitle].compactMap { $0 }.joined(separator: " · ")
-            Text(eyebrow.uppercased()).font(FATypography.sans(10, .bold, relativeTo: .caption)).tracking(1.1).foregroundStyle(FALibraryColor.gold)
-                .multilineTextAlignment(.center)
-            VStack(spacing: 4) {
-                ForEach(lock.titles, id: \.self) { title in
-                    Text(title).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(FAColor.charcoal).multilineTextAlignment(.center)
-                }
-            }
-            .accessibilityAddTraits(.isHeader)
-            Text(LibrarySoftLockCopy.body(day: lock.day, today: today))
-                .font(FATypography.sans(13.5, relativeTo: .body)).foregroundStyle(Color(hex: 0x4A4A42))
-                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
-            Button { dismiss() } label: {
-                Text(LibrarySoftLockCopy.button(day: lock.day, today: today))
-                    .font(FATypography.sans(14, .bold, relativeTo: .body)).foregroundStyle(FAColor.cream)
-                    .frame(maxWidth: .infinity, minHeight: 46)
-                    .background(FAColor.forest, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 10)
-        }
-        .padding(.horizontal, 22).padding(.top, 26).padding(.bottom, 16)
-        .frame(maxWidth: .infinity)
-        .background(FAColor.warm)
-        .presentationDetents([.height(340), .medium])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(FAColor.warm)
-    }
-}
-
-enum LibrarySoftLockCopy {
-    static func body(day: Int, today: Int?) -> String {
-        let away = day - (today ?? day)
-        if away == 1 {
-            return String(localized: "library.soft.body.tomorrow", defaultValue: "This one opens on day \(day), tomorrow. One day at a time: each read lands on the day it belongs to.")
-        }
-        if away > 1 {
-            return String(localized: "library.soft.body.later", defaultValue: "This one opens on day \(day), in \(away) days. One day at a time: each read lands on the day it belongs to.")
-        }
-        return String(localized: "library.soft.body.plain", defaultValue: "This one opens on day \(day). One day at a time: each read lands on the day it belongs to.")
-    }
-
-    static func button(day: Int, today: Int?) -> String {
-        day - (today ?? day) == 1
-            ? String(localized: "library.soft.ok.tomorrow", defaultValue: "OK, tomorrow")
-            : String(localized: "library.soft.ok", defaultValue: "OK")
-    }
-}
-
-// MARK: - Search results (topics first, then articles, habits, videos)
-
-struct LibrarySearchResultsView: View {
-    let query: String
-    let results: LibrarySearch.Results
-    let today: Int?
-    let onTopic: (LibrarySearch.Topic) -> Void
-    let onArticle: (LibraryArticle) -> Void
-    let onHabit: (LibraryHabit) -> Void
-    let onVideo: (LibraryVideo) -> Void
-
-    var body: some View {
-        if results.isEmpty {
-            FAEmptyState(title: String(localized: "library.search.none", defaultValue: "No results"),
-                         message: String(localized: "library.search.noneMessage", defaultValue: "Try another word."),
-                         systemImage: "magnifyingglass")
-                .frame(maxWidth: .infinity).padding(.top, 40)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                if !results.topics.isEmpty {
-                    LibrarySectionHead(title: String(localized: "library.search.topics", defaultValue: "Topics"))
-                    FlowLayout(spacing: 7) {
-                        ForEach(results.topics) { topic in
-                            Button { onTopic(topic) } label: {
-                                Text(topic.name).font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(FAColor.forest)
-                                    .padding(.horizontal, 12).padding(.vertical, 7)
-                                    .background(FAColor.forest.opacity(0.1), in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.bottom, 18)
-                }
-                if !results.articles.isEmpty {
-                    LibrarySectionHead(title: String(localized: "library.search.articles", defaultValue: "Articles"), note: "\(results.articles.count)")
-                    LibraryReadGrid(items: results.articles) { article in
-                        LibraryReadCard(kicker: kicker(article), title: article.title, lockedDay: FoundationLibraryLogic.opensOn(article, today: today)) { onArticle(article) }
-                    }
-                    .padding(.bottom, 18)
-                }
-                if !results.habits.isEmpty {
-                    LibrarySectionHead(title: String(localized: "library.search.habits", defaultValue: "Habits"), note: "\(results.habits.count)")
-                    VStack(spacing: 8) {
-                        ForEach(results.habits) { habit in
-                            Button { onHabit(habit) } label: {
-                                FACard(padded: false) {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(habit.title).font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink).multilineTextAlignment(.leading)
-                                            Text([habit.moment?.label, String(localized: "library.practice.inActions", defaultValue: "in your actions")].compactMap { $0 }.joined(separator: " · "))
-                                                .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                                        }
-                                        Spacer(minLength: 0)
-                                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkMuted).accessibilityHidden(true)
-                                    }
-                                    .padding(12)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.bottom, 18)
-                }
-                if !results.videos.isEmpty {
-                    LibrarySectionHead(title: String(localized: "library.search.videos", defaultValue: "Videos"), note: "\(results.videos.count)")
-                    LibraryReadGrid(items: results.videos) { video in LibraryVideoTile(video: video) { onVideo(video) } }
-                }
-            }
-        }
-    }
-
-    private func kicker(_ article: LibraryArticle) -> String? {
-        var parts: [String] = []
-        if let topic = article.topic { parts.append(topic) }
-        if let minutes = article.minutes { parts.append(String(localized: "library.minutes", defaultValue: "\(minutes) min")) }
-        if let day = article.day, article.isFoundationTrack { parts.append(String(localized: "library.day.n", defaultValue: "Day \(day)")) }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
