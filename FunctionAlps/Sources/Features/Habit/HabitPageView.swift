@@ -35,7 +35,7 @@ struct HabitPageView: View {
     @ViewBuilder
     private var words: some View {
         if let c = model?.content {
-            if let moment = c.moment { Text(moment.label).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)) }
+            Text(c.moment.label).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
             Text((String(localized: "habit.eyebrow", defaultValue: "Your habit") + " · " + c.whenText).uppercased())
                 .font(FATypography.sans(11, .bold, relativeTo: .caption)).tracking(1.1)
             PaperTitle(c.title)
