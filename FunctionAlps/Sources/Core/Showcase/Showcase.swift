@@ -78,6 +78,8 @@ enum Showcase {
         case nutritionPage = "nutrition-page"
         /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
         case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
+        /// The rows of a meal page with each food lifted off the plate (2026-12-23), the two fallbacks and a meal with no photo.
+        case foodCutouts = "food-cutouts"
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -215,6 +217,8 @@ enum Showcase {
         case .coach: "functionalps://nutrition/coach/protein"
         case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .scorePage, .scoreScience: "functionalps://trends"
+        // The scene draws itself over the app (FunctionAlpsApp), so the route behind it only has to exist.
+        case .foodCutouts: "functionalps://home"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .movementLab, .movementReview: "functionalps://movement"

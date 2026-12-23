@@ -160,9 +160,12 @@ struct MealItem: Sendable, Equatable, Codable {
     var micros: [String: Double]
     /// The server added or changed this item from the member's learned habits (`from_habit: true`); absent on old rows and most items.
     var fromHabit: Bool?
+    /// Where the model saw this food in the photo (`box`, with `box_photo`). Absent for a food it could not see — an
+    /// oil, the salt, a stated-only food — and on every meal analysed before boxes existed. Used for the cut-out only.
+    var box: FoodBox?
 
     init(name: String, estimatedGrams: Double? = nil, kcal: Double? = nil, proteinG: Double? = nil, carbsG: Double? = nil, fatG: Double? = nil, fiberG: Double? = nil, flags: [String] = [],
-         needsReview: Bool = false, portionLabel: String? = nil, category: String? = nil, basis: String? = nil, micros: [String: Double] = [:], fromHabit: Bool? = nil) {
+         needsReview: Bool = false, portionLabel: String? = nil, category: String? = nil, basis: String? = nil, micros: [String: Double] = [:], fromHabit: Bool? = nil, box: FoodBox? = nil) {
         self.name = name
         self.estimatedGrams = estimatedGrams
         self.kcal = kcal
@@ -177,9 +180,10 @@ struct MealItem: Sendable, Equatable, Codable {
         self.basis = basis
         self.micros = micros
         self.fromHabit = fromHabit
+        self.box = box
     }
 
-    private enum CodingKeys: String, CodingKey { case name, estimatedGrams, kcal, proteinG, carbsG, fatG, fiberG, flags, needsReview, portionLabel, category, basis, micros, fromHabit }
+    private enum CodingKeys: String, CodingKey { case name, estimatedGrams, kcal, proteinG, carbsG, fatG, fiberG, flags, needsReview, portionLabel, category, basis, micros, fromHabit, box, boxPhoto }
 
     /// Only the affirmative / present cases are written, so a row never carries a `needs_review: false` that reads as checked.
     func encode(to encoder: any Encoder) throws {
@@ -198,6 +202,10 @@ struct MealItem: Sendable, Equatable, Codable {
         try c.encodeIfPresent(basis, forKey: .basis)
         if !micros.isEmpty { try c.encode(micros, forKey: .micros) }
         if fromHabit == true { try c.encode(true, forKey: .fromHabit) }
+        // Written back so a member's edit does not erase the cut-outs. The index rides beside the four
+        // numbers, as the edge function writes it, and only when it is not the first photo.
+        try c.encodeIfPresent(box, forKey: .box)
+        if let box, box.photoIndex > 0 { try c.encode(box.photoIndex, forKey: .boxPhoto) }
     }
 
     /// Lenient on purpose: model output occasionally carries numbers as strings or omits fields,
@@ -217,6 +225,9 @@ struct MealItem: Sendable, Equatable, Codable {
         category = try? c.decodeIfPresent(String.self, forKey: .category)
         basis = try? c.decodeIfPresent(String.self, forKey: .basis)
         fromHabit = try? c.decodeIfPresent(Bool.self, forKey: .fromHabit)
+        let photoIndex = (try? c.decodeIfPresent(Int.self, forKey: .boxPhoto)) ?? nil
+        // A box that does not survive its own gate is simply not there: the row falls back a step.
+        box = ((try? c.decodeIfPresent([Double].self, forKey: .box)) ?? nil).flatMap { FoodBox(values: $0, photoIndex: photoIndex ?? 0) }
         micros = SnakeKeys.normalise(((try? c.decodeIfPresent([String: Double?].self, forKey: .micros)) ?? nil)?.compactMapValues { $0 } ?? [:])
     }
 

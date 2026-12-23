@@ -127,3 +127,85 @@ export function photoPathsFor(row: { photo_url?: string | null; photo_urls?: str
   if (many.length) return many.slice(0, MAX_IDENTIFY_IMAGES)
   return row.photo_url ? [row.photo_url] : []
 }
+
+// ---------------------------------------------------------------------------
+// ONE BOX PER FOOD — where it is in the photo
+// ---------------------------------------------------------------------------
+
+/** Normalised `[x, y, width, height]`, 0-1, origin at the photo's TOP-LEFT. */
+export type FoodBox = [number, number, number, number]
+
+/**
+ * The clause that asks for a box per food, and WHY it is here at all.
+ *
+ * The meal page shows each food CUT OUT of the member's own photo, along its own
+ * edge, lying on the page beside its name. Apple's subject lifting does the
+ * cutting, on the phone — but it lifts whatever is most salient in the picture it
+ * is handed, and on a plate of six foods that is the plate. So the phone has to
+ * know WHERE each food is before it can lift it, and the only step that both
+ * looks at the photo and knows which food is which is this one. Hence a box from
+ * the identification call rather than a second vision pass on the device.
+ *
+ * ⚠ Emitted ONLY when there is at least one photo — same discipline as the
+ * stated-items clause: with no photo the payload stays byte-identical to what
+ * every latency figure in meal-analysis.ts was measured against, and a box would
+ * be meaningless there anyway.
+ *
+ * ⚠ The box is OPTIONAL per item and must stay that way. Every number in this
+ * pipeline comes from the name and the grams; a box buys a picture and nothing
+ * else. A food with no box costs a small drawn mark instead of a photograph,
+ * which is the right answer for salt, for an oil, and for anything the model
+ * cannot actually see.
+ */
+export function boxInstruction(imageCount: number): string {
+  const which = imageCount > 1
+    ? ` With ${imageCount} photos, add "photo":N beside it — N is 1 for the first photo, ${imageCount} for the last.`
+    : ""
+  return [
+    `Each item may also carry "box":[x,y,width,height] — the smallest rectangle around that food in the photo, every value between 0 and 1, x and y being its top-left corner measured from the photo's own top-left corner.${which}`,
+    "The app cuts the food out of the photo along its edge and shows it beside its name, so a box holds the WHOLE food and as little else as it can.",
+    "Leave \"box\" out when you cannot see the food or cannot place it — a seasoning, an oil, something only the words mention, a food hidden under another. A missing box is correct and useful; a guessed one is not.",
+  ].join(" ")
+}
+
+/**
+ * A box from model output -> a box we will crop with, or null.
+ *
+ * Deterministic and server-side, like the zero-gram drop and the duplicate
+ * collapse: the prompt is asked nicely, the gate is code. Rejected rather than
+ * repaired, because the fallback (a drawn mark) is a good picture and a wrong
+ * crop is a picture of the wrong food.
+ *
+ * The ONE repair made: a model that answered in percent (any value above 1, all
+ * within 0-100) is rescaled. A genuinely normalised box never has a value above
+ * 1, so this cannot misread a correct answer.
+ */
+export function sanitiseBox(raw: unknown): FoodBox | null {
+  if (!Array.isArray(raw) || raw.length !== 4) return null
+  const nums = raw.map((v) => (typeof v === "string" ? Number(v) : v))
+  if (!nums.every((v): v is number => typeof v === "number" && isFinite(v) && v >= 0)) return null
+  const over = nums.some((v) => v > 1)
+  // Above 100 it is neither: pixels, or a hallucinated number. Rejected, not squeezed into the corner.
+  if (over && nums.some((v) => v > 100)) return null
+  const [x0, y0, w0, h0] = over ? nums.map((v) => v / 100) : nums
+  const x = Math.min(0.98, x0)
+  const y = Math.min(0.98, y0)
+  const w = Math.min(w0, 1 - x)
+  const h = Math.min(h0, 1 - y)
+  // Too small to lift anything out of (a 1280 px photo gives 25 px), or so large
+  // it is the photo rather than a food.
+  if (w < 0.02 || h < 0.02) return null
+  if (w > 0.995 && h > 0.995) return null
+  const round = (v: number) => Math.round(v * 10000) / 10000
+  return [round(x), round(y), round(w), round(h)]
+}
+
+/** `photo` from model output -> a 0-based index into the photos we sent, or null for "the first". */
+export function sanitiseBoxPhoto(raw: unknown, imageCount: number): number | null {
+  const n = typeof raw === "string" ? Number(raw) : raw
+  if (typeof n !== "number" || !isFinite(n)) return null
+  // The prompt counts from 1 because a model asked for "photo 0" tends to answer 1 anyway.
+  const index = Math.round(n) - 1
+  if (index <= 0 || index >= Math.max(1, imageCount)) return null
+  return index
+}

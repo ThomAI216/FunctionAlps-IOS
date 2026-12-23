@@ -38,7 +38,7 @@ import { catalogueLines, mergeCatalogueNutrients, type CatalogueMerge } from "./
 import { priceSovereign, type Candidate, type ReferenceDb, type SovereignCounts, type SovereignTarget } from "./sovereign-pricing.ts"
 import { matchProtocols, type ProtocolFlag } from "./protocol-foods.ts"
 import { sanitiseCoverage, sanitiseCoverageNote, type Coverage } from "./meal-coverage.ts"
-import { buildIdentifyUserParts, MAX_IDENTIFY_IMAGES } from "./identify-parts.ts"
+import { boxInstruction, buildIdentifyUserParts, type FoodBox, MAX_IDENTIFY_IMAGES, sanitiseBox, sanitiseBoxPhoto } from "./identify-parts.ts"
 import { applyStatedGrams, stripTrailingQuantity, type StatedItem } from "./stated-items.ts"
 
 // The Edge Runtime injects `Supabase.ai`; `deno check` has no types for it. This
@@ -291,6 +291,22 @@ Also judge whether you can see the whole meal. Use "coverage":"partial" when a p
 - "ultraProcessed": industrial formulation (nuggets, sodas, instant/packaged snacks)
 - "allergen": one of the big allergens is the main ingredient (peanut, shellfish, gluten, sesame)`
 
+/** SYSTEM, plus the box clause when there is a photo to put a box in. With no photo it IS `SYSTEM`,
+ *  byte for byte, which is what keeps the text/voice payload the one every latency figure above was
+ *  measured against. See `identify-parts.ts › boxInstruction` for why the clause exists at all. */
+function systemFor(imageCount: number): string {
+  return imageCount > 0 ? `${SYSTEM}\n${boxInstruction(imageCount)}` : SYSTEM
+}
+
+/** The two box keys for one item, or nothing at all. Spread, so an item without a usable box carries
+ *  neither key and reads exactly as it did before boxes existed. */
+function boxFields(box: unknown, photo: unknown, imageCount: number): { box?: FoodBox; box_photo?: number } {
+  const clean = sanitiseBox(box)
+  if (!clean) return {}
+  const index = sanitiseBoxPhoto(photo, imageCount)
+  return index === null ? { box: clean } : { box: clean, box_photo: index }
+}
+
 function stripFences(s: string): string {
   return s.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/i, "").trim()
 }
@@ -314,7 +330,18 @@ export type IdentifyInput = {
 }
 /** `from_habit` is set only by the habits step (habits.ts) on an item a member's habit added or changed — never by
  *  the model. Absent means the photo said it. */
-export type IdentifiedItem = { name: string; estimated_grams: number; flags: FoodFlagKey[]; from_habit?: boolean }
+export type IdentifiedItem = {
+  name: string
+  estimated_grams: number
+  flags: FoodFlagKey[]
+  from_habit?: boolean
+  /** Where this food is in the photo, normalised 0-1 (`identify-parts.ts › sanitiseBox`). Absent whenever the
+   *  model did not give a usable one, which is the common case for a seasoning, an oil or a stated-only food.
+   *  Nothing in the pipeline reads it: it travels to the phone, which cuts the food out of the photo with it. */
+  box?: FoodBox
+  /** 0-based photo the box belongs to, on a multi-photo meal. Absent means the first photo. */
+  box_photo?: number
+}
 
 export type IdentifySuccess = {
   ok: true
@@ -418,12 +445,13 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
   const HEDGE_AFTER_MS = Number(Deno.env.get("ANALYZE_MEAL_HEDGE_MS") ?? (openai ? "10000" : "1800"))
   const HEDGE_2_AFTER_MS = Number(Deno.env.get("ANALYZE_MEAL_HEDGE_2_MS") ?? (openai ? "Infinity" : "3600"))
 
+  const system = systemFor(imageUrls.length)
   const payloadFor = (m: string, toOpenAI: boolean) =>
     toOpenAI
       ? {
         model: m,
         messages: [
-          { role: "system", content: SYSTEM },
+          { role: "system", content: system },
           { role: "user", content: userParts },
         ],
         // No temperature: the GPT-5 family rejects anything but the default.
@@ -434,7 +462,7 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
       : {
         model: m,
         messages: [
-          { role: "system", content: SYSTEM },
+          { role: "system", content: system },
           { role: "user", content: userParts },
         ],
         temperature: 0.2,
@@ -637,7 +665,7 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
   // keyword heuristics for flag-less items).
   const identifiedRaw: IdentifiedItem[] = applyStatedGrams(
     (Array.isArray(parsed.items) ? parsed.items : [])
-      .map((it) => it as { name?: unknown; estimated_grams?: unknown; kcal?: unknown; flags?: unknown })
+      .map((it) => it as { name?: unknown; estimated_grams?: unknown; kcal?: unknown; flags?: unknown; box?: unknown; photo?: unknown })
       .filter((it) => it && typeof it.name === "string" && it.name.trim() !== "" && hasSubstance(it))
       .map((it) => ({
         // A portion glued onto the NAME is the exact defect this whole path
@@ -648,6 +676,9 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
         name: stripTrailingQuantity(String(it.name).trim()),
         estimated_grams: numeric(it.estimated_grams),
         flags: sanitizeFlags(it.flags),
+        // Kept only when it survives the gate, so an item the model gave nothing usable for is
+        // byte-identical to what it has always been. A bad box is dropped, never repaired.
+        ...boxFields(it.box, it.photo, imageUrls.length),
       })),
     // BEFORE the duplicate collapse below, never after: that collapse is keyed
     // on (name, grams), so re-writing the grams afterwards could leave two rows
@@ -695,7 +726,7 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
 // and the query embedding is produced by `Supabase.ai` INSIDE the Edge Runtime.
 // That is why the worker never retries this half — a throw here is a bug, not
 // a dice roll.
-export type MergedItem = ResolvedItem & { flags?: FoodFlagKey[]; from_habit?: boolean }
+export type MergedItem = ResolvedItem & { flags?: FoodFlagKey[]; from_habit?: boolean; box?: FoodBox; box_photo?: number }
 export type MealTotals = { kcal: number; protein_g: number; carbs_g: number; fat_g: number; fiber_g: number }
 export type PricedMeal = {
   items: MergedItem[]
@@ -873,6 +904,10 @@ export async function priceMeal(
       ...r,
       name: identified[i]?.name ?? r.name,
       ...(flags.length ? { flags } : {}),
+      // The box rides from identification to the row the app reads, like the flags: it is the model's
+      // sighting of this food, and the resolver has nothing to say about it.
+      ...(identified[i]?.box ? { box: identified[i].box } : {}),
+      ...(identified[i]?.box_photo !== undefined ? { box_photo: identified[i].box_photo } : {}),
       // The habits mark rides from identification to the row the app reads, like the flags: only when true, so an
       // ordinary item never carries a `from_habit: false` the app would have to interpret.
       ...(identified[i]?.from_habit ? { from_habit: true } : {}),
