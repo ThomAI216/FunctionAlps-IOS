@@ -10,50 +10,59 @@ struct ClientSituationView: View {
 
     var body: some View {
         ClientPlanScaffold(title: String(localized: "clientplan.situation", defaultValue: "Your situation & evolution")) { raw in
-            let started = raw.situation.filter { !($0.situationText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }
-            if started.isEmpty && raw.complaints.isEmpty {
-                FAEmptyState(title: String(localized: "clientplan.situation.empty", defaultValue: "Nothing shared here yet"),
-                             message: String(localized: "clientplan.situation.emptyHint", defaultValue: "Your practitioner will share where you started and how it is changing."))
-            } else {
-                if !started.isEmpty { startedCard(started, programmes: raw.programmes) }
-                if !raw.complaints.isEmpty { complaintsCard(raw) }
+            FuelScene(title: String(localized: "clientplan.situation", defaultValue: "Your situation & evolution"), look: .protein) {
+                EmptyView()
+            } sheet: {
+                sections(raw)
             }
         }
     }
 
-    private func startedCard(_ rows: [ClientSituation], programmes: [ClientProgramme]) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 12) {
-                CPLabel(String(localized: "clientplan.situation.started", defaultValue: "Where you started"))
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    VStack(alignment: .leading, spacing: 4) {
-                        if rows.count > 1, let title = row.title, !title.isEmpty {
-                            Text(title).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.forestDark)
-                        }
-                        Text(row.situationText ?? "").font(FATypography.sans(14, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let start = row.startDate {
-                            Text(String(localized: "clientplan.situation.since", defaultValue: "Since \(ClientPlanFormat.monthYear(start))"))
-                                .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                        }
-                    }
-                }
+    @ViewBuilder
+    private func sections(_ raw: ClientCarePlanRaw) -> some View {
+        let started = raw.situation.filter { !($0.situationText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }
+        if started.isEmpty && raw.complaints.isEmpty {
+            FAEmptyState(title: String(localized: "clientplan.situation.empty", defaultValue: "Nothing shared here yet"),
+                         message: String(localized: "clientplan.situation.emptyHint", defaultValue: "Your practitioner will share where you started and how it is changing."))
+        } else {
+            if !started.isEmpty { startedSection(started) }
+            if !raw.complaints.isEmpty { complaintsSection(raw) }
+        }
+    }
+
+    private func startedSection(_ rows: [ClientSituation]) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            FuelHeading(String(localized: "clientplan.situation.started", defaultValue: "Where you started"))
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                startedRow(row, titled: rows.count > 1)
             }
         }
     }
 
-    private func complaintsCard(_ raw: ClientCarePlanRaw) -> some View {
+    private func startedRow(_ row: ClientSituation, titled: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if titled, let title = row.title, !title.isEmpty {
+                Text(title).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+            }
+            Text(row.situationText ?? "").font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let start = row.startDate {
+                Text(String(localized: "clientplan.situation.since", defaultValue: "Since \(ClientPlanFormat.monthYear(start))"))
+                    .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
+            }
+        }
+    }
+
+    private func complaintsSection(_ raw: ClientCarePlanRaw) -> some View {
         let history = dependencies.clientPlan.history
-        return FACard {
-            VStack(alignment: .leading, spacing: 0) {
-                CPLabel(String(localized: "clientplan.situation.complaints", defaultValue: "Your complaints and symptoms")).padding(.bottom, 6)
-                ForEach(raw.complaints) { complaint in
-                    ComplaintRow(
-                        complaint: complaint,
-                        evolution: ClientCarePlanLogic.evolution(for: complaint, in: raw),
-                        curve: ClientCarePlanLogic.series(signalKey: complaint.signalKey, label: complaint.complaintLabel, history: history))
-                    if complaint.id != raw.complaints.last?.id { Divider() }
-                }
+        return VStack(alignment: .leading, spacing: 0) {
+            FuelHeading(String(localized: "clientplan.situation.complaints", defaultValue: "Your complaints and symptoms")).padding(.bottom, 8)
+            ForEach(raw.complaints) { complaint in
+                ComplaintRow(
+                    complaint: complaint,
+                    evolution: ClientCarePlanLogic.evolution(for: complaint, in: raw),
+                    curve: ClientCarePlanLogic.series(signalKey: complaint.signalKey, label: complaint.complaintLabel, history: history))
+                if complaint.id != raw.complaints.last?.id { PlanRule() }
             }
         }
     }
@@ -65,28 +74,29 @@ private struct ComplaintRow: View {
     let evolution: [ClientEvolution]
     let curve: [Double]
     @State private var open = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let status = ClientCarePlanLogic.ComplaintStatus(complaint.status)
         let summary = complaint.clientSummary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        VStack(alignment: .leading, spacing: 8) {
-            Button { withAnimation(.easeInOut(duration: 0.2)) { open.toggle() } } label: {
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 8) {
-                            Text(ClientCarePlanLogic.name(complaint)).font(FATypography.sans(15, .semibold, relativeTo: .headline))
-                                .foregroundStyle(FAColor.ink).multilineTextAlignment(.leading)
+        VStack(alignment: .leading, spacing: 10) {
+            Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { open.toggle() } } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(ClientCarePlanLogic.name(complaint)).font(FATypography.sans(17, .semibold, relativeTo: .headline))
+                                .foregroundStyle(HomeTheme.day.ink).multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                             CPStatusPill(status: status)
                         }
-                        if !summary.isEmpty {
-                            Text(summary).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(FAColor.inkSecondary)
-                                .lineLimit(open ? nil : 2).multilineTextAlignment(.leading)
-                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        PlanChevron(symbol: open ? "chevron.up" : "chevron.down").padding(.top, 4)
                     }
-                    Spacer(minLength: 0)
-                    if !curve.isEmpty { MiniCurve(values: curve) }
-                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(FAColor.inkMuted).padding(.top, 4).accessibilityHidden(true)
+                    if !summary.isEmpty {
+                        Text(summary).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                            .lineLimit(open ? nil : 2).multilineTextAlignment(.leading)
+                    }
+                    if !curve.isEmpty { MiniCurve(values: curve, width: nil, height: 44) }
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -97,13 +107,13 @@ private struct ComplaintRow: View {
             if open {
                 if evolution.isEmpty {
                     Text(String(localized: "clientplan.situation.noEvolution", defaultValue: "Nothing more to show here yet."))
-                        .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                        .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
                 } else {
                     ForEach(evolution) { EvolutionBlock(entry: $0) }
                 }
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 16)
     }
 }
 
@@ -133,9 +143,7 @@ private struct EvolutionBlock: View {
                 }
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FAColor.forestGlow.opacity(0.7), in: RoundedRectangle(cornerRadius: FACornerRadius.sm, style: .continuous))
+        .fuelPane(radius: 22, padding: 16)
         .accessibilityElement(children: .combine)
     }
 }

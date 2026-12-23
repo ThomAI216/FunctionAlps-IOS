@@ -242,6 +242,14 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **`YourDayCard`**: today's dial and "Next: dinner at 19:30", first on the food tab, on Trends under the scores and the food (`.tall`, the next thing in the middle of the dial) and first on each signal's page, lit for that signal's hours. It loads itself and makes no claim.
 - **Trends** stands on a cream that turns green (`TrendsGround`).
 
+## The check-in asks once, sliders that take the finger again, and four pages in the new look (2026-12-23, owner's feedback on build 84)
+
+- **"What influenced all of this?"** (`DayInfluence`, `CheckinInfluenceCard`): in the morning motivation, mood and energy are sliders only; one card after them asks what helped (the good ones) and what got in the way (the low ones). Stored as before, under each feeling the reason belongs to (`mood_helped`, `energy_why`, ...), so the day's focus and the clinic read the same data. A reason two lists name differently is offered once (`twins`).
+- **Sliders** (`SliderTouch`): a UIKit recogniser instead of SwiftUI drags. It is asked before the page's scroll and the swipe back, takes the orb within 44 points, does not make it jump, and a tap still moves it. The rule is `SliderTouchRule`, tested.
+- **All of the day** (`TodayActionsView`, behind "X more actions"): the big circle with every action beside it, in `HomeDayCard(whole: true)`: the icon ticks, the name opens the how-to. Then supplements, the week, the care plan. `PlanTodayCard`, `TrackActionsCard` and `TintedFACard` are gone.
+- **The plan** (`Features/Plan`, `CarePlanView`): colour fields and the cream sheet (`FuelScene`, `PlanLook`). Same data, same words of the practice.
+- **Describing and reading a meal**: "On the plate" with 44 point targets and "Analyse"; `AnalysingView` (green field, the plate in a ring of light, the two real steps, no percentage); `MealResultPage` (the plate, energy and macros, the foods, the three scores). The states, the questions and the learning are unchanged.
+
 ## Home starts with the member's day (2026-12-23, the owner's approved mockup of 2026-12-22; new in iOS, no Expo counterpart)
 
 - **The picture** (`HomeHero`, `HomeOrbiAsk`): date, greeting, the track's day, then Orbi, large, with a question. `HomeAsk` picks it: last night until sleep is answered, then what is still open; once a part of the day has been told, the next open signal, and "Anything else to tell me?" when all is told. A tap opens the check-in, listening.
@@ -250,3 +258,63 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **Behaviour kept:** the whole row ticks, a long press (or the VoiceOver action) opens the how-to, the check-in and the kickoff routine open their page, days in a row beside the time, retry, "Choose an action" for who has none. Day 1 of the track shows `YourDayCard` alone. A day nobody described yet: the quiet circle, the actions, one line of invitation. From extra extra large text on, the circle goes above the actions.
 - **The next planned meal** (`HomeRecipeBlock`, `HomePlanModel`; the choice is `HomeFood.pick`, tested): with a meal of the plan left today, the food block is one wide card: its photo melting into warm brown, its time, name and grams, a round tick ("I ate this", with the Food tab's toast and Undo), a small camera, and under it "So far today" with the bars two by two. Without a plan, or with everything eaten, the scan and its bars stay as they were. Home uses the Food tab's own `MealPlanViewModel` and service; it never waits for the plan. The next meal is `PlanLogic.nextMeal`, the first one not eaten: a breakfast never ticked is still "next" in the evening, here as on the Food tab.
 - **Moved:** the feeling ring stands beside "How you feel", over the signals; the three pills stand just above it; "Tell us about your day" is one quiet line after the food. Notices (doctor signpost, the track when it asks) still come before everything on the sheet.
+
+## The bottom bar without a pill (2026-12-23, owner's review of the mockup; new in iOS, no Expo counterpart)
+
+- **`BottomBar`** (`App/Bar`, replaces `FloatingTabBar` and `OrbiButton`): Orbi in the middle, Home and Trends on the left, Food and Library on the right, no container. The page fades out under it within 30 points. While reading, the signs are small and close to Orbi; at the end of the page they grow, spread and show their names. VoiceOver and the accessibility text sizes always have the large bar.
+- **The signs** (`BarSigns`): drawn, never SF Symbols. Home is the day as a ring of bars lit up to the current hour, Trends three lines that climb through each other, Food the website's first orb (scattered dots), Library the orb with its dots connected (the website's second state). Only the chosen one moves.
+- **`PageScroll`** knows where the page stands without a word from the page: a recogniser on the window, which takes no touch, finds the scroll under the finger and watches it. The rule for "at the end" is `PageScrollRule`, tested.
+- **`ProfileOrb`**: the profile left the bar. It opens from a scanning orb with the member's initials, top right on the four main pages, which leaves as soon as the page moves up.
+
+## The morning check-in, told to Orbi (2026-12-23, step 1 of `ORBI_AMBIENT_BRIEF.md`)
+
+- **The scene** (`CheckinTalkView`, over `CheckinPageView`): a morning with nothing answered yet opens on Orbi, who offers the check-in (Talk · Fill it in by hand · Not now). From Home's
+  question he listens at once. While the member talks he stays at the top, the last words run under him, and the card of each signal spoken of rises below, grey until its answer is
+  read. At the end: move a card, "Undo", "That's right" (= Done), "See every card". The same talk opens from Orbi on the page itself, at any hour.
+- **Three speeds.** (1) `SpokenCards`, French and English words on the phone, brings the card at the word. It never says HOW it was, so a denial cannot give a wrong answer.
+  (2) At a pause of 1.1 s, `checkin-extract` reads everything said so far and sets the values (at most 12 readings before the last one). (3) The end reads what is left.
+- **The voice stays on the phone** (`Core/Speech`): `SpeechAnalyzer` from iOS 26 (the system downloads the language once; that first talk uses the next choice), else
+  `SFSpeechRecognizer` with `requiresOnDeviceRecognition` and only where the phone supports the language. If neither can, `SpeechDictation` records and `transcribe-audio` writes the words at
+  the end, as before. A listener that would send sound to Apple must never be added.
+- **The microphone** is a capture session (`MicSource`), not an `AVAudioEngine` tap (the crash of build 22). It opens only on a tap, shows a red dot and a sentence, and closes on a tap, after
+  30 s of silence, after five minutes, on a call, when the page is left and when the app goes to the background.
+- **Nothing the member set is overwritten.** What Orbi filled can be corrected by a later sentence until the member moves it. Undo takes back only what is still Orbi's.
+  The words go in the note once, whatever the number of readings.
+- **Before any reading**, `SpokenGuard` uses the coach's lists (`CoachGuard`): emergency, distress, eating disorder = fixed answer, nothing sent, Orbi stops listening. Pregnancy, medicine,
+  lab result = fixed answer, and that sentence is left out of what is read. A note typed by hand goes through the same barrier.
+- **To check on a real iPhone:** French recognition (accents, Swiss words, noise), the time to the card (goal 0.3 s) and to the value (goal 1.5 s after the pause), a call during a talk, AirPods.
+- **Known limits:** Orbi writes, he does not speak. The language is the app's: a member who uses the app in English and speaks French is not understood live. `checkin-extract` does not check
+  the member's "AI off" switch (the coach and the food functions do).
+
+## Orbi's widgets (2026-12-23, the owner's approved mockup; branch `claude/eloquent-einstein-ip7l3p`, not shipped; new in iOS, no Expo counterpart)
+
+- **What there is:** Orbi small, wide and large on the Home Screen; one line, a rectangle and a circle on the Lock Screen; a second circle with the supplements left today; "Talk to Orbi" in
+  Control Center and on the Action button (iOS 18). Target `FunctionAlpsWidgets`.
+- **What he says** is `OrbiFace` (pure, tested): the workout's question from an hour before it until it is over; the supplements from 30 minutes before their time to two hours after, while one is
+  open; else Home's own questions by the hour and by what was told. The colour, the shape of Orbi and the lines follow. The phone gets two days of faces at once and turns from one to the next by itself.
+- **What he knows** is `OrbiWidgetState`, written by `OrbiWidgetSync` when Home or the supplements are read: no value of any answer, only that it was given. Kept in the Keychain, in a group the app
+  and its widgets share; deleted at sign-out. A widget never talks to the server. Supplements are known for a week ahead; the other lines only for the day Home was opened.
+- **Ticks** run in the app's process (`OrbiTickIntent`, a `LiveActivityIntent`): shown at once, written by the same services as in the app, kept and sent later without a connection.
+- **The microphone:** "Talk" opens the app, which listens in plain sight. Only a link with the key the app itself wrote can do that; any other `functionalps://orbi` link opens Orbi waiting for a tap.
+- **Links:** `functionalps://orbi`, `orbi/talk?k=…`, `orbi/supplements[/<moment>]` (`OrbiSupplementsView`).
+- **On the Lock Screen** a question or a number, never a name. On a locked phone the lines of the Home Screen widgets are hidden.
+- **To look at them:** a commit with `[widget-screens]`, which also puts them on the simulator's own Home Screen (`WidgetShots`).
+- **To check on a real iPhone:** a tick with the app closed, the tinted and clear looks, "Talk to Orbi" from the Lock Screen, the change of face at 10:00 and 18:00.
+
+## "Your day", the main widget (2026-12-23, owner's idea and mockup; new in iOS, no Expo counterpart)
+
+- **What it says** (`YourDayNow`, tested): one thing at a time (the middle of the circle stays empty): what has its hour now (20 minutes before to an hour after), bed when it is under 90 minutes away, what comes within 90 minutes, an action of this part of the day, the member's programme, else the next thing. The circle is a clock of 24 hours, midnight on top. An action is ticked on the widget itself (`OrbiTickIntent`) and the next one takes its place. Passed is pale, done keeps a bright dot, missed goes out without a word; the hours to come are green, the night always violet.
+- **How it looks** (`Widgets/YourDay`): always the day's circle (`YourDayDial`), and beside or under it the drawing of that thing, the same as in the app (`FineScene`, shared with the widget target): training, breath, sleep, plan, food. A meal that is due has a camera button instead, straight to the photo. A widget cannot play an animation: every five minutes shows the drawing further on, and the phone lets the hand glide there.
+- **The data** (`YourDayWriter` -> `YourDayStore`): only what the app already holds, written when the day is read and when the member leaves the app, in the keychain group shared with the widgets, cleared at sign-out. The lock screen never names the programme.
+
+## The moving drawings (`DesignSystem/FineArt`, 2026-12-23)
+
+`FineArt(.ridge)` and its kinds are the one place for the white drawings on the colour fields; `.linked` and `.cube` are the website's orbs 2 and 3. The drawings (`FineScene`) know nothing of the app.
+
+### Page frame, one behaviour everywhere (owner, 2026-12-23)
+- `steadyWidth()` on the content of a vertical page: it is exactly as wide as the screen and cannot slide sideways (Trends did, with four weeks of supplements).
+- `stretchesOnPull()` on a coloured top: pulling down makes it grow, its edge never shows. `clockVeil()` is clear glass that melts into the page, never a white band; Home has it too.
+- `FloatGround`: the cream with slow pale colours behind every page and sheet.
+- Lab line: `FineArtKind.standing` shows the released status only (in the band, just outside, far from it). A true position needs ranges in the release contract (CLINICAL).
+- Library: the track's days are whole cards; energy has its own bright yellow (`FuelGround.Look.sun`).
+- "Your day" widget: nothing written in the circle, one small dot an hour.

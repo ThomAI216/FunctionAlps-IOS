@@ -39,30 +39,62 @@ struct CareAvatar: View {
     }
 }
 
-/// Profile's "Your care team": each member (photo, name, title), then the primary pill into Messages.
+/// Profile's "Your care team", white on the hero's colour: the faces, each name and title, then the pill into Messages.
 struct CareTeamCard: View {
     let team: CareTeam
     let onMessage: () -> Void
 
     var body: some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(team.members) { member in
-                    HStack(spacing: 12) {
-                        CareAvatar(member: member, size: 46)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(member.name).font(FATypography.display(17, relativeTo: .headline)).foregroundStyle(FAColor.ink).lineLimit(1)
-                            if let title = CareTeamLogic.title(member, french: CareTeamLogic.appIsFrench) {
-                                Text(title).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                CarePill(title: String(localized: "profile.team.message", defaultValue: "Message your team"), action: onMessage)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                people
+                Spacer(minLength: 8)
+                message
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                people
+                message
             }
         }
+        .foregroundStyle(Color.white)
+    }
+
+    private var people: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: -12) {
+                ForEach(team.members) { member in
+                    CareAvatar(member: member, size: 48)
+                        .overlay { Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 1.5) }
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(team.members) { member in
+                    Text(line(member)).font(FATypography.sans(16, .medium, relativeTo: .body))
+                }
+                Text(String(localized: "profile.team", defaultValue: "Your care team"))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).opacity(0.9)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func line(_ member: CareMember) -> String {
+        guard let title = CareTeamLogic.title(member, french: CareTeamLogic.appIsFrench), !title.isEmpty else { return member.name }
+        return "\(member.name) · \(title)"
+    }
+
+    private var message: some View {
+        Button(action: onMessage) {
+            Text(String(localized: "profile.team.message", defaultValue: "Message your team"))
+                .font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .background(Color.white.opacity(0.16), in: Capsule())
+                .overlay { Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 1) }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 

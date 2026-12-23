@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The in-app thread with the nutritionist (the Expo `profile-messages.tsx`): header, the pinned
-/// promise, day-grouped bubbles (mine gold, hers surface), an optional context chip, the composer.
+/// The in-app thread with the nutritionist (the Expo `profile-messages.tsx`): the header on a moving colour,
+/// day-grouped bubbles (mine green, hers white), an optional context chip, the composer.
 struct MessagesView: View {
     /// "Ask about this meal" arrives with the meal; held in state so the member can drop it.
     var initialContext: MessageContext? = nil
@@ -20,7 +20,6 @@ struct MessagesView: View {
     @State private var member: Member?
     /// Who the member is talking to (photo, name, title); empty until it loads or while migration 288 is not applied.
     @State private var team: CareTeam = .empty
-    @Environment(\.dismiss) private var dismiss
     @State private var errorMessage: String?
     /// Voice in the composer (Thomas, 2026-11-06): the meal describer's recorder, the sovereign Whisper
     /// (`transcribe-audio`, Infomaniak). The words land in the field for review; nothing is sent on its own.
@@ -37,21 +36,19 @@ struct MessagesView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 10) {
                         if loading {
-                            ProgressView().tint(FAColor.gold).padding(.top, 60)
+                            ProgressView().tint(HomeTheme.day.green).padding(.top, 60)
                         } else if messages.isEmpty {
                             emptyState.padding(.top, 40)
                         } else {
                             ForEach(MessagingLogic.groupByDay(messages)) { group in
-                                Text(group.label.uppercased())
-                                    .font(FATypography.sans(11, .semibold, relativeTo: .caption)).tracking(0.4).foregroundStyle(ProfilePalette.muted)
-                                    .padding(.horizontal, 12).padding(.vertical, 3)
-                                    .background(Color(hex: 0x7A796F, opacity: 0.12), in: Capsule())
-                                    .padding(.vertical, 2)
+                                Text(group.label)
+                                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                                    .padding(.vertical, 4)
                                 ForEach(group.items) { m in bubble(m).id(m.id) }
                             }
                         }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .padding(.horizontal, 20).padding(.vertical, 20)
                 }
                 .onChange(of: messages.count) { _, _ in
                     if let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
@@ -61,27 +58,27 @@ struct MessagesView: View {
             if let context {
                 HStack(spacing: 8) {
                     Text(String(localized: "messages.about", defaultValue: "About: \(context.chipLabel(mealName: contextMealName))"))
-                        .font(FATypography.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.forestSoft)
+                        .font(FATypography.sans(15, .medium, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button { self.context = nil } label: {
-                        Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
+                        Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.green)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "messages.removeContext", defaultValue: "Remove context"))
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(Color(hex: 0x4A8A5C, opacity: 0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.28), lineWidth: 1) }
-                .padding(.horizontal, 14).padding(.bottom, 6)
+                .padding(.horizontal, 20)
+                .overlay(alignment: .top) { PlanRule() }
             }
 
             if let errorMessage {
-                Text(errorMessage).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.red).padding(.horizontal, 16).padding(.bottom, 4)
+                Text(errorMessage).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(QuietColor.red).padding(.horizontal, 20).padding(.bottom, 4)
             }
 
             composer
         }
-        .faWall()
+        .fuelSheet()
         .toolbar(.hidden, for: .navigationBar)
         .task {
             context = initialContext
@@ -95,33 +92,49 @@ struct MessagesView: View {
         }
     }
 
-    /// Who you talk to: the first member's photo, name and title. Without a team it keeps the plain title and the promise.
-    @ViewBuilder
+    /// Who you talk to on a moving colour, with the voice drawing under it. Without a team it keeps the plain title and the promise.
     private var header: some View {
+        let shape = UnevenRoundedRectangle(bottomLeadingRadius: 34, bottomTrailingRadius: 34, style: .continuous)
+        return VStack(alignment: .leading, spacing: 8) {
+            QuietBack(tint: .white)
+            headerWho
+            // It steps aside while typing, so the thread keeps its room above the keyboard.
+            if !composerFocused {
+                FineArt(.talk).frame(height: 72)
+            }
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            FuelGround(.green).clipShape(shape).ignoresSafeArea(edges: .top)
+        }
+        .animation(.easeOut(duration: 0.2), value: composerFocused)
+    }
+
+    @ViewBuilder
+    private var headerWho: some View {
         if let first = team.first {
-            HStack(spacing: 10) {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .medium)).foregroundStyle(FAColor.ink)
-                        .frame(width: 36, height: 36, alignment: .leading)
-                        .contentShape(Rectangle())
+            HStack(spacing: 12) {
+                CareAvatar(member: first, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(first.name).font(FATypography.display(20, relativeTo: .title3))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(headerSubtitle(first)).font(FATypography.sans(13.5, relativeTo: .footnote)).opacity(0.92)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
-                CareAvatar(member: first, size: 42)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(first.name).font(FATypography.display(19, relativeTo: .title3)).foregroundStyle(FAColor.ink).lineLimit(1)
-                    Text(headerSubtitle(first)).font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineLimit(2)
-                }
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .overlay(alignment: .bottom) { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) }
         } else {
-            CenteredHeader(title: String(localized: "settings.messages", defaultValue: "Messages"), hairline: true)
-            // The promise, pinned — NOT a "no AI" claim: the clinician may draft with help, a human always sends.
-            Text(String(localized: "messages.promise", defaultValue: "Direct line with your nutritionist"))
-                .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-                .frame(maxWidth: .infinity).padding(.top, 8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "settings.messages", defaultValue: "Messages")).font(FATypography.display(28, relativeTo: .title))
+                    .accessibilityAddTraits(.isHeader)
+                // The promise, pinned — NOT a "no AI" claim: the clinician may draft with help, a human always sends.
+                Text(String(localized: "messages.promise", defaultValue: "Direct line with your nutritionist"))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).opacity(0.92)
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -133,41 +146,27 @@ struct MessagesView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            ZStack {
-                Circle().fill(Color(hex: 0x4A8A5C, opacity: 0.16))
-                Image(systemName: "bubble.left").font(.system(size: 24, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
-            }
-            .frame(width: 54, height: 54)
+        VStack(spacing: 10) {
             Text(String(localized: "messages.promise", defaultValue: "Direct line with your nutritionist"))
-                .font(FATypography.display(19, relativeTo: .title3)).foregroundStyle(FAColor.ink).multilineTextAlignment(.center)
+                .font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink).multilineTextAlignment(.center)
             Text(String(localized: "messages.empty.body", defaultValue: "Ask about a meal, how you felt after eating, your check-ins · anything.\n\nYour nutritionist reads every message and replies personally."))
-                .font(FATypography.sans(13.5, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).multilineTextAlignment(.center).lineSpacing(5)
-                .frame(maxWidth: 250)
+                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).multilineTextAlignment(.center).lineSpacing(4)
         }
-        .padding(30)
-        .background(Color(hex: 0x4A8A5C, opacity: 0.10), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.28), lineWidth: 1) }
-        .padding(.horizontal, 8)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 12)
     }
 
     private func bubble(_ m: PatientMessage) -> some View {
         VStack(alignment: m.mine ? .trailing : .leading, spacing: 3) {
             if !m.mine {
                 Text(team.firstName ?? String(localized: "messages.her", defaultValue: "Your nutritionist"))
-                    .font(FATypography.sans(11.5, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.forest).padding(.leading, 2)
+                    .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.green).padding(.leading, 4)
             }
             Text(m.text)
-                .font(FATypography.sans(14.5, relativeTo: .body)).lineSpacing(4)
-                .foregroundStyle(m.mine ? FAColor.charcoal : FAColor.ink)
-                .padding(.horizontal, 13).padding(.vertical, 10)
-                .background(m.mine ? FAColor.gold : ProfilePalette.surface, in: UnevenRoundedRectangle(topLeadingRadius: m.mine ? 18 : 6, bottomLeadingRadius: 18, bottomTrailingRadius: 18, topTrailingRadius: m.mine ? 6 : 18, style: .continuous))
-                .overlay {
-                    if !m.mine {
-                        UnevenRoundedRectangle(topLeadingRadius: 6, bottomLeadingRadius: 18, bottomTrailingRadius: 18, topTrailingRadius: 18, style: .continuous)
-                            .strokeBorder(ProfilePalette.hairline, lineWidth: 1)
-                    }
-                }
+                .font(FATypography.sans(16, relativeTo: .body)).lineSpacing(4)
+                .foregroundStyle(m.mine ? Color.white : HomeTheme.day.ink)
+                .padding(.horizontal, 18).padding(.vertical, 14)
+                .background { bubbleGround(mine: m.mine) }
             // What the practice sent with this message (CLINICAL migration 277): a card per item, opening in
             // the library reader. The open is stamped fail-soft; the item is already unlocked for this member.
             // A personal mini track sent with this message: one card that opens it (its items are not repeated below).
@@ -182,12 +181,20 @@ struct MessagesView: View {
                     .padding(.top, 2)
             }
             HStack(spacing: 5) {
-                if m.unread { Circle().fill(FAColor.forestSoft).frame(width: 6, height: 6) }
-                Text(m.createdAt.formatted(date: .omitted, time: .shortened)).font(FATypography.sans(10.5, relativeTo: .caption2)).foregroundStyle(ProfilePalette.muted)
+                if m.unread { Circle().fill(HomeTheme.day.green).frame(width: 6, height: 6) }
+                Text(m.createdAt.formatted(date: .omitted, time: .shortened)).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
         .padding(m.mine ? .leading : .trailing, (m.resources.isEmpty && m.track == nil) ? 60 : 24)
+    }
+
+    /// Mine in green, theirs on white; the small corner points to who wrote it.
+    private func bubbleGround(mine: Bool) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: mine ? 26 : 8, bottomTrailingRadius: mine ? 8 : 26, topTrailingRadius: 26, style: .continuous)
+        let colors: [Color] = mine ? [Color(hex: 0x1F5A3C), Color(hex: 0x3F7648)] : [Color.white.opacity(0.9), Color.white.opacity(0.85)]
+        return shape.fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .shadow(color: Color(hex: 0x16301F, opacity: mine ? 0 : 0.14), radius: 11, y: 7)
     }
 
     /// Starter phrases above the composer: a tap fills the field (never sends) and puts the cursor in it.
@@ -208,10 +215,11 @@ struct MessagesView: View {
                         composerFocused = true
                     } label: {
                         Text(start.label)
-                            .font(FATypography.sans(12.5, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.forest)
-                            .padding(.horizontal, 13).padding(.vertical, 7)
-                            .background(ProfilePalette.surface, in: Capsule())
-                            .overlay { Capsule().strokeBorder(FAColor.forestSoft.opacity(0.35), lineWidth: 1) }
+                            .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .frame(minHeight: 44)
+                            .background(Color.white.opacity(0.8), in: Capsule())
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -229,25 +237,26 @@ struct MessagesView: View {
     }
 
     private var composerRow: some View {
-        HStack(alignment: .bottom, spacing: 9) {
+        HStack(alignment: .bottom, spacing: 8) {
             TextField(composerPlaceholder, text: $text, axis: .vertical)
                 .focused($composerFocused)
                 // Grows a line at a time up to five, then scrolls inside, like a chat app.
                 .lineLimit(1...5)
                 .animation(.easeOut(duration: 0.16), value: text)
-                .font(FATypography.sans(14.5, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                .padding(.horizontal, 14).padding(.vertical, 11)
-                .background(ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(text.isEmpty ? ProfilePalette.hairline : FAColor.gold, lineWidth: 1.5) }
+                .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                .padding(.horizontal, 18).padding(.vertical, 14)
+                .frame(minHeight: 52)
+                .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(HomeTheme.day.green.opacity(text.isEmpty ? 0.16 : 0.6), lineWidth: 1) }
             if let dictation { micButton(dictation) }
             Button { Task { await send() } } label: {
                 ZStack {
-                    Circle().fill(canSend ? FAColor.gold : ProfilePalette.surfaceSoft)
-                    if sending { ProgressView().tint(FAColor.charcoal) } else {
-                        Image(systemName: "paperplane.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(canSend ? FAColor.charcoal : ProfilePalette.muted)
+                    Circle().fill(canSend ? HomeTheme.day.button : HomeTheme.day.green.opacity(0.1))
+                    if sending { ProgressView().tint(HomeTheme.day.green) } else {
+                        Image(systemName: "paperplane.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(canSend ? Color.white : HomeTheme.day.muted)
                     }
                 }
-                .frame(width: 42, height: 42)
+                .frame(width: 52, height: 52)
             }
             .buttonStyle(.plain)
             .disabled(!canSend)
@@ -256,12 +265,11 @@ struct MessagesView: View {
         // Above the floating bar while reading; on the keyboard while typing (the bar steps aside then).
         .overlay(alignment: .topLeading) {
             if let error = dictation?.error {
-                Text(error).font(FATypography.sans(11.5, .semibold, relativeTo: .caption)).foregroundStyle(ProfilePalette.red)
-                    .padding(.horizontal, 16).offset(y: -18)
+                Text(error).font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(QuietColor.red)
+                    .padding(.horizontal, 16).offset(y: -20)
             }
         }
         .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, composerFocused ? 10 : FASpacing.tabBarInset)
-        .overlay(alignment: .top) { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) }
         .onChange(of: composerFocused) { _, focused in router.composing = focused }
         .onDisappear { router.composing = false }
         .task {
@@ -294,16 +302,16 @@ struct MessagesView: View {
         let active = dictation.listening || dictation.transcribing
         return Button { dictation.toggle() } label: {
             ZStack {
-                Circle().fill(active ? FAColor.forestSoft : ProfilePalette.surfaceSoft)
+                Circle().fill(active ? HomeTheme.day.button : HomeTheme.day.green.opacity(0.1))
                 if dictation.transcribing {
                     ProgressView().tint(.white)
                 } else {
                     Image(systemName: dictation.listening ? "stop.fill" : "mic")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(active ? Color.white : FAColor.forestSoft)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(active ? Color.white : HomeTheme.day.green)
                 }
             }
-            .frame(width: 42, height: 42)
+            .frame(width: 52, height: 52)
             .opacity(dictation.listening && micPulse ? 0.6 : 1)
         }
         .buttonStyle(.plain)

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The moving colour. `FuelGround` fills whatever holds it; it rests with Reduce Motion, off screen and in the background.
 struct FuelGround: View {
-    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy }
+    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, sun }
     let look: Look
     @State private var drift = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -46,6 +46,8 @@ struct FuelGround: View {
         case .fattyAcids: return stops(0x6A2A0C, 0x8C3F10, 0xA65318, 0x984A12, 0.42, 0.78)
         case .green: return stops(0x173F3A, 0x1B4939, 0x1F5138, 0x37714A, 0.3, 0.55)
         case .night: return stops(0x16133F, 0x2A2266, 0x47358C, 0x5C4AA0, 0.4, 0.76)
+        // The Library's energy: almost yellow at the top, where the drawing is; deeper where the words stand.
+        case .sun: return stops(0xB88400, 0xAE7B00, 0x9A6B00, 0x855B00, 0.36, 0.72)
         case .energy: return stops(0x1C2434, 0x4A3440, 0x9C4A24, 0xC4622A, 0.36, 0.8)
         }
     }
@@ -63,6 +65,7 @@ struct FuelGround: View {
         case .fattyAcids: [Glow(color: 0xF0A05A, alpha: 0.34, x: 0.86, y: 0.86, w: 0.96, h: 0.96), Glow(color: 0xBE3414, alpha: 0.45, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .green: [Glow(color: 0x96C478, alpha: 0.55, x: 0.88, y: 0.96, w: 0.92, h: 1.2), Glow(color: 0x3C8C8C, alpha: 0.45, x: 0.14, y: 0.08, w: 1, h: 1.2)]
         case .night: [Glow(color: 0x9C7BE8, alpha: 0.5, x: 0.88, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x3A4CC0, alpha: 0.5, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
+        case .sun: [Glow(color: 0xFFDC32, alpha: 0.85, x: 0.98, y: 0.3, w: 1.05, h: 0.82), Glow(color: 0xF08A1C, alpha: 0.35, x: 0.06, y: 0.96, w: 0.9, h: 0.6)]
         case .energy: [Glow(color: 0xF4742C, alpha: 0.6, x: 0.9, y: 0.92, w: 0.96, h: 1.1), Glow(color: 0x6078AA, alpha: 0.5, x: 0.3, y: 0, w: 1, h: 1)]
         }
     }
@@ -121,10 +124,11 @@ struct FuelScene<Hero: View, Sheet: View>: View {
                     .padding(.top, 28)
                     .padding(.bottom, bottom)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+                    .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous)) }
                     .reportsUnderClock()
                     .padding(.top, -36)
                 }
+                .steadyWidth()
             }
             .scrollDismissesKeyboard(.interactively)
             .ignoresSafeArea(edges: .top)
@@ -161,7 +165,7 @@ struct FuelScene<Hero: View, Sheet: View>: View {
         .padding(.top, 56)
         .padding(.bottom, 60)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { FuelGround(look) }
+        .background { FuelGround(look).stretchesOnPull() }
     }
 }
 

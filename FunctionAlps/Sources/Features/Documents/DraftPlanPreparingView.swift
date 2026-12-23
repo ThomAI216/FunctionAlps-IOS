@@ -5,32 +5,28 @@ import SwiftUI
 /// card above it says what is happening.
 struct DraftPlanPreparingView: View {
     var body: some View {
-        VStack(spacing: 14) {
-            FACard {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "hourglass").font(.system(size: 18, weight: .semibold)).foregroundStyle(FAColor.forest)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(String(localized: "plan.draft.title", defaultValue: "Your plan is being prepared"))
-                            .font(FATypography.headline).foregroundStyle(FAColor.ink)
-                        Text(String(localized: "plan.draft.message", defaultValue: "Your care team is finishing your plan. We'll let you know as soon as it's ready."))
-                            .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                FuelHeading(String(localized: "plan.draft.title", defaultValue: "Your plan is being prepared"))
+                Text(String(localized: "plan.draft.message", defaultValue: "Your care team is finishing your plan. We'll let you know as soon as it's ready."))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            FACard {
-                VStack(alignment: .leading, spacing: 18) {
-                    PlanPlaceholderLines(lines: 3)
-                    PlanPlaceholderLines(lines: 4)
-                    PlanPlaceholderLines(lines: 1, chips: true)
-                }
-                .blur(radius: 7)
-                .opacity(0.75)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
+            .accessibilityElement(children: .combine)
+            placeholder
         }
+    }
+
+    private var placeholder: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            PlanPlaceholderLines(lines: 3)
+            PlanPlaceholderLines(lines: 4)
+            PlanPlaceholderLines(lines: 1, chips: true)
+        }
+        .blur(radius: 7)
+        .opacity(0.75)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .fuelPane(radius: 36)
     }
 }

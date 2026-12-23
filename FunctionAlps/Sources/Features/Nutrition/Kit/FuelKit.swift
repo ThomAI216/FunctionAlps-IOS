@@ -125,10 +125,10 @@ struct FuelPane: ViewModifier {
 extension View {
     func fuelPane(radius: CGFloat = 26, padding: CGFloat = 20) -> some View { modifier(FuelPane(radius: radius, padding: padding)) }
 
-    /// The ground of every food page: the cream-to-sage sheet Home stands on.
+    /// The ground of every food page: the cream with its floating colours.
     func fuelSheet() -> some View {
         background {
-            LinearGradient(colors: [HomeTheme.day.sheetTop, HomeTheme.day.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            FloatGround().ignoresSafeArea()
         }
     }
 }

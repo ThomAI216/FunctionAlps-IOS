@@ -72,17 +72,13 @@ struct FunctionalSliderView: View {
                     }
                 }
                 .frame(height: 38)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { g in
-                            dragging = true
-                            let fraction = Double(g.location.x) / Double(width)
-                            let next: Double = min(100, max(0, fraction * 100))
-                            value = next.rounded()
-                        }
-                        .onEnded { _ in dragging = false }
-                )
+                .overlay {
+                    SliderTouch(handles: [pos], margin: 12) { dragging = $0 != nil } onMove: { _, x in
+                        let next: Double = min(100, max(0, Double(x) / Double(max(1, width)) * 100))
+                        value = next.rounded()
+                    }
+                    .padding(.horizontal, -12).padding(.vertical, -6)
+                }
             }
             .frame(height: 38)
             .animation(.easeOut(duration: 0.12), value: dragging)

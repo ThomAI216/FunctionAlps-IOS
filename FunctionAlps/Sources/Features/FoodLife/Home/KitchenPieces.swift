@@ -70,6 +70,7 @@ struct DishScene<Trailing: View, Hero: View, Sheet: View>: View {
                         Color.clear.frame(height: 1).id(FuelSceneAnchor.bottom)
                     }
                 }
+                .steadyWidth()
             }
             .scrollDismissesKeyboard(.interactively)
             .ignoresSafeArea(edges: .top)
@@ -98,7 +99,7 @@ struct DishScene<Trailing: View, Hero: View, Sheet: View>: View {
         .padding(.top, topInset)
         .padding(.bottom, 60)
         .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
-        .background { DishGround(path: path, look: look) }
+        .background { DishGround(path: path, look: look).stretchesOnPull() }
     }
 
     private var back: some View {
@@ -128,7 +129,7 @@ struct KitchenSheet<Content: View>: View {
             .padding(.top, 28)
             .padding(.bottom, bottom)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+            .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous)) }
             .reportsUnderClock()
             .padding(.top, -36)
     }

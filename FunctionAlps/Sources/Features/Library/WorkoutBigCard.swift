@@ -17,14 +17,15 @@ struct WorkoutBigCard: View {
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     if !lead.isEmpty {
-                        Text(lead).font(FATypography.sans(13.5, .medium, relativeTo: .footnote)).foregroundStyle(Color(hex: 0xFFC79E))
+                        LibraryPill(text: lead)
+                        Spacer(minLength: 16)
                     }
                     Text(WorkoutShelf.title(item.title))
                         .font(FATypography.display(29, relativeTo: .title)).foregroundStyle(Color.white)
                         .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 230, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(WorkoutShelf.detail(item))
-                        .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(Color.white.opacity(0.82))
+                        .font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(Color.white.opacity(0.9))
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
@@ -34,8 +35,8 @@ struct WorkoutBigCard: View {
             .padding(20)
             .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
             .background { WorkoutBackdrop(light: WorkoutShelf.light(item), card: true, turned: turned) }
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -49,7 +50,7 @@ struct WorkoutLeadCard: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        WorkoutBigCard(item: lead.item, lead: line, height: 204) {
+        WorkoutBigCard(item: lead.item, lead: line, height: 210) {
             // Only today's entry travels along: finishing the workout ticks it off the calendar.
             if lead.isToday, let entry = lead.entry {
                 router.libraryPath.append(.trainingEntry(sessionId: entry.sessionId.lowercased(), entryId: entry.id.lowercased()))

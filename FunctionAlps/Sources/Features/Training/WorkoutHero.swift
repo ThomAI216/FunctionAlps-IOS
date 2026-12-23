@@ -60,8 +60,7 @@ struct WorkoutHero: View {
         .frame(maxWidth: .infinity, minHeight: 470, alignment: .bottomLeading)
         .padding(.horizontal, 20)
         .padding(.bottom, 50)
-        .background { backdrop }
-        .clipped()
+        .background { backdrop.clipped().stretchesOnPull() }
     }
 
     private var statRow: some View {

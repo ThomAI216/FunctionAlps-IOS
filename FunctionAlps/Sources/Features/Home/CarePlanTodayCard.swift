@@ -27,26 +27,26 @@ struct CarePlanTodayCard: View {
         let steps = ClientCarePlanLogic.phaseSteps(programme, week: week)
         let objectives = ClientCarePlanLogic.objectives(raw, programmeId: programme.id)
         return NavigationLink(value: Route.carePlan) {
-            TintedFACard(tint: PlanScreensLogic.bandHex(kind: programme.kind)) {
+            VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(programme.title ?? "")
-                            .font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(FAColor.ink)
+                            .font(FATypography.display(20, relativeTo: .title3))
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
                         if let week {
                             Text(ClientPlanFormat.weekText(week, of: ClientCarePlanLogic.totalWeeks(of: programme)))
-                                .font(FATypography.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.forestDark)
+                                .font(FATypography.sans(14, relativeTo: .footnote))
                                 .padding(.horizontal, 9).padding(.vertical, 4)
-                                .background(FAColor.forestSoft.opacity(0.16), in: Capsule())
+                                .background(Color.white.opacity(0.18), in: Capsule())
                         }
                     }
-                    if !steps.isEmpty { PhaseBar(steps: steps, showsYouAreHere: false) }
+                    if !steps.isEmpty { PhaseBar(steps: steps, showsYouAreHere: false, onDeep: true) }
                     if !objectives.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             ForEach(objectives) { objective in
                                 Text("“\(ClientCarePlanLogic.title(objective))”")
-                                    .font(FATypography.display(16, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                                    .font(FATypography.display(16, relativeTo: .body))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -54,6 +54,7 @@ struct CarePlanTodayCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .planDeep(.minerals)
         }
         .buttonStyle(.plain)
     }

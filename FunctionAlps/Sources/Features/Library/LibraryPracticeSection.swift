@@ -12,6 +12,8 @@ struct LibraryPracticeSection: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     let source: Source
+    /// On a colour field (the reader); else as plain rows on the sheet (the video page).
+    var onDeep = false
     @State private var cards: [ActionCardRow] = []
     @State private var adding: String?
     @State private var addFailed = false
@@ -28,41 +30,49 @@ struct LibraryPracticeSection: View {
         let shown = items
         Group {
             if !shown.isEmpty {
-                FACard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(String(localized: "library.practice.title", defaultValue: "Practice it").uppercased())
-                            .font(FATypography.sans(9.5, .bold, relativeTo: .caption2)).tracking(1.2).foregroundStyle(FALibraryColor.gold)
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
-                            if index > 0 { Divider().overlay(Color(hex: 0x1A1A16, opacity: 0.06)) }
-                            row(item)
-                        }
-                        if addFailed {
-                            Text(String(localized: "library.practice.addFailed", defaultValue: "Couldn't add it. Try again."))
-                                .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                        }
-                    }
+                if onDeep {
+                    list(shown).fuelGroundCard(.green, radius: 36)
+                } else {
+                    list(shown)
                 }
             }
         }
         .task(id: source) { await load() }
     }
 
-    private func row(_ item: LibraryPracticeItem) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(FATypography.sans(13.5, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink).multilineTextAlignment(.leading)
-                Text(subtitle(item)).font(FATypography.sans(10.5, relativeTo: .caption)).foregroundStyle(FAColor.stone)
+    private func list(_ shown: [LibraryPracticeItem]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(String(localized: "library.practice.title", defaultValue: "Practice it"))
+                .font(FATypography.display(26, relativeTo: .title2))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 6)
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+                if index > 0 { PlanRule(onDeep: onDeep) }
+                row(item)
             }
+            if addFailed {
+                Text(String(localized: "library.practice.addFailed", defaultValue: "Couldn't add it. Try again."))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).padding(.top, 6)
+            }
+        }
+        .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink)
+    }
+
+    private func row(_ item: LibraryPracticeItem) -> some View {
+        let accent: Color = onDeep ? .white : HomeTheme.day.green
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title).font(FATypography.sans(16, .medium, relativeTo: .body)).multilineTextAlignment(.leading)
+                Text(subtitle(item)).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(onDeep ? 0.9 : 0.75)
+            }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             switch item.action {
             case .open(let target):
                 Button { open(target) } label: {
                     Text(String(localized: "library.practice.open", defaultValue: "Open"))
-                        .font(FATypography.sans(12, .bold, relativeTo: .caption)).foregroundStyle(FAColor.forest)
-                        .padding(.horizontal, 14).padding(.vertical, 7)
-                        .overlay { Capsule().strokeBorder(FAColor.forest.opacity(0.5), lineWidth: 1) }
-                        .frame(minHeight: 44)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(accent)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -70,9 +80,8 @@ struct LibraryPracticeSection: View {
             case .add:
                 Button { Task { await add(item) } } label: {
                     Text(adding == item.cardId ? String(localized: "state.saving", defaultValue: "Saving…") : String(localized: "library.practice.add", defaultValue: "+ Add"))
-                        .font(FATypography.sans(11, .bold, relativeTo: .caption2)).foregroundStyle(FAColor.forestSoft)
-                        .padding(.horizontal, 4)
-                        .frame(minHeight: 44)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(accent)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -80,6 +89,7 @@ struct LibraryPracticeSection: View {
                 .accessibilityLabel(String(localized: "library.practice.addA11y", defaultValue: "Add \(item.title) to your actions"))
             }
         }
+        .padding(.vertical, 10)
     }
 
     private func subtitle(_ item: LibraryPracticeItem) -> String {

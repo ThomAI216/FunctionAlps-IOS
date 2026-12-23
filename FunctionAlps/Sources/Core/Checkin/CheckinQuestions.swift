@@ -33,9 +33,10 @@ extension CheckinSheet {
     func items(_ card: SignalKind) -> [CheckinItem] {
         switch card {
         case .sleep: return sleepQuestions.map(CheckinItem.question)
-        case .motivation: return feelingItems(.motivation)
-        case .mood: return kind == .morning ? feelingItems(.mood) : moodItems
-        case .energy: return kind == .morning ? feelingItems(.energy) : energyItems
+        // In the morning, what is behind the three feelings is asked once, on its own card (`influences`).
+        case .motivation: return []
+        case .mood: return kind == .morning ? [] : moodItems
+        case .energy: return kind == .morning ? [] : energyItems
         case .focus: return FunctionalSchema.bandLevel(slider("energy.mind")) == .low ? [.question(Self.dip)] : []
         case .stress: return stressItems
         case .digestion: return digestionItems
@@ -60,6 +61,16 @@ extension CheckinSheet {
         return labels.isEmpty ? first ?? "" : labels.joined(separator: ", ")
     }
 
+    /// Only what was picked, nil when nothing was.
+    func said(_ card: SignalKind) -> String? {
+        let labels = items(card).flatMap { item -> [String] in
+            guard case .question(let q) = item else { return [] }
+            let keys = Set(picked(q.path))
+            return q.options.filter { keys.contains($0.key) }.map(\.label)
+        }
+        return labels.isEmpty ? nil : labels.joined(separator: ", ")
+    }
+
     // MARK: Sleep
 
     static let latency = CheckinQuestion(path: "sleep.latency", title: String(localized: "sleep.latency", defaultValue: "Time to fall asleep"), single: true, options: FunctionalSchema.latencyOptions)
@@ -73,17 +84,6 @@ extension CheckinSheet {
         }
         return [late ? ask("kept_up", when: true) : nil, Self.latency, late ? nil : ask("kept_up"), ask("wind_down"), Self.wakeCount, ask("woke_why"),
                 ask("wake_recovery"), ask("wake_helped")].compactMap { $0 }
-    }
-
-    // MARK: The morning's feeling
-
-    private func feelingItems(_ metric: DayFeelingSchema.Metric) -> [CheckinItem] {
-        guard let ask = DayFeelingSchema.ask(for: feeling[metric]) else { return [] }
-        return [.question(Self.question(metric, ask))]
-    }
-
-    private static func question(_ metric: DayFeelingSchema.Metric, _ ask: DayFeelingSchema.Ask) -> CheckinQuestion {
-        CheckinQuestion(path: "feeling." + DayFeelingSchema.groupKey(metric, ask), title: DayFeelingSchema.title(ask), single: false, options: DayFeelingSchema.options(metric, ask))
     }
 
     // MARK: The day
@@ -133,6 +133,9 @@ extension CheckinSheet {
 
     private static func question(_ m: PillModule, _ prefix: String) -> CheckinQuestion {
         CheckinQuestion(path: prefix + "." + m.key, title: m.title ?? "", single: m.single, options: m.options)
+    }
+    private static func question(_ metric: DayFeelingSchema.Metric, _ ask: DayFeelingSchema.Ask) -> CheckinQuestion {
+        CheckinQuestion(path: "feeling." + DayFeelingSchema.groupKey(metric, ask), title: DayFeelingSchema.title(ask), single: false, options: DayFeelingSchema.options(metric, ask))
     }
     private static func question(_ m: GutPillModule, _ prefix: String) -> CheckinQuestion {
         CheckinQuestion(path: prefix + "." + m.key, title: m.title, single: false, options: m.options)
@@ -187,6 +190,15 @@ extension CheckinSheet {
         }
         // An answer can open the next question ("What felt off?" then "When?"): look again until nothing new opens.
         var found = true
+        for question in influences where picked(question.path).isEmpty {
+            guard let ask = DayFeelingSchema.Ask(influencePath: question.path) else { continue }
+            let said = feelingMetrics(asking: ask).flatMap { proposal.pills["feeling." + DayFeelingSchema.groupKey($0, ask)] ?? [] }
+            let keys = Set(said.map { DayFeelingSchema.shared($0, among: question.options) })
+            let picks = question.options.map(\.key).filter(keys.contains)
+            guard !picks.isEmpty else { continue }
+            setPicked(question.path, picks)
+            filled.append(question.path)
+        }
         while found {
             found = false
             for card in Self.cards(kind) + Self.hidden(kind) {
@@ -207,7 +219,9 @@ extension CheckinSheet {
     /// "Undo": clears exactly what the words filled.
     mutating func clear(_ paths: [String]) {
         let sliders = Set(Self.menu(kind).sliders.map(\.path))
-        for path in paths { if sliders.contains(path) { setSlider(path, nil) } else { setPicked(path, []) } }
+        // The choices first: once its slider is gone, "What influenced all of this?" no longer knows whose they were.
+        for path in paths where !sliders.contains(path) { setPicked(path, []) }
+        for path in paths where sliders.contains(path) { setSlider(path, nil) }
     }
 
     /// The card a path belongs to.
@@ -231,8 +245,9 @@ extension CheckinSheet {
                 out.append("\(SignalText.title(card)) \(card.shown(step))")
                 continue
             }
-            let card = Self.card(of: path)
-            for case .question(let q) in items(card) where q.path == path {
+            var asked = influences
+            for case .question(let q) in items(Self.card(of: path)) { asked.append(q) }
+            for q in asked where q.path == path {
                 let keys = Set(picked(path))
                 out += q.options.filter { keys.contains($0.key) }.map(\.label)
             }

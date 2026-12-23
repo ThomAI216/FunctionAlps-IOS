@@ -40,6 +40,7 @@ struct TrendSignalDetailView: View {
                     TrendSignalHead(signal: signal, page: page)
                     sheet(page, trends: trends)
                 }
+                .steadyWidth()
             }
             .ignoresSafeArea(edges: .top)
             .refreshable { await trends.load(refresh: true) }

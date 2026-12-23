@@ -28,7 +28,7 @@ struct LibraryWorkoutsSection: View {
                 }
             }
         }
-        .padding(.bottom, 20)
+        .padding(.bottom, 36)
         .task {
             await training.loadLibrary()
             await dependencies.schedule.load()
@@ -37,18 +37,17 @@ struct LibraryWorkoutsSection: View {
 
     private func allButton(_ count: Int) -> some View {
         Button { router.libraryPath.append(.workouts) } label: {
-            HStack {
+            HStack(spacing: 6) {
                 Text(String(localized: "training.library.seeAll", defaultValue: "See all \(count) workouts"))
-                    .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.forest)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkMuted).accessibilityHidden(true)
+                    .font(FATypography.sans(15, .semibold, relativeTo: .body))
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
             }
-            .padding(.horizontal, 18).frame(minHeight: 50)
-            .background(Color.white.opacity(0.8), in: Capsule())
-            .overlay { Capsule().strokeBorder(Color(hex: 0x16301F, opacity: 0.08), lineWidth: 1) }
-            .contentShape(Capsule())
+            .foregroundStyle(HomeTheme.day.green)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.top, 10)
+        .padding(.top, 6)
     }
 }

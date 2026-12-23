@@ -21,92 +21,105 @@ struct DeleteAccountSheet: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(spacing: 12) {
-                    ZStack {
-                        Circle().fill(ProfilePalette.red.opacity(0.14))
-                        Image(systemName: "trash").font(.system(size: 22, weight: .semibold)).foregroundStyle(ProfilePalette.red)
-                    }
-                    .frame(width: 54, height: 54)
-                    Text(String(localized: "delete.title", defaultValue: "Delete your account")).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(FAColor.ink)
-                    Text(String(localized: "delete.intro", defaultValue: "This permanently erases everything below from FunctionAlps servers. It cannot be undone."))
-                        .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).multilineTextAlignment(.center).lineSpacing(5)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
-
-                SurfaceCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(erased, id: \.self) { line in
-                            HStack(spacing: 9) {
-                                Circle().fill(ProfilePalette.red).frame(width: 5, height: 5)
-                                Text(line).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                            }
-                        }
-                    }
-                }
-                .padding(.top, 14)
-
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.down.circle").font(.system(size: 13)).foregroundStyle(ProfilePalette.muted)
-                    Text(String(localized: "delete.exportFirst", defaultValue: "Want a copy first? Export your data from Privacy & data before deleting."))
-                        .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-                }
-                .padding(.top, 12)
-
-                (Text(String(localized: "delete.type", defaultValue: "Type ")) + Text("DELETE").font(FATypography.sans(12.5, .bold, relativeTo: .caption)).foregroundColor(ProfilePalette.red) + Text(String(localized: "delete.toConfirm", defaultValue: " to confirm")))
-                    .font(FATypography.sans(12.5, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.ink)
-                    .padding(.top, 18).padding(.bottom, 8)
-                TextField("DELETE", text: $confirmText)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .disabled(busy)
-                    .font(FATypography.sans(15, .semibold, relativeTo: .body))
-                    .foregroundStyle(FAColor.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 13)
-                    .background(ProfilePalette.surfaceSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(matched ? ProfilePalette.red : ProfilePalette.hairline, lineWidth: 1) }
-
-                if let errorMessage {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle").font(.system(size: 13)).foregroundStyle(ProfilePalette.red)
-                        Text(errorMessage).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.red).lineSpacing(4)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(ProfilePalette.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ProfilePalette.red.opacity(0.3), lineWidth: 1) }
-                    .padding(.top, 12)
-                }
-
-                Button { Task { await deleteNow() } } label: {
-                    Group {
-                        if busy { ProgressView().tint(.white) } else {
-                            Text(String(localized: "delete.cta", defaultValue: "Delete permanently")).font(FATypography.sans(15, .bold, relativeTo: .body))
-                        }
-                    }
-                    .foregroundStyle(matched ? .white : ProfilePalette.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
-                    .background(matched ? ProfilePalette.red : ProfilePalette.surfaceSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .disabled(!matched || busy)
-                .padding(.top, 18)
-
-                Button { dismiss() } label: {
-                    Text(String(localized: "common.cancel", defaultValue: "Cancel")).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                }
-                .buttonStyle(.plain)
-                .disabled(busy)
+                heading
+                erasedList
+                Text(String(localized: "delete.exportFirst", defaultValue: "Want a copy first? Export your data from Privacy & data before deleting."))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 18)
+                confirmation
+                if let errorMessage { failure(errorMessage) }
+                actions
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 20)
             .padding(.bottom, 34)
         }
-        .background(FAColor.cream)
+        .fuelSheet()
+        .foregroundStyle(HomeTheme.day.ink)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(busy)
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(String(localized: "delete.title", defaultValue: "Delete your account")).font(FATypography.display(36, relativeTo: .largeTitle))
+                .accessibilityAddTraits(.isHeader)
+            Text(String(localized: "delete.intro", defaultValue: "This permanently erases everything below from FunctionAlps servers. It cannot be undone."))
+                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).lineSpacing(4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 36)
+        .padding(.bottom, 14)
+    }
+
+    private var erasedList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(erased, id: \.self) { line in
+                Text(line).font(FATypography.sans(16, relativeTo: .body))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                PlanRule()
+            }
+        }
+    }
+
+    private var confirmation: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            (Text(String(localized: "delete.type", defaultValue: "Type ")) + Text("DELETE").font(FATypography.sans(16, .bold, relativeTo: .body)).foregroundColor(QuietColor.red) + Text(String(localized: "delete.toConfirm", defaultValue: " to confirm")))
+                .font(FATypography.sans(16, relativeTo: .body))
+                .fixedSize(horizontal: false, vertical: true)
+            TextField("DELETE", text: $confirmText)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .disabled(busy)
+                .font(FATypography.sans(17, .semibold, relativeTo: .body))
+                .padding(.horizontal, 20).padding(.vertical, 14)
+                .frame(minHeight: 56)
+                .background(Color.white.opacity(0.85), in: Capsule())
+                .overlay { Capsule().strokeBorder(matched ? QuietColor.red : HomeTheme.day.green.opacity(0.16), lineWidth: 1) }
+        }
+        .padding(.top, 24)
+    }
+
+    private func failure(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle").font(.system(size: 15)).accessibilityHidden(true)
+            Text(message).font(FATypography.sans(15, relativeTo: .subheadline)).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(QuietColor.red)
+        .padding(.top, 14)
+    }
+
+    private var actions: some View {
+        VStack(spacing: 10) {
+            Button { Task { await deleteNow() } } label: {
+                Group {
+                    if busy { ProgressView().tint(.white) } else {
+                        Text(String(localized: "delete.cta", defaultValue: "Delete permanently")).font(FATypography.sans(17, .semibold, relativeTo: .headline))
+                    }
+                }
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(QuietColor.red.opacity(matched ? 1 : 0.55), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(!matched || busy)
+
+            Button { dismiss() } label: {
+                Text(String(localized: "common.cancel", defaultValue: "Cancel")).font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.green)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(HomeTheme.day.green.opacity(0.1), in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+        }
+        .padding(.top, 18)
     }
 
     private func deleteNow() async {

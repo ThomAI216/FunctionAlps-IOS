@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Expo `profile-feedback.tsx`: the PRODUCT channel. Leads with what it is NOT (the nutritionist
-/// card sits before the box), and the acknowledgement says what happens next.
+/// row sits before the box), and the acknowledgement says what happens next.
 struct FeedbackView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -12,98 +12,82 @@ struct FeedbackView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                BackLink(title: String(localized: "profile.feedback", defaultValue: "Your feedback"))
-                if sent { thanks } else { form }
+        QuietPage {
+            if sent {
+                QuietTop(title: String(localized: "profile.feedback", defaultValue: "Your feedback"), backLabel: String(localized: "tab.profile", defaultValue: "Profile"))
+                thanks
+            } else {
+                QuietTop(title: String(localized: "profile.feedback.title", defaultValue: "Tell us about the app"), backLabel: String(localized: "tab.profile", defaultValue: "Profile"))
+                form
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var thanks: some View {
-        SurfaceCard(padding: 18) {
-            VStack(alignment: .leading, spacing: 0) {
-                ZStack {
-                    Circle().fill(ProfilePalette.accentSoft)
-                    Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(FAColor.forestSoft)
-                }
-                .frame(width: 44, height: 44)
-                .padding(.bottom, 14)
-                Text(String(localized: "feedback.thanks.title", defaultValue: "Thank you")).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(FAColor.ink).padding(.bottom, 8)
+        VStack(spacing: 12) {
+            FineArt(.linked, tint: HomeTheme.day.green)
+                .frame(width: 200, height: 200)
+            Text(String(localized: "feedback.thanks.title", defaultValue: "Thank you")).font(FATypography.display(36, relativeTo: .largeTitle))
+                .accessibilityAddTraits(.isHeader)
+            Group {
                 Text(String(localized: "feedback.thanks.body1", defaultValue: "A real person reads every one of these. We will go through what you wrote and come back to you about it."))
-                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(6)
                 Text(String(localized: "feedback.thanks.body2", defaultValue: "This is genuinely how the app gets better, so thank you for taking the time."))
-                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(6).padding(.top, 10)
-                Button { sent = false } label: {
-                    Text(String(localized: "feedback.again", defaultValue: "Write something else")).font(FATypography.sans(13.5, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.forestSoft)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 16)
             }
+            .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).lineSpacing(5)
+            .fixedSize(horizontal: false, vertical: true)
+            Button { sent = false } label: {
+                Text(String(localized: "feedback.again", defaultValue: "Write something else")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
-        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(ProfilePalette.hairline, lineWidth: 1) }
-        .padding(.top, 6)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 32)
     }
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(ProfilePalette.accentSoft)
-                    Image(systemName: "bubble.left.and.text.bubble.right").font(.system(size: 17, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
-                }
-                .frame(width: 40, height: 40)
-                Text(String(localized: "profile.feedback.title", defaultValue: "Tell us about the app")).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(FAColor.ink)
-            }
-            .padding(.top, 6)
-
             Text(String(localized: "feedback.intro", defaultValue: "What is confusing, what is slow, what is missing, what you wish it did. Anything at all about using the app. It helps us more than you would think, and small remarks are often the most useful ones."))
-                .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(6).padding(.top, 12)
+                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8).padding(.bottom, 8)
 
             // The split, said plainly and before the box.
-            Button { router.profilePath.append(.messages) } label: {
-                HStack(spacing: 11) {
-                    Image(systemName: "stethoscope").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "feedback.clinical.title", defaultValue: "Question about your health or your plan?")).font(FATypography.sans(13.5, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        Text(String(localized: "feedback.clinical.sub", defaultValue: "That goes to your nutritionist instead. Tap here to message her.")).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineSpacing(4)
-                    }
-                    .multilineTextAlignment(.leading)
-                }
-                .padding(13)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(ProfilePalette.hairline, lineWidth: 1) }
+            QuietLink(title: String(localized: "feedback.clinical.title", defaultValue: "Question about your health or your plan?"),
+                      sub: String(localized: "feedback.clinical.sub", defaultValue: "That goes to your nutritionist instead. Tap here to message her.")) {
+                router.profilePath.append(.messages)
             }
-            .buttonStyle(.plain)
-            .padding(.top, 14)
 
-            TextField(String(localized: "feedback.placeholder", defaultValue: "What is on your mind?"), text: $message, axis: .vertical)
-                .lineLimit(6...14)
-                .focused($focused)
-                .font(FATypography.sans(15.5, relativeTo: .body))
-                .foregroundStyle(FAColor.ink)
-                .padding(14)
-                .frame(minHeight: 150, alignment: .top)
-                .background(ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(message.isEmpty ? ProfilePalette.hairline : FAColor.forestSoft, lineWidth: 1.5) }
-                .padding(.top, 16)
+            box
 
             if let errorMessage {
-                Text(errorMessage).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.red).padding(.top, 8)
+                Text(errorMessage).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(QuietColor.red).padding(.top, 8)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            ForestPillButton(title: busy ? String(localized: "feedback.sending", defaultValue: "Sending...") : String(localized: "feedback.send", defaultValue: "Send feedback"),
-                             enabled: !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, busy: busy) {
+            FuelButton(title: busy ? String(localized: "feedback.sending", defaultValue: "Sending...") : String(localized: "feedback.send", defaultValue: "Send feedback"), busy: busy) {
                 Task { await submit() }
             }
-            .padding(.top, 16)
+            .disabled(empty)
+            .opacity(empty ? 0.45 : 1)
+            .padding(.top, 14)
         }
+    }
+
+    private var empty: Bool { message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var box: some View {
+        TextField(String(localized: "feedback.placeholder", defaultValue: "What is on your mind?"), text: $message, axis: .vertical)
+            .lineLimit(7...14)
+            .focused($focused)
+            .font(FATypography.sans(16, relativeTo: .body))
+            .padding(18)
+            .frame(minHeight: 200, alignment: .top)
+            .background(Color.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(HomeTheme.day.green.opacity(message.isEmpty ? 0.16 : 0.6), lineWidth: 1) }
+            .padding(.top, 18)
     }
 
     private func submit() async {

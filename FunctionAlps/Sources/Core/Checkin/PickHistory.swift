@@ -24,7 +24,14 @@ struct PickHistory: Sendable, Equatable {
     }
 
     mutating func add(feeling pills: [String: [String]]) {
-        for (key, keys) in pills { add("feeling." + SnakeKeys.snake(key), keys) }
+        for ask in DayFeelingSchema.Ask.allCases {
+            var day: Set<String> = []
+            for (key, keys) in pills where SnakeKeys.snake(key).hasSuffix("_" + ask.rawValue) {
+                // Under both names of a choice two lists share: only the one the question offers is looked up.
+                for key in keys { day.formUnion([key, DayFeelingSchema.twins[key] ?? key]) }
+            }
+            add(ask.influencePath, Array(day))
+        }
     }
 
     /// The options in the order to show them, and how many of them stand in front. The member's own come first, the most picked leading;

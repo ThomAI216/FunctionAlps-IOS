@@ -84,6 +84,7 @@ After the agreement is accepted, push to `release/testflight` again (the agent c
 ## 5b. What the first upload taught us (2026-09-03, build 1 accepted)
 - App Store Connect **requires the iOS 26 SDK**: both CI jobs select `Xcode_26*` on the runner. Xcode 16 builds are rejected at upload with "SDK version issue".
 - `match` must run with `readonly: false` on CI the first time (fastlane defaults to read-only when it detects CI); it created the Apple Distribution certificate + App Store profile and stored them in `FunctionAlps-CERTS`.
+- The widgets are a second bundle, `<bundle id>.widgets`: `fastlane beta` creates its App ID the first time, `match` its profile, and both targets are signed by name. App and widgets share only a Keychain group (`….shared`), which needs no capability in the portal.
 - The bundle must contain a 1024×1024 icon in the asset catalog plus `CFBundleIconName`; portrait-only apps need `UIRequiresFullScreen = true` (or all four orientations). The current icon is a generated placeholder — replace `AppIcon-1024.png` with the real mark.
 - Trigger from the agent side: push to `release/testflight` (tags are blocked by the agent's git proxy; the Run-workflow button is not available to its GitHub integration).
 

@@ -28,25 +28,24 @@ struct DictationCard: View {
         let dictation = model.dictation
         VStack(alignment: .leading, spacing: 0) {
             Button { dictation.toggle() } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     if dictation.transcribing {
-                        ProgressView().tint(.white).scaleEffect(0.8)
+                        ProgressView().tint(.white)
                     } else {
-                        Image(systemName: dictation.listening ? "stop.fill" : "mic").font(.system(size: 14, weight: .semibold))
+                        Image(systemName: dictation.listening ? "stop.fill" : "mic").font(.system(size: 16, weight: .medium)).accessibilityHidden(true)
                     }
                     Text(dictation.transcribing
                          ? String(localized: "food.voice.transcribing", defaultValue: "Writing it down…")
                          : dictation.listening
                          ? String(localized: "food.voice.listening", defaultValue: "Listening… tap when you're done")
                          : String(localized: "food.voice.cta", defaultValue: "Describe by voice"))
-                        .font(FATypography.sans(13, .bold, relativeTo: .subheadline))
+                        .font(FATypography.sans(16, .semibold, relativeTo: .body))
                 }
-                .foregroundStyle(dictation.listening || dictation.transcribing ? Color.white : FAColor.forestSoft)
-                .opacity(dictation.listening && pulse ? 0.55 : 1)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(dictation.listening || dictation.transcribing ? FAColor.forestSoft : FoodPalette.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(FAColor.forestSoft, lineWidth: 1) }
+                .foregroundStyle(dictation.listening || dictation.transcribing ? Color.white : HomeTheme.day.green)
+                .opacity(dictation.listening && pulse ? 0.6 : 1)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(dictation.listening || dictation.transcribing ? HomeTheme.day.button : HomeTheme.day.green.opacity(0.1), in: Capsule())
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .disabled(dictation.transcribing || busy)
@@ -56,9 +55,9 @@ struct DictationCard: View {
 
             if let error = dictation.error ?? model.errorMessage {
                 Text(error)
-                    .font(FATypography.sans(12, .semibold, relativeTo: .caption))
-                    .foregroundStyle(Color(hex: 0xC0453A))
-                    .padding(.top, 8)
+                    .font(FATypography.sans(14, relativeTo: .footnote))
+                    .foregroundStyle(HomeTheme.day.ink)
+                    .padding(.top, 10)
             }
 
             TextField(
@@ -67,17 +66,15 @@ struct DictationCard: View {
                 axis: .vertical
             )
             .lineLimit(2...6)
-            .font(FATypography.sans(15, relativeTo: .body))
-            .foregroundStyle(FAColor.ink)
+            .font(FATypography.sans(16, relativeTo: .body))
+            .foregroundStyle(HomeTheme.day.ink)
             .focused($focused)
             .disabled(busy)
             .onChange(of: model.description) { _, _ in model.typedChanged() }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .frame(minHeight: 52, alignment: .top)
-            .background(FoodPalette.surfaceSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(FoodPalette.hairline, lineWidth: 1) }
-            .padding(.top, 10)
+            .padding(16)
+            .frame(minHeight: 84, alignment: .top)
+            .background(Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.top, 12)
 
             DictationResults(model: model, analyseTitle: analyseTitle, busy: busy) {
                 focused = false
@@ -96,72 +93,53 @@ struct DictationResults: View {
 
     var body: some View {
         let dictation = model.dictation
-        VStack(alignment: .leading, spacing: 0) {
+        let quiet = !dictation.listening && !dictation.transcribing
+        VStack(alignment: .leading, spacing: 14) {
             // Listing (only before the first items land — the list survives re-extraction).
             if model.extracting, !model.hasItems {
                 HStack(spacing: 10) {
-                    ProgressView().tint(FAColor.forestSoft).scaleEffect(0.8)
-                    Text(String(localized: "food.describe.listing", defaultValue: "Listing your ingredients…")).font(FATypography.sans(12.5, .bold, relativeTo: .caption)).foregroundStyle(FAColor.forestSoft)
+                    ProgressView().tint(HomeTheme.day.green)
+                    Text(String(localized: "food.describe.listing", defaultValue: "Listing your ingredients…")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(HomeTheme.day.ink)
                 }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(FoodPalette.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(FAColor.forestSoft, lineWidth: 1) }
-                .padding(.top, 10)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-
             let fallback = model.describedLines
-            if !dictation.listening, !dictation.transcribing, model.hasItems || (!fallback.isEmpty && !model.extracting) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if model.hasItems {
-                        HStack {
-                            if model.extracting { ProgressView().tint(FAColor.forestSoft).scaleEffect(0.7) }
-                            Spacer()
-                            Button { model.reset() } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(FoodPalette.muted) }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(String(localized: "action.dismiss", defaultValue: "Dismiss"))
-                        }
-                        .padding(.bottom, 6)
-                        // The editable rows + the amber questions — the SAME list the capture screen shows.
-                        PreprocessItemList(model: model)
-                    } else {
-                        Text(fallback.prefix(2).joined(separator: " + "))
-                            .font(FATypography.sans(13, .bold, relativeTo: .subheadline))
-                            .foregroundStyle(FAColor.ink)
-                            .lineLimit(1)
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(fallback, id: \.self) { item in
-                                Text("• \(item)").font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(FoodPalette.muted)
-                            }
-                        }
-                        .padding(.top, 6)
-                    }
-                    Button(action: onAnalyse) {
-                        HStack(spacing: 8) {
-                            if busy { ProgressView().tint(FAColor.charcoal).scaleEffect(0.8) } else { Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold)) }
-                            Text(analyseTitle).font(FATypography.sans(13.5, .bold, relativeTo: .subheadline))
-                        }
-                        .foregroundStyle(FAColor.charcoal)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(FAColor.forestSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!model.canAnalyse || busy)
-                    .opacity(model.canAnalyse && !busy ? 1 : 0.5)
-                    .padding(.top, 10)
-                    if model.blocked {
-                        Text(String(localized: "food.clarify.blocked", defaultValue: "Answer the question above first · or keep it as is."))
-                            .font(FATypography.sans(10.5, relativeTo: .caption2)).foregroundStyle(FoodPalette.muted).padding(.top, 6)
-                    }
+            if quiet, model.hasItems || (!fallback.isEmpty && !model.extracting) {
+                if model.hasItems { understood }
+                if model.blocked {
+                    Text(String(localized: "food.clarify.blocked", defaultValue: "Answer the question above first · or keep it as is."))
+                        .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(12)
-                .background(model.hasItems ? FoodPalette.accentSoft : FoodPalette.surfaceSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(model.hasItems ? FAColor.forestSoft : FoodPalette.hairline, lineWidth: 1) }
-                .padding(.top, 10)
-                .animation(.easeInOut(duration: 0.2), value: model.items.map(\.id))
+                FuelButton(title: analyseTitle, busy: busy, action: onAnalyse)
+                    .disabled(!model.canAnalyse || busy)
+                    .opacity(model.canAnalyse || busy ? 1 : 0.45)
             }
         }
+        .padding(.top, 6)
+        .animation(.easeInOut(duration: 0.25), value: model.items.map(\.id))
+    }
+
+    /// The foods heard, on one white pane: a line each, and what is still unclear under them.
+    private var understood: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Text(String(localized: "meal.items.title", defaultValue: "On the plate"))
+                    .font(FATypography.display(22, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if model.extracting { ProgressView().controlSize(.small).tint(HomeTheme.day.green) }
+                Spacer(minLength: 8)
+                Button { model.reset() } label: {
+                    Text(String(localized: "food.describe.clear", defaultValue: "Clear")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            PreprocessItemList(model: model)
+        }
+        .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, model.clarifications.isEmpty ? 6 : 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(HomeGlass(theme: .day, radius: 28))
     }
 }
 
