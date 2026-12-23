@@ -38,7 +38,7 @@ struct DialMark: Equatable, Sendable {
         return day.bars.indices.map { i in
             var next = mark(day, at: i, lit: lit, passed: passed)
             if let focus {
-                if DialMath.covers(focus, bar: i) {
+                if DialMath.lights(focus, bar: i) {
                     next.alpha = 1
                     next.lift = 1
                 } else {

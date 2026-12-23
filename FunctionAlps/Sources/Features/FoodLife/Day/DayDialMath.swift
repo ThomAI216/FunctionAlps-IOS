@@ -334,7 +334,7 @@ enum DialMath {
 
     static func covers(_ moment: DialDay.Moment, bar: Int) -> Bool { inside(bar, start: moment.start, length: moment.length) }
 
-    static func covers(_ focus: DialFocus, bar: Int) -> Bool { inside(bar, start: focus.start, length: focus.length) }
+    static func lights(_ focus: DialFocus, bar: Int) -> Bool { inside(bar, start: focus.start, length: focus.length) }
 
     /// How much of the day has gone at `now`, in minutes counted from waking up (from midnight without a night). In the night the
     /// whole day is still ahead when waking is nearer than going to bed, and gone otherwise.
