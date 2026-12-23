@@ -253,9 +253,9 @@ struct HomeDayRow: View {
         case .kickoff:
             page(.kickoff)
         case .habit(let action):
-            action(detail: .action(action.id))
+            self.action(detail: .action(action.id))
         case .track(let action):
-            action(detail: .habit(action.key))
+            self.action(detail: .habit(action.key))
         }
     }
 

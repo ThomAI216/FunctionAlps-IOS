@@ -451,6 +451,11 @@ final class AppRouter {
     /// Set while the member types in a composer (Messages): the floating bar steps aside for the keyboard.
     var composing = false
 
+    /// The tab's own first page shows.
+    var isAtRoot: Bool { currentPath.isEmpty }
+    /// Changes with every page that opens or closes.
+    var place: [AnyHashable] { [AnyHashable(tab)] + currentPath.map { AnyHashable($0) } }
+
     var hidesTabBar: Bool {
         if composing { return true }
         let top: Route? = switch tab {
@@ -469,9 +474,9 @@ final class AppRouter {
     }
 }
 
-/// Five stacks behind one floating glass pill (the system tab bar is hidden on every root).
+/// Five stacks behind the bottom bar; the profile opens from its orb, top right (the system tab bar is hidden on every root).
 struct MainTabView: View {
-    /// The tabs the Foundation Track keeps locked for now (marked on the pill).
+    /// The tabs the Foundation Track keeps locked for now (marked on the bar).
     private var lockedTabs: Set<AppRouter.Tab> {
         guard dependencies.track.status?.state == .active, dependencies.unlocks.phase == .known else { return [] }
         var tabs: Set<AppRouter.Tab> = []
@@ -483,6 +488,34 @@ struct MainTabView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter()
+    @State private var scroll = PageScroll()
+    @State private var initials = ""
+
+    /// Home opens on its picture and Food on a dish or a deep colour; the others on cream.
+    private var profileOnDeep: Bool { router.tab == .home || (router.tab == .food && !lockedTabs.contains(.food)) }
+
+    @ViewBuilder
+    private var bar: some View {
+        if !router.hidesTabBar {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                BottomBar(selection: $router.tab, atEnd: scroll.atEnd, badges: [.library: router.libraryBadge], locked: lockedTabs, dark: router.showsDarkHome) {
+                    router.openCheckin(listening: true)
+                }
+            }
+            .ignoresSafeArea(.all, edges: .bottom)
+        }
+    }
+
+    /// Top right on the four main pages; it leaves as soon as the page moves up.
+    @ViewBuilder
+    private var profileOrb: some View {
+        if router.isAtRoot, router.tab != .profile, !scroll.scrolled.contains(router.tab) {
+            ProfileOrb(initials: initials, onDeep: profileOnDeep) { router.tab = .profile }
+                .padding(.trailing, 14).padding(.top, 2)
+                .transition(.opacity)
+        }
+    }
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -529,12 +562,15 @@ struct MainTabView: View {
         .tint(FAColor.brand)
         .preferredColorScheme(router.showsDarkHome ? .dark : nil)
         .overlay(alignment: .bottom) {
-            if !router.hidesTabBar {
-                FloatingTabBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, dark: router.showsDarkHome)
-                    .padding(.trailing, 76)
-                    .padding(.bottom, 2)
-                    .overlay(alignment: .bottomTrailing) { OrbiButton { router.openCheckin(listening: true) }.padding(.trailing, 12) }
-            }
+            bar
+        }
+        .overlay(alignment: .topTrailing) { profileOrb }
+        .animation(.easeOut(duration: 0.2), value: scroll.scrolled)
+        .background { PageScrollFinger(scroll: scroll).frame(width: 0, height: 0) }
+        .onChange(of: router.place, initial: true) { _, _ in scroll.turned(to: router.isAtRoot ? router.tab : nil) }
+        .task {
+            guard let member = try? await dependencies.members.currentMember() else { return }
+            initials = CareTeamLogic.initials(member.displayName)
         }
         .environment(router)
         // The Library badge: what the practice sent and the member has not opened. One small read on each tab

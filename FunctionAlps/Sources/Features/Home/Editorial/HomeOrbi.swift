@@ -37,14 +37,3 @@ struct HomeOrbiAsk: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
-
-/// Orbi, small, beside the tab bar on every page that shows it.
-struct OrbiButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { FAOrbMark(size: 74).contentShape(Circle()) }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "story.voice.start", defaultValue: "Tell us about your day by voice"))
-    }
-}

@@ -29,9 +29,9 @@ struct HomeHero: View {
             ring
         }
         .padding(.leading, 20).padding(.trailing, 14)
-        .padding(.top, 66)
-        .padding(.bottom, 116)   // the picture shows here; the sheet covers the last 28
-        .frame(maxWidth: .infinity, minHeight: 340, alignment: .topLeading)
+        .padding(.top, 118)   // under the profile orb
+        .padding(.bottom, 104)   // the picture shows here; the sheet covers the last 28
+        .frame(maxWidth: .infinity, minHeight: 372, alignment: .topLeading)
         .background { backdrop }
     }
 

@@ -93,7 +93,8 @@ private struct LibraryScreen: View {
                 .font(FATypography.display(28, relativeTo: .largeTitle)).foregroundStyle(FAColor.ink)
                 .accessibilityAddTraits(.isHeader)
         }
-        .padding(.top, 26)
+        .padding(.top, 14)
+        .padding(.trailing, 60)   // the profile orb
         .padding(.bottom, 12)
     }
 
