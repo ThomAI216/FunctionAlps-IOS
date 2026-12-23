@@ -60,3 +60,14 @@ Deno.test("a history that begins with an answer is cut to the member's first wor
     assertEquals(JSON.parse(body).messages, [{ role: "user", content: "b" }])
   })
 })
+
+Deno.test("a photo goes with the question, for the listed account only", async () => {
+  await withEnv(["k", ME, "i"], async () => {
+    const bodies: string[] = [], hosts: string[] = []
+    const send = ((url: string, init: RequestInit) => { bodies.push(String(init.body)); return provider(hosts)(url) }) as typeof fetch
+    await askModel({ ...ask, image: "/9j/AAAA" }, { userId: ME, fetch: send })
+    await askModel({ ...ask, image: "/9j/AAAA" }, { userId: OTHER, fetch: send })
+    assertEquals(hosts, ["api.anthropic.com", "api.infomaniak.com"])
+    assertEquals(JSON.parse(bodies[0]).messages[0].content, [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "/9j/AAAA" } }, { type: "text", text: "u" }])
+  })
+})

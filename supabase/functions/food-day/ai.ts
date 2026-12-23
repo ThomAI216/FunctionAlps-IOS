@@ -4,7 +4,7 @@
 // is the owner's own account, and only where a caller passes `userId`: see ../_shared/orbi-anthropic.ts.
 // The member's words and photo are read once: never stored, never logged, not even in an error.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
-import { askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
+import { ANTHROPIC_BUDGET_MS, ANTHROPIC_PHOTO_BUDGET_MS, askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
 import type { Result } from "./day.ts"
 import { type Db, must, patientId, type Profile, readProfile } from "./member.ts"
 
@@ -126,8 +126,10 @@ async function callOnce(ask: Ask, jsonMode: boolean, left: number, stop: AbortSi
  */
 export async function askModel(ask: Ask, options: AiOptions = {}): Promise<Reply> {
   const deadline = Date.now() + (options.budgetMs ?? MODEL_BUDGET_MS)
-  if (!ask.image && onAnthropic(options.userId)) {
-    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], fetch: options.fetch })
+  if (onAnthropic(options.userId)) {
+    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], image: ask.image, fetch: options.fetch,
+      // A caller with less time keeps a part of it for the usual model.
+      ...(options.budgetMs ? { budgetMs: Math.min(ask.image ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS, options.budgetMs * 0.65) } : {}) })
     const value = text === null ? undefined : readJson({ content: text }, ask.list)
     if (value !== undefined) return { kind: "json", value }
   }

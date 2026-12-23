@@ -4,4 +4,4 @@
 import { memberDoor } from "../food-day/http.ts"
 import { LIMITS, runIdentify } from "./identify.ts"
 
-Deno.serve(memberDoor("supplement-identify", LIMITS.bodyChars, (body, db) => runIdentify(body, db)))
+Deno.serve(memberDoor("supplement-identify", LIMITS.bodyChars, (body, db, userId) => runIdentify(body, db, { userId })))

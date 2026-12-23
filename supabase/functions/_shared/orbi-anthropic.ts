@@ -6,10 +6,12 @@
 // The words sent and the answer are never stored or logged, not even in an error.
 import Anthropic from "npm:@anthropic-ai/sdk@1"
 
-/** Thinking counts too, and cannot be switched off on this model. */
-const MAX_TOKENS = 4_000
+/** Thinking counts too, and cannot be switched off on this model. A photographed menu is a long list. */
+const MAX_TOKENS = 4_000, MAX_TOKENS_PHOTO = 8_000
 /** The app waits 30 s in all: past this the usual model still has its turn. */
 export const ANTHROPIC_BUDGET_MS = 14_000
+/** Reading a photo takes longer. */
+export const ANTHROPIC_PHOTO_BUDGET_MS = 18_000
 
 export function onAnthropic(userId: string | null | undefined): boolean {
   if (!userId || !Deno.env.get("ANTHROPIC_API_KEY")) return false
@@ -17,25 +19,33 @@ export function onAnthropic(userId: string | null | undefined): boolean {
 }
 
 export type Turn = { role: "user" | "assistant"; content: string }
-export type OrbiAsk = { name: string; system: string; messages: Turn[]; fetch?: typeof fetch; budgetMs?: number }
+export type OrbiAsk = { name: string; system: string; messages: Turn[]; /** A JPEG in base64, read with the last message. */ image?: string; fetch?: typeof fetch; budgetMs?: number }
 
 /** The text of the answer, or null: the caller then asks the usual model. Never throws. */
 export async function askAnthropic(ask: OrbiAsk): Promise<string | null> {
   // The API wants the member first: a history cut in the middle can begin with an answer.
   const first = ask.messages.findIndex((m) => m.role === "user")
   if (first < 0) return null
+  const messages: Anthropic.Beta.Messages.BetaMessageParam[] = ask.messages.slice(first)
+  if (ask.image) {
+    const last = ask.messages[ask.messages.length - 1]
+    messages[messages.length - 1] = {
+      role: "user",
+      content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: ask.image } }, { type: "text", text: last.content }],
+    }
+  }
   try {
     const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), maxRetries: 0, ...(ask.fetch ? { fetch: ask.fetch } : {}) })
     const message = await client.beta.messages.create({
       model: Deno.env.get("ORBI_ANTHROPIC_MODEL") || "claude-opus-5-6",
-      max_tokens: MAX_TOKENS,
+      max_tokens: ask.image ? MAX_TOKENS_PHOTO : MAX_TOKENS,
       system: ask.system,
-      messages: ask.messages.slice(first),
+      messages,
       output_config: { effort: "low" },
       // A refusal is tried again by the API on the model it recommends for that case.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-    }, { timeout: ask.budgetMs ?? ANTHROPIC_BUDGET_MS })
+    }, { timeout: ask.budgetMs ?? (ask.image ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS) })
     if (message.stop_reason !== "end_turn") {
       console.warn(`[${ask.name}] Anthropic stopped:`, message.stop_reason)
       return null
