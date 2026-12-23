@@ -144,11 +144,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # No Mac took the tests: the same rule as for TestFlight, explained below.
+  # No Mac took the tests: a third request, by the same rule as for TestFlight, explained below.
   build-and-test-2:
     name: Build + unit tests (try 2)
-    needs: build-and-test
-    if: "!cancelled() && needs.build-and-test.result != 'success' && needs.build-and-test.result != 'skipped' && needs.build-and-test.outputs.started != 'true'"
+    # Asked at the same time as the first, on the other kind of Mac: whichever is free first tells us (2026-12-23, hours of queue).
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && github.ref != 'refs/heads/release/testflight'
     runs-on: macos-26
     timeout-minutes: 40
     outputs:
@@ -157,8 +158,8 @@ jobs:
 
   build-and-test-3:
     name: Build + unit tests (try 3)
-    needs: build-and-test-2
-    if: "!cancelled() && needs.build-and-test-2.result != 'success' && needs.build-and-test-2.result != 'skipped' && needs.build-and-test-2.outputs.started != 'true'"
+    needs: [build-and-test, build-and-test-2]
+    if: "!cancelled() && needs.build-and-test.result != 'skipped' && needs.build-and-test.outputs.started != 'true' && needs.build-and-test-2.outputs.started != 'true'"
     runs-on: macos-15
     timeout-minutes: 40
     outputs:
