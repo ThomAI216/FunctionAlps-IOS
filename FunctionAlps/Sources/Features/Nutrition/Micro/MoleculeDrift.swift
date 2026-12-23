@@ -98,7 +98,8 @@ final class MoleculeStage {
 
     func figures(_ cast: MoleculeDriftCast, in field: MoleculeDriftLayout.Field) -> [MoleculeFigure] {
         if let made, made.cast == cast, made.field == field { return made.figures }
-        let spots = MoleculeDriftLayout.arrange(cast.items, in: field)
+        let main = MoleculeDriftLayout.arrange(cast.items, in: field)
+        let spots = main + MoleculeDriftLayout.sprinkle(cast.crowd, among: main, in: field)
         let wait: Double = min(0.26, 3.2 / Double(max(1, spots.count)))
         let figures = spots.enumerated().map { MoleculeFigure($0.element, delay: 0.15 + Double($0.offset) * wait) }
         made = (cast, field, figures)
@@ -133,6 +134,9 @@ struct MoleculeFigure {
     /// The letters and wedges of a molecule, the ground of an element's tile.
     private let fill: Path
     private let element: (symbol: String, number: Int)?
+    /// The atom letters of a skeleton, where it is large enough for them.
+    private var signs: [(text: String, point: CGPoint)] = []
+    private var signSize: CGFloat = 0
 
     init(_ spot: MoleculeDriftLayout.Spot, delay: Double) {
         self.spot = spot
@@ -148,6 +152,14 @@ struct MoleculeFigure {
             fill = MoleculeShape(d: data.fill, bounds: data.bounds).path(in: rect)
             lines = data.strokes.map { stroke in
                 Line(path: MoleculeShape(d: stroke.d, bounds: data.bounds).path(in: rect), width: max(0.9, CGFloat(stroke.w) * scale * 1.2))
+            }
+        } else if let skeleton = NutrientStructures.skeletons[spot.key] {
+            let fit = NutrientSkeletonFit(skeleton, in: rect)
+            fill = fit.wedges
+            lines = [Line(path: fit.lines, width: fit.lineWidth)]
+            if fit.letters {
+                signs = skeleton.signs.map { ($0.text, fit.at($0.point)) }
+                signSize = fit.letterSize
             }
         } else {
             fill = Path()
@@ -195,6 +207,9 @@ struct MoleculeFigure {
             write(element, strength: letters, in: context)
         } else {
             context.fill(fill, with: .color(.white.opacity(letters)))
+            for sign in signs {
+                context.draw(Text(verbatim: sign.text).font(.system(size: signSize)).foregroundStyle(Color.white.opacity(letters)), at: sign.point, anchor: .center)
+            }
         }
     }
 

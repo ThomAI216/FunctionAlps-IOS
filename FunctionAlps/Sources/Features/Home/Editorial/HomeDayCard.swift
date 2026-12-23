@@ -14,8 +14,6 @@ struct HomeDayCard: View {
     let failed: Bool
     /// The page behind Home's card: every action of the day, each name opening how to do it.
     var whole = false
-    /// On Home, where the circle is the top of the page: the card holds the lines only.
-    var bare = false
     /// A sentence above the actions, when the day has one.
     var note: String?
     let onRetry: () -> Void
@@ -36,10 +34,8 @@ struct HomeDayCard: View {
         let told = YourDay.told(life.read)
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
         VStack(spacing: 4) {
-            if !bare {
-                if !whole { title.padding(.horizontal, 20) }
-                circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
-            }
+            if !whole { title.padding(.horizontal, 20) }
+            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
                 if let note {
@@ -50,7 +46,7 @@ struct HomeDayCard: View {
                 walked
                 footer(left: HomeDay.left(all, now: now))
             }
-            .padding(.horizontal, 20).padding(.top, bare ? 0 : 8)
+            .padding(.horizontal, 20).padding(.top, 8)
         }
         .foregroundStyle(Color.white)
         .padding(.top, 14).padding(.bottom, 10)

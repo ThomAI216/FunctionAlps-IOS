@@ -2,10 +2,19 @@
 import Foundation
 
 /// The sample day of drinks, at 17:20 whatever the phone's clock says. `-FAPage life/drinks`, `life/drinks/add` (the list),
-/// `life/drinks/size` (size and time).
+/// `life/drinks/size` (size and time), `life/drinks/several` (three flat whites at once), `life/drinks/mate` (its sizes).
 enum ShowcaseDrinks {
     static var opensSheet: Bool { Showcase.nutritionPage?.hasPrefix("life/drinks/") == true }
-    static var opensAmount: Bool { Showcase.nutritionPage == "life/drinks/size" }
+    static var opensSeveral: Bool { Showcase.nutritionPage == "life/drinks/several" }
+    /// The drink whose amount stands open.
+    static var opens: String? {
+        switch Showcase.nutritionPage {
+        case "life/drinks/size": "cappuccino"
+        case "life/drinks/several": "flat_white"
+        case "life/drinks/mate": "mate"
+        default: nil
+        }
+    }
 
     static func clock() -> @Sendable () -> Date {
         guard Showcase.isOn else { return { Date() } }
@@ -19,10 +28,13 @@ enum ShowcaseDrinks {
     static let catalogue: [DrinkKind] = [
         kind("water", "water", "Water", "Eau", [("glass", 250), ("small", 150), ("bottle", 500), ("large", 1000)]),
         kind("sparkling_water", "water", "Sparkling water", "Eau gazeuse", [("glass", 250), ("bottle", 500)]),
-        kind("espresso", "coffee", "Espresso", "Expresso", [("shot", 40), ("ristretto", 25), ("double", 80)]),
-        kind("cafe_creme", "coffee", "Café crème", "Café crème", [("cup", 120), ("large", 180)]),
-        kind("cappuccino", "coffee", "Cappuccino", "Cappuccino", [("cup", 180), ("large", 300)]),
+        kind("espresso", "coffee", "Espresso", "Expresso", [("shot", 40), ("ristretto", 25), ("double", 80)], shots: [1, 1, 2]),
+        kind("cafe_creme", "coffee", "Café crème", "Café crème", [("cup", 120), ("large", 180)], shots: [1, 1]),
+        kind("cappuccino", "coffee", "Cappuccino", "Cappuccino", [("cup", 180), ("large", 300)], shots: [1, 2]),
+        kind("flat_white", "coffee", "Flat white", "Flat white", [("cup", 160), ("large", 240)], shots: [2, 2]),
+        kind("macchiato", "coffee", "Macchiato", "Noisette", [("shot", 50), ("double", 90)], shots: [1, 2]),
         kind("filter_coffee", "coffee", "Filter coffee", "Café filtre", [("cup", 200), ("mug", 300)]),
+        kind("mate", "mate", "Maté", "Maté", [("cup", 250), ("gourd", 200), ("thermos", 500), ("thermos", 1000)]),
         kind("black_tea", "tea", "Black tea", "Thé noir", [("cup", 220), ("mug", 300)]),
         kind("green_tea", "tea", "Green tea", "Thé vert", [("cup", 200), ("mug", 300)]),
         kind("herbal_tea", "tea", "Herbal tea", "Tisane", [("cup", 220), ("mug", 300)]),
@@ -33,36 +45,38 @@ enum ShowcaseDrinks {
         kind("red_wine", "alcohol", "Red wine", "Vin rouge", [("glass", 125), ("small", 100)]),
     ]
 
-    private static func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, _ sizes: [(String, Int)]) -> DrinkKind {
-        DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: sizes.map { DrinkSize(key: $0.0, ml: $0.1) })
+    private static func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, _ sizes: [(String, Int)], shots: [Double]? = nil) -> DrinkKind {
+        let list = sizes.enumerated().map { DrinkSize(key: $1.0, ml: $1.1, servings: shots?[$0]) }
+        return DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: list, caffeineMgPerServing: shots == nil ? nil : 80)
     }
 
-    static let favourites = [DrinkFavourite(key: "espresso", ml: 40), DrinkFavourite(key: "water", ml: 250), DrinkFavourite(key: "green_tea", ml: 200)]
+    static let favourites = [DrinkFavourite(key: "espresso", ml: 40), DrinkFavourite(key: "water", ml: 250), DrinkFavourite(key: "mate", ml: 500)]
 
     static func day(_ key: String) -> DrinkDay {
         let drinks = [
-            drink("d1", "water", at(6, 50), 250), drink("d2", "cappuccino", at(7, 30), 180, caffeine: 80, sugar: 5.2),
+            drink("d1", "water", at(6, 50), 250), drink("d2", "cappuccino", at(7, 30), 180, caffeine: 80, sugar: 5.2, shots: 1),
             drink("d3", "water", at(9, 40), 250), drink("d4", "water", at(12, 20), 250),
-            drink("d5", "espresso", at(13, 10), 40, caffeine: 80), drink("d6", "green_tea", at(15, 45), 200, caffeine: 30),
+            drink("d5", "flat_white", at(13, 10), 160, caffeine: 160, sugar: 4.6, shots: 2), drink("d6", "mate", at(15, 45), 500, caffeine: 100),
             drink("d7", "sparkling_water", at(16, 50), 250),
         ]
         let water = drinks.filter { $0.kind == .water }.reduce(0) { $0 + $1.ml }
         return DrinkDay(day: key, drinks: drinks, totalMl: drinks.reduce(0) { $0 + $1.ml }, waterMl: water,
-                        caffeineMg: drinks.reduce(0) { $0 + ($1.caffeineMg ?? 0) }, sugarG: 5.2, alcoholG: 0, caffeineUnknown: 0)
+                        caffeineMg: drinks.reduce(0) { $0 + ($1.caffeineMg ?? 0) }, sugarG: 9.8, alcoholG: 0, caffeineUnknown: 0,
+                        espressos: drinks.reduce(0) { $0 + ($1.espressos ?? 0) }, late: DrinkLate(id: "d6", beforeBedMin: 435, bedtime: "23:00"))
     }
 
-    private static func drink(_ id: String, _ key: String, _ at: Date, _ ml: Int, caffeine: Double = 0, sugar: Double = 0) -> Drink {
+    private static func drink(_ id: String, _ key: String, _ at: Date, _ ml: Int, caffeine: Double = 0, sugar: Double = 0, shots: Double? = nil) -> Drink {
         let kind = catalogue.first { $0.key == key }
         return Drink(id: id, key: key, label: nil, nameEn: kind?.nameEn, nameFr: kind?.nameFr, group: kind?.grp, ml: ml, takenAt: at,
-                     caffeineMg: caffeine, sugarG: sugar, alcoholG: 0)
+                     caffeineMg: caffeine, sugarG: sugar, alcoholG: 0, servings: shots)
     }
 }
 
 extension ShowcaseBackend {
     func drinkCatalogue() async throws -> [DrinkKind] { ShowcaseDrinks.catalogue }
     func drinks(day: String) async throws -> DrinkDay { ShowcaseDrinks.day(day) }
-    func addDrink(_ draft: DrinkDraft, day: String) async throws -> DrinkDay { ShowcaseDrinks.day(day) }
-    func updateDrink(id: String, ml: Int?, at: Date?, day: String?) async throws -> DrinkDay { ShowcaseDrinks.day(day ?? PlanLogic.dayKey(Date())) }
+    func addDrinks(_ drafts: [DrinkDraft], day: String) async throws -> DrinkDay { ShowcaseDrinks.day(day) }
+    func updateDrink(id: String, ml: Int?, servings: Double?, at: Date?, day: String?) async throws -> DrinkDay { ShowcaseDrinks.day(day ?? PlanLogic.dayKey(Date())) }
     func removeDrink(id: String) async throws -> DrinkDay { ShowcaseDrinks.day(PlanLogic.dayKey(Date())) }
     func favouriteDrinks() async throws -> [DrinkFavourite] { ShowcaseDrinks.favourites }
 }

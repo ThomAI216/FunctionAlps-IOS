@@ -88,6 +88,22 @@ enum MoleculeDriftLayout {
         return []
     }
 
+    /// Many small ones in the room the others leave, each in its own size. One that finds no place stays out: nothing moves for it.
+    static func sprinkle(_ crowd: [Item], among spots: [Spot], in field: Field, seed: UInt64 = 41) -> [Spot] {
+        guard field.size.width > 60, field.clear.height > 40 else { return [] }
+        var random = Seeded(state: seed)
+        var taken: [(center: CGPoint, radius: Double)] = []
+        for spot in spots { for circle in circles(spot) { taken.append((circle.center, circle.radius + spot.depth.reach)) } }
+        var added: [Spot] = []
+        for item in crowd {
+            let width: Double = (item.isElement ? 16 : 23) + random.next() * (item.isElement ? 9 : 17)
+            guard let found = best(item, width: width, height: width / max(0.5, item.aspect), in: field, taken: taken, random: &random) else { continue }
+            added.append(found)
+            for circle in circles(found) { taken.append((circle.center, circle.radius + item.depth.reach)) }
+        }
+        return added
+    }
+
     /// What one item covers while it sways, as circles along its length: a chain is long and thin, a box around it would waste the room.
     static func circles(_ spot: Spot) -> [(center: CGPoint, radius: Double)] {
         circles(center: spot.center, width: Double(spot.size.width), height: Double(spot.size.height), tilt: spot.tilt, sway: spot.sway)
@@ -204,6 +220,8 @@ enum MoleculeDriftLayout {
 enum MoleculeDriftCast: Sendable, Equatable {
     case everything
     case group(NutrientCatalog.GroupKey)
+    /// A family the catalogue pages never had: amino acids, carotenoids, the other compounds, the sugars.
+    case family(NutrientFamily)
     /// The supplement pages: what they really contain in front, the first ones largest, then a few quiet ones far behind.
     case supplements([String])
     /// One supplement's page: only what is in it, several times over.
@@ -215,13 +233,15 @@ enum MoleculeDriftCast: Sendable, Equatable {
         case .everything:
             Self.items(near: ["folate", "magnesium", "epa", "iron"],
                        mid: ["vitamin_d3", "vitamin_b12", "zinc", "vitamin_c", "calcium", "choline"],
-                       far: ["dha", "vitamin_a", "biotin", "vitamin_e", "vitamin_k2", "ala", "selenium", "iodine", "potassium", "phosphorus"])
+                       far: ["dha", "vitamin_a", "biotin", "vitamin_e", "selenium", "potassium", "tryptophan_g", "leucine_g", "beta_carotene_mcg", "lycopene_mcg", "caffeine_mg", "betaine_mg"])
         case .group(.vitamins):
             Self.items(near: ["vitamin_d3", "vitamin_b12", "vitamin_c"], mid: ["folate", "biotin", "vitamin_a"], far: ["vitamin_e", "vitamin_k2"])
         case .group(.minerals):
             Self.items(near: ["magnesium", "iron", "zinc"], mid: ["calcium", "selenium", "potassium"], far: ["iodine", "phosphorus"])
         case .group(.fattyAcids):
             Self.items(near: ["dha", "epa"], mid: ["ala", "choline"], far: [])
+        case .family(let family):
+            Self.family(family)
         case .supplements(let keys):
             Self.mix(keys)
         case .inside(let keys):
@@ -229,20 +249,51 @@ enum MoleculeDriftCast: Sendable, Equatable {
         }
     }
 
+    /// The many small ones a supplement's pill lets out besides: of all of them, or only of what is in this one.
+    var crowd: [MoleculeDriftLayout.Item] {
+        let keys: [String] = switch self {
+        case .supplements(let keys): Self.drawn(keys) + Self.quiet.filter { !keys.contains($0) }
+        case .inside(let keys): Self.drawn(keys)
+        default: []
+        }
+        guard !keys.isEmpty else { return [] }
+        return (0..<Self.crowded).compactMap { Self.item(keys[$0 % keys.count], .far) }
+    }
+
+    static let crowded = 46
+
+    private static func drawn(_ keys: [String]) -> [String] {
+        var own: [String] = []
+        for key in keys.map({ $0 == "omega3" ? "epa" : $0 }) where !own.contains(key) && item(key, .near) != nil { own.append(key) }
+        return own
+    }
+
+    private static func family(_ family: NutrientFamily) -> [MoleculeDriftLayout.Item] {
+        switch family {
+        case .aminoAcids: items(near: ["tryptophan_g", "leucine_g", "tyrosine_g"], mid: ["histidine_g", "glutamine_g", "phenylalanine_g"], far: ["glycine_g", "lysine_g", "methionine_g", "proline_g"])
+        case .carotenoids: items(near: ["beta_carotene_mcg", "lutein_mcg"], mid: ["lycopene_mcg", "zeaxanthin_mcg"], far: ["alpha_carotene_mcg", "beta_cryptoxanthin_mcg"])
+        case .compounds: items(near: ["caffeine_mg", "theobromine_mg"], mid: ["betaine_mg", "starch_g"], far: ["choline", "alcohol_g"])
+        case .carbs: items(near: ["glucose_g", "sucrose_g"], mid: ["fructose_g", "lactose_g"], far: ["galactose_g", "maltose_g"])
+        case .fats: items(near: ["cholesterol_mg"], mid: ["mufa_18_1_g", "la_g"], far: ["sfa_16_0_g", "ala_g"])
+        // Fibre, energy: many kinds of long chains counted together. Nothing to float that would be true.
+        case .fibre, .energy, .omegas: []
+        case .vitamins: Self.group(.vitamins).items
+        case .minerals: Self.group(.minerals).items
+        case .fattyAcids: Self.group(.fattyAcids).items
+        }
+    }
+
     private static let quiet = ["vitamin_b12", "magnesium", "vitamin_c", "epa", "zinc", "vitamin_d3", "iron", "folate", "calcium", "dha", "selenium"]
 
     /// Twelve at most. One drawing each: omega-3 is EPA's, and a key without a drawing is left out.
     private static func mix(_ keys: [String]) -> [MoleculeDriftLayout.Item] {
-        var own: [String] = []
-        for key in keys.map({ $0 == "omega3" ? "epa" : $0 }) where !own.contains(key) && item(key, .near) != nil { own.append(key) }
-        own = Array(own.prefix(9))
+        let own = Array(drawn(keys).prefix(9))
         let around = quiet.filter { !own.contains($0) }.prefix(own.isEmpty ? 9 : max(3, 11 - own.count))
         return items(near: Array(own.prefix(3)), mid: Array(own.dropFirst(3)), far: Array(around))
     }
 
     private static func only(_ keys: [String]) -> [MoleculeDriftLayout.Item] {
-        var own: [String] = []
-        for key in keys.map({ $0 == "omega3" ? "epa" : $0 }) where !own.contains(key) && item(key, .near) != nil { own.append(key) }
+        let own = drawn(keys)
         guard !own.isEmpty else { return [] }
         let near = Array(own.prefix(2)), rest = Array(own.dropFirst(2).prefix(4))
         let around = (0..<max(0, 9 - near.count - rest.count)).map { own[$0 % own.count] }
@@ -256,6 +307,10 @@ enum MoleculeDriftCast: Sendable, Equatable {
     private static func item(_ key: String, _ depth: MoleculeDriftLayout.Depth) -> MoleculeDriftLayout.Item? {
         if NutrientCatalog.elements[key] != nil {
             return MoleculeDriftLayout.Item(key: key, depth: depth, width: 0.44, aspect: 1 / 1.14, isElement: true)
+        }
+        if let box = NutrientStructures.skeletons[key]?.box, box.height > 0 {
+            // A bond is 100 units long: drawn to one scale, within what the field can hold.
+            return MoleculeDriftLayout.Item(key: key, depth: depth, width: min(1.3, max(0.5, Double(box.width) / 750)), aspect: Double(box.width / box.height))
         }
         guard let bounds = MoleculeData.of(key)?.bounds, bounds.height > 0 else { return nil }
         return MoleculeDriftLayout.Item(key: key, depth: depth, width: width(key), aspect: Double(bounds.width / bounds.height))

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "How this app works" — the Guide hub (the Expo `guide/index.tsx`): the intro on a moving colour, the overview card,
-/// then the chapters grouped, then the fall-through to Help & FAQ.
+/// then the short films, the chapters grouped, then the fall-through to Help & FAQ.
 struct GuideView: View {
     @Environment(AppRouter.self) private var router
 
@@ -11,6 +11,7 @@ struct GuideView: View {
             GuideHero(text: String(localized: "guide.intro", defaultValue: "Every screen explained in plain language. Read the first three and you will understand the whole thing."), art: .sun)
         } sheet: {
             if let hero = HelpCatalog.entry(HelpCatalog.heroKey) { startHere(hero) }
+            ExplainShelf()
             ForEach(groups) { group in section(group) }
             QuietLink(title: String(localized: "guide.stillStuck", defaultValue: "Still stuck? Help & FAQ")) { router.profilePath.append(.help) }
         }

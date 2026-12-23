@@ -75,7 +75,7 @@ struct MealItemRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     detail
                     Spacer(minLength: 4)
-                    if let amount { Text(amount).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted).lineLimit(1).fixedSize() }
+                    if let amount { Text(amount).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted).lineLimit(2).multilineTextAlignment(.trailing) }
                 }
                 if item.fromHabit == true { habit }
                 if let protocolFlag { ProtocolMarker(flag: protocolFlag, onWhy: onWhy) }

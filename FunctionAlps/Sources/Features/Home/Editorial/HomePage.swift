@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The loaded Home: the day on the moment's colour (`HomeDayTop`), then the sheet with the day's actions and the cards.
+/// The loaded Home: the mountain, then the sheet with Orbi and his question and the large card of the moment (the day, the meal or the
+/// workout). The day's circle stood at the top for one build (87): too much there, it is a card again (owner, 2026-12-23).
 struct HomePage: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -12,8 +13,6 @@ struct HomePage: View {
     let plan: HomePlanModel?
     let onScan: () -> Void
     let onQuestionnaire: (String) -> Void
-
-    @State private var safeTop: CGFloat = 59
 
     private var hour: Int { HomeClock.hour(at: now) }
     private var minuteOfDay: Int { HomeClock.minuteOfDay(at: now) }
@@ -30,20 +29,16 @@ struct HomePage: View {
 
     var body: some View {
         let workout = self.workout
+        let moment = HomeLayout.moment(hour: hour, workout: workout != nil)
         let rows = HomeRows.build(dependencies, today: content.today, hour: hour, showsTrack: showsTrackActions, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay))
-        // The day's circle is the top of the page now; its card, without the circle, is the first of the sheet.
-        let cards = HomeLayout.cards(lead: lead(workout), workout: workout != nil).filter { $0.block != .day }
-        let life = dependencies.foodLife
-        let told = YourDay.told(life.read)
-        let dial = YourDay.dial(read: life.read, today: life.days[content.today.day], weekday: YourDay.weekday(content.today.day))
-            .adding(dependencies.walks.walks)
-        let dayNow = DayNow.pick(day: dial, minute: minuteOfDay, rows: HomeDay.clocked(rows, day: dial))
+        let cards = HomeLayout.cards(lead: lead(workout), workout: workout != nil)
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    HomeDayTop(now: dayNow, dial: dial, minute: minuteOfDay, date: now, trackDay: trackDay,
-                               values: values, safeTop: safeTop) { router.askOrbi { router.openCheckin(listening: true) } }
-                    sheet(cards, told: told, workout: workout, rows: rows)
+                    HomeHero(moment: moment, greeting: greeting, name: content.member.firstName, date: now, trackDay: trackDay, line: line,
+                             values: values)
+                        .background(alignment: .bottom) { Color(hex: 0x16301F).frame(height: 1200) }   // pulling down shows the picture's own green
+                    sheet(cards, ask: ask(moment), workout: workout, rows: rows)
                 }
                 .steadyWidth()
                 #if DEBUG
@@ -75,12 +70,6 @@ struct HomePage: View {
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaitingEvening, anchor: .bottom) }
             #endif
         }
-        .background {
-            GeometryReader { geo in
-                Color.clear.onChange(of: geo.safeAreaInsets.top, initial: true) { _, top in if top > 0 { safeTop = top } }
-            }
-        }
-        .task(id: life.version) { await YourDay.load(life, date: content.today.day) }
         .clockVeil(dark: theme.dark)
         .background { theme.sheetBottom.ignoresSafeArea() }
         .onChange(of: theme.dark, initial: true) { _, dark in router.homeIsDark = dark }
@@ -103,6 +92,20 @@ struct HomePage: View {
                              times: Dictionary(uniqueKeysWithValues: SupplementMoment.timed.compactMap { m in HomeLayout.minutes(of: times.time(for: m)).map { (m.rawValue, $0) } }))
     }
 
+    private var greeting: String {
+        switch hour {
+        case 5..<12: String(localized: "home.greeting.morning", defaultValue: "Good morning")
+        case 12..<18: String(localized: "home.greeting.afternoon", defaultValue: "Good afternoon")
+        default: String(localized: "home.greeting.evening", defaultValue: "Good evening")
+        }
+    }
+
+    /// What Orbi asks now: the moment's question, or what is still open once that part of the day has been told.
+    private func ask(_ moment: HomeMoment) -> HomeAsk {
+        let last = content.today.moments.map(\.submittedAt).max()
+        return HomeAsk.pick(moment, hour: hour, values: values, lastAnswer: last.map { Calendar.current.component(.hour, from: $0) })
+    }
+
     // MARK: The moment
 
     private var food: HomeFood { HomeFood.pick(plan?.plan.range, today: content.today.day, hour: hour) }
@@ -121,15 +124,48 @@ struct HomePage: View {
                                workoutStart: HomeLayout.minutes(of: workout?.startTime), workoutMinutes: workout?.estMinutes, minuteOfDay: minuteOfDay)
     }
 
+    /// One plain fact under the greeting: today's workout while it is ahead, or last night's hours in the morning.
+    private var line: String? {
+        if let next = ScheduleLogic.nextToday(dependencies.schedule.entries, now: now), let start = HomeLayout.minutes(of: next.startTime),
+           start > minuteOfDay, let time = ScheduleLogic.timeText(next) {
+            return String(localized: "home.hero.workout", defaultValue: "Workout at \(time)")
+        }
+        guard hour < HomeLayout.middayHour, let hours = model.lastNightSleep, hours > 0 else { return nil }
+        let minutes = Int((hours * 60).rounded())
+        return String(localized: "home.hero.slept", defaultValue: "\(minutes / 60) h \(minutes % 60) min of sleep")
+    }
+
+    // MARK: The pills
+
+    private func pills(_ rows: [HomeActionRow]) -> [HomePill] {
+        let supplements = dependencies.supplements.rows()
+        let snapshot = dependencies.wearables.snapshot
+        return HomePill.pick(actions: (rows.filter(\.done).count, rows.count), unread: content.today.unreadClinicianMessages,
+                             supplements: (supplements.filter(\.taken).count, supplements.count), meals: content.today.meals.count,
+                             sleepMinutes: model.lastNightSleep.map { Int(($0 * 60).rounded()) },
+                             steps: snapshot?.stat(.steps)?.today.map { Int($0.rounded()) })
+    }
+
+    private func open(_ pill: HomePill) {
+        switch pill {
+        case .actions: router.push(.todayActions(supplementsFirst: false))
+        case .supplements: router.push(.todayActions(supplementsFirst: true))
+        case .messages: router.push(.messages)
+        case .meals: router.tab = .food
+        case .sleep, .steps: router.push(.health)
+        }
+    }
+
     // MARK: The sheet
 
     /// The cards almost touch the screen's edges; what has no ground of its own keeps the page's 20.
     private static let margin: CGFloat = 12
 
-    private func sheet(_ cards: [HomeCard], told: Bool, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
+    private func sheet(_ cards: [HomeCard], ask: HomeAsk, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 16) {
-            actions(told: told, rows: rows)
-                .id("showcase.homeDay")
+            HomePillsBlock(pills: pills(rows), theme: theme, onPill: open)
+                .padding(.top, -28)   // half on the picture
+            HomeOrbiAsk(ask: ask, theme: theme) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
             notices
             HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
                 VStack(alignment: .leading, spacing: 8) {
@@ -143,7 +179,6 @@ struct HomePage: View {
             Color.clear.frame(height: 1).id("showcase.homeEnd")
         }
         .padding(.horizontal, Self.margin)
-        .padding(.top, 12)
         .padding(.bottom, FASpacing.navBarClearance)
         .frame(maxWidth: .infinity)
         .background {
@@ -167,7 +202,14 @@ struct HomePage: View {
                 }
             }
         case .day:
-            EmptyView()   // the circle at the top, and the actions' card above
+            if rows.isEmpty, !TrackLogic.showsRoutine(trackDay: trackDay) {
+                // The track's first day has no actions yet: no "Choose an action" either.
+                YourDayCard(style: .tall, today: content.today.day)
+            } else {
+                HomeDayCard(today: content.today.day, minuteOfDay: minuteOfDay, rows: rows, waiting: HomeRows.isWaiting(dependencies),
+                            failed: HomeRows.failedToRead(dependencies, showsTrack: showsTrackActions), onRetry: { HomeRows.retry(dependencies) }) { HomeRows.toggle($0, dependencies) }
+                    .id("showcase.homeDay")
+            }
         case .fuel:
             foodCard
                 .task(id: dependencies.supplements.version) { await dependencies.supplements.loadNutrients() }
@@ -178,29 +220,6 @@ struct HomePage: View {
                 HomeSignalsBlock(theme: theme, values: values, sleepHours: model.lastNightSleep) { router.openCheckin(card: $0) }
             }
             .padding(.top, 14).padding(.horizontal, 8)
-        }
-    }
-
-    /// The day's actions, on their own coloured card.
-    @ViewBuilder
-    private func actions(told: Bool, rows: [HomeActionRow]) -> some View {
-        if rows.isEmpty, !TrackLogic.showsRoutine(trackDay: trackDay) {
-            // The track's first day has no actions yet: no "Choose an action" either.
-            if !told {
-                NavigationLink(value: Route.foodLife(.hub)) {
-                    Text(YourDay.invitation)
-                        .font(FATypography.sans(15, .semibold, relativeTo: .callout))
-                        .foregroundStyle(theme.ink)
-                        .padding(.horizontal, 8)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        } else {
-            HomeDayCard(today: content.today.day, minuteOfDay: minuteOfDay, rows: rows, waiting: HomeRows.isWaiting(dependencies),
-                        failed: HomeRows.failedToRead(dependencies, showsTrack: showsTrackActions), bare: true,
-                        onRetry: { HomeRows.retry(dependencies) }) { HomeRows.toggle($0, dependencies) }
         }
     }
 

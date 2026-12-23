@@ -24,13 +24,15 @@ struct FoodDayTotals: Equatable, Sendable {
     }
 }
 
-/// Today's energy in words, over the day drawn in lines: what was eaten at its hour and what is still to come. The whole card opens the
-/// macros, or the targets set-up while body data is missing.
+/// Today's energy in words, over the day drawn in lines: what was eaten at its hour and what is still to come. Under it the five small
+/// instruments, whose names wear the colours of the lines: they are the drawing's legend too, and each opens its page. The rest of the card
+/// opens the macros, or the targets set-up while body data is missing.
 struct FoodTodayCard: View {
     let meals: [MealLog]
     let profile: MemberProfile?
     var extras = FoodDayPicture.Extras()
     let onOpen: () -> Void
+    let onPart: (FuelShare.Kind) -> Void
 
     private static let drawing: CGFloat = 200
 
@@ -39,27 +41,47 @@ struct FoodTodayCard: View {
 
     var body: some View {
         FoodDayReader(meals: meals, extras: extras) { picture in
-            Button(action: onOpen) {
-                VStack(alignment: .leading, spacing: 0) {
-                    energy.padding(.horizontal, 20)
-                    FoodDayDrawing(picture: picture)
-                        .frame(height: Self.drawing)
-                        .overlay { FoodDayHours(picture: picture, height: Self.drawing) }
-                    FoodDayLegend(picture).padding(.leading, 20).padding(.trailing, 12).padding(.top, 26)
-                }
-                .padding(.top, 18).padding(.bottom, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(Color.white)
-                .background { FuelGround(.foodDay) }
-                .modifier(DeepCardRim())
+            VStack(alignment: .leading, spacing: 0) {
+                day(picture)
+                FuelInstrumentRow(shares: FuelShare.all(meals: meals, profile: profile), large: true, namesInColour: true, onOpen: onPart)
+                    .padding(.horizontal, 14).padding(.top, 16)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenEnergy)
-            .accessibilityValue(FoodDayWords.spoken(picture))
-            .accessibilityAddTraits(.isButton)
+            .padding(.bottom, 18)
+            .foregroundStyle(Color.white)
+            .background { ground }
+            .modifier(DeepCardRim())
+            .fuelClock()
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    /// Everything above the instruments is one button.
+    private func day(_ picture: FoodDayPicture) -> some View {
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 0) {
+                energy.padding(.horizontal, 20)
+                FoodDayDrawing(picture: picture)
+                    .frame(height: Self.drawing)
+                    .overlay { FoodDayHours(picture: picture, height: Self.drawing) }
+                FoodDayLegend(showsLines: false).padding(.horizontal, 20).padding(.top, 26)
+            }
+            .padding(.top, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenEnergy)
+        .accessibilityValue(FoodDayWords.spoken(picture))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// A soft shade at the foot, where the orange would swallow the small coloured names.
+    private var ground: some View {
+        FuelGround(.foodDay).overlay {
+            LinearGradient(stops: [.init(color: .clear, location: 0.5), .init(color: Color.black.opacity(0.26), location: 0.8)], startPoint: .top, endPoint: .bottom)
+                .allowsHitTesting(false)
+        }
     }
 
     private var energy: some View {
@@ -109,93 +131,6 @@ struct FoodTodayCard: View {
         let calories = MacroPageStyle.name("kcal")
         guard kcal != nil else { return calories + ", " + String(localized: "data.none.title", defaultValue: "No data yet") }
         return [calories, eaten + goal, restText].filter { !$0.isEmpty }.joined(separator: ", ")
-    }
-}
-
-/// Protein, carbs, fats and fibre, each on its own moving colour with its drawing filled to today's share. A tap opens its page.
-struct FoodMacroTiles: View {
-    let meals: [MealLog]
-    let profile: MemberProfile?
-    let onOpen: (String) -> Void
-
-    private var shares: [FuelShare] { FuelShare.all(meals: meals, profile: profile).filter { $0.kind != .micros } }
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-            ForEach(shares) { share in
-                Button { onOpen(share.kind.rawValue) } label: { tile(share) }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(share.spoken)
-                    .accessibilityHint(String(localized: "food.macros.openHint", defaultValue: "Opens the explanation and your 7-day trend"))
-                    .accessibilityAddTraits(.isButton)
-            }
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-    }
-
-    private func tile(_ share: FuelShare) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(share.kind.name).font(FATypography.sans(16, relativeTo: .body))
-            FuelInstrument(kind: share.kind.instrument, value: share.fraction, fills: true).frame(height: 62).padding(.horizontal, -4).padding(.top, 12)
-            Spacer(minLength: 14)
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(share.value.map { String(Int($0.rounded())) } ?? "–").font(.system(size: 40, weight: .light)).tracking(-1.2).monospacedDigit()
-                    .contentTransition(.numericText())
-                Text(share.target.map { String(localized: "macros.of", defaultValue: "of \($0) \("g")") } ?? "g").font(FATypography.sans(15, relativeTo: .subheadline))
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 14)
-        .frame(maxWidth: .infinity, minHeight: 184, alignment: .topLeading)
-        .foregroundStyle(Color.white)
-        .background { FuelGround(MacroPageStyle.look(share.kind.rawValue)) }
-        .modifier(DeepCardRim(radius: 32))
-    }
-}
-
-/// Vegetables, fat quality and carb quality of today's scored meals.
-struct FoodQualityPane: View {
-    let scores: MealScores?
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            VStack(spacing: 16) {
-                ForEach(MealScoreKind.allCases) { row($0) }
-            }
-            .fuelPane()
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func tint(_ kind: MealScoreKind) -> FuelTint {
-        switch kind {
-        case .digestion: .fibre
-        case .inflammation: .fat
-        case .glycemic: .carbs
-        }
-    }
-
-    private func row(_ kind: MealScoreKind) -> some View {
-        let value: Int? = scores.map { kind.value(in: $0) }
-        let fraction: Double = Double(value ?? 0) / 100
-        return VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Circle().fill(tint(kind).main).frame(width: 8, height: 8).accessibilityHidden(true)
-                Text(kind.title).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
-                Spacer(minLength: 4)
-                if let value {
-                    Text("\(value)").font(FATypography.sans(17, .semibold, relativeTo: .body)).monospacedDigit().foregroundStyle(HomeTheme.day.ink)
-                } else {
-                    Text(String(localized: "data.none.title", defaultValue: "No data yet"))
-                        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
-                }
-            }
-            FuelLine(fraction: fraction, tint: tint(kind), height: 4, onDeep: false)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

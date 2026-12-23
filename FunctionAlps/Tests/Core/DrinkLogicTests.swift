@@ -79,10 +79,61 @@ struct DrinkLogicTests {
 
     @Test("Plus and minus land on round amounts")
     func steps() {
-        #expect(DrinkLogic.step(40, up: true) == 50 && DrinkLogic.step(40, up: false) == 30)
-        #expect(DrinkLogic.step(100, up: true) == 150 && DrinkLogic.step(100, up: false) == 90)
+        #expect(DrinkLogic.step(40, up: true) == 60 && DrinkLogic.step(40, up: false) == 20)
+        #expect(DrinkLogic.step(25, up: true) == 40 && DrinkLogic.step(160, up: true) == 180)
+        #expect(DrinkLogic.step(200, up: true) == 250 && DrinkLogic.step(200, up: false) == 180 && DrinkLogic.step(250, up: false) == 200)
         #expect(DrinkLogic.step(330, up: true) == 350 && DrinkLogic.step(330, up: false) == 300)
         #expect(DrinkLogic.step(3000, up: true) == 3000 && DrinkLogic.step(10, up: false) == 10)
+    }
+
+    @Test("The wheel holds every amount plus and minus reach, and the one it opens on")
+    func wheel() {
+        let wheel = DrinkLogic.wheel(with: 333)
+        #expect(wheel.contains(333) && wheel.first == 10 && wheel.last == 3000 && wheel == wheel.sorted() && Set(wheel).count == wheel.count)
+        var ml = 10
+        while ml < 3000 { ml = DrinkLogic.step(ml, up: true); #expect(wheel.contains(ml)) }
+    }
+
+    @Test("One more is put earlier, never before six, and never more than the server takes")
+    func several() {
+        let three = DrinkLogic.oneMore(DrinkLogic.oneMore([at(13)], calendar: calendar), calendar: calendar)
+        #expect(three == [at(8), at(10, 30), at(13)])
+        #expect(DrinkLogic.oneMore([at(7)], calendar: calendar) == [at(6), at(7)])
+        #expect(DrinkLogic.oneMore([at(5)], calendar: calendar) == [at(5), at(5)])
+        var many = [at(20)]
+        for _ in 0..<20 { many = DrinkLogic.oneMore(many, calendar: calendar) }
+        #expect(many.count == DrinkLogic.most)
+    }
+
+    @Test("Maté is found by its other words, and opens as a family of its own")
+    func mate() {
+        let mate = DrinkKind(key: "mate", grp: "mate", nameEn: "Maté", nameFr: "Maté", sizes: [DrinkSize(key: "cup", ml: 250)], aliases: ["yerba", "mate"])
+        for word in ["mate", "maté", "MATÉ", "yerba"] {
+            #expect(DrinkLogic.search(catalogue + [mate], text: word, group: nil, groupName: { $0.rawValue }).map(\.key) == ["mate"])
+        }
+        #expect(mate.group == .mate && !mate.countsEspressos && mate.servings(mate.sizes.first) == nil)
+    }
+
+    @Test("A coffee counts its espressos, whatever the water")
+    func espressos() throws {
+        let json = #"{"key":"americano","grp":"coffee","name_en":"Americano","name_fr":"Café allongé","aliases":["lungo"],"caffeine_mg_per_serving":80,"sizes":[{"key":"cup","ml":180},{"key":"large","ml":300,"servings":2}]}"#
+        let kind = try JSON.decode(DrinkKind.self, from: Data(json.utf8))
+        #expect(kind.countsEspressos && kind.servings(kind.sizes[0]) == 1 && kind.servings(kind.sizes[1]) == 2)
+        var two = drink("a", at(9), ml: 160, caffeine: 160)
+        two.servings = 2
+        let line = DrinkWords.line(two), other = DrinkWords.line(drink("b", at(9), ml: 160, caffeine: 50))
+        #expect(line.contains("2") && !line.contains("160 mg") && other.contains("50"))
+    }
+
+    @Test("Late caffeine is one sentence about the clock; without it nothing is said")
+    func late() {
+        func day(_ late: DrinkLate?) -> DrinkDay {
+            DrinkDay(day: "2026-12-23", drinks: [drink("a", at(17, 10), caffeine: 80)], totalMl: 200, waterMl: 0, caffeineMg: 80, sugarG: 0, alcoholG: 0, caffeineUnknown: 0, late: late)
+        }
+        #expect(DrinkWords.late(day(nil)) == nil && DrinkWords.late(day(DrinkLate(id: "gone", beforeBedMin: 300, bedtime: "23:00"))) == nil)
+        let text = DrinkWords.late(day(DrinkLate(id: "a", beforeBedMin: 350, bedtime: "23:00")), calendar: calendar)
+        #expect(text?.contains("17:10") == true && text?.contains("6") == true && text?.contains("mg") == false)
+        #expect(DrinkWords.late(day(DrinkLate(id: "a", beforeBedMin: -30, bedtime: "23:00")), calendar: calendar)?.contains("23:00") == true)
     }
 
     @Test("A time is put on its day and never lies ahead")
@@ -124,24 +175,25 @@ struct DrinksBackendTests {
     func add() async throws {
         let transport = MockTransport()
         transport.enqueue(status: 200, json: empty)
-        let day = try await make(transport).addDrink(DrinkDraft(key: "espresso", ml: 40, via: .home), day: "2026-12-23")
+        let day = try await make(transport).addDrinks([DrinkDraft(key: "espresso", ml: 40, servings: 1, via: .home), DrinkDraft(key: "espresso", ml: 60, at: .distantPast)], day: "2026-12-23")
         #expect(day.drinks.isEmpty)
         let request = try #require(transport.requests.first)
-        #expect(request.url.path == "/rest/v1/rpc/member_drink_add")
+        #expect(request.url.path == "/rest/v1/rpc/member_drinks_add")
         let sent = try #require(request.body)
         let body = try #require(try JSONSerialization.jsonObject(with: sent) as? [String: Any])
-        #expect(body["p_key"] as? String == "espresso" && body["p_ml"] as? Int == 40)
+        let drinks = try #require(body["p_drinks"] as? [[String: Any]])
+        #expect(drinks.count == 2 && drinks[0]["key"] as? String == "espresso" && drinks[0]["ml"] as? Int == 40 && drinks[0]["servings"] as? Double == 1)
         #expect(body["p_day"] as? String == "2026-12-23" && body["p_via"] as? String == "home")
-        #expect(body["p_at"] == nil && body["p_label"] == nil)
+        #expect(drinks[0]["at"] == nil && drinks[0]["label"] == nil && drinks[1]["at"] != nil && drinks[1]["servings"] == nil)
     }
 
     @Test("Changing sends only what changed")
     func update() async throws {
         let transport = MockTransport()
         transport.enqueue(status: 200, json: empty)
-        _ = try await make(transport).updateDrink(id: "d1", ml: 80, at: nil, day: nil)
+        _ = try await make(transport).updateDrink(id: "d1", ml: 80, servings: nil, at: nil, day: nil)
         let request = try #require(transport.requests.first)
-        #expect(request.url.path == "/rest/v1/rpc/member_drink_update")
+        #expect(request.url.path == "/rest/v1/rpc/member_drink_change")
         let sent = try #require(request.body)
         let body = try #require(try JSONSerialization.jsonObject(with: sent) as? [String: Any])
         #expect(Set(body.keys) == ["p_id", "p_ml"])

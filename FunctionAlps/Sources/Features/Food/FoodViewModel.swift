@@ -194,18 +194,6 @@ final class FoodViewModel {
         }
     }
 
-    /// Today's mean of the three food scores over the scored meals.
-    func todayScores(_ content: Content) -> MealScores? {
-        let scored = todayMeals(content).compactMap(\.scores)
-        guard !scored.isEmpty else { return nil }
-        let n = Double(scored.count)
-        return MealScores(
-            inflammation: Int((scored.map { Double($0.inflammation) }.reduce(0, +) / n).rounded()),
-            glycemic: Int((scored.map { Double($0.glycemic) }.reduce(0, +) / n).rounded()),
-            digestion: Int((scored.map { Double($0.digestion) }.reduce(0, +) / n).rounded())
-        )
-    }
-
     /// "today · 14:05", "yesterday · 20:10", "28.08 · 12:30" — the Expo `formatWhen`.
     func when(_ date: Date) -> String {
         let hm = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))

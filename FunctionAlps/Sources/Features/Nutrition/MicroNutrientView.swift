@@ -14,11 +14,7 @@ struct MicroNutrientView: View {
         if let nutrient = NutrientCatalog.nutrient(nutrientKey) {
             page(nutrient)
         } else {
-            FuelScene(title: MicroWords.hubTitle, look: .micros) {
-                EmptyView()
-            } sheet: {
-                MicroCaption(String(localized: "micros.nutrient.missing", defaultValue: "Nutrient not found"))
-            }
+            NutrientDetailView(nutrientKey: nutrientKey)
         }
     }
 
@@ -43,13 +39,7 @@ struct MicroNutrientView: View {
     }
 
     private var path: [Route] {
-        switch router.tab {
-        case .home: router.homePath
-        case .trends: router.trendsPath
-        case .food: router.foodPath
-        case .library: router.libraryPath
-        case .profile: router.profilePath
-        }
+        router.currentPath
     }
 
     private func sections(_ nutrient: NutrientCatalog.Nutrient, day: MicroDay) -> some View {
@@ -58,7 +48,7 @@ struct MicroNutrientView: View {
             MicroWeek(tint: FuelTint(group: nutrient.groupKey), unit: nutrient.shortUnit, target: target,
                       series: model.dailySeries(nutrientKey: nutrient.key, days: 7))
             VStack(alignment: .leading, spacing: 0) {
-                MicroBroughtBy(nutrient: nutrient, today: MicroContribution.list(nutrientKey: nutrient.key, meals: model.todayMeals),
+                MicroBroughtBy(unit: nutrient.shortUnit, today: MicroContribution.list(nutrientKey: nutrient.key, meals: model.todayMeals),
                                week: MicroContribution.list(nutrientKey: nutrient.key, meals: lastWeek))
                 SupplementNutrientLine(nutrientKey: nutrient.key)
             }

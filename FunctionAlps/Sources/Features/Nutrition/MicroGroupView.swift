@@ -12,11 +12,7 @@ struct MicroGroupView: View {
         if let key = NutrientCatalog.GroupKey(rawValue: groupKey) {
             page(key)
         } else {
-            FuelScene(title: MicroWords.hubTitle, look: .micros) {
-                EmptyView()
-            } sheet: {
-                MicroCaption(String(localized: "micros.group.missing", defaultValue: "Group not found"))
-            }
+            NutrientFamilyView(pageKey: groupKey)
         }
     }
 
@@ -29,12 +25,14 @@ struct MicroGroupView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     ExplainSpot(ExplainFilm(group: key))
                     nutrients(key, readings: day.readings(in: key))
+                    others(key)
                     CoachLink(topic: nil)
                     about(NutrientCatalog.group(key))
                 }
             }
         }
         .task { await model.load(dependencies) }
+        .task { await model.loadNutrients(dependencies) }
     }
 
     // MARK: Hero
@@ -89,6 +87,15 @@ struct MicroGroupView: View {
             VStack(spacing: 12) {
                 ForEach(Array(readings.enumerated()), id: \.element.id) { index, reading in MicroChainCard(reading: reading, index: index) }
             }
+        }
+    }
+
+    /// What the food data also holds of the group: copper and sodium, the B vitamins, the single fatty acids.
+    @ViewBuilder private func others(_ key: NutrientCatalog.GroupKey) -> some View {
+        if let payload = model.dayNutrients.payload, let shelf = NutrientShelf.all(payload).first(where: { $0.family.catalogueGroup == key }) {
+            let shown = Set(NutrientCatalog.nutrients(in: key).map(\.key))
+            NutrientList(title: String(localized: "nutrients.others", defaultValue: "Also in your food"), family: shelf.family,
+                         lines: shelf.lines.filter { !shown.contains(NutrientFamily.nutrientPage($0.key)) })
         }
     }
 

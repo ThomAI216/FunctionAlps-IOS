@@ -209,19 +209,30 @@ jobs:
         working-directory: .   # the checkout, and its FunctionAlps folder, come after
         run: echo "started=true" >> "$GITHUB_OUTPUT"
 
-      # Three kinds of Mac are asked at once. A file name can be taken only once in a run: the first Mac takes it and uploads the
-      # build, any later one stops here.
+      # Three kinds of Mac are asked at once. Each one leaves a small file; the oldest file's Mac makes the build, any later one stops
+      # here. (The name alone is no lock: a run may hold two files of one name, seen 2026-12-23.)
       - name: The first Mac takes the build
         working-directory: .
         run: echo "$RUNNER_NAME" > claim.txt
-      - name: Is it ours?
-        id: claim
-        continue-on-error: true
+      - name: Leave the file
+        id: put
         uses: actions/upload-artifact@v4
         with:
           name: testflight-claim-${{ github.run_attempt }}
           path: claim.txt
           retention-days: 1
+      - name: Is it ours?
+        id: claim
+        continue-on-error: true
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINE: ${{ steps.put.outputs.artifact-id }}
+        # No answer from GitHub: better two builds than none.
+        run: |
+          FIRST=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=testflight-claim-$GITHUB_RUN_ATTEMPT" --jq '[.artifacts[].id] | min' || true)
+          echo "first: $FIRST, mine: $MINE"
+          [ -z "$FIRST" ] || [ "$FIRST" = "null" ] || [ "$FIRST" = "$MINE" ]
 
       - uses: actions/checkout@v4
         if: steps.claim.outcome == 'success'

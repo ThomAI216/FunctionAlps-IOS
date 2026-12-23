@@ -2,6 +2,9 @@
 
 The first lot (supplements, wheel, films, drinks, food day, Home card, meal pages) was merged on 23 December. What follows is the note from the pause.
 
+**Do not `git merge` the paused parts:** the save point made them ancestors of this branch, so a merge brings nothing. Bring each one
+as a diff from its own starting point: `git diff $(git merge-base <part> 9fecf12) <part> | git apply -3`.
+
 Paused by the owner to keep his session budget. Nothing below is applied to the database, deployed, on `main` or on TestFlight.
 **Go given by the owner (23 December):** send what is finished to TestFlight, internal testers, after the other conversation's build
 (`1a97410`), when it costs few tokens. External testers: not asked for this build.
