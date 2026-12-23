@@ -1,8 +1,10 @@
 // The two AI helpers of the food pages (food-life-extract, menu-scan): the gates before the model, and the call itself.
 //
-// SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract and analyze-meal). Never OpenAI.
+// SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract and analyze-meal). Never OpenAI. The one exception
+// is the owner's own account, and only where a caller passes `userId`: see ../_shared/orbi-anthropic.ts.
 // The member's words and photo are read once: never stored, never logged, not even in an error.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
+import { ANTHROPIC_BUDGET_MS, ANTHROPIC_PHOTO_BUDGET_MS, askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
 import type { Result } from "./day.ts"
 import { type Db, must, patientId, type Profile, readProfile } from "./member.ts"
 
@@ -15,14 +17,33 @@ export const HEDGE_AFTER_MS = 9_000
 /** For one request, whatever the reasons. It counts once against the member's day. */
 const MAX_CALLS = 2
 
-/** The two times are for tests. */
-export type AiOptions = { fetch?: typeof fetch; now?: Date; hedgeAfterMs?: number; budgetMs?: number }
+/** The two times are for tests. `userId`: the signed-in account, as auth.getUser() verified it. */
+export type AiOptions = { userId?: string; fetch?: typeof fetch; now?: Date; hedgeAfterMs?: number; budgetMs?: number }
 export type Gate = { refusal: Result } | { refusal: null }
 
 const refuse = (status: number, error: string): { refusal: Result } => ({ refusal: { status, body: { error } } })
 
 /** Our switch for the food pages, and the key they need. */
 const foodOpen = (): boolean => Deno.env.get("FOOD_LIFE_AI_ENABLED") === "true" && !!Deno.env.get("INFOMANIAK_AI_API_KEY")
+
+/** Signed-in member → consent → "AI off". */
+async function member(db: Db, locale: string): Promise<{ patient: string; profile: Profile | null } | { refusal: Result }> {
+  const patient = await patientId(db)
+  if (!patient) return refuse(403, "no_member")
+  const consents = (await must(db.rpc("member_pending_consents", { p_locale: locale, p_include_drafts: false }))) as
+    | { consent_key: string; accepted: boolean }[]
+    | null
+  if (!(consents ?? []).some((c) => c.consent_key === "health_data_processing" && c.accepted === true)) return refuse(403, "consent_required")
+  const profile = await readProfile(db, patient)
+  if (profile?.ai_processing_opted_out_at) return refuse(403, "ai_off")
+  return { patient, profile }
+}
+
+/** The same three questions, for a feature with its own list of accounts and no daily count. Null = they may. */
+export async function memberMayUseAi(db: Db, locale: string): Promise<Result | null> {
+  const who = await member(db, locale)
+  return "refusal" in who ? who.refusal : null
+}
 
 /**
  * Signed-in member → consent → "AI off" → our own switch → `last` (whatever else the function must know before it may
@@ -33,14 +54,9 @@ export async function passGates(
   db: Db, feature: "talk" | "menu" | "supplement_web", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
   open: () => boolean = foodOpen,
 ): Promise<Gate> {
-  const patient = await patientId(db)
-  if (!patient) return refuse(403, "no_member")
-  const consents = (await must(db.rpc("member_pending_consents", { p_locale: locale, p_include_drafts: false }))) as
-    | { consent_key: string; accepted: boolean }[]
-    | null
-  if (!(consents ?? []).some((c) => c.consent_key === "health_data_processing" && c.accepted === true)) return refuse(403, "consent_required")
-  const profile = await readProfile(db, patient)
-  if (profile?.ai_processing_opted_out_at) return refuse(403, "ai_off")
+  const who = await member(db, locale)
+  if ("refusal" in who) return who
+  const { patient, profile } = who
   if (!open()) return refuse(503, "unavailable")
   const refusal = await last(patient, profile)
   if (refusal) return { refusal }
@@ -124,6 +140,13 @@ async function callOnce(ask: Ask, jsonMode: boolean, left: number, stop: AbortSi
  */
 export async function askModel(ask: Ask, options: AiOptions = {}): Promise<Reply> {
   const deadline = Date.now() + (options.budgetMs ?? MODEL_BUDGET_MS)
+  if (onAnthropic(options.userId)) {
+    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], images: ask.image ? [ask.image] : [], fetch: options.fetch,
+      // A caller with less time keeps a part of it for the usual model.
+      ...(options.budgetMs ? { budgetMs: Math.min(ask.image ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS, options.budgetMs * 0.65) } : {}) })
+    const value = text === null ? undefined : readJson({ content: text }, ask.list)
+    if (value !== undefined) return { kind: "json", value }
+  }
   const stop = new AbortController()
   const waiting = new Map<number, Promise<{ id: number; outcome: Outcome }>>()
   let calls = 0

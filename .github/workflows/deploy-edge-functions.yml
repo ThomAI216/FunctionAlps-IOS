@@ -46,6 +46,8 @@ env:
   # its live verify_jwt is TRUE (checked against the project, v46). It is deployed by path like the rest, and by
   # the shared modules only it imports (_shared/email.ts, sender-profiles.ts, member-records-purge.ts).
   DELETE_ACCOUNT: 'delete-account'
+  # Who imports _shared/orbi-anthropic.ts, beside FOOD_LIFE.
+  ORBI: 'nutrition-coach checkin-extract orbi'
   # Who imports _shared/focus/ and _shared/scoring/.
   FOCUS: 'member-daily-focus'
   SCORING: 'member-scores member-daily-focus'
@@ -92,6 +94,7 @@ jobs:
             if echo "$CHANGED" | grep -qE '^supabase/functions/(supplement-identify/|_shared/(email|sender-profiles)\.ts$)'; then LIST="$LIST $SUPPLEMENT_RESEARCH"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/focus/'; then LIST="$LIST $FOCUS"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/scoring/'; then LIST="$LIST $SCORING"; fi
+            if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/orbi-anthropic\.ts$'; then LIST="$LIST $FOOD_LIFE $ORBI $MEALS"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/food-day/'; then LIST="$LIST $FOOD_LIFE"; fi
             LIST="$(echo "$LIST" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
           fi

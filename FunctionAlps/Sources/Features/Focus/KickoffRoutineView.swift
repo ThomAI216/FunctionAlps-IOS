@@ -7,7 +7,6 @@ import SwiftUI
 struct KickoffRoutineView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @Environment(\.dismiss) private var dismiss
     @State private var progress = KickoffProgress(total: 0)
     @State private var started = false
     /// The first read of the focus has finished (success or not): until then the screen is loading, never "not available".
@@ -16,26 +15,27 @@ struct KickoffRoutineView: View {
     private var kickoff: FocusKickoff? { dependencies.focus.focus?.cell?.kickoff }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                backRow
-                if let kickoff, kickoff.steps.count >= 2, started {
-                    if progress.isFinished { finish(kickoff) } else { step(kickoff) }
-                } else if !checked {
-                    FALoadingState()
-                } else {
-                    FACard {
-                        FAEmptyState(title: String(localized: "kickoff.missing.title", defaultValue: "This routine isn't available"),
-                                     message: String(localized: "kickoff.missing.message", defaultValue: "Open Today's focus again from Home."),
-                                     systemImage: "sunrise")
-                    }
+        PaperScene(backLabel: String(localized: "focus.title", defaultValue: "Today's focus"), look: .sun, wordsAtFoot: true) {
+            PaperArt(.sun)
+        } words: {
+            if let kickoff {
+                PaperTitle(kickoff.title)
+                if started, !progress.isFinished {
+                    Text(String(localized: "kickoff.stepOf", defaultValue: "Step \(progress.stepNumber) of \(progress.total)"))
+                        .font(FATypography.sans(15, relativeTo: .subheadline))
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, FASpacing.navBarClearance)
+        } sheet: {
+            if let kickoff, kickoff.steps.count >= 2, started {
+                if progress.isFinished { finish(kickoff) } else { step(kickoff) }
+            } else if !checked {
+                FALoadingState()
+            } else {
+                FAEmptyState(title: String(localized: "kickoff.missing.title", defaultValue: "This routine isn't available"),
+                             message: String(localized: "kickoff.missing.message", defaultValue: "Open Today's focus again from Home."),
+                             systemImage: "sunrise")
+            }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task { await begin() }
         .onChange(of: progress.stepsDone) { _, steps in
             // The clinic sees how far the walk got and when it ended (`patient_routine_runs`); a failed write never stops the walk.
@@ -58,16 +58,6 @@ struct KickoffRoutineView: View {
         #endif
     }
 
-    private var backRow: some View {
-        Button { dismiss() } label: {
-            Text("‹ " + String(localized: "focus.title", defaultValue: "Today's focus"))
-                .font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.ink)
-                .faFrost(cornerRadius: 14, horizontal: 12, vertical: 8)
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 12)
-    }
-
     // MARK: A step
 
     @ViewBuilder
@@ -75,23 +65,17 @@ struct KickoffRoutineView: View {
         let index = min(progress.stepNumber, kickoff.steps.count) - 1
         let current = kickoff.steps[index]
         let last = index == kickoff.steps.count - 1
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(kickoff.title.uppercased())
-                        .font(FATypography.label).foregroundStyle(FAColor.inkSecondary).tracking(0.4)
-                    Text(String(localized: "kickoff.stepOf", defaultValue: "Step \(progress.stepNumber) of \(progress.total)"))
-                        .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                }
                 dots(current: index, total: kickoff.steps.count)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(current.label.uppercased())
                         .font(FATypography.sans(11, .bold, relativeTo: .caption)).tracking(0.9).foregroundStyle(FAColor.forestSoft)
                     Text(current.title)
-                        .font(FATypography.display(26, relativeTo: .title)).foregroundStyle(FAColor.ink)
+                        .font(FATypography.display(26, relativeTo: .title)).foregroundStyle(HomeTheme.day.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if let detail = current.description, !detail.isEmpty {
-                        Text(detail).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink2)
+                        Text(detail).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                             .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -130,16 +114,16 @@ struct KickoffRoutineView: View {
     // MARK: The end
 
     private func finish(_ kickoff: FocusKickoff) -> some View {
-        FACard {
+        PaperBlock {
             VStack(spacing: 14) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 44)).foregroundStyle(FAColor.forestSoft)
                     .padding(.top, 8).accessibilityHidden(true)
                 Text(kickoff.finishTitle ?? kickoff.title)
-                    .font(FATypography.display(26, relativeTo: .title)).foregroundStyle(FAColor.ink).multilineTextAlignment(.center)
+                    .font(FATypography.display(26, relativeTo: .title)).foregroundStyle(HomeTheme.day.ink).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if let line = kickoff.finishLine {
-                    Text(line).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary).multilineTextAlignment(.center)
+                    Text(line).font(FATypography.callout).foregroundStyle(HomeTheme.day.muted).multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 FAButton(title: String(localized: "kickoff.home", defaultValue: "Back to Home")) {

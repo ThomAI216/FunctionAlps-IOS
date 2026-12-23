@@ -8,22 +8,18 @@ private let todayBlue = Color(hex: 0x2563EB)
 struct HabitPageView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @Environment(\.dismiss) private var dismiss
     let key: String
     @State private var model: HabitPageModel?
     @State private var softLock: LibrarySoftLock?
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                backRow
-                if let model { page(model) } else { FALoadingState().frame(minHeight: 240) }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, FASpacing.navBarClearance)
+        PaperScene(backLabel: String(localized: "plan.today.title", defaultValue: "Today's actions"), look: .green, minHeight: 320, wordsAtFoot: true) {
+            PaperArt(.bloom)
+        } words: {
+            words
+        } sheet: {
+            if let model { page(model) } else { FALoadingState().frame(minHeight: 240) }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task {
             if model == nil {
                 model = HabitPageModel(key: key, track: dependencies.track, library: dependencies.library, members: dependencies.members)
@@ -35,21 +31,17 @@ struct HabitPageView: View {
         }
     }
 
-    private var backRow: some View {
-        HStack {
-            Button { dismiss() } label: {
-                Text("‹ " + String(localized: "plan.today.title", defaultValue: "Today's actions"))
-                    .font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.ink)
-                    .faFrost(cornerRadius: 14, horizontal: 12, vertical: 8)
-            }
-            .buttonStyle(.plain)
-            Spacer(minLength: 0)
-            if let moment = model?.content?.moment {
-                Text(moment.label).font(FATypography.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.cream)
-                    .padding(.horizontal, 12).padding(.vertical, 5).background(FAColor.forest, in: Capsule())
-            }
+    /// On the colour: when in the day, then the habit's name.
+    @ViewBuilder
+    private var words: some View {
+        if let c = model?.content {
+            Text(c.moment.label).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+            Text((String(localized: "habit.eyebrow", defaultValue: "Your habit") + " · " + c.whenText).uppercased())
+                .font(FATypography.sans(11, .bold, relativeTo: .caption)).tracking(1.1)
+            PaperTitle(c.title)
+        } else {
+            PaperTitle(String(localized: "habit.eyebrow", defaultValue: "Your habit"))
         }
-        .padding(.top, 12)
     }
 
     @ViewBuilder
@@ -58,19 +50,19 @@ struct HabitPageView: View {
         case .loading:
             FALoadingState().frame(minHeight: 240)
         case .failed(let message):
-            FACard {
+            PaperBlock {
                 FAErrorState(title: String(localized: "habit.page.error", defaultValue: "Couldn't load this habit"), message: message) {
                     Task { await model.load() }
                 }
             }
         case .unauthorized:
-            FACard {
+            PaperBlock {
                 FAEmptyState(title: String(localized: "library.unauthorized.title", defaultValue: "Please sign in again"),
                              message: String(localized: "habit.unauthorized.message", defaultValue: "Your session ended. Sign in to see this habit."),
                              systemImage: "lock")
             }
         case .missing:
-            FACard {
+            PaperBlock {
                 FAEmptyState(title: String(localized: "habit.page.missing", defaultValue: "This habit is not in your actions"),
                              message: String(localized: "habit.page.missingMessage", defaultValue: "It may belong to another day."))
             }
@@ -81,12 +73,8 @@ struct HabitPageView: View {
 
     @ViewBuilder
     private func loaded(_ c: HabitPageContent, _ model: HabitPageModel) -> some View {
-        Text((String(localized: "habit.eyebrow", defaultValue: "Your habit") + " · " + c.whenText).uppercased())
-            .font(FATypography.sans(10, .bold, relativeTo: .caption)).tracking(1.1).foregroundStyle(FAColor.forestSoft)
-        Text(c.title).font(FATypography.display(28, relativeTo: .title)).foregroundStyle(FAColor.ink)
-            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
         if let summary = c.summary {
-            Text(summary).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink)
+            Text(summary).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         if let streak = c.streak { HabitStreakCard(streak: streak, today: c.today) }
@@ -94,14 +82,14 @@ struct HabitPageView: View {
             Button { router.push(.libraryVideo(video)) } label: { HabitVideoCard(video: video) }.buttonStyle(.plain)
         }
         if !c.steps.isEmpty {
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 10) {
                     sectionTitle(String(localized: "habit.how", defaultValue: "How to do it"))
                     ForEach(Array(c.steps.enumerated()), id: \.offset) { index, step in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("\(index + 1).").font(FATypography.callout).monospacedDigit().foregroundStyle(FAColor.inkSecondary)
+                            Text("\(index + 1).").font(FATypography.callout).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
                                 .accessibilityHidden(true)
-                            Text(step).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                            Text(step).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
@@ -118,13 +106,13 @@ struct HabitPageView: View {
             }
         }
         if !c.benefits.isEmpty {
-            FACard {
+            PaperBlock {
                 VStack(alignment: .leading, spacing: 8) {
                     sectionTitle(String(localized: "habit.benefits", defaultValue: "Benefits to look for"))
                     ForEach(c.benefits, id: \.self) { benefit in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(FAColor.forestSoft).accessibilityHidden(true)
-                            Text(benefit).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                            Text(benefit).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
@@ -137,17 +125,17 @@ struct HabitPageView: View {
     }
 
     private func sectionTitle(_ text: String) -> some View {
-        Text(text).font(FATypography.headline).foregroundStyle(FAColor.ink).accessibilityAddTraits(.isHeader)
+        FuelHeading(text)
     }
 
     /// "How it affects you": what it tends to move (arrow AND words), and where the member's own effects will appear.
     @ViewBuilder
     private func effects(_ c: HabitPageContent) -> some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
                 sectionTitle(String(localized: "habit.effects", defaultValue: "How it affects you"))
                 if !c.moves.isEmpty {
-                    Text(String(localized: "habit.effects.tends", defaultValue: "It tends to")).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                    Text(String(localized: "habit.effects.tends", defaultValue: "It tends to")).font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
                     FlowLayout(spacing: 7) {
                         ForEach(c.moves) { move in
                             HStack(spacing: 4) {
@@ -164,7 +152,7 @@ struct HabitPageView: View {
                     }
                 }
                 Text(String(localized: "habit.effects.soon", defaultValue: "After 10 days with the habit, your check-ins will show how it moves your mood, energy, sleep and focus."))
-                    .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                    .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -207,12 +195,12 @@ private struct HabitStreakCard: View {
     let today: Int
 
     var body: some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
                     Image(systemName: "flame.fill").foregroundStyle(FAColor.streak).accessibilityHidden(true)
-                    Text("\(streak.run)").font(FATypography.display(22, relativeTo: .title3)).foregroundStyle(FAColor.ink).monospacedDigit()
-                    Text(String(localized: "habit.streak.inARow", defaultValue: "in a row")).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
+                    Text("\(streak.run)").font(FATypography.display(22, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink).monospacedDigit()
+                    Text(String(localized: "habit.streak.inARow", defaultValue: "in a row")).font(FATypography.callout).foregroundStyle(HomeTheme.day.muted)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "habit.streak.a11y", defaultValue: "\(streak.run) days in a row"))
@@ -310,10 +298,10 @@ private struct HabitVideoCard: View {
                 Image(systemName: "play.circle.fill").font(.system(size: 44)).foregroundStyle(.white.opacity(0.95)).accessibilityHidden(true)
             }
             .aspectRatio(16 / 9, contentMode: .fit)
-            Text(video.title).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
+            Text(video.title).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                 .multilineTextAlignment(.leading)
             Text(String(localized: "habit.video.inApp", defaultValue: "Plays here, in the app") + " · " + LibraryVideoCopy.source(video))
-                .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)

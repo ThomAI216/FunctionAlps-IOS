@@ -45,6 +45,12 @@ struct YourDayNowTests {
         #expect(now.head == .row(.init(id: "move-1060", name: "Strength", minute: 1060, isMeal: false, art: .move), isNow: false, wait: 60))
     }
 
+    @Test("A walk has its own drawing")
+    func walk() {
+        let one = YourDaySnapshot(date: "2026-12-23", wake: 420, bed: 1365, stops: [.init(kind: .move, name: "Walk", minute: 790, length: 20, art: .walk)], actions: [])
+        #expect(YourDayNow(one, at: 795).head.art == .walk)
+    }
+
     @Test("The plan has the place while nothing is due, bed when it is near")
     func planAndBed() {
         var free = day

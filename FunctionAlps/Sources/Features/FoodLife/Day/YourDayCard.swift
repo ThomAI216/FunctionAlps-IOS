@@ -5,7 +5,7 @@ import SwiftUI
 struct YourDayCard: View {
     enum Style { case row, tall }
 
-    /// `tall` gives the dial the whole width, with the next thing in its middle; `row` stands beside its words.
+    /// `tall` gives the dial the whole width, with the next thing under it; `row` stands beside its words.
     var style: Style = .row
     /// What matters on the page it stands on: only these keep their light, and the card says how much of them the day has.
     var lit: Set<DialKind> = []
@@ -22,15 +22,17 @@ struct YourDayCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: weekday)
+        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: weekday).adding(date == PlanLogic.dayKey(Date()) ? dependencies.walks.walks : [])
         // The next thing changes with the clock.
         return TimelineView(.everyMinute) { timeline in
             let next = told ? day.next(after: YourDay.minute(of: timeline.date)) : nil
             let layer = supplements ? dependencies.supplements.dialLayer(at: timeline.date) : nil
+            // Today the triangle stands at the time now; another day points at what comes first.
+            let clock: Int? = date == PlanLogic.dayKey(Date()) ? YourDay.minute(of: timeline.date) : nil
             NavigationLink(value: Route.foodLife(.hub)) {
                 VStack(alignment: .leading, spacing: 14) {
                     title
-                    content(day, next, layer)
+                    content(day, next, layer, clock)
                 }
                 .foregroundStyle(Color.white)
                 .padding(18)
@@ -57,13 +59,14 @@ struct YourDayCard: View {
     private var name: String { String(localized: "food.life.day", defaultValue: "Your day") }
 
     @ViewBuilder
-    private func content(_ day: DialDay, _ next: DialStop?, _ layer: DialSupplements?) -> some View {
+    private func content(_ day: DialDay, _ next: DialStop?, _ layer: DialSupplements?, _ clock: Int?) -> some View {
         if style == .tall, let next {
             VStack(spacing: 10) {
                 ViewThatFits(in: .horizontal) {
-                    large(day, next, layer, size: 290)
-                    large(day, next, layer, size: 236)
+                    large(day, next, layer, clock, size: 290)
+                    large(day, next, layer, clock, size: 236)
                 }
+                Text(YourDay.nextLine(next)).font(FATypography.sans(18, .medium, relativeTo: .body)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 if let then = YourDay.thenLine(after: next, in: day) {
                     Text(then).font(FATypography.sans(16, relativeTo: .body)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
@@ -71,24 +74,24 @@ struct YourDayCard: View {
             .frame(maxWidth: .infinity)
         } else if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 16) {
-                small(day, next, layer)
+                small(day, next, layer, clock)
                 words(day, next, layer)
             }
         } else {
             HStack(spacing: 14) {
-                small(day, next, layer)
+                small(day, next, layer, clock)
                 words(day, next, layer)
             }
         }
     }
 
-    private func large(_ day: DialDay, _ next: DialStop, _ layer: DialSupplements?, size: CGFloat) -> some View {
-        DayDial(day: day, size: size, lit: lit.intersection(day.kinds), point: YourDay.centred(next), actions: actions, supplements: layer)
+    private func large(_ day: DialDay, _ next: DialStop, _ layer: DialSupplements?, _ clock: Int?, size: CGFloat) -> some View {
+        DayDial(day: day, size: size, lit: lit.intersection(day.kinds), point: clock == nil ? next : nil, actions: actions, supplements: layer, now: clock)
             .allowsHitTesting(false)
     }
 
-    private func small(_ day: DialDay, _ next: DialStop?, _ layer: DialSupplements?) -> some View {
-        DayDial(day: day, size: 184, look: .compact, lit: lit.intersection(day.kinds), point: next, actions: actions, supplements: layer)
+    private func small(_ day: DialDay, _ next: DialStop?, _ layer: DialSupplements?, _ clock: Int?) -> some View {
+        DayDial(day: day, size: 184, look: .compact, lit: lit.intersection(day.kinds), point: clock == nil ? next : nil, actions: actions, supplements: layer, now: clock)
             .allowsHitTesting(false)
     }
 

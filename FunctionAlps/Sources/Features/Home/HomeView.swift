@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Home (the owner's approved mockups, 2026-12-22): Orbi and the moment's question on a picture, then one sheet that starts with "Your day",
-/// the circle with today's actions; under it today's workout when it is near, the next planned meal or the meal scan, "Tell us about your day", three pills and the
-/// signals. From 18:00 it wears its evening look. The full day (how-to, supplements, care plan) is one tap away (`TodayActionsView`).
-/// It measures nothing: the ring and the signals are the member's own answers.
+/// Home (the owner's approved mockups, 2026-12-23): the day on top, the 24 hour circle with the moment's drawing, a small Orbi and the
+/// member's own score, then one sheet with the day's actions as lines, today's workout when it is near, the next planned meal or the
+/// meal scan, and the signals. From 18:00 the sheet wears its evening look. The full day (how-to, supplements, care plan) is one tap
+/// away (`TodayActionsView`). It measures nothing: the ring and the signals are the member's own answers.
 struct HomeView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router

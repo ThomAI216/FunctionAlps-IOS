@@ -5,6 +5,7 @@
 // The next question comes from a fixed list here; the model writes no text the member reads. Nothing is saved: the
 // member sees the result first. `follow_rhythm` and `safety` can never change here, and there is no place for a health
 // statement: it is dropped, not stored, not logged.
+import { onAnthropic } from "../_shared/orbi-anthropic.ts"
 import { type AiOptions, askModel, lang, passGates } from "../food-day/ai.ts"
 import type { Result } from "../food-day/day.ts"
 import {
@@ -228,7 +229,7 @@ export async function runExtract(raw: unknown, db: Db, options: AiOptions = {}):
   // The words cannot close their own quotation.
   const text = raw.text.replace(/"{3,}/g, '"').trim()
 
-  const gate = await passGates(db, "talk", lang(raw.locale), () => (text.length < 2 ? unreadable : null))
+  const gate = await passGates(db, "talk", lang(raw.locale), () => (text.length < 2 ? unreadable : null), onAnthropic(options.userId) ? () => true : undefined)
   if (gate.refusal) return gate.refusal
   const reply = await askModel({ name: "food-life-extract", system: SYSTEM_PROMPT, user: `WHAT THE MEMBER SAID:\n"""\n${text}\n"""`, maxTokens: 1200 }, options)
   if (reply.kind === "failed") return { status: 503, body: { error: "unavailable" } }

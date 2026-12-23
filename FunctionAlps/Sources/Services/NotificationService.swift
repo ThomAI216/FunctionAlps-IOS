@@ -23,11 +23,14 @@ final class NotificationService {
     private enum Key {
         static let askedOnce = "fa.notifications.askedOnce"
         static let workoutReminders = "fa.notifications.workoutReminders"
+        static let walks = "fa.notifications.walks"
     }
 
     /// "Workout reminders" (Settings → Notifications): on unless the member turns it off. Kept on this phone — the reminders
     /// are local, built from the calendar the member already reads, so no server column is needed.
     private(set) var workoutRemindersEnabled = true
+    /// "Your walks" (Settings → Notifications): on unless turned off, kept on this phone like the workouts.
+    private(set) var walksEnabled = true
     /// The calendar as last read, so a toggle re-plans without a new read.
     private var workouts: [ScheduledWorkout] = []
 
@@ -35,6 +38,7 @@ final class NotificationService {
         self.backend = backend
         self.defaults = defaults
         self.workoutRemindersEnabled = defaults.object(forKey: Key.workoutReminders) as? Bool ?? true
+        self.walksEnabled = defaults.object(forKey: Key.walks) as? Bool ?? true
         local.registerCategories()
     }
 
@@ -153,6 +157,24 @@ final class NotificationService {
         defaults.set(on, forKey: Key.workoutReminders)
         let entries = workouts
         Task { await syncWorkoutReminders(entries) }
+    }
+
+    // MARK: Walks
+
+    func setWalks(_ on: Bool) {
+        walksEnabled = on
+        defaults.set(on, forKey: Key.walks)
+    }
+
+    /// A walk after a meal, a long one or a hike was counted: said now, or not at all in quiet hours. A tap opens the quick check-in.
+    func walked(_ walk: FoundWalk, mark: String) async {
+        let status = await local.authorizationStatus()
+        guard walksEnabled, status == .authorized || status == .provisional else { return }
+        let now = Date()
+        let planned = NotificationPlanner.Planned(id: "walk." + PlanLogic.dayKey(now) + "." + mark, kind: .walk, fireAt: now, title: WalkWords.praise(walk),
+                                                  body: WalkWords.question(walk), route: "functionalps://checkin/feel", threadId: "walks")
+        guard NotificationPlanner.respectingQuietHours([planned], prefs: prefs).first?.fireAt == now else { return }
+        await local.add(planned, now: true)
     }
 
     // MARK: Supplement reminders

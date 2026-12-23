@@ -23,6 +23,8 @@ final class WearableService {
     private let defaults: UserDefaults
     private let calendar: Calendar
     private var syncTask: Task<Void, Never>?
+    /// Health has something new: today's walks are looked for (`WalkService`).
+    @ObservationIgnored var onNewData: (@MainActor () async -> Void)?
     /// Set by connect(); travels with the next batch so CM OS records the connection even when
     /// the phone has no health data yet.
     private var pendingConnection: String?
@@ -84,7 +86,10 @@ final class WearableService {
 
     private func armBackgroundDelivery() async {
         await reader.enableBackgroundDelivery { [weak self] in
-            Task { @MainActor in await self?.sync() }
+            Task { @MainActor in
+                await self?.onNewData?()   // first: iOS may give the app only a few seconds
+                await self?.sync()
+            }
         }
     }
 
@@ -142,6 +147,30 @@ final class WearableService {
         let from = calendar.date(byAdding: .day, value: -15, to: now) ?? now
         guard let samples = try? await reader.sleepSamples(from: from, to: now) else { return nil }
         return TrackLogic.typicalBedtime(starts: SleepAssembler.nights(from: samples, calendar: calendar).map(\.start), calendar: calendar)
+    }
+
+    /// Today's workouts as the watch, or any app that writes to Apple Health, recorded them.
+    func workoutsToday(now: Date = Date()) async -> [FoundWalk] {
+        guard isConnected, Self.isAvailable else { return [] }
+        let start = calendar.startOfDay(for: now)
+        return ((try? await reader.workouts(from: start, to: now)) ?? []).compactMap { workout in
+            let minute = Int(workout.start.timeIntervalSince(start) / 60)
+            guard minute >= 0 else { return nil }
+            return FoundWalk(start: minute, minutes: Int(workout.durationMinutes.rounded()), steps: 0, kind: WalkFinder.kind(workout.activityName))
+        }
+    }
+
+    /// Today's activities from the wearables connected to the member's account (a ring, a band): nothing of them passes through this phone.
+    func vendorActivitiesToday(patientId: String, now: Date = Date()) async -> [FoundWalk] {
+        let start = calendar.startOfDay(for: now)
+        let rows = (try? await backend.wearableActivities(patientId: patientId, since: ISO8601.string(start))) ?? []
+        return rows.compactMap { $0.found(on: start) }
+    }
+
+    /// Today's steps, five minutes at a time.
+    func stepsToday(now: Date = Date()) async -> [WalkFinder.Bucket]? {
+        guard isConnected, Self.isAvailable else { return nil }
+        return await reader.stepBuckets(from: calendar.startOfDay(for: now), to: now)
     }
 
     func lastNightSleepHours(now: Date = Date()) async -> Double? {

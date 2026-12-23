@@ -11,7 +11,7 @@ struct OrbiSmallView: View {
         GeometryReader { g in
             let k = min(g.size.width, g.size.height) / 158
             ZStack(alignment: .topTrailing) {
-                OrbiStill(size: 74 * k, wave: face.scene.wave).padding(.trailing, 7 * k).padding(.top, 4 * k).widgetAccentable()
+                OrbiStill(size: 74 * k, wave: face.scene.wave).padding(.trailing, 7 * k).padding(.top, 4 * k)
                 OrbiTitle(text: face.line.text, width: g.size.width - 24 * k, size: 19.5 * k)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(.leading, 14 * k).padding(.bottom, 13 * k)
@@ -36,7 +36,7 @@ struct OrbiMediumView: View {
 
     private func question(_ size: CGSize, _ k: CGFloat) -> some View {
         ZStack(alignment: .topTrailing) {
-            OrbiStill(size: 106 * k, wave: face.scene.wave).padding(.trailing, 10 * k).padding(.top, 2 * k).widgetAccentable()
+            OrbiStill(size: 106 * k, wave: face.scene.wave).padding(.trailing, 10 * k).padding(.top, 2 * k)
             VStack(alignment: .leading, spacing: 0) {
                 OrbiTitle(text: face.line.text, width: 196 * k, size: 22.5 * k, maxLines: 3)
                 Spacer(minLength: 0)
@@ -50,7 +50,7 @@ struct OrbiMediumView: View {
     private func supplements(_ size: CGSize, _ k: CGFloat) -> some View {
         HStack(spacing: 14 * k) {
             VStack(alignment: .leading, spacing: 0) {
-                OrbiStill(size: 68 * k, wave: face.scene.wave).padding(.leading, -5 * k).widgetAccentable()
+                OrbiStill(size: 68 * k, wave: face.scene.wave).padding(.leading, -5 * k)
                 Spacer(minLength: 0)
                 OrbiTitle(text: face.line.text, width: 128 * k, size: 20 * k)
             }
@@ -72,13 +72,13 @@ struct OrbiLargeView: View {
             VStack(spacing: 0) {
                 if face.rows.isEmpty {
                     // Nothing to tick (the app was not opened today): Orbi takes the room.
-                    OrbiStill(size: 176 * k, wave: face.scene.wave).widgetAccentable()
+                    OrbiStill(size: 176 * k, wave: face.scene.wave)
                     OrbiTitle(text: face.line.text, width: 270 * k, size: 29 * k, maxLines: 2, alignment: .center).padding(.top, 6 * k)
                     Spacer(minLength: 0)
                 } else {
                     ZStack(alignment: .topTrailing) {
-                        OrbiStill(size: 126 * k, wave: face.scene.wave).widgetAccentable()
-                        OrbiTitle(text: face.line.text, width: 196 * k, size: 28 * k, maxLines: 4)
+                        OrbiStill(size: 114 * k, wave: face.scene.wave).padding(.top, 4 * k)
+                        OrbiTitle(text: face.line.text, width: 190 * k, size: 27 * k, maxLines: 4)
                             .padding(.top, 14 * k).padding(.leading, 4 * k)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }

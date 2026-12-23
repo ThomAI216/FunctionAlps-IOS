@@ -12,7 +12,7 @@ struct GutCheckinView: View {
         ZStack {
             if let model { GutCheckinScreen(model: model) { dismiss() } }
         }
-        .faWall()
+        .fuelSheet()
         .toolbar(.hidden, for: .navigationBar)
         .task {
             if model == nil {
@@ -122,8 +122,18 @@ struct GutRedFlagsCard: View {
 
     private var expanded: Bool { open || flags.any }
 
+    /// True on the gut page (a hairline block); the check-in keeps the small card.
+    var flat = false
+
     var body: some View {
-        FACard(padded: false) {
+        if flat {
+            PaperBlock { rows }
+        } else {
+            FACard(padded: false) { rows.padding(.horizontal, 14).padding(.vertical, 11) }
+        }
+    }
+
+    private var rows: some View {
             VStack(alignment: .leading, spacing: 10) {
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) { open.toggle() }
@@ -170,9 +180,6 @@ struct GutRedFlagsCard: View {
                     }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-        }
         .animation(.easeInOut(duration: 0.2), value: flags.any)
     }
 }
@@ -187,36 +194,22 @@ struct RatedMeal: Identifiable, Sendable, Equatable {
 struct GutCheckinScreen: View {
     @Bindable var model: GutCheckinViewModel
     let onSaved: () -> Void
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Spacer()
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.inkSecondary).frame(width: 36, height: 36)
-                    }
-                    .accessibilityLabel(String(localized: "action.close", defaultValue: "Close"))
-                }
-                .padding(.top, 4)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(String(localized: "gut.checkin.title", defaultValue: "How's your\ngut today?"))
-                        .font(FATypography.display(26, relativeTo: .title)).foregroundStyle(FAColor.ink).lineSpacing(3)
-                    Text(model.editing
-                         ? String(localized: "gut.checkin.editing", defaultValue: "Editing today's gut check-in · tweak anything and save.")
-                         : String(localized: "gut.checkin.intro", defaultValue: "Three quick reads · comfort, stool, and food reactions."))
-                        .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(FAColor.inkSecondary)
-                }
-                .padding(.top, 6)
-                .padding(.bottom, 4)
-
+        PaperScene(look: .green, minHeight: 320, wordsAtFoot: true, closes: true) {
+            PaperArt(.contour)
+        } words: {
+            PaperTitle(String(localized: "gut.checkin.title", defaultValue: "How's your\ngut today?"))
+            Text(model.editing
+                 ? String(localized: "gut.checkin.editing", defaultValue: "Editing today's gut check-in · tweak anything and save.")
+                 : String(localized: "gut.checkin.intro", defaultValue: "Three quick reads · comfort, stool, and food reactions."))
+                .font(FATypography.sans(15, relativeTo: .subheadline))
+        } sheet: {
                 ForEach(GutSchema.dimensions) { spec in
                     GutDimensionCard(spec: spec, answers: binding(spec.key), ratedMeals: spec.key == .reactions ? model.ratedMeals : [])
                 }
 
-                GutRedFlagsCard(flags: $model.redFlags)
+                GutRedFlagsCard(flags: $model.redFlags, flat: true)
 
                 notesBlock
 
@@ -235,10 +228,6 @@ struct GutCheckinScreen: View {
                 FAButton(title: model.isSaving ? String(localized: "action.saving", defaultValue: "Saving…") : String(localized: "gut.save", defaultValue: "Save gut check-in"), isLoading: model.isSaving, isEnabled: model.loaded) {
                     Task { if await model.save() { onSaved() } }
                 }
-                .padding(.top, 4)
-            }
-            .padding(.horizontal, FASpacing.md)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -269,10 +258,10 @@ struct GutDimensionCard: View {
     private func after(_ anchor: String) -> [GutPillModule] { visible.filter { $0.after == anchor } }
 
     var body: some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(spec.title).font(FATypography.title).foregroundStyle(FAColor.ink)
+                    Text(spec.title).font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(FAColor.ink)
                     Spacer()
                     Text(score.map(String.init) ?? "·")
                         .font(FATypography.headline)
@@ -335,9 +324,8 @@ struct GutDimensionCard: View {
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkMuted).accessibilityHidden(true)
                 }
-                .padding(10)
+                .padding(.vertical, 10)
                 .contentShape(Rectangle())
-                .modifier(FAGlassSurface(cornerRadius: 14, inset: true))
             }
             .buttonStyle(.plain)
             PillSelectView(title: nil, options: GutSchema.bristolOptions,
@@ -379,8 +367,6 @@ struct GutDimensionCard: View {
                 }
             }
         }
-        .padding(12)
-        .background(Color.white.opacity(0.45), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     static func feltSummary(_ r: MealReaction) -> String {

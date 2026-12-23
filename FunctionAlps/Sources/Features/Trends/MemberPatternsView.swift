@@ -8,7 +8,14 @@ struct MemberPatternsView: View {
 
     var body: some View {
         let trends = dependencies.trends
-        ZStack {
+        PaperScene(backLabel: String(localized: "trends.title", defaultValue: "Trends"), look: .targets, minHeight: 320, wordsAtFoot: true) {
+            PaperArt(.linked)
+        } words: {
+            PaperTitle(String(localized: "trends.patterns.title", defaultValue: "Patterns"))
+            Text(String(localized: "trends.patterns.intro", defaultValue: "Shared by your practitioner after review. These are counts from your own logs, not diagnoses."))
+                .font(FATypography.sans(15, relativeTo: .subheadline))
+                .fixedSize(horizontal: false, vertical: true)
+        } sheet: {
             if let page = trends.page {
                 content(page)
             } else if case .failed(let message) = trends.phase {
@@ -19,41 +26,26 @@ struct MemberPatternsView: View {
                 FALoadingState()
             }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task { await trends.loadIfNeeded() }
     }
 
+    @ViewBuilder
     private func content(_ page: TrendsEngine.Page) -> some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                TrendDetailHeader(title: String(localized: "trends.patterns.title", defaultValue: "Patterns")) {
-                    Text(String(localized: "trends.patterns.intro", defaultValue: "Shared by your practitioner after review. These are counts from your own logs, not diagnoses."))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if page.patterns.isEmpty {
-                    FACard {
-                        FAEmptyState(
-                            title: String(localized: "trends.patterns.empty.title", defaultValue: "Nothing shared yet"),
-                            message: String(localized: "trends.patterns.empty", defaultValue: "Your practitioner hasn't shared any patterns with you yet."),
-                            systemImage: "text.magnifyingglass")
-                    }
-                } else {
-                    ForEach(page.patterns) { pattern in card(pattern) }
-                }
-                Text(String(localized: "trends.patterns.note", defaultValue: "Only what your practitioner has reviewed and shared appears here."))
-                    .font(FATypography.sans(11.5, relativeTo: .caption))
-                    .foregroundStyle(FAColor.inkMuted)
-                    .padding(.horizontal, 6)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, FASpacing.navBarClearance)
+        if page.patterns.isEmpty {
+            FAEmptyState(
+                title: String(localized: "trends.patterns.empty.title", defaultValue: "Nothing shared yet"),
+                message: String(localized: "trends.patterns.empty", defaultValue: "Your practitioner hasn't shared any patterns with you yet."),
+                systemImage: "text.magnifyingglass")
+        } else {
+            ForEach(page.patterns) { pattern in card(pattern) }
         }
+        Text(String(localized: "trends.patterns.note", defaultValue: "Only what your practitioner has reviewed and shared appears here."))
+            .font(FATypography.sans(12, relativeTo: .caption))
+            .foregroundStyle(HomeTheme.day.muted)
     }
 
     private func card(_ pattern: SharedPattern) -> some View {
-        FACard {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
                 Text(pattern.title)
                     .font(FATypography.display(21, relativeTo: .title3))
@@ -64,7 +56,6 @@ struct MemberPatternsView: View {
                     .foregroundStyle(FAColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let shared = pattern.sharedAt {
-                    Divider().overlay(Color.white.opacity(0.7))
                     let date = shared.formatted(.dateTime.day().month(.abbreviated))
                     Text(String(localized: "trends.patterns.shared", defaultValue: "Shared \(date) by your practitioner"))
                         .font(FATypography.sans(11.5, relativeTo: .caption))

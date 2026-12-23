@@ -59,7 +59,7 @@ final class LocalNotifications {
     }
 
     /// One request, on top of what is pending (used right after a meal is logged).
-    func add(_ p: NotificationPlanner.Planned) async {
+    func add(_ p: NotificationPlanner.Planned, now: Bool = false) async {
         let content = UNMutableNotificationContent()
         content.title = p.title
         content.body = p.body
@@ -68,7 +68,8 @@ final class LocalNotifications {
         content.userInfo = ["route": p.route, "kind": p.kind.rawValue].merging(p.extra) { current, _ in current }
         content.categoryIdentifier = category(for: p.kind)
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: p.fireAt)
-        try? await center.add(UNNotificationRequest(identifier: Self.prefix + p.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+        let trigger: UNNotificationTrigger? = now ? nil : UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: Self.prefix + p.id, content: content, trigger: trigger))
     }
 
     /// Makes the pending `workout-*` requests equal the plan for `entries`: stale ones removed, wanted ones (re)added.
@@ -112,7 +113,7 @@ final class LocalNotifications {
 
     private func category(for kind: NotificationPlanner.Kind) -> String {
         switch kind {
-        case .morningCheckin, .middayCheckin, .eveningCheckin: Self.categoryCheckin
+        case .morningCheckin, .middayCheckin, .eveningCheckin, .walk: Self.categoryCheckin
         case .lunchNotLogged, .dinnerNotLogged: Self.categoryMeal
         case .mealReaction: Self.categoryReaction
         case .supplements: Self.categorySupplement

@@ -65,7 +65,7 @@ extension YourDaySnapshot {
             Stop(kind: .meal, name: String(localized: "widget.day.breakfast", defaultValue: "Breakfast"), minute: 450, length: 30),
             Stop(kind: .meal, name: String(localized: "widget.day.lunch", defaultValue: "Lunch"), minute: 750, length: 30),
             Stop(kind: .meal, name: String(localized: "widget.day.snack", defaultValue: "Snack"), minute: 960, length: 15),
-            Stop(kind: .move, name: String(localized: "widget.day.walk", defaultValue: "Walk"), minute: 1060, length: 30),
+            Stop(kind: .move, name: String(localized: "widget.day.walk", defaultValue: "Walk"), minute: 1060, length: 30, art: .walk),
             Stop(kind: .meal, name: String(localized: "widget.day.dinner", defaultValue: "Dinner"), minute: 1170, length: 30),
         ], actions: [])
     }

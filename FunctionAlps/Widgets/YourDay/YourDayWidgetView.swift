@@ -13,13 +13,13 @@ struct YourDayWidgetView: View {
         if let day = entry.day {
             let now = YourDayNow(day, at: entry.minute)
             face(day, now)
-                .containerBackground(for: .widget) { ground(now.part) }
+                .containerBackground(for: .widget) { ground(now.head.art) }
                 .widgetURL(family == .systemSmall && mealNow(now) ? Self.camera : Self.hub)
         } else {
             Text(String(localized: "widget.day.open", defaultValue: "Open the app once to see your day here"))
                 .font(.custom("DMSans-Regular", size: 15, relativeTo: .body))
                 .foregroundStyle(.white).multilineTextAlignment(.center).padding(16)
-                .containerBackground(for: .widget) { ground(.day) }
+                .containerBackground(for: .widget) { ground(nil) }
         }
     }
 
@@ -39,7 +39,7 @@ struct YourDayWidgetView: View {
 
     private func large(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
         VStack(spacing: 0) {
-            dial(day, now).frame(maxHeight: 214).layoutPriority(1)
+            dial(day, now).frame(maxHeight: 214).frame(maxWidth: .infinity).layoutPriority(1)
             HStack(spacing: 6) {
                 tick(now.headRow, day)
                 words(now, size: 23)
@@ -47,10 +47,6 @@ struct YourDayWidgetView: View {
             }
             .frame(minHeight: 52)
             .padding(.top, 6)
-            // The drawing stands at the right, above the line and never on it.
-            .background(alignment: .trailing) {
-                if !mealNow(now) { drawing(now).frame(width: 128, height: isSleep(now) ? 40 : 54).offset(x: 12) }
-            }
             if !now.rows.isEmpty {
                 rule.padding(.top, 6).padding(.bottom, 2)
                 ForEach(now.rows.prefix(2)) { row in line(row, day) }
@@ -66,7 +62,7 @@ struct YourDayWidgetView: View {
             dial(day, now)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 6) {
-                    words(now, size: 21).padding(.trailing, isPlan(now) || mealNow(now) ? 0 : 46)
+                    words(now, size: 21)
                     if let camera = Self.camera, mealNow(now) { Link(destination: camera) { cameraButton(46) } }
                 }
                 Spacer(minLength: 4)
@@ -84,27 +80,12 @@ struct YourDayWidgetView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 6)
-            // Beside the words, which may run over it a little; the plan's way passes under them.
-            .background(alignment: isPlan(now) ? .bottomTrailing : .topTrailing) {
-                if !mealNow(now) {
-                    drawing(now)
-                        .frame(width: isPlan(now) ? 206 : 128, height: isPlan(now) ? 84 : (isSleep(now) ? 42 : 76))
-                        .offset(x: isPlan(now) ? 16 : 20, y: isSleep(now) ? 14 : 0)
-                }
-            }
         }
         .foregroundStyle(.white)
         .padding(.leading, 10).padding(.trailing, 16).padding(.vertical, 10)
     }
 
     private var rule: some View { Rectangle().fill(Color.white.opacity(0.3)).frame(height: 0.75) }
-
-    private func isPlan(_ now: YourDayNow) -> Bool {
-        if case .plan = now.head { return true }
-        return false
-    }
-
-    private func isSleep(_ now: YourDayNow) -> Bool { now.head.art == .sleep }
 
     /// What follows, with its hour; the last thing of a day is bed.
     private func nextLine(_ day: YourDaySnapshot, _ now: YourDayNow) -> String? {
@@ -149,40 +130,11 @@ struct YourDayWidgetView: View {
 
     // MARK: Pieces
 
-    /// Nothing stands in the middle of the circle (owner, 2026-12-23): it is a clock, not a counter.
+    /// Only the drawing of the moment stands in the middle of the circle: it is a clock, not a counter.
     private func dial(_ day: YourDaySnapshot, _ now: YourDayNow) -> some View {
-        YourDayDial(day: day, minute: entry.minute)
+        YourDayCircle(day: day, minute: entry.minute, art: now.head.art)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(leftLine(now))
-    }
-
-    /// The drawing of the thing of the moment. A widget cannot play it: each entry shows it a little further on.
-    @ViewBuilder
-    private func drawing(_ now: YourDayNow) -> some View {
-        if let art = now.head.art {
-            let time: Double = 2 + Double(entry.minute) / 5 * 0.45
-            Canvas { context, size in
-                guard size.width > 1, size.height > 1 else { return }
-                var brush = FineBrush(context: context, tint: .white, size: size, t: time)
-                FineScene.draw(Self.kind(art), with: &brush)
-            }
-            .mask(LinearGradient(colors: [.white.opacity(0.35), .white], startPoint: .leading, endPoint: .center))
-            .accessibilityHidden(true)
-        } else {
-            Color.clear
-        }
-    }
-
-    private static func kind(_ art: YourDaySnapshot.Art) -> FineArtKind {
-        switch art {
-        case .food: .molecule
-        case .move: .move
-        case .breath: .breath
-        case .mind: .mind
-        case .sun: .sun
-        case .sleep: .sleep
-        case .plan: .ridge
-        }
     }
 
     private func mealNow(_ now: YourDayNow) -> Bool {
@@ -290,13 +242,17 @@ struct YourDayWidgetView: View {
 
     // MARK: Ground
 
-    private func ground(_ part: YourDayNow.Part) -> some View {
-        let colors: [UInt32] = switch part {
-        case .morning: [0x1C4B5C, 0x2F6E63, 0x9A7A42]
-        case .day: [0x0E3337, 0x1F5A3C, 0x4C8351]
-        case .afternoon: [0x5A2A12, 0xA24E16, 0xC9772E]
-        case .evening, .night: [0x141A38, 0x2B2F66, 0x5C4690]
+    /// The colour of the moment: the dark corner under the words, the light one opposite.
+    private func ground(_ art: YourDaySnapshot.Art?) -> some View {
+        let colors: [UInt32] = switch art {
+        case .sun?: [0x7A5006, 0xB07A00, 0xE3B21E]
+        case .food?: [0x0E3B39, 0x1F5A3C, 0x55874F]
+        case .walk?: [0x1C4E96, 0x7A3A58, 0xB84A12]
+        case .move?: [0x5A2408, 0xA24E16, 0xD47A24]
+        case .breath?, .mind?: [0x141A45, 0x2B2F6E, 0x5A4C86]
+        case .sleep?: [0x22135C, 0x45278A, 0x8C4FA8]
+        case .plan?, nil: [0x0E3337, 0x1F5A3C, 0x4C8351]
         }
-        return LinearGradient(colors: colors.map { Color.dayWidget($0) }, startPoint: .topLeading, endPoint: .bottomTrailing)
+        return LinearGradient(colors: colors.map { Color.dayWidget($0) }, startPoint: .bottomLeading, endPoint: .topTrailing)
     }
 }

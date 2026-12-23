@@ -5,9 +5,11 @@
 // credit on a context sent by the caller. So here: a signed-in member only, the food data read on the server under
 // their own row level security, a daily limit that fails closed, and a server switch that is off by default.
 //
-// SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract). Never OpenAI.
+// SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract). Never OpenAI. The one exception is the
+// owner's own account, see ../_shared/orbi-anthropic.ts.
 // Neither the question nor the answer is ever logged or stored.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
+import { ANTHROPIC_BUDGET_MS, askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
 import { type Card, type CardSource, dayFacts, fillCards, RECIPE_TAGS, readOnce, validRequests } from "./cards.ts"
 import { contextText, LIMITS, type MealRow, NUTRIENT_FIELDS, type Targets } from "./food.ts"
 import { fixedAnswer, type Lang, postcheckHit, precheck } from "./guard.ts"
@@ -160,10 +162,38 @@ export function readReply(content: string, lang: Lang): Reply {
 
 // ---- the whole turn --------------------------------------------------------------------------------------------
 
-export type Options = { enabled: boolean; now?: Date }
+/** The answer's text, or null when the provider refused. A silence past `timeout` throws, as before. */
+async function askInfomaniak(system: string, turns: { role: string; content: string }[], timeout: number): Promise<string | null> {
+  const resp = await fetch(`${BASE}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(timeout),
+    body: JSON.stringify({
+      model: TEXT_MODEL,
+      messages: [{ role: "system", content: system }, ...turns],
+      temperature: 0.2,
+      max_tokens: 500,
+      stream: false,
+      reasoning_effort: "none",
+      response_format: JSON_OBJECT_FORMAT,
+    }),
+  })
+  if (!resp.ok) {
+    // The status only: a provider's error body can quote the question back.
+    console.error("[nutrition-coach] Infomaniak error", resp.status)
+    return null
+  }
+  const msg = (await resp.json())?.choices?.[0]?.message ?? {}
+  const content = String(msg.content ?? "")
+  return !content && typeof msg.reasoning === "string" ? msg.reasoning.match(/\{[\s\S]*\}/)?.[0] ?? "" : content
+}
+
+/** `userId`: the signed-in account, as auth.getUser() verified it. */
+export type Options = { enabled: boolean; now?: Date; userId?: string }
 
 export async function runCoach(raw: unknown, store: CoachStore, options: Options): Promise<CoachResult> {
-  if (!options.enabled) return { status: 503, body: { error: "unavailable" } }
+  const anthropic = onAnthropic(options.userId)
+  if (!options.enabled && !anthropic) return { status: 503, body: { error: "unavailable" } }
   const input = validInput(raw)
   if (!input) return { status: 400, body: { error: "bad_request" } }
   const { lang } = input
@@ -189,31 +219,14 @@ export async function runCoach(raw: unknown, store: CoachStore, options: Options
   ])
   const context = contextText(meals, profile, input.timeZone, now, facts)
 
-  const resp = await fetch(`${BASE}/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
-    body: JSON.stringify({
-      model: TEXT_MODEL,
-      messages: [
-        { role: "system", content: systemPrompt(lang, input.topic, context) },
-        ...cleanHistory(input.messages).map((m) => ({ role: m.role, content: m.text })),
-      ],
-      temperature: 0.2,
-      max_tokens: 500,
-      stream: false,
-      reasoning_effort: "none",
-      response_format: JSON_OBJECT_FORMAT,
-    }),
-  })
-  if (!resp.ok) {
-    // The status only: a provider's error body can quote the question back.
-    console.error("[nutrition-coach] Infomaniak error", resp.status)
-    return { status: 502, body: { error: "model_failed" } }
+  const system = systemPrompt(lang, input.topic, context)
+  const turns = cleanHistory(input.messages).map((m) => ({ role: m.role, content: m.text }))
+  let content = anthropic ? await askAnthropic({ name: "nutrition-coach", system, messages: turns }) : null
+  if (content === null) {
+    const asked = await askInfomaniak(system, turns, anthropic ? MODEL_TIMEOUT_MS - ANTHROPIC_BUDGET_MS / 2 : MODEL_TIMEOUT_MS)
+    if (asked === null) return { status: 502, body: { error: "model_failed" } }
+    content = asked
   }
-  const msg = (await resp.json())?.choices?.[0]?.message ?? {}
-  let content = String(msg.content ?? "")
-  if (!content && typeof msg.reasoning === "string") content = msg.reasoning.match(/\{[\s\S]*\}/)?.[0] ?? ""
   const { asked, ...reply } = readReply(content, lang)
   const question = input.messages[input.messages.length - 1].text
   let cards: Card[] = []

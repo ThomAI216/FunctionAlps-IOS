@@ -3,6 +3,7 @@
 // The label they photographed wins. Every source may be silent: the answer is then what the others know. The model is an extra:
 // without the switch, the consent or a turn left today, the rest still answers. When nothing is sure, `can_search` tells the app
 // that supplement-research can look on the web.
+import { onAnthropic } from "../_shared/orbi-anthropic.ts"
 import { type AiOptions, lang } from "../food-day/ai.ts"
 import type { Result } from "../food-day/day.ts"
 import { type Db, must, patientId, readProfile } from "../food-day/member.ts"
@@ -124,7 +125,7 @@ export async function runIdentify(body: unknown, db: Db, options: AiOptions = {}
   const plansSoon = softRows(db, "member_supplements")
 
   let label = readLabel(asked.lines)
-  const aiOn = Deno.env.get("FOOD_LIFE_AI_ENABLED") === "true" && !!Deno.env.get("INFOMANIAK_AI_API_KEY")
+  const aiOn = onAnthropic(options.userId) || (Deno.env.get("FOOD_LIFE_AI_ENABLED") === "true" && !!Deno.env.get("INFOMANIAK_AI_API_KEY"))
   const [tidied, coded, nih, off] = await Promise.all([
     aiOn && label.safe.length >= 2 ? mayAsk().then((yes) => (yes ? tidyLabel(label, options) : label)) : label,
     // Our bank matches beginnings: a full code can only meet itself, a short one of 8 figures could begin a longer one.

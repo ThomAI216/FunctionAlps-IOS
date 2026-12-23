@@ -64,7 +64,8 @@ struct ReportDocView: View {
             ForEach(model.blocks) { block in
                 BlockSection(block: block, links: model.links, open: openResource, openSession: { router.push(.training($0)) })
             }
-            pdfButton(model)
+            // A report released without its file has no PDF to offer: this page is the report.
+            if model.entry?.document?.hasFile == true { pdfButton(model) }
         }
     }
 

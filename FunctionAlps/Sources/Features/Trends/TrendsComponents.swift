@@ -130,34 +130,3 @@ struct TrendCurve: View {
         .accessibilityHidden(true)
     }
 }
-
-/// "‹ Trends" over a detail page's title and its one-line subtitle.
-struct TrendDetailHeader<Subtitle: View>: View {
-    let title: String
-    @ViewBuilder let subtitle: Subtitle
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Button { dismiss() } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
-                    Text(String(localized: "trends.title", defaultValue: "Trends")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
-                }
-                .foregroundStyle(FAColor.forest)
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
-            Text(title)
-                .font(FATypography.display(34, relativeTo: .largeTitle))
-                .foregroundStyle(FAColor.ink)
-                .accessibilityAddTraits(.isHeader)
-            subtitle
-                .font(FATypography.sans(14, relativeTo: .subheadline))
-                .foregroundStyle(FAColor.inkSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}

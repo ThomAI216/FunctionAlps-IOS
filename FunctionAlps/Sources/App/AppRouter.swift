@@ -220,6 +220,9 @@ final class AppRouter {
 
     /// Home shows its evening look (near-black); the tab bar and the status bar follow while Home itself is on screen.
     var homeIsDark = false
+
+    /// Unread messages from the practice, as Home last read them; the profile orb shows them.
+    var unreadMessages = 0
     var showsDarkHome: Bool { homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true) }
 
     /// The pages of the check-in: they wear Home's look, and their own bar at the bottom.
@@ -559,7 +562,7 @@ struct MainTabView: View {
     @ViewBuilder
     private var profileOrb: some View {
         if router.isAtRoot, router.tab != .profile, !scroll.scrolled.contains(router.tab) {
-            ProfileOrb(initials: initials, onDeep: profileOnDeep) { router.tab = .profile }
+            ProfileOrb(initials: initials, onDeep: profileOnDeep, unread: router.unreadMessages) { router.tab = .profile }
                 .padding(.trailing, 14).padding(.top, 2)
                 .transition(.opacity)
         }
@@ -662,10 +665,15 @@ struct MainTabView: View {
             // (idempotent server-side) and read where the member stands — once per foreground.
             let track = dependencies.track
             Task { await track.foreground() }
+            let walks = dependencies.walks
+            Task { await walks.refresh() }
+            let backend = dependencies.backend
+            Task { await CoachFeature.refresh(backend) }
             Task { await widgets.send() }   // what was ticked on a widget without a connection
         }
         // The widget's day: written when the app has read it, and again with the last ticks as the member leaves.
         .onChange(of: dependencies.foodLife.version) { _, _ in YourDayWriter.write(dependencies) }
+        .onChange(of: dependencies.walks.walks) { _, _ in YourDayWriter.write(dependencies) }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { YourDayWriter.write(dependencies) }
         }
@@ -673,8 +681,9 @@ struct MainTabView: View {
             guard phase == .active else { return }
             dependencies.notifications.clearBadge()
             Task { await dependencies.notifications.refreshAuthorization() }
-            let track = dependencies.track
+            let track = dependencies.track, walks = dependencies.walks
             Task { await track.foreground() }
+            Task { await walks.refresh() }
         }
     }
 

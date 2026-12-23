@@ -229,6 +229,9 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload?
     /// A short-lived signed URL for an object of a document bucket (`document-releases`, `invoices`); other buckets throw.
     func signedDocumentURL(bucket: String, path: String) async throws -> URL
+    /// The HTML of a bank resource granted to the member (`clinic_resources` → bucket `member-resources`, both under
+    /// her own RLS). nil when there is no readable row or the file is not HTML.
+    func memberResourceHTML(resourceId: String) async throws -> String?
     /// `member_mark_document_seen(p_release_id)` — stamps the first and last open.
     func markDocumentSeen(releaseId: String) async throws
     /// `member_has_draft_plan()` — a plan exists but is still a draft (shown blurred, never its content).
@@ -262,6 +265,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
     /// `nutrition-coach`: one bounded answer about the member's own food log, read server-side under their session.
     /// Throws `CoachError` for the refusals it names. Default: not available.
     func askCoach(_ request: CoachRequest) async throws -> CoachReply
+    /// Whether the coach is open for the member signed in. Nothing is read or counted for it.
+    func coachIsOpen() async throws -> Bool
 
     // MARK: Account (feedback · consents · legal · data · deletion)
 
@@ -292,6 +297,9 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
     /// The sleep rows of the last couple of days, whatever wrote them — the morning check-in's prefill
     /// for a member whose wearable syncs server-side rather than through Apple Health on this phone.
     func wearableSleepRows(patientId: String, since: String) async throws -> [WearableNightRow]
+
+    /// The activities a wearable filed server-side since this moment (ISO 8601).
+    func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow]
 
     /// Today's focus (`member-daily-focus`). The day is computed once and then read back; `recompute`
     /// (sent after the morning check-in is saved or edited) recomputes it and retires what changed.
@@ -539,6 +547,7 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 extension FunctionAlpsBackend {
     func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws {}
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
+    func memberResourceHTML(resourceId: String) async throws -> String? { nil }
     func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal { NoteExtraction.Proposal() }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
     func checkinEvents(patientId: String, dimensions: [String], since: Date) async throws -> [CheckinEvent] { [] }
@@ -577,4 +586,10 @@ extension FunctionAlpsBackend {
 
     func mealDigestion(mealId: String) async throws -> MealDigestionProfile? { nil }
     func setGroceryChecked(patientId: String, list: GroceryList, target: GroceryTarget, checked: Bool) async throws { throw AppError.unknown(detail: "meal plan not supported") }
+}
+
+extension FunctionAlpsBackend {
+    /// None, for the samples and the tests that do not speak of them.
+    func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow] { [] }
+    func coachIsOpen() async throws -> Bool { false }
 }

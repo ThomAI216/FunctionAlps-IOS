@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The episode page's glass cards. Each renders only when the API sent its document. Text is the backend's;
+// The episode page's parts, hairline blocks on the cream. Each renders only when the API sent its document. Text is the backend's;
 // labels are the members web's `show.*` strings.
 
 /// The small grey uppercase label at the top of every card ("NOTES", "RESEARCH" …).
@@ -53,13 +53,12 @@ struct ShowNotesCard: View {
     let notes: ShowNotes
 
     var body: some View {
-        FACard(padded: false) {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 8) {
                 ShowCardLabel(text: String(localized: "show.notesEyebrow", defaultValue: "Notes"))
                 if !notes.summary.showIsBlank { ShowMarkdown(md: notes.summary) }
                 if !notes.keyActions.isEmpty { ShowBullets(items: notes.keyActions) }
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 }
@@ -86,7 +85,7 @@ struct ShowResearchCard: View {
     var body: some View {
         let cols = columns
         let current = cols.first { $0.id == selected } ?? cols.first
-        FACard(padded: false) {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 10) {
                 ShowCardLabel(text: String(localized: "show.researchEyebrow", defaultValue: "Research"),
                           trailing: research.references.isEmpty ? nil : sourcesLabel)
@@ -122,7 +121,6 @@ struct ShowResearchCard: View {
                         .font(FATypography.sans(10.5, relativeTo: .caption)).foregroundStyle(FAColor.stone)
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 
@@ -165,7 +163,7 @@ struct ShowExperimentCard: View {
     var body: some View {
         let days = guide.experiment.days
         let state = model.state
-        FACard(padded: false) {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 0) {
                 ShowCardLabel(text: "\(String(localized: "show.weekEyebrow", defaultValue: "The week")) · \(String(localized: "show.piece.experiment", defaultValue: "Experiment"))",
                           trailing: progressLabel(state, total: days.count))
@@ -191,7 +189,6 @@ struct ShowExperimentCard: View {
                     reminderRow
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 
@@ -297,7 +294,7 @@ struct ShowArticleCard: View {
     @State private var open = false
 
     var body: some View {
-        FACard(padded: false) {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 8) {
                 ShowCardLabel(text: String(localized: "show.articleEyebrow", defaultValue: "Article"))
                 Text(article.title.showIsBlank ? String(localized: "show.articleEyebrow", defaultValue: "Article") : article.title)
@@ -338,7 +335,6 @@ struct ShowArticleCard: View {
                     .padding(.top, 4)
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 
@@ -364,7 +360,7 @@ struct ShowFaqCard: View {
     @State private var open: Set<Int> = [0]
 
     var body: some View {
-        FACard(padded: false) {
+        PaperBlock {
             VStack(alignment: .leading, spacing: 0) {
                 ShowCardLabel(text: String(localized: "show.faqEyebrow", defaultValue: "FAQ"))
                 Text(String(localized: "show.faqTitle", defaultValue: "Your questions"))
@@ -396,7 +392,6 @@ struct ShowFaqCard: View {
                     .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Color(hex: 0x1A1A16, opacity: 0.06)).frame(height: 1) } }
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 }

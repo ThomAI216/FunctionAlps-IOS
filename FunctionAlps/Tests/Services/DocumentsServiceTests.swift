@@ -158,7 +158,7 @@ struct DocumentsServiceTests {
         #expect(backend.seen.isEmpty)
     }
 
-    @Test func aLinkOpensTheMembersSiteAndAPlanOpensThePlan() async {
+    @Test func aLibraryLinkOpensTheReaderAndAPlanOpensThePlan() async {
         let backend = StubBackend(); backend.patientId = "p"
         backend.documents = [
             MemberDocument(id: "l", kind: .resource, title: "Res", sentAt: Date(timeIntervalSince1970: 1_700_000_000), hasFile: false, linkPath: "/dashboard/library/x"),
@@ -168,9 +168,21 @@ struct DocumentsServiceTests {
         await service.load()
         let model = DocumentsViewModel(service: service)
         await model.open(model.visible[0])
-        #expect(model.page?.url.absoluteString == "https://members.functionalps.ch/dashboard/library/x")
+        #expect(model.articleToShow == "x" && model.page == nil)
         await model.open(model.visible[1])
         #expect(model.showPlan)
+    }
+
+    @Test func aResourceTheAppCannotReadOpensOnTheMembersSite() async {
+        let id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        let backend = StubBackend(); backend.patientId = "p"
+        backend.documents = [MemberDocument(id: "r", kind: .resource, title: "Res", sentAt: Date(timeIntervalSince1970: 1_700_000_000), hasFile: false, linkPath: "/dashboard/resources/\(id)")]
+        let service = make(backend)
+        await service.load()
+        let model = DocumentsViewModel(service: service)
+        await model.open(model.visible[0])
+        #expect(model.page?.url.absoluteString == "https://members.functionalps.ch/dashboard/resources/\(id)")
+        #expect(model.htmlPage == nil && backend.seen == ["r"])
     }
 
     @Test func aDocumentWithNothingToOpenSetsAnErrorAndIsNotMarkedSeen() async {

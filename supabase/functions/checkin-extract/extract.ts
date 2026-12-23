@@ -3,7 +3,8 @@
 // can say way more, and we will extract from it."
 //
 // SOVEREIGN: the note goes to the Infomaniak AI product only (Qwen 3.8, the same model and key as
-// preprocess-meal). Never OpenAI, never a third party: a day's note is patient data.
+// preprocess-meal). Never OpenAI, never a third party: a day's note is patient data. The one exception is the
+// owner's own account, see ../_shared/orbi-anthropic.ts.
 //
 // WHAT IT DOES NOT DO: it never scores, rates or interprets. It maps what the member SAID to the answers they
 // would have picked themselves ("I was exhausted by 3 pm" → Energy: Drained, dip in the afternoon), and the
@@ -13,6 +14,8 @@
 // so the questions are never copied here. It is bounded and every answer read back is checked against it:
 // a key the menu does not offer is dropped, never passed on.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
+import { askAnthropic, onAnthropic } from "../_shared/orbi-anthropic.ts"
+
 const PRODUCT = Deno.env.get("INFOMANIAK_AI_PRODUCT_ID") ?? Deno.env.get("INFOMANIAK_PRODUCT_ID") ?? "108797"
 const API_KEY = Deno.env.get("INFOMANIAK_AI_API_KEY")
 export const TEXT_MODEL = Deno.env.get("SOVEREIGN_CHAT_MODEL") ?? "Qwen/Qwen3.8-27B-FP8"
@@ -111,7 +114,8 @@ function filterToMenu(raw: unknown, menu: Menu): { sliders: Record<string, numbe
   return out
 }
 
-export async function extractFromNote(input: ExtractInput): Promise<ExtractResult> {
+/** `userId`: the signed-in account, as auth.getUser() verified it. */
+export async function extractFromNote(input: ExtractInput, userId?: string): Promise<ExtractResult> {
   if (!API_KEY) return { status: 500, body: { error: "INFOMANIAK_AI_API_KEY not configured in Supabase secrets" } }
   const note = typeof input.note === "string" ? input.note.trim() : ""
   if (note.length < 3) return { status: 400, body: { error: "The note is too short or empty" } }
@@ -120,6 +124,14 @@ export async function extractFromNote(input: ExtractInput): Promise<ExtractResul
   if (!menu) return { status: 400, body: { error: "The menu is missing or malformed" } }
 
   const userMessage = `MENU\n${menuText(menu)}\n\nWHAT THE MEMBER SAID ABOUT THEIR DAY:\n"""\n${note}\n"""`
+  if (onAnthropic(userId)) {
+    const text = await askAnthropic({ name: "checkin-extract", system: SYSTEM_PROMPT, messages: [{ role: "user", content: userMessage }] })
+    try {
+      if (text) return { status: 200, body: filterAnswers(JSON.parse(stripFences(text)), menu) }
+    } catch {
+      // No JSON: the usual model answers.
+    }
+  }
   const resp = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One episode of the show (approved mockup "iOS app — an episode", 2026-10-03): back to the Library, the replay with
-/// its chapters, "Pillar · Episode N · 30 min", the serif title, then glass cards in order — Notes, Research, The
+/// its chapters, "Pillar · Episode N · 30 min", the serif title, then in order — Notes, Research, The
 /// week (the one-week experiment), Article, FAQ. A document the API did not send is simply not there.
 struct ShowEpisodeView: View {
     @Environment(AppDependencies.self) private var dependencies
@@ -17,8 +17,8 @@ struct ShowEpisodeView: View {
                     ShowComingSoonCard()
                     Button { dismiss() } label: {
                         Text(String(localized: "show.backToLibrary", defaultValue: "Back to the Library"))
-                            .font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(FAColor.forest)
-                            .faFrost(cornerRadius: 14, horizontal: 14, vertical: 8)
+                            .font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.green)
+                            .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
                 }
@@ -29,7 +29,7 @@ struct ShowEpisodeView: View {
                 FALoadingState()
             }
         }
-        .faWall()
+        .fuelSheet()
         // The standard iOS navigation bar and its back button (owner, 2026-10-12: the small custom back control was poor):
         // a 44 pt target that stays put while the page scrolls, VoiceOver and Dynamic Type for free, native swipe back.
         .navigationBarTitleDisplayMode(.inline)
@@ -86,18 +86,15 @@ private struct ShowEpisodeScreen: View {
                 .font(FATypography.sans(9.5, .bold, relativeTo: .caption2)).tracking(1.3)
                 .foregroundStyle(FALibraryColor.gold)
             Text(card.title.pick(model.lang))
-                .font(FATypography.display(24, relativeTo: .title))
-                .foregroundStyle(FAColor.ink)
+                .font(FATypography.display(36, relativeTo: .largeTitle))
+                .foregroundStyle(HomeTheme.day.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The gold kicker does not read on the photo wall without the card frost.
-        .faFrost(cornerRadius: 18, horizontal: 14, vertical: 12)
         .padding(.top, 2)
         if !episode.member && episode.research == nil && episode.article == nil && episode.guide == nil && episode.faq == nil {
             Text(String(localized: "show.membersNoteApp", defaultValue: "The research, article, experiment and FAQ open for signed-in members."))
-                .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
-                .faFrost()
+                .font(FATypography.sans(13, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted)
         }
         if let notes = episode.showNotes?.pick(model.lang), !notes.summary.showIsBlank || !notes.keyActions.isEmpty {
             ShowNotesCard(notes: notes)

@@ -4,7 +4,7 @@ import SafariServices
 /// "Documents": everything the care team released to the member, newest first, filtered by kind. Each row has a
 /// small sheet of paper in the kind's colour; the kind's NAME and a "New" label carry the meaning, never
 /// the colour alone (rule 10). A file opens as a signed URL, a link on the members site, the plan on its own page,
-/// all in the in-app browser; the first open is recorded.
+/// all in the app where the app can show it, else in the in-app browser; the first open is recorded.
 struct DocumentsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -116,10 +116,25 @@ private struct DocumentPresentations: ViewModifier {
     let model: DocumentsViewModel?
     @Environment(AppRouter.self) private var router
 
+    // In three steps: as one chain it was too long for the compiler.
     func body(content: Content) -> some View {
+        alerted(routed(sheets(content)))
+    }
+
+    private var page: Binding<DocumentsViewModel.Page?> { Binding(get: { model?.page }, set: { model?.page = $0 }) }
+    private var htmlPage: Binding<DocumentsViewModel.HTMLPage?> { Binding(get: { model?.htmlPage }, set: { model?.htmlPage = $0 }) }
+    private var hasError: Binding<Bool> { Binding(get: { model?.openError != nil }, set: { if !$0 { model?.dismissError() } }) }
+
+    private func sheets(_ content: some View) -> some View {
         content
-            .sheet(item: Binding(get: { model?.page }, set: { model?.page = $0 })) { page in
-                DocumentSafariView(url: page.url).ignoresSafeArea()
+            .sheet(item: page) { page in DocumentSafariView(url: page.url).ignoresSafeArea() }
+            .sheet(item: htmlPage) { page in DocumentHTMLSheet(title: page.title, html: page.html) }
+    }
+
+    private func routed(_ content: some View) -> some View {
+        content
+            .onChange(of: model?.articleToShow) { _, slug in
+                if let slug { model?.articleToShow = nil; router.push(.read(slug)) }
             }
             .onChange(of: model?.showPlan ?? false) { _, show in
                 if show { model?.showPlan = false; router.push(.carePlan) }
@@ -127,14 +142,14 @@ private struct DocumentPresentations: ViewModifier {
             .onChange(of: model?.reportToShow) { _, id in
                 if let id { model?.reportToShow = nil; router.push(.reportDoc(id)) }
             }
-            .alert(
-                String(localized: "documents.open.error.title", defaultValue: "Couldn't open this document"),
-                isPresented: Binding(get: { model?.openError != nil }, set: { if !$0 { model?.dismissError() } })
-            ) {
-                Button(String(localized: "action.ok", defaultValue: "OK"), role: .cancel) {}
-            } message: {
-                Text(model?.openError?.userMessage ?? "")
-            }
+    }
+
+    private func alerted(_ content: some View) -> some View {
+        content.alert(String(localized: "documents.open.error.title", defaultValue: "Couldn't open this document"), isPresented: hasError) {
+            Button(String(localized: "action.ok", defaultValue: "OK"), role: .cancel) {}
+        } message: {
+            Text(model?.openError?.userMessage ?? "")
+        }
     }
 }
 

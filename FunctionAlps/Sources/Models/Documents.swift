@@ -144,6 +144,14 @@ enum DocumentDestination: Sendable, Equatable {
     case browser(URL)
     /// The current plan: the app's own plan page.
     case plan
+    /// A library article: the app's own reader.
+    case article(slug: String)
+    /// A consultation report with no frozen PDF: the app's own report page, `web` when it has nothing to lay out.
+    case report(id: String, web: URL)
+    /// A resource of the practice's bank: its file is read from storage, `web` when it cannot be.
+    case resource(id: String, web: URL)
+    /// That file, read: a self-contained HTML page shown in the app.
+    case html(String)
 }
 
 enum DocumentsLogic {
@@ -205,7 +213,25 @@ enum DocumentsLogic {
             return allowedBuckets.contains(bucket) ? .sign(bucket: bucket, path: path) : .unavailable
         }
         if doc.kind == .carePlan { return .destination(.plan) }
-        if let url = webURL(linkPath: file?.linkPath ?? doc.linkPath) { return .destination(.browser(url)) }
+        if let url = webURL(linkPath: file?.linkPath ?? doc.linkPath) { return .destination(linkDestination(url)) }
         return .unavailable
+    }
+
+    /// The app's own page for a members-site link, when it has one; else the link in the in-app browser.
+    static func linkDestination(_ url: URL) -> DocumentDestination {
+        let parts = url.pathComponents.filter { $0 != "/" }
+        if parts == ["dashboard", "plan"] { return .plan }
+        guard parts.count == 3 else { return .browser(url) }
+        let key = parts[2]
+        switch (parts[0], parts[1]) {
+        case ("dashboard", "library"), ("open", "library"):
+            return ShowLogic.isSlug(key) ? .article(slug: key) : .browser(url)
+        case ("dashboard", "reports"):
+            return UUID(uuidString: key) == nil ? .browser(url) : .report(id: key.lowercased(), web: url)
+        case ("dashboard", "resources"):
+            return UUID(uuidString: key) == nil ? .browser(url) : .resource(id: key.lowercased(), web: url)
+        default:
+            return .browser(url)
+        }
     }
 }

@@ -6,6 +6,8 @@ struct ProfileOrb: View {
     let initials: String
     /// White, over a picture or a deep colour.
     let onDeep: Bool
+    /// Messages from the practice not read yet: a small dot with their number.
+    var unread = 0
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -27,9 +29,23 @@ struct ProfileOrb: View {
             .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink)
             .frame(width: 54, height: 54)
             .contentShape(Circle())
+            .overlay(alignment: .topTrailing) { badge }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "tab.profile", defaultValue: "Profile"))
+        .accessibilityValue(unread > 0 ? String(localized: "profile.unread", defaultValue: "Unread messages: \(unread)") : "")
+    }
+
+    @ViewBuilder
+    private var badge: some View {
+        if unread > 0 {
+            Text(verbatim: unread > 9 ? "9+" : String(unread))
+                .font(.system(size: 11, weight: .bold)).foregroundStyle(Color.white)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 17, minHeight: 17)
+                .background(Color(hex: 0xD9480F), in: Capsule())
+                .allowsHitTesting(false)
+        }
     }
 
     /// Rings of dots; the light goes down the sphere and comes back. The middle stays quiet behind the initials.

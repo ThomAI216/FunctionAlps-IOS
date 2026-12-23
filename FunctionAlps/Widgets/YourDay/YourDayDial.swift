@@ -20,7 +20,6 @@ struct YourDayDial: View {
             let radius: Double = side / 2 - side * 0.045
             for index in 0..<Self.count { bar(index, &context, center, radius) }
             if !plain {
-                for hour in 0..<24 { tick(hour, &context, center, radius) }
                 for action in day.actions { dot(action, &context, center, radius, side) }
             }
         }
@@ -65,11 +64,11 @@ struct YourDayDial: View {
         let stop = day.stops.first { YourDayNow.span($0.minute - 7, at) < max(30, $0.length) }
         if let stop {
             let light = asleep ? YourDayNow.Light.past : YourDayNow.light(minute: stop.minute, length: stop.length, now: minute, wake: day.wake)
-            if light == .past { return Look(color: tint(0xC9D1CC), length: 0.17, alpha: 0.5) }
+            if light == .past, stop.done != true { return Look(color: tint(0xC9D1CC), length: 0.17, alpha: 0.5) }
             return Look(color: tint(color(stop.kind)), length: 0.29, alpha: 1)
         }
         let past = asleep || place < passed
-        if past { return Look(color: tint(0xC9D1CC), length: 0.075, alpha: 0.36) }
+        if past { return Look(color: tint(0xC9D1CC), length: 0.075, alpha: 0.4) }
         let along: Double = Double(place) / Double(max(1, whole))
         return Look(color: green(along), length: 0.115 + 0.02 * sin(Double(index) * 0.9), alpha: plain ? 0.5 : 0.95)
     }
@@ -78,14 +77,6 @@ struct YourDayDial: View {
     private func green(_ along: Double) -> Color {
         guard !plain else { return .white }
         return Color(.sRGB, red: (184 - 104 * along) / 255, green: (240 - 18 * along) / 255, blue: (120 + 58 * along) / 255, opacity: 1)
-    }
-
-    /// One small dot an hour against the ring; midnight, 6, noon and 18 are a little stronger. Nothing else stands inside.
-    private func tick(_ hour: Int, _ context: inout GraphicsContext, _ center: Double, _ radius: Double) {
-        let main = hour % 6 == 0
-        let half: Double = radius * (main ? 0.015 : 0.0085)
-        let place = point(angle(Double(hour * 60)), radius * 0.665, center)
-        context.fill(Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2)), with: .color(.white.opacity(main ? 0.95 : 0.5)))
     }
 
     private func color(_ kind: YourDaySnapshot.Kind) -> UInt32 {

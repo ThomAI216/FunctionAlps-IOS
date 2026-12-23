@@ -626,6 +626,14 @@ struct SupabaseBackend: FunctionAlpsBackend {
         try await functions.invoke("checkin-extract", body: CheckinExtractBody(note: note, locale: locale, menu: menu), snakeCase: false)
     }
 
+    private struct CoachProbe: Encodable, Sendable { let probe = true }
+    private struct CoachDoor: Decodable, Sendable { let open: Bool }
+
+    func coachIsOpen() async throws -> Bool {
+        let door: CoachDoor = try await functions.invoke("nutrition-coach", body: CoachProbe(), snakeCase: false)
+        return door.open
+    }
+
     func askCoach(_ request: CoachRequest) async throws -> CoachReply {
         let reply = try await functions.invokeAccepting([403, 429], "nutrition-coach", body: request, snakeCase: false)
         if reply.status == 429 { throw CoachError.dailyLimit }
@@ -2048,6 +2056,17 @@ struct SupabaseBackend: FunctionAlpsBackend {
         return try await storage.signedURL(bucket: bucket, path: path, expiresIn: DocumentsLogic.signedURLSeconds)
     }
 
+    private struct ResourceFileRow: Decodable, Sendable { let storagePath: String? }
+
+    func memberResourceHTML(resourceId: String) async throws -> String? {
+        let rows: [ResourceFileRow] = try await rest.select("clinic_resources", query: [
+            PG.select("storage_path"), PG.eq("id", resourceId), PG.eq("status", "published"),
+        ])
+        guard let path = rows.first?.storagePath, path.lowercased().hasSuffix(".html") else { return nil }
+        let data = try await storage.download(bucket: "member-resources", path: path)
+        return String(data: data, encoding: .utf8)
+    }
+
     func markDocumentSeen(releaseId: String) async throws {
         _ = try await rest.rpcRaw("member_mark_document_seen", body: ReleaseBody(pReleaseId: releaseId))
     }
@@ -2331,6 +2350,14 @@ struct SupabaseBackend: FunctionAlpsBackend {
             PG.select("day,data_type_id,data_source_id,value,timezone_offset"), PG.eq("patient_id", patientId),
             PG.inList("data_type_id", WearableNightAssembler.typeIds.map(String.init)), PG.gte("day", since),
             PG.order("day", descending: true),
+        ])
+    }
+
+    func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow] {
+        try await rest.select("wearable_epoch", query: [
+            PG.select("start_ts,end_ts,value_text"), PG.eq("patient_id", patientId),
+            PG.eq("data_type_id", String(WearableActivityRow.typeId)), PG.gte("start_ts", since),
+            PG.order("start_ts"),
         ])
     }
 

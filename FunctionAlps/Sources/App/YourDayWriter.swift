@@ -9,7 +9,9 @@ enum YourDayWriter {
         guard life.read != nil else { return }   // nothing read yet: what the widget has stays
         guard YourDay.told(life.read) else { return clear() }
         let date = PlanLogic.dayKey(Date())
-        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
+        let planned = YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
+        dependencies.walks.setMeals(planned)
+        let day = planned.adding(dependencies.walks.walks)
         guard let made = snapshot(day, actions: HomeRows.dots(dependencies), arts: arts(dependencies), plan: plan(dependencies, today: date), date: date) else { return }
         guard made != YourDayStore.read() else { return }
         YourDayStore.write(made)
@@ -53,7 +55,8 @@ enum YourDayWriter {
         guard let wake = day.wake, let bed = day.bed, wake != bed else { return nil }
         let stops: [YourDaySnapshot.Stop] = day.moments.compactMap { moment in
             guard let drawn = Self.kind(moment.kind) else { return nil }
-            return YourDaySnapshot.Stop(kind: drawn, name: moment.title ?? DialWords.name(moment), minute: moment.start, length: moment.length)
+            return YourDaySnapshot.Stop(kind: drawn, name: moment.title ?? DialWords.name(moment), minute: moment.start, length: moment.length, done: moment.counted ? true : nil,
+                                        art: DialIcons.symbol(moment) == "figure.walk" ? .walk : nil)
         }
         let list: [YourDaySnapshot.Action] = actions.filter { !$0.name.isEmpty }.map { action in
             YourDaySnapshot.Action(id: action.id, name: action.name, minute: DialClock.wrap(Int((action.hour * 60).rounded())), timed: action.timed, done: action.done, art: arts[action.id])

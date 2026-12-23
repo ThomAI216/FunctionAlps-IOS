@@ -18,7 +18,7 @@ Deno.serve(async (req: Request) => {
   try {
     const { data: { user }, error } = await createUserScopedClient(req).auth.getUser()
     if (error || !user) return json({ error: "Unauthorized" }, 401)
-    const { status, body } = await extractFromNote((await req.json()) as ExtractInput)
+    const { status, body } = await extractFromNote((await req.json()) as ExtractInput, user.id)
     return json(body, status)
   } catch (err) {
     console.error("[checkin-extract]", String(err).slice(0, 300))

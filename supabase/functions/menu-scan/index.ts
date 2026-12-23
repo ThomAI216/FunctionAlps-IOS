@@ -4,4 +4,4 @@
 import { memberDoor } from "../food-day/http.ts"
 import { LIMITS, runMenuScan } from "./scan.ts"
 
-Deno.serve(memberDoor("menu-scan", LIMITS.bodyChars, (body, db) => runMenuScan(body, db)))
+Deno.serve(memberDoor("menu-scan", LIMITS.bodyChars, (body, db, userId) => runMenuScan(body, db, { userId })))

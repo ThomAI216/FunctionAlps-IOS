@@ -78,6 +78,22 @@ final class HealthKitReader: @unchecked Sendable {
         return out.map { (day: $0.0, value: $0.1) }
     }
 
+    /// The day's steps in stretches of five minutes, phone and watch counted once. Nil when Health cannot be read (a locked phone).
+    func stepBuckets(from start: Date, to end: Date) async -> [WalkFinder.Bucket]? {
+        let window = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(.stepCount), predicate: window),
+            options: .cumulativeSum,
+            anchorDate: start,
+            intervalComponents: DateComponents(minute: WalkFinder.step)
+        )
+        guard let collection = try? await descriptor.result(for: store) else { return nil }
+        return collection.statistics().compactMap { stats in
+            guard let steps = stats.sumQuantity()?.doubleValue(for: .count()), steps > 0 else { return nil }
+            return WalkFinder.Bucket(minute: Int(stats.startDate.timeIntervalSince(start) / 60), steps: Int(steps.rounded()))
+        }
+    }
+
     // MARK: Sleep
 
     /// Every sleep sample in the window, mapped to the app's stages (the Watch writes core/deep/REM/awake;

@@ -14,6 +14,8 @@ struct HomeDayCard: View {
     let failed: Bool
     /// The page behind Home's card: every action of the day, each name opening how to do it.
     var whole = false
+    /// On Home, where the circle is the top of the page: the card holds the lines only.
+    var bare = false
     /// A sentence above the actions, when the day has one.
     var note: String?
     let onRetry: () -> Void
@@ -30,12 +32,14 @@ struct HomeDayCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today))
+        let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today)).adding(dependencies.walks.walks)
         let told = YourDay.told(life.read)
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
         VStack(spacing: 4) {
-            if !whole { title.padding(.horizontal, 20) }
-            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
+            if !bare {
+                if !whole { title.padding(.horizontal, 20) }
+                circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed))
+            }
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
                 if let note {
@@ -43,9 +47,10 @@ struct HomeDayCard: View {
                 }
                 // Whole: the order of the day, and nothing moves when it is ticked.
                 list(whole ? all : HomeDay.listed(HomeDay.shown(all, now: now, held: held, last: last), held: held))
+                walked
                 footer(left: HomeDay.left(all, now: now))
             }
-            .padding(.horizontal, 20).padding(.top, 8)
+            .padding(.horizontal, 20).padding(.top, bare ? 0 : 8)
         }
         .foregroundStyle(Color.white)
         .padding(.top, 14).padding(.bottom, 10)
@@ -154,6 +159,34 @@ struct HomeDayCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: What the watch counted
+
+    /// The day's latest walk or activity, already done: nothing to tick. A tap asks how they feel now.
+    @ViewBuilder
+    private var walked: some View {
+        if let walk = dependencies.walks.walks.last {
+            NavigationLink(value: Route.feel) {
+                HStack(spacing: HomeDayRow.gap) {
+                    Image(systemName: WalkWords.symbol(walk.kind)).font(.system(size: 16, weight: .semibold))
+                        .frame(width: HomeDayRow.mark, height: HomeDayRow.mark)
+                        .background(DialTint.color(.training).opacity(0.85), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(WalkWords.name(walk)).font(FATypography.sans(17, relativeTo: .body))
+                        Text(WalkWords.figures(walk)).font(FATypography.sans(14, relativeTo: .footnote)).opacity(0.85)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(String(localized: "feel.title", defaultValue: "How do you feel?"))
+        }
     }
 
     // MARK: The line at the bottom

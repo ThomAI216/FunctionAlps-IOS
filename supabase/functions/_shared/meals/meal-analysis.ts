@@ -39,6 +39,7 @@ import { priceSovereign, type Candidate, type ReferenceDb, type SovereignCounts,
 import { matchProtocols, type ProtocolFlag } from "./protocol-foods.ts"
 import { sanitiseCoverage, sanitiseCoverageNote, type Coverage } from "./meal-coverage.ts"
 import { buildIdentifyUserParts, MAX_IDENTIFY_IMAGES } from "./identify-parts.ts"
+import { askAnthropic, orbiModel } from "../orbi-anthropic.ts"
 import { applyStatedGrams, stripTrailingQuantity, type StatedItem } from "./stated-items.ts"
 
 // The Edge Runtime injects `Supabase.ai`; `deno check` has no types for it. This
@@ -364,7 +365,12 @@ export type IdentifyFailure = {
 
 export type IdentifyResult = IdentifySuccess | IdentifyFailure
 
-export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult> {
+/**
+ * `mayAnthropic`: whether this meal's owner is an account of ORBI_ANTHROPIC_USER_IDS (../orbi-anthropic.ts), asked only once
+ * OpenAI has refused. For that account Claude reads the photo then (owner, 2026-12-23: "au cas où on n'a plus de OpenAI"); for every
+ * other member the fallback stays Infomaniak alone, as the published consents say.
+ */
+export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Promise<boolean>): Promise<IdentifyResult> {
   const { imageBase64, imageBase64s, imageUrl, description, statedItems } = input
   const stated = statedItems ?? []
 
@@ -499,6 +505,23 @@ export async function identifyMeal(input: IdentifyInput): Promise<IdentifyResult
     // 429 or 5xx from the primary: the same request, once, to the sovereign
     // fallback — while there is budget for it. A 4xx that is not 429 means the
     // REQUEST is wrong and would be just as wrong there.
+    // No credit left is a 429; a key that is gone is a 401 or 403.
+    if (!resp.ok && UPSTREAM.openai && [401, 402, 403, 429].concat(resp.status >= 500 ? [resp.status] : []).includes(resp.status) && mayAnthropic && (await mayAnthropic().catch(() => false))) {
+      const refused = resp.status
+      const text = await askAnthropic({
+        name: "identify",
+        system: SYSTEM,
+        messages: [{ role: "user", content: userParts.map((p) => (p.type === "text" ? p.text : "")).filter(Boolean).join("\n") }],
+        images: imageUrl ? [imageUrl] : base64s.slice(0, MAX_IDENTIFY_IMAGES),
+        // A part of the time is kept for Infomaniak.
+        budgetMs: Math.max(2_000, (deadline - Date.now()) * 0.7),
+      })
+      if (text !== null) {
+        primaryRefusal = { model, status: refused }
+        model = orbiModel()
+        resp = new Response(JSON.stringify({ choices: [{ message: { content: text } }] }), { status: 200 })
+      }
+    }
     const worthFallback = !resp.ok && (resp.status === 429 || resp.status >= 500)
     if (worthFallback && fallback && deadline - Date.now() > 1000) {
       primaryRefusal = { model, status: resp.status }

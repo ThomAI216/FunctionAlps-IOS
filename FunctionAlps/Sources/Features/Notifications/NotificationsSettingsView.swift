@@ -98,6 +98,10 @@ struct NotificationsSettingsView: View {
             toggleRow(String(localized: "notif.row.workouts", defaultValue: "Workout reminders"),
                       sub: String(localized: "notif.row.workouts.sub", defaultValue: "At the time your practitioner set, or 08:00 when there is none"),
                       on: Binding(get: { service.workoutRemindersEnabled }, set: { service.setWorkoutReminders($0) }))
+                .profileRowLine()
+            toggleRow(String(localized: "notif.row.walks", defaultValue: "Your walks"),
+                      sub: String(localized: "notif.row.walks.sub", defaultValue: "After a meal, or when you walk for long"),
+                      on: Binding(get: { service.walksEnabled }, set: { service.setWalks($0) }))
                 .profileRowLine(last: true)
         }
     }
