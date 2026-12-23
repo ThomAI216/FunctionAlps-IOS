@@ -98,7 +98,8 @@ final class MoleculeStage {
 
     func figures(_ cast: MoleculeDriftCast, in field: MoleculeDriftLayout.Field) -> [MoleculeFigure] {
         if let made, made.cast == cast, made.field == field { return made.figures }
-        let spots = MoleculeDriftLayout.arrange(cast.items, in: field)
+        let main = MoleculeDriftLayout.arrange(cast.items, in: field)
+        let spots = main + MoleculeDriftLayout.sprinkle(cast.crowd, among: main, in: field)
         let wait: Double = min(0.26, 3.2 / Double(max(1, spots.count)))
         let figures = spots.enumerated().map { MoleculeFigure($0.element, delay: 0.15 + Double($0.offset) * wait) }
         made = (cast, field, figures)
