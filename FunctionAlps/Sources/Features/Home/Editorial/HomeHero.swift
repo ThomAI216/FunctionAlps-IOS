@@ -64,11 +64,15 @@ struct HomeHero: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .font(FATypography.sans(15, relativeTo: .subheadline))
-            Text(verbatim: name.isEmpty ? greeting : "\(greeting),\n\(name)")
-                .font(FATypography.display(35, relativeTo: .largeTitle))
-                .lineLimit(name.isEmpty ? 2 : 3).minimumScaleFactor(0.75)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            // Two lines of their own: a long greeting gets smaller, it never breaks in two.
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: name.isEmpty ? greeting : greeting + ",")
+                if !name.isEmpty { Text(verbatim: name) }
+            }
+            .font(FATypography.display(35, relativeTo: .largeTitle))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             if let trackDay {
                 track(trackDay)
             } else if let line {
