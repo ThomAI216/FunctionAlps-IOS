@@ -143,7 +143,8 @@ insert into nb_nutrients (key, name, group_code, unit, kind, usda_nutrient_id, s
   ('ara_epa_ratio', 'ARA : EPA ratio', 'omega_metric', 'ratio', 'computed', null, '141', '{"op": "ratio", "den": "epa_g", "num": "ara_g"}'::jsonb);
 
 -- nutrient_reference_intakes_daily as it stands before this migration.
-insert into nutrient_reference_intakes_daily (nutrient_key, set_code, sex, life_stage, kind, amount, amount_max, unit, citation, note) values
+insert into nutrient_reference_intakes (nutrient_id, set_code, sex, life_stage, kind, amount, amount_max, unit, citation, note)
+select n.id, v.set_code, v.sex, v.life_stage, v.kind, v.amount::numeric, v.amount_max::numeric, v.unit, v.citation, v.note from (values
   ('fiber_g', 'efsa_drv_2017', 'any', 'adult', 'AI', '25', null, 'g', 'EFSA DRV summary report 2017, Table 2 p.23', null),
   ('vitamin_d_mcg', 'efsa_drv_2017', 'female', 'adult', 'AI', '15', null, 'mcg', 'EFSA DRV summary report 2017, Table 11 (females, vitamins) p.74', 'assumes minimal cutaneous synthesis (note f)'),
   ('vitamin_d_mcg', 'efsa_drv_2017', 'male', 'adult', 'AI', '15', null, 'mcg', 'EFSA DRV summary report 2017, Table 9 (males, vitamins) p.72', 'assumes minimal cutaneous synthesis (note f)'),
@@ -202,7 +203,7 @@ insert into nutrient_reference_intakes_daily (nutrient_key, set_code, sex, life_
   ('choline_mg', 'efsa_drv_2017', 'male', 'adult', 'AI', '400', null, 'mg', 'EFSA DRV summary report 2017, Table 9 (males, vitamins) p.72', null),
   ('epa_dha_mg', 'efsa_drv_2017', 'any', 'adult', 'AI', '250', null, 'mg', 'EFSA DRV summary report 2017, Table 2 p.23', 'EPA + DHA combined; +100-200 mg DHA in pregnancy and lactation'),
   ('vitamin_a_re_mcg', 'efsa_drv_2017', 'female', 'adult', 'PRI', '650', null, 'mcg', 'EFSA DRV summary report 2017, Table 11 (females, vitamins) p.74', 'retinol equivalents (RE): 6 ug beta-carotene, 12 ug other provitamin A carotenoids (note c). Compare with vitamin_a_re_mcg, not the RAE value'),
-  ('vitamin_a_re_mcg', 'efsa_drv_2017', 'male', 'adult', 'PRI', '750', null, 'mcg', 'EFSA DRV summary report 2017, Table 9 (males, vitamins) p.72', 'retinol equivalents (RE): 6 ug beta-carotene, 12 ug other provitamin A carotenoids (note c). Compare with vitamin_a_re_mcg, not the RAE value');
+  ('vitamin_a_re_mcg', 'efsa_drv_2017', 'male', 'adult', 'PRI', '750', null, 'mcg', 'EFSA DRV summary report 2017, Table 9 (males, vitamins) p.72', 'retinol equivalents (RE): 6 ug beta-carotene, 12 ug other provitamin A carotenoids (note c). Compare with vitamin_a_re_mcg, not the RAE value')) v (nutrient_key, set_code, sex, life_stage, kind, amount, amount_max, unit, citation, note) join nb_nutrients n on n.key = v.nutrient_key;
 
 -- Three nb_micronutrient_library rows, enough to prove the join and what is served from it.
 insert into nb_micronutrient_library (name, usda_nutrient_id, client_summary, why_it_matters, top_food_sources, client_tips, absorption_tips, sources, visibility_class) values

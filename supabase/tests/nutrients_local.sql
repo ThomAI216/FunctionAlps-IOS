@@ -29,8 +29,14 @@ create table nb_nutrients (id smallserial primary key, key text unique not null,
 create table nb_micronutrient_library (id uuid primary key default gen_random_uuid(), name text, usda_nutrient_id int,
   client_summary text, why_it_matters text, top_food_sources jsonb, client_tips text[], absorption_tips text,
   sources text[], visibility_class text);
-create table nutrient_reference_intakes_daily (id bigserial primary key, nutrient_key text, set_code text, sex text,
-  life_stage text, kind text, amount numeric, amount_max numeric, unit text, citation text, note text);
+create table nutrient_reference_intakes (id bigint generated always as identity primary key, nutrient_id smallint not null references nb_nutrients(id),
+  set_code text not null, sex text not null, life_stage text not null default 'adult', kind text not null, basis text not null default 'per_day',
+  amount numeric, amount_max numeric, unit text, citation text, note text,
+  patient_display boolean generated always as (basis = 'per_day' and kind = any (array['PRI','AI','RI','AR']) and amount is not null) stored,
+  constraint nutrient_reference_intakes_kind_check check (kind = any (array['PRI','AI','RI','AR','none_set','todo'])),
+  unique (nutrient_id, set_code, sex, life_stage, kind, basis));
+create view nutrient_reference_intakes_daily with (security_invoker = true) as select r.id, n.key as nutrient_key, r.set_code, r.sex, r.life_stage, r.kind, r.amount,
+  r.amount_max, r.unit, r.citation, r.note from nutrient_reference_intakes r join nb_nutrients n on n.id = r.nutrient_id where r.patient_display;
 alter table nb_meal_logs enable row level security;
 alter table nb_micronutrient_library enable row level security;
 

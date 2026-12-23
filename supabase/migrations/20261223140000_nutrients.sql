@@ -2,7 +2,7 @@
 -- See docs/NUTRIENTS.md. The app showed 21 nutrients; nb_nutrients has 141 and real meals carry up to 121.
 --
 -- WHAT. Three small reference tables (groups, the names and the one plain sentence, the reference-intake sets),
--- rows added to nutrient_reference_intakes_daily where a recognised adult reference exists, and two read-only
+-- rows added to nutrient_reference_intakes where a recognised adult reference exists, and two read-only
 -- functions for the app: member_nutrients(meal|day) and member_nutrient_catalogue(locale).
 -- It changes no member row, no existing column and no existing value. The micronutrient score is the one the app
 -- computes today (Core/Nutrition/MicroCoverage.swift), moved here unchanged — not a new score.
@@ -103,12 +103,30 @@ insert into public.nutrient_reference_kinds (kind, basis, note) values
   ('average', 'population_average',         'a measured population intake, not a recommendation')
 on conflict (kind) do update set basis = excluded.basis, note = excluded.note;
 
-create unique index if not exists nutrient_reference_intakes_daily_uq
-  on public.nutrient_reference_intakes_daily (nutrient_key, set_code, sex, life_stage);
+-- nutrient_reference_intakes_daily is a view on nutrient_reference_intakes: rows go into the table. The view only knows PRI, AI, RI and
+-- AR, so member_nutrients reads the table itself. Its kinds are widened by the three used below; nothing that was allowed is refused.
+alter table public.nutrient_reference_intakes drop constraint if exists nutrient_reference_intakes_kind_check;
+alter table public.nutrient_reference_intakes add constraint nutrient_reference_intakes_kind_check
+  check (kind = any (array['PRI','AI','RI','AR','none_set','todo','RDA','SAI','average']));
+
+-- Published reference data: a signed-in person may read it, only the service role writes it.
+do $$
+declare t text;
+begin
+  foreach t in array array['nutrient_reference_sets','nutrient_reference_kinds'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists %s_read on public.%I', t, t);
+    execute format('create policy %s_read on public.%I for select to authenticated using (true)', t, t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+end $$;
 
 -- Added here, as data: a recognised adult per-day reference for nutrients the 2017 summary tables do not give one for.
 -- Nothing is invented. What is still empty, and why, is in docs/NUTRIENTS.md.
-insert into public.nutrient_reference_intakes_daily (nutrient_key, set_code, sex, life_stage, kind, amount, unit, citation, note) values
+insert into public.nutrient_reference_intakes (nutrient_id, set_code, sex, life_stage, kind, basis, amount, unit, citation, note)
+select n.id, v.set_code, v.sex, v.life_stage, v.kind, 'per_day', v.amount, v.unit, v.citation, v.note from (values
   ('sodium_mg',    'efsa_sodium_2019',   'any',    'adult', 'SAI', 2000, 'mg',
    'EFSA NDA Panel 2019, Dietary reference values for sodium, EFSA Journal 17(9):5778', 'safe and adequate for adults, not a target to reach'),
   ('chloride_mg',  'efsa_chloride_2019', 'any',    'adult', 'AI',  3100, 'mg',
@@ -137,8 +155,10 @@ insert into public.nutrient_reference_intakes_daily (nutrient_key, set_code, sex
    'µg retinol activity equivalents, the stored definition. EFSA''s 750 µg is retinol equivalents and belongs to vitamin_a_re_mcg'),
   ('vitamin_a_mcg','us_dri', 'female', 'adult', 'RDA', 700, 'mcg', 'IOM 2001, DRI (vitamin A), expressed in µg retinol activity equivalents',
    'µg retinol activity equivalents, the stored definition. EFSA''s 650 µg is retinol equivalents and belongs to vitamin_a_re_mcg')
-on conflict (nutrient_key, set_code, sex, life_stage) do update set
-  kind = excluded.kind, amount = excluded.amount, unit = excluded.unit, citation = excluded.citation, note = excluded.note;
+) v (nutrient_key, set_code, sex, life_stage, kind, amount, unit, citation, note)
+join public.nb_nutrients n on n.key = v.nutrient_key
+on conflict (nutrient_id, set_code, sex, life_stage, kind, basis) do update set
+  amount = excluded.amount, unit = excluded.unit, citation = excluded.citation, note = excluded.note;
 
 -- ── Reading a meal's stored totals ────────────────────────────────────────────────────────────────────────────────────
 -- `micronutrient_totals` names four things differently from nb_nutrients. EPA and DHA are stored in mg because the food
@@ -300,7 +320,9 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select distinct on (d.nutrient_key)
          d.nutrient_key, d.amount, d.amount_max, d.unit, d.kind, coalesce(k.basis, 'reference_intake'),
          d.set_code, d.sex, d.life_stage, d.citation, d.note
-    from public.nutrient_reference_intakes_daily d
+    from (select n.key as nutrient_key, r.set_code, r.sex, r.life_stage, r.kind, r.amount, r.amount_max, r.unit, r.citation, r.note
+            from public.nutrient_reference_intakes r join public.nb_nutrients n on n.id = r.nutrient_id
+           where r.basis = 'per_day' and r.kind not in ('none_set', 'todo')) d
     join public.nutrient_reference_sets s on s.set_code = d.set_code
     left join public.nutrient_reference_kinds k on k.kind = d.kind
    cross join lateral (select case d.life_stage
