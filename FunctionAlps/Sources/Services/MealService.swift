@@ -124,6 +124,8 @@ struct MealService: Sendable {
             burning: burning, fatigue: fatigue, digestion: digestion, energy: energy,
             responses: responses, reactionFlags: flags.isEmpty ? nil : flags, reactionTime: ISO8601.string(now())
         ))
+        // The meal cards of the Food tab and of Trends say how it went.
+        freshness?.homeChanged()
     }
 
     // MARK: Favorites + re-log

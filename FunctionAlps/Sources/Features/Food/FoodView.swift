@@ -192,7 +192,7 @@ private struct FoodScreen: View {
                         }
                     }
                 }
-                .steadyWidth()
+                .steadyWidth().environment(\.pageScroll, proxy)
             }
             .ignoresSafeArea(edges: .top)
             .scrollDismissesKeyboard(.interactively)
@@ -206,6 +206,10 @@ private struct FoodScreen: View {
             .task { await Showcase.scroll(proxy, to: "food-bottom", on: .foodBottom, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "food-today", on: .foodToday, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "food-supplements", on: .foodSupplements, anchor: .center) }
+            .task {
+                await Showcase.scroll(proxy, to: "food-recent", on: .foodRecent, anchor: UnitPoint(x: 0.5, y: 0.08))
+                await Showcase.scroll(proxy, to: "food-recent", on: .foodRecentOpen, anchor: UnitPoint(x: 0.5, y: 0.08))
+            }
             #endif
         }
         .clockVeil()
@@ -232,7 +236,7 @@ private struct FoodScreen: View {
         DrinksCard()
         FoodSupplementsSection().id("food-supplements")
         FoodLifeSection(life: dependencies.foodLife)
-        VStack(alignment: .leading, spacing: 14) { recent(content) }
+        VStack(alignment: .leading, spacing: 14) { recent(content) }.id("food-recent")
     }
 
     /// The meal the plan has for this hour, right under the scan.
@@ -313,19 +317,13 @@ private struct FoodScreen: View {
             }
             .buttonStyle(.plain)
         } else {
-            LazyVStack(spacing: 14) {
-                ForEach(meals) { meal in
-                    LogMealCard(
-                        meal: meal,
-                        reaction: model.reactions[meal.id],
-                        isFavorite: model.isFavorite(meal),
-                        when: model.when(meal.loggedAt),
-                        onRelog: { model.relog(RelogSource(meal: meal)) },
-                        onToggleFavorite: { model.toggleFavorite(meal) }
-                    )
-                }
-            }
+            MealCardList(meals: meals, profile: content.member.profile, today: ISO8601.dayString(Date(), calendar: .current), felt: { MealFeltWord(model.reactions[$0.id]) }, more: more)
         }
+    }
+
+    /// Log again and favorite, by a long press on a card.
+    private func more(_ meal: MealLog) -> MealCardMore? {
+        MealCardMore(isFavorite: model.isFavorite(meal), onRelog: { model.relog(RelogSource(meal: meal)) }, onToggleFavorite: { model.toggleFavorite(meal) })
     }
 
     @ViewBuilder

@@ -1,7 +1,7 @@
 import SwiftUI
 
-// The rest of the Trends page (approved mockup, 2026-12-22): the plan, the plates and the ways on. Everything floats on the
-// page's cream ground; the only card is the plate with a photo.
+// The rest of the Trends page (approved mockup, 2026-12-22): the plan and the ways on, floating on the page's cream ground. The meals are in
+// TrendsFoodBlock.
 
 // MARK: Your plan
 
@@ -111,124 +111,6 @@ struct TrendsPlanBlock: View {
                 .frame(width: size, height: size)
         case .missed, .pending: Circle().strokeBorder(HomeTheme.day.tint.opacity(0.35), lineWidth: 1.5).frame(width: size, height: size)
         case .notDue: Circle().fill(HomeTheme.day.tint.opacity(0.2)).frame(width: 3, height: 3)
-        }
-    }
-}
-
-// MARK: What you ate, and how you felt
-
-/// The newest plate with a photo, then the meals as lines: when, what, and the member's own word for how it sat. Never a score.
-struct TrendsFoodBlock: View {
-    let page: TrendsEngine.Page
-    @State private var showAll = false
-
-    private static let firstMeals = 5
-
-    private struct Plate: Identifiable {
-        let day: String
-        let meal: TrendsEngine.FoodMeal
-        var id: String { meal.id }
-    }
-
-    var body: some View {
-        let all = page.food.flatMap { day in day.meals.reversed().map { Plate(day: day.day, meal: $0) } }
-        let hero = all.prefix(Self.firstMeals + 1).first { $0.meal.photoPath != nil }
-        let rest = all.filter { $0.id != hero?.id }
-        VStack(alignment: .leading, spacing: 14) {
-            FuelHeading(String(localized: "trends.food.title", defaultValue: "What you ate, and how you felt"))
-            if all.isEmpty {
-                Text(String(localized: "trends.food.empty", defaultValue: "No meals logged in this period yet."))
-                    .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)
-            }
-            if let hero {
-                NavigationLink(value: Route.meal(hero.id)) { card(hero) }.buttonStyle(.plain)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(showAll ? rest : Array(rest.prefix(Self.firstMeals))) { plate in
-                    NavigationLink(value: Route.meal(plate.id)) { row(plate) }.buttonStyle(.plain)
-                }
-                if rest.count > Self.firstMeals {
-                    TrendTextLink(title: showAll
-                        ? String(localized: "trends.food.fewerMeals", defaultValue: "Show fewer meals")
-                        : String(localized: "trends.food.moreMeals", defaultValue: "Show earlier meals"), chevron: false) { showAll.toggle() }
-                }
-            }
-        }
-    }
-
-    private func card(_ plate: Plate) -> some View {
-        HStack(spacing: 0) {
-            MealPhotoView(path: plate.meal.photoPath, width: 196, height: 148, cornerRadius: 0)
-                .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62), .init(color: .clear, location: 0.98)], startPoint: .leading, endPoint: .trailing) }
-            VStack(alignment: .leading, spacing: 5) {
-                Text("\(TrendsFormat.relativeDay(plate.day, today: page.today)), \(HealthFormat.clock(plate.meal.time))")
-                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.78))
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                Text(plate.meal.name).font(FATypography.sans(18, relativeTo: .headline)).lineLimit(3).minimumScaleFactor(0.8)
-                TrendFelt(meal: plate.meal, onDeep: true)
-            }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, 18)
-        }
-        .frame(height: 148)
-        .modifier(HomeDeepCard(look: .food))
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func row(_ plate: Plate) -> some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(TrendsFormat.relativeDay(plate.day, today: page.today))
-                Text(HealthFormat.clock(plate.meal.time)).monospacedDigit()
-            }
-            .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
-            .lineLimit(1).minimumScaleFactor(0.75)
-            .frame(width: 76, alignment: .leading)
-            Text(plate.meal.name).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
-                .multilineTextAlignment(.leading)
-                .lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            TrendFelt(meal: plate.meal).frame(maxWidth: 126, alignment: .trailing)
-        }
-        .padding(.vertical, 8)
-        .frame(minHeight: 56)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// How a meal sat: the member's own words behind a dot. The word is always there, so the colour is never the only sign.
-struct TrendFelt: View {
-    let meal: TrendsEngine.FoodMeal
-    var onDeep = false
-
-    private var tone: ReactionTone {
-        for tone in [ReactionTone.strong, .mild, .positive] where meal.tones.contains(tone) { return tone }
-        return .neutral
-    }
-
-    private var tint: Color {
-        switch tone {
-        case .positive: Color(hex: onDeep ? 0x8FD69B : 0x37714A)
-        case .mild: Color(hex: onDeep ? 0xF5B27A : 0xD98324)
-        case .strong: Color(hex: onDeep ? 0xFF8A7A : 0xD9483B)
-        case .neutral: (onDeep ? Color.white : HomeTheme.day.muted).opacity(0.4)
-        }
-    }
-
-    private var words: String {
-        meal.words.isEmpty ? String(localized: "trends.meal.noReaction", defaultValue: "no reaction logged") : meal.words.prefix(2).joined(separator: ", ")
-    }
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Circle().fill(tint).frame(width: 8, height: 8).accessibilityHidden(true)
-            Text(words).font(FATypography.sans(onDeep ? 14 : 13, relativeTo: .footnote))
-                .foregroundStyle(onDeep ? Color.white : HomeTheme.day.ink2)
-                .multilineTextAlignment(.leading)
-                .lineLimit(2).minimumScaleFactor(0.8)
         }
     }
 }

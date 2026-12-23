@@ -41,8 +41,14 @@ extension FuelShare.Kind {
         }
     }
 
-    /// Its ink for small words on a deep ground: a little lighter than the line, so it stays readable.
-    var nameColor: Color { FoodDayInk.color(FoodDayInk.mix(ink, FoodDayInk.white, 0.35)) }
+    /// Its ink on the ground it stands on: on a meal card it turns white where it would not stand out (`MealInk`).
+    func line(on ground: MealGround?) -> SignalRGB {
+        let own = SignalRGB(r: ink.r, g: ink.g, b: ink.b)
+        return ground.map { MealInk.on(own, $0) } ?? own
+    }
+
+    /// The same for small words on a deep ground: a little lighter than the line, so it stays readable.
+    func word(on ground: MealGround?) -> Color { Color(line(on: ground).lightened(0.35)) }
 }
 
 extension FuelShare {
@@ -64,6 +70,8 @@ struct FuelInstrumentRow: View {
     var large = false
     /// The names in the colours of the day's lines, where the row is the drawing's legend too.
     var namesInColour = false
+    /// The meal card it stands on, whose colour decides which inks turn white.
+    var ground: MealGround? = nil
     var onOpen: ((FuelShare.Kind) -> Void)? = nil
 
     var body: some View {
@@ -84,7 +92,7 @@ struct FuelInstrumentRow: View {
 
     private func cell(_ share: FuelShare) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            FuelInstrument(kind: share.kind.instrument, value: share.fraction, tint: FoodDayInk.color(share.kind.ink), small: !large, fills: true)
+            FuelInstrument(kind: share.kind.instrument, value: share.fraction, tint: Color(share.kind.line(on: ground)), small: !large, fills: true)
                 .frame(height: large ? 44 : 34)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(amount(share)).font(.system(size: large ? 25 : 20, weight: .light)).tracking(-0.5).monospacedDigit()
@@ -93,7 +101,7 @@ struct FuelInstrumentRow: View {
             }
             .padding(.top, large ? 5 : 0)
             Text(share.kind.name).font(FATypography.sans(large ? 13 : 12.5, relativeTo: .caption))
-                .foregroundStyle(namesInColour ? share.kind.nameColor : Color.white)
+                .foregroundStyle(namesInColour ? share.kind.word(on: ground) : Color.white)
             if large, let part = part(share) { Text(part).font(FATypography.sans(12, relativeTo: .caption)).monospacedDigit().opacity(0.88) }
         }
         .lineLimit(1)
