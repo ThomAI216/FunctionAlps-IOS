@@ -12,7 +12,7 @@ struct FromYourPlanStrip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            PlannedMealCard(meal: meal, moment: nil, canSwap: canSwap, canEat: true, busy: busy, caption: caption, onOpen: onOpen, onEat: onEat, onUndo: {}, onSwap: onSwap)
+            PlannedMealCard(meal: meal, moment: nil, canSwap: canSwap, canEat: true, busy: busy, caption: Self.caption(meal), onOpen: onOpen, onEat: onEat, onUndo: {}, onSwap: onSwap)
             Button(action: onSomethingElse) {
                 Text(String(localized: "plan.strip.somethingElse", defaultValue: "I ate something else"))
                     .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
@@ -23,7 +23,7 @@ struct FromYourPlanStrip: View {
         }
     }
 
-    private var caption: String {
+    static func caption(_ meal: PlannedMeal) -> String {
         let from = String(localized: "plan.strip.caption", defaultValue: "From your plan · \(meal.mealType.localizedName.lowercased())")
         guard let minutes = PlanLogic.minutesLabel(meal.recipe.totalMinutes) else { return from }
         return from + ", " + minutes

@@ -18,6 +18,7 @@ struct MacrosDetailsView: View {
             }
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: FuelSceneAnchor.bottom, on: .macrosBottom, anchor: .bottom) }
+            .task { await Showcase.scroll(proxy, to: TodayQualitySection.anchor, on: .macrosQuality, anchor: .center) }
             #endif
         }
         .navigationDestination(isPresented: $qualityOpen) { FoodQualityView(meals: model.todayMeals) }
@@ -33,7 +34,7 @@ struct MacrosDetailsView: View {
         } else {
             ExplainSpot(.today)
             TodayMacroCards(profile: model.profile, meals: model.todayMeals)
-            TodayQualitySection(scores: MacroPageMath.quality(model.todayMeals)) { qualityOpen = true }
+            TodayQualitySection(meals: model.todayMeals) { qualityOpen = true }
             TodayMicrosSection(meals: model.todayMeals, sex: model.sex)
             TodayMealsSection(meals: model.todayMeals, sex: model.sex)
             CoachLink(topic: nil)

@@ -35,10 +35,9 @@ struct FoodScanHero: View {
     var body: some View {
         ZStack {
             switch picture {
-            case .planned(let path, let title) where path != unreadable:
-                photo(path, own: false, line: String(localized: "food.scan.onPlan", defaultValue: "On your plan: \(title)"))
-            case .own(let path) where path != unreadable:
-                photo(path, own: true, line: fills)
+            // The planned dish is named on its own card, right under this.
+            case .planned(let path, _) where path != unreadable: photo(path, own: false)
+            case .own(let path) where path != unreadable: photo(path, own: true)
             default:
                 day
             }
@@ -51,9 +50,9 @@ struct FoodScanHero: View {
 
     // MARK: The photo
 
-    private func photo(_ path: String, own: Bool, line: String) -> some View {
+    private func photo(_ path: String, own: Bool) -> some View {
         Button(action: onScan) {
-            words(line)
+            words
                 .padding(.top, 120).padding(.bottom, 56)
                 .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .bottom)
                 .background {
@@ -74,7 +73,7 @@ struct FoodScanHero: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue(line)
+        .accessibilityValue(fills)
         .accessibilityAddTraits(.isButton)
     }
 
@@ -95,7 +94,7 @@ struct FoodScanHero: View {
                 .accessibilityLabel(FoodDayWords.spoken(picture))
                 .accessibilityHint(String(localized: "food.day.openHint", defaultValue: "Opens your day"))
                 .accessibilityAddTraits(.isButton)
-                Button(action: onScan) { words(fills).padding(.top, 16) }
+                Button(action: onScan) { words.padding(.top, 16) }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(title)
@@ -112,11 +111,11 @@ struct FoodScanHero: View {
 
     // MARK: The words and the camera
 
-    private func words(_ line: String) -> some View {
+    private var words: some View {
         HStack(alignment: .bottom, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(FATypography.display(34, relativeTo: .largeTitle)).fixedSize(horizontal: false, vertical: true)
-                Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).lineLimit(2)
+                Text(fills).font(FATypography.sans(15, relativeTo: .subheadline)).lineLimit(2)
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)

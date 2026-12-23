@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// "Your meals" on Trends (owner, 2026-12-22): the three food scores as wide cards, each with its average over the chosen window and
-/// its line, day by day. Counted from the meals the page already read. Without a scored meal the block stays away: the plates
+/// its line, day by day, over the quality's own drawing, filled to that average and faint enough to leave the line alone.
+/// Counted from the meals the page already read. Without a scored meal the block stays away: the plates
 /// under it already say that nothing was logged.
 struct TrendsMealQualityBlock: View {
     let page: TrendsEngine.Page
@@ -25,6 +26,7 @@ struct TrendsMealQualityBlock: View {
                         }
                     }
                 }
+                .fuelClock()
                 ScoreLegalNote(withCarbs: kinds.contains(.glycemic))
             }
             .sheet(item: $explaining) { ScoreExplainerView(kind: $0) }
@@ -45,7 +47,8 @@ struct TrendsMealQualityBlock: View {
                     Text(verbatim: "\(average)").font(.system(size: 36, weight: .light)).tracking(-1.5).monospacedDigit()
                         .contentTransition(.numericText())
                 }
-                FuelCurve(values: values, minSpan: 16).frame(height: 84).padding(.horizontal, -8)
+                FuelCurve(values: values, minSpan: 16, joinFrom: 3).frame(height: 84).padding(.horizontal, -8)
+                    .background { FuelInstrument(kind: kind.drawing, value: Double(average) / 100).opacity(0.3).padding(.horizontal, -14).padding(.vertical, 4) }
             }
             .fuelGroundCard(kind.look, padding: 20, radius: 36)
         }
