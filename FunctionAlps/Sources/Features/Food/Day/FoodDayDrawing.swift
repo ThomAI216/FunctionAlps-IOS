@@ -55,8 +55,7 @@ struct FoodLivingCanvas: View {
     init(_ paint: @escaping (inout GraphicsContext, CGSize, Double, Date) -> Void) { self.paint = paint }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
-            let date = timeline.date
+        FuelFrames(moving: !reduceMotion && onScreen && scenePhase == .active) { date in
             let time: Double = reduceMotion ? Self.restingTime : date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             Canvas { context, size in paint(&context, size, time, date) }
         }

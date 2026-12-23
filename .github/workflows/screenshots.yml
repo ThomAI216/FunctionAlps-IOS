@@ -182,11 +182,13 @@ jobs:
             shoot f00-home-fuel home-midday 13
             if [ "$ONLY_HOME" = "1" ]; then trends; about; ls -la shots; exit 0; fi
             shoot f01-food food 12
+            shoot f01b-food-today food-today 13
             shoot f02-food-bottom food-bottom 13
             shoot f03-describe food-describe 12
             shoot f04-plan food-plan 12
             shoot f05-groceries food-groceries 12
             shoot f06-macros macros 12
+            shoot f06b-macros-quality macros-quality 13
             shoot f07-macros-bottom macros-bottom 13
             shoot f08-protein macro-protein 12
             shoot f09-protein-bottom macro-protein-bottom 13
@@ -387,6 +389,7 @@ jobs:
           shoot 03-checkin-done checkin-done 12
           shoot 04-meal-log meal 12
           shoot 04b-meal-drawn meal-drawn 12
+          shoot 04b2-meal-quality meal-quality 14
           shoot 04c-meal-digestion meal-digestion 14
           shoot 04d-meal-felt meal-felt 14
           shoot 04e-meal-nutrients meal-nutrients 14

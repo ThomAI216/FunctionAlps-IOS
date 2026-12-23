@@ -40,6 +40,9 @@ extension FuelShare.Kind {
         case .micros: FoodDayInk.micros
         }
     }
+
+    /// Its ink for small words on a deep ground: a little lighter than the line, so it stays readable.
+    var nameColor: Color { FoodDayInk.color(FoodDayInk.mix(ink, FoodDayInk.white, 0.35)) }
 }
 
 extension FuelShare {
@@ -59,19 +62,24 @@ struct FuelInstrumentRow: View {
     let shares: [FuelShare]
     /// Larger, with the share of the target in a last line: for a card of its own.
     var large = false
+    /// The names in the colours of the day's lines, where the row is the drawing's legend too.
+    var namesInColour = false
     var onOpen: ((FuelShare.Kind) -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(shares) { share in
                 if let onOpen {
-                    Button { onOpen(share.kind) } label: { cell(share) }.buttonStyle(.plain)
+                    Button { onOpen(share.kind) } label: { cell(share) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(share.kind == .micros ? "" : String(localized: "food.macros.openHint", defaultValue: "Opens the explanation and your 7-day trend"))
                 } else {
                     cell(share)
                 }
             }
         }
         .foregroundStyle(Color.white)
+        .fuelClock()
     }
 
     private func cell(_ share: FuelShare) -> some View {
@@ -85,6 +93,7 @@ struct FuelInstrumentRow: View {
             }
             .padding(.top, large ? 5 : 0)
             Text(share.kind.name).font(FATypography.sans(large ? 13 : 12.5, relativeTo: .caption))
+                .foregroundStyle(namesInColour ? share.kind.nameColor : Color.white)
             if large, let part = part(share) { Text(part).font(FATypography.sans(12, relativeTo: .caption)).monospacedDigit().opacity(0.88) }
         }
         .lineLimit(1)

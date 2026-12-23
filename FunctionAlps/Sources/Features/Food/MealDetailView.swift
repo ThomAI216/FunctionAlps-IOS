@@ -98,6 +98,7 @@ struct MealDetailView: View {
             }
             #if DEBUG
             .task {
+                await Showcase.scroll(proxy, to: MealScoresPane.anchor, on: .mealQuality, anchor: .center)
                 await Showcase.scroll(proxy, to: MealFeltSection.anchor, on: .mealFelt, anchor: UnitPoint(x: 0.5, y: 0.1))
                 await Showcase.scroll(proxy, to: MealDigestionSection.anchor, on: .mealDigestion, anchor: UnitPoint(x: 0.5, y: 0.1))
                 await Showcase.scroll(proxy, to: MealNutrientsSection.anchor, on: .mealNutrients, anchor: UnitPoint(x: 0.5, y: 0.08))
@@ -151,7 +152,7 @@ struct MealDetailView: View {
         if meal.status != .needsInput, meal.status != .failed {
             MealNumbersCard(meal: meal, ready: meal.status == .complete).opacity(dim)
         }
-        if let scores = meal.scores, !editing { MealScoresPane(scores: scores, items: meal.items).opacity(dim) }
+        if let scores = meal.scores, !editing { MealScoresPane(meal: meal, scores: scores).opacity(dim) }
         VStack(alignment: .leading, spacing: 18) {
             // The stored meal, not the local edit: the server counts its digestion and its nutrients.
             if stored.isAnalysed, !editing { MealDigestionSection(meal: stored).opacity(dim) }

@@ -174,16 +174,17 @@ struct MacroShareRow: View {
 
 /// Plants and fibre, fat quality, carb quality of today's scored meals.
 struct TodayQualitySection: View {
-    let scores: MealScores?
+    static let anchor = "macros.quality"
+
+    let meals: [MealLog]
     let more: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             MacroSectionHead(title: String(localized: "macros.quality.title", defaultValue: "The quality of your plate"), more: more)
-            ForEach(MealScoreKind.allCases) { kind in
-                MacroShareRow(name: kind.title, value: scores.map { kind.value(in: $0) }, tint: kind.fuelTint)
-            }
+            QualityCards(scores: MacroPageMath.quality(meals), fact: QualityFacts(meals: meals).line)
         }
+        .id(Self.anchor)
     }
 }
 
@@ -290,77 +291,35 @@ struct TodaySummarySection: View {
     }
 }
 
-/// "The quality of your plate": the three food scores of the day, each opening its explanation.
+/// "The quality of your plate": the three qualities of the day, each with what it says of the food, and its explanation behind it.
 struct FoodQualityView: View {
     let meals: [MealLog]
     @State private var explaining: MealScoreKind?
 
     var body: some View {
         let scores = MacroPageMath.quality(meals)
-        let fibre: Double? = meals.isEmpty ? nil : MacroPageMath.total("fibre", meals: meals)
+        let facts = QualityFacts(meals: meals)
         return FuelScene(title: String(localized: "macros.quality.title", defaultValue: "The quality of your plate"), look: .fibre) {
             Text(String(localized: "meal.score.foodOnly", defaultValue: "This describes the food on the plate, not your body. It changes only when the plate changes."))
                 .font(FATypography.sans(16, relativeTo: .body)).lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         } sheet: {
             ExplainSpot(.plantsScore, .fatScore, .carbScore)
-            VStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 20) {
                 ForEach(MealScoreKind.allCases) { kind in
-                    FoodQualityCard(kind: kind, value: scores.map { kind.value(in: $0) }, fibre: kind == .digestion ? fibre : nil) { explaining = kind }
+                    let value: Int? = scores.map { kind.value(in: $0) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        QualityCard(kind: kind, value: value, fact: facts.line(kind)) { explaining = kind }
+                        if let value {
+                            Text(kind.verdict(value)).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 4)
+                        }
+                    }
                 }
             }
+            .fuelClock()
         }
         .sheet(item: $explaining) { kind in ScoreExplainerView(kind: kind) }
-    }
-}
-
-/// One score: the ring of ticks with its number, the macro's drawing, and what the plate says.
-struct FoodQualityCard: View {
-    let kind: MealScoreKind
-    let value: Int?
-    var fibre: Double? = nil
-    let open: () -> Void
-
-    private var key: String {
-        switch kind {
-        case .digestion: "fibre"
-        case .inflammation: "fat"
-        case .glycemic: "carbs"
-        }
-    }
-
-    var body: some View {
-        let share: Double = Double(value ?? 0) / 100
-        return Button(action: open) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 20) {
-                    ZStack {
-                        FuelInstrument(kind: .ticks, value: share)
-                        Text(value.map { "\($0)" } ?? "–").font(.system(size: 36, weight: .light)).tracking(-1).monospacedDigit()
-                    }
-                    .frame(width: 112, height: 112)
-                    Text(kind.title).font(FATypography.display(25, relativeTo: .title2)).multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                FuelInstrument(kind: MacroPageStyle.instrument(key), value: share).frame(height: 40)
-                words
-            }
-            .fuelGroundCard(MacroPageStyle.look(key), padding: 22)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(value.map { kind.verdict($0) } ?? String(localized: "micros.noData", defaultValue: "No data")).font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3)
-            if let fibre {
-                Text(String(localized: "macros.quality.fibre", defaultValue: "\(Int(fibre.rounded())) g of fibre so far today")).font(FATypography.sans(15, relativeTo: .subheadline))
-            }
-            Text(String(localized: "meal.score.understand", defaultValue: "Understand ›")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
-        }
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

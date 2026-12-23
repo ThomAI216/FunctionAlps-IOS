@@ -83,7 +83,7 @@ struct MealResultPage: View {
 
     /// What the finished meal says. The digestion and the nutrients are the stored meal's: the server counts them, not the local edit.
     @ViewBuilder private func read(_ dim: Double) -> some View {
-        if numbersReady, let meal, let scores = meal.scores { MealScoresPane(scores: scores, items: meal.items).opacity(dim) }
+        if numbersReady, let meal, let scores = meal.scores { MealScoresPane(meal: meal, scores: scores).opacity(dim) }
         if let stored = model.latest, stored.isAnalysed {
             VStack(alignment: .leading, spacing: 18) {
                 MealDigestionSection(meal: stored).opacity(dim)

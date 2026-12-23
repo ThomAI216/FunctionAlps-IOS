@@ -60,7 +60,7 @@ struct MacroDetailView: View {
             if let day { MacroDaySplit(day: day, amountsMove: amountsMove, saved: targetValue, macroKey: macroKey) }
             MacroSourcesSection(meals: model.todayMeals, macroKey: macroKey)
             if let kind = quality {
-                FoodQualityCard(kind: kind, value: MacroPageMath.quality(model.todayMeals).map { kind.value(in: $0) }) { explaining = kind }
+                QualityCard(kind: kind, value: MacroPageMath.quality(model.todayMeals).map { kind.value(in: $0) }, fact: QualityFacts(meals: model.todayMeals).line(kind)) { explaining = kind }
             }
             CoachLink(topic: macroKey == "fibre" ? nil : macroKey)
             VStack(alignment: .leading, spacing: 4) {
