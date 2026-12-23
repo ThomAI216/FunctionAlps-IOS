@@ -443,6 +443,7 @@ jobs:
           shoot 32-library-search library-search 12
           shoot 33-library-read library-read 12
           shoot 34-library-watch library-watch 12
+          shoot 34b-library-track library-track 12
           shoot 35-habits habits 12
           shoot 36-habit-open habit-open 12
           shoot 37-habit-page habit-page 12

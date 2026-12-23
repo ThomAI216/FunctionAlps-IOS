@@ -45,6 +45,8 @@ enum Showcase {
         /// The new Library (2026-11-10): the soft-lock sheet, search results, a read with Practice it, a video in the app's player.
         /// (`library` itself is its home.)
         case libraryLocked = "library-locked", librarySearch = "library-search", libraryRead = "library-read", libraryWatch = "library-watch"
+        /// Inside a track: its lessons as a path (approved mockup "Library", 2026-12-23).
+        case libraryTrack = "library-track"
         /// The habit screens (2026-11-10): the moment card, a row opened a little, a habit's page with a streak, a page on its first day.
         case habits, habitOpen = "habit-open", habitPage = "habit-page", habitFirst = "habit-first"
         /// The new MORNING check-in (owner-validated 2026-11-12): the top (sleep + "Feeling for the day"), the bottom (reveal row,
@@ -297,6 +299,7 @@ enum Showcase {
         case .workouts, .workoutsMore: "functionalps://library/workouts"
         case .libraryRead: "functionalps://library/\(ShowcaseLibrary.readSlug)"
         case .libraryWatch: "functionalps://library/watch"
+        case .libraryTrack: "functionalps://library/\(ShowcaseLibrary.trackSlug)"
         case .messages: "functionalps://messages"
         case .sentTrack: "functionalps://library/sent"
         case .personalTrack: "functionalps://library/track/\(ShowcaseData.personalTrackId)"
