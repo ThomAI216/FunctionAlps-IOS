@@ -6,6 +6,9 @@ FunctionAlps runs on AI. Your meal photographs and logs are analysed automatical
 
 - Identifies foods from a photograph or a description, estimates portions, and derives macronutrients and micronutrients.
 - Converts voice input to text, where you choose to speak instead of type.
+- Reads a photo of your fridge, your cupboard or a recipe into a list you check, if you agree to it.
+- Looks for a supplement on the web when no product database knows it. Its best moment and its effect are shown to you only once a person on our team has approved them.
+- Answers your questions about your food day, plans menus and suggests actions, from what you logged. It never diagnoses, prescribes or tells you how much of a supplement to take.
 - Scores each meal, and relates what you eat to how you report feeling over time.
 - Detects patterns across your logs and writes the observations on your score pages.
 - Drafts your daily, weekly and monthly reports.
@@ -32,9 +35,9 @@ You can correct any food or portion the app got wrong, and your correction is re
 
 ### 4. Where it runs, and who does not get your data
 
-Identifying the foods in a meal photograph or description runs on OpenAI, in the United States. Everything else runs on Infomaniak’s sovereign infrastructure in Geneva, Switzerland. Both process your data strictly on our instructions, under a data processing agreement, and may not use it for their own purposes.
+Identifying the foods in a meal photograph or description runs on OpenAI, in the United States, and so does reading a photo of your fridge or of a recipe, if you agree to it. Searching the web for an unknown supplement runs on Anthropic, in the United States, from the product’s name, brand or barcode only. Everything else runs on Infomaniak’s sovereign infrastructure in Geneva, Switzerland. All of them process what they receive strictly on our instructions, under a data processing agreement, and may not use it for their own purposes.
 
-Apart from the meal photographs and descriptions sent to OpenAI to identify the foods, your health data is not sent to OpenAI, Google, Anthropic, Meta or any other general-purpose AI provider. It is not used to train AI models: ours, OpenAI’s, Infomaniak’s, or anyone else’s. It is not sold, and it never reaches advertisers or insurers.
+Apart from the meal photographs and descriptions sent to OpenAI to identify the foods, and the kitchen and recipe photos you agreed to send (Privacy Policy, section 8c), your health data is not sent to OpenAI, Google, Anthropic, Meta or any other general-purpose AI provider. It is not used to train AI models: ours, OpenAI’s, Infomaniak’s, or anyone else’s. It is not sold, and it never reaches advertisers or insurers.
 
 ### 5. What is actually sent, and the honest limits of de-identification
 

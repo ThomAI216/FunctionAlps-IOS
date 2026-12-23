@@ -4,6 +4,8 @@ import { fold } from "./nutrients.ts"
 export type Fact = { name: string; form?: string; amount?: number; unit?: string; nutrient_key?: string }
 export type Source = "label" | "catalogue" | "nih" | "open_food_facts" | "web" | "typed"
 export type Sure = "yes" | "likely" | "check"
+/** How the pack says it is taken: never an amount. */
+export type Use = { form?: string; taken_as?: string; temperature?: string; rhythm?: string }
 export type Product = {
   ref: string
   name: string
@@ -18,8 +20,13 @@ export type Product = {
   source_name?: string
   source_url?: string
   sure: Sure
+  /** Our bank's own: which entry, whether a person checked it, its picture in `product-images`. */
+  entity_id?: string
+  reviewed?: boolean
+  image?: string
+  use?: Use
 }
-export type Finding = { products: Product[]; label_read: boolean; needs_back: boolean; prescribed?: { id: string; name: string } }
+export type Finding = { products: Product[]; label_read: boolean; needs_back: boolean; can_search: boolean; prescribed?: { id: string; name: string } }
 
 /** One thing a member takes, in every language on a Swiss box. On folded text, longest words first. */
 const UNIT_WORDS: readonly [unit: string, form: string, words: string][] = [
@@ -74,6 +81,33 @@ export function alike(a: string | undefined, b: string | undefined): number {
   if (x.length === 0 || y.length === 0) return 0
   const shared = x.filter((w) => y.some((v) => near(w, v))).length
   return (2 * Math.min(shared, y.length)) / (x.length + y.length)
+}
+
+/** Letters wrong, missing, added or swapped, up to `most`. */
+function typos(a: string, b: string, most: number): boolean {
+  if (Math.abs(a.length - b.length) > most) return false
+  let before: number[] = [], last = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1)
+    }
+    before = last
+    last = row
+  }
+  return last[b.length] <= most
+}
+
+/** 0…1: how many of the typed words are in the product, in any order, half typed or with a small typo. For a search only: "carnitine" is not "carnosine". */
+export function wanted(typed: string, product: { name: string; brand?: string }): number {
+  const asked = words(typed), there = words(`${product.brand ?? ""} ${product.name}`)
+  const found = asked.filter((q) => there.some((w) => {
+    if (near(q, w) || (q.length >= 3 && w.startsWith(q)) || (q.length >= 4 && w.includes(q))) return true
+    const most = q.length >= 10 ? 2 : 1
+    return q.length >= 5 && w.length >= 5 && (typos(q, w, most) || typos(q, w.slice(0, q.length), most))
+  }))
+  return asked.length ? found.length / asked.length : 0
 }
 
 export const fullName = (p: { name?: string; brand?: string }): string =>

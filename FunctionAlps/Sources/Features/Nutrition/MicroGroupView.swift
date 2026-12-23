@@ -27,6 +27,7 @@ struct MicroGroupView: View {
         } sheet: {
             MicroGate(model: model, retry: { Task { await model.load(dependencies) } }) {
                 VStack(alignment: .leading, spacing: 28) {
+                    ExplainSpot(ExplainFilm(group: key))
                     nutrients(key, readings: day.readings(in: key))
                     CoachLink(topic: nil)
                     about(NutrientCatalog.group(key))

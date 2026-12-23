@@ -18,10 +18,11 @@ struct SupplementIntakeSheet: View {
                         .font(FATypography.display(32, relativeTo: .title)).foregroundStyle(HomeTheme.day.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    KitchenNote(product.name)
                 }
+                what
                 when
                 days
+                purpose
                 amount
                 reminder
                 save
@@ -35,6 +36,34 @@ struct SupplementIntakeSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(saving)
+    }
+
+    /// What it is, as the pack says it.
+    private var what: some View {
+        HStack(spacing: 14) {
+            ProductPhoto(path: product.image, size: 64)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(product.name).font(FATypography.sans(17, .medium, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                if let use = SupplementWords.use(product.use) {
+                    Text(use).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink2)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var purpose: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FuelHeading(String(localized: "supp.intake.purpose", defaultValue: "What do you take it for?"))
+            FuelFlow {
+                ForEach(SupplementPurpose.allCases, id: \.self) { purpose in
+                    FuelChip(title: SupplementWords.purpose(purpose), on: intake.purpose == purpose) { intake.purpose = intake.purpose == purpose ? nil : purpose }
+                }
+            }
+            KitchenNote(String(localized: "supp.intake.purpose.skip", defaultValue: "You can leave this open."))
+        }
     }
 
     private var when: some View {

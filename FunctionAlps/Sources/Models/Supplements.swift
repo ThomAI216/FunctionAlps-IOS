@@ -177,6 +177,9 @@ struct Supplement: Codable, Sendable, Equatable, Identifiable {
     var remind: Bool?
     /// The product as they checked it: its composition and where that comes from.
     var product: SupplementProduct?
+    /// What they said they take it for, and the web search still to complete it: sent back when they change it.
+    var purpose: SupplementPurpose?
+    var lookupId: String?
 
     init(id: String, carePlanItemId: String? = nil, name: String, doseText: String? = nil, unitsPerMoment: Double? = nil, unit: String? = nil,
          moments: [String] = [], daysRule: String? = "daily", daysOfWeek: [Int]? = nil, dueToday: Bool = true, howToTake: [String]? = nil,
@@ -221,6 +224,8 @@ struct Supplement: Codable, Sendable, Equatable, Identifiable {
         learnMoreUrl = try c.decodeIfPresent(String.self, forKey: .learnMoreUrl)
         remind = try? c.decodeIfPresent(Bool.self, forKey: .remind)
         product = try? c.decodeIfPresent(SupplementProduct.self, forKey: .product)
+        purpose = (try? c.decodeIfPresent(String.self, forKey: .purpose)).flatMap { $0 }.flatMap(SupplementPurpose.init(rawValue:))
+        lookupId = (try? c.decodeIfPresent(String.self, forKey: .lookupId)) ?? nil
     }
 
     private struct Ingredient: Decodable {
@@ -273,7 +278,7 @@ struct Supplement: Codable, Sendable, Equatable, Identifiable {
         case id, carePlanItemId, name, doseText, unitsPerMoment, unit, moments, daysRule, daysOfWeek, dueToday, howToTake, why, status, since
         case prescriberName, clientShare, brandLabel, productUrl, linkCheckedAt, today, observance
         case whatItDoes, bodyAreas, composition, priceText, packText, imageUrl, learnMoreUrl
-        case remind, product
+        case remind, product, purpose, lookupId
     }
 
     // MARK: Derived

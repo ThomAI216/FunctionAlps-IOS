@@ -30,7 +30,30 @@ enum ShowcaseSupplementScan {
             SupplementFact(name: "Vitamin K2", form: "MK-7", amount: 10, unit: "µg", nutrientKey: "vitamin_k2"),
         ], source: .label, sure: .yes)
 
-    static var finding: SupplementFinding { SupplementFinding(products: [magnesium, citrate], labelRead: true) }
+    /// The bank's, checked by a person, then one nobody has looked at yet.
+    static var checked: SupplementProduct {
+        var product = magnesium
+        product.source = .catalogue
+        product.reviewed = true
+        product.use = SupplementUse(form: .capsule, takenAs: .swallow, temperature: .any, rhythm: .daily)
+        return product
+    }
+
+    static var unchecked: SupplementProduct {
+        var product = citrate
+        product.reviewed = false
+        product.use = SupplementUse(form: .powder, takenAs: .water, temperature: .cold, rhythm: .daily)
+        return product
+    }
+
+    static var finding: SupplementFinding { SupplementFinding(products: [checked, unchecked], labelRead: true, canSearch: true) }
+    static var lookup: SupplementLookup { SupplementLookup(id: "sample-lookup", status: .searching) }
+
+    static let tips: [String: [SupplementTip]] = [
+        "own:showcase-d3k2": [SupplementTip(kind: .food, text: "Sample sentence, approved by the practice: it goes well with a meal.",
+                                            sources: [.init(title: "Sample source", url: "https://example.org")])],
+        "own:showcase-omega": [SupplementTip(kind: .caution, text: "Sample sentence of care, approved by the practice.")],
+    ]
 
     static var own: [Supplement] { [item("own:showcase-d3k2", drops, units: 4, moment: "morning", taken: true), item("own:showcase-omega", omega, units: nil, moment: "noon", taken: false)] }
 
@@ -58,6 +81,9 @@ enum ShowcaseSupplementScan {
 
 extension ShowcaseBackend {
     func identifySupplement(_ question: SupplementQuestion) async throws -> SupplementFinding { ShowcaseSupplementScan.finding }
+    func researchSupplement(_ question: SupplementResearchQuestion) async throws -> SupplementLookup { ShowcaseSupplementScan.lookup }
+    func supplementLookup(id: String) async throws -> SupplementLookup { ShowcaseSupplementScan.lookup }
+    func supplementTips(id: String) async throws -> [SupplementTip] { ShowcaseSupplementScan.tips[id] ?? [] }
     func ownSupplements() async throws -> [Supplement] { ShowcaseTrack.isOn ? [] : ShowcaseSupplementScan.own }
     @discardableResult
     func putOwnSupplement(id: String?, draft: OwnSupplementDraft) async throws -> String { id.map { SupplementID.ownPrefix + $0 } ?? "own:showcase-new" }

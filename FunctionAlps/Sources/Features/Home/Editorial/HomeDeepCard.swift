@@ -24,7 +24,6 @@ struct HomeDeepCard: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         content
             .foregroundStyle(Color.white)
             .background {
@@ -41,10 +40,22 @@ struct HomeDeepCard: ViewModifier {
                 // Clipping hides the glows outside the card but they still take touches: they covered the bottom of the card above.
                 .allowsHitTesting(false)
             }
+            .modifier(DeepCardRim())
+    }
+}
+
+/// The round corners and the light rim of a deep card.
+struct DeepCardRim: ViewModifier {
+    var radius: CGFloat = 36
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
             .clipShape(shape)
             .contentShape(shape)
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.34), Color.white.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                    .allowsHitTesting(false)
             }
     }
 }

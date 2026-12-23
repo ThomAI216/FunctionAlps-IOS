@@ -297,6 +297,11 @@ struct MealReaction: Sendable, Equatable {
     var bloating: Double? = nil
     var fullness: Double? = nil
     var gas: Double? = nil
+    /// The member's own reads, 0–10: all in all, digestion, energy, focus. Read for one meal only, nil in lists and on older rows.
+    var felt: Double? = nil
+    var digestion: Double? = nil
+    var energy: Double? = nil
+    var focus: Double? = nil
 
     enum Sentiment: Sendable { case good, watch, bad }
 

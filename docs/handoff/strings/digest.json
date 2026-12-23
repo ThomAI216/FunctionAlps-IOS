@@ -1,0 +1,62 @@
+{
+ "meal.digestion.title": {
+  "en": "Estimated digestion profile for this meal",
+  "fr": "Profil de digestion estimé de ce repas"
+ },
+ "meal.digestion.hours": {
+  "en": "About %1$@ to %2$@ hours",
+  "fr": "Environ %1$@ à %2$@ heures"
+ },
+ "meal.digestion.basis": {
+  "en": "An estimate from what is on your plate. Every body has its own pace.",
+  "fr": "Une estimation d’après votre assiette. Chaque corps a son rythme."
+ },
+ "meal.digestion.basis_partial": {
+  "en": "Part of this meal could not be read, so this is a rougher estimate.",
+  "fr": "Une partie du repas n’a pas pu être lue, l’estimation est donc plus approximative."
+ },
+ "meal.digestion.reason.liquid_light": {
+  "en": "A drink usually leaves the stomach sooner than a meal.",
+  "fr": "Une boisson quitte en général l’estomac plus vite qu’un repas."
+ },
+ "meal.digestion.reason.large_meal": {
+  "en": "A large meal (%@ kcal) usually takes longer.",
+  "fr": "Un repas copieux (%@ kcal) prend en général plus de temps."
+ },
+ "meal.digestion.reason.small_meal": {
+  "en": "A small portion (%@ kcal) is usually done sooner.",
+  "fr": "Une petite portion (%@ kcal) se digère en général plus vite."
+ },
+ "meal.digestion.reason.fat_slows": {
+  "en": "%@ g of fat tends to slow things down.",
+  "fr": "%@ g de lipides ont tendance à ralentir la digestion."
+ },
+ "meal.digestion.reason.fibre_high": {
+  "en": "%@ g of fibre can make it last longer.",
+  "fr": "%@ g de fibres peuvent la faire durer plus longtemps."
+ },
+ "meal.digestion.reason.protein_rich": {
+  "en": "%@ g of protein arrives slowly, over several hours.",
+  "fr": "%@ g de protéines arrivent lentement, sur plusieurs heures."
+ },
+ "meal.digestion.reason.carbs_early": {
+  "en": "Mostly carbs (%@ g), which arrive first.",
+  "fr": "Surtout des glucides (%@ g), qui arrivent en premier."
+ },
+ "meal.digestion.possible_dip": {
+  "en": "Some people feel slower in the hours after a large meal. How about you?",
+  "fr": "Certaines personnes se sentent plus lentes dans les heures qui suivent un repas copieux. Et vous ?"
+ },
+ "meal.digestion.own.energy": {
+  "en": "Steady energy after %1$@ of %2$@ similar meals",
+  "fr": "Énergie stable après %1$@ repas similaires sur %2$@"
+ },
+ "meal.digestion.own.digestion": {
+  "en": "Digested well after %1$@ of %2$@ similar meals",
+  "fr": "Bonne digestion après %1$@ repas similaires sur %2$@"
+ },
+ "meal.digestion.ask": {
+  "en": "How did this meal feel?",
+  "fr": "Comment avez-vous vécu ce repas ?"
+ }
+}

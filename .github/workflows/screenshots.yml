@@ -168,6 +168,13 @@ jobs:
             shoot h08-home-recipe-evening home-recipe-evening 14
             shootfr h07-home-recipe-fr home-recipe 14
             shoot h09-home-scan home-scan 14
+            # The supplements on the wheel (one chosen, then before anything is approved) and their card on Home (2026-12-23).
+            shoot h12-home-supplements home-supplements 14
+            shootfr h12-home-supplements-fr home-supplements 14
+            shoot h13-supplement-wheel supplement-wheel 13
+            PAGE=caffeine shoot h14-supplement-wheel-caffeine supplement-wheel 13
+            PAGE=caffeine shootfr h14-supplement-wheel-caffeine-fr supplement-wheel 13
+            PAGE=checking shoot h15-supplement-wheel-checking supplement-wheel 13
             xcrun simctl ui "$UDID" content_size accessibility-large
             shoot h10-home-recipe-large-text home-recipe 14
             shoot h06-home-large-text home-midday 13
@@ -212,7 +219,18 @@ jobs:
             PAGE=recipe/r-bowl shoot l16-recipe nutrition-page 11
             PAGE=group/fatty_acids shoot l17-omegas nutrition-page 14
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
+            PAGE=life/drinks shoot l19-drinks nutrition-page 12
+            PAGE=life/drinks/add shoot l20-drinks-add nutrition-page 13
+            PAGE=life/drinks/size shoot l21-drinks-size nutrition-page 13
+            PAGE=life/drinks BOTTOM=1 shoot m-life-drinks nutrition-page 13
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
+            # The supplements card, the page once its pill has opened, and the search.
+            shoot l19-supplements-card food-supplements 13
+            PAGE=supplements/mine shoot l20-supplements-page nutrition-page 16
+            PAGE=supplements/mine BOTTOM=1 shoot m-supplements-page nutrition-page 16
+            PAGE=supplements/add/results shoot l21-supplement-results nutrition-page 12
+            PAGE=supplements/add/searching shoot l22-supplement-searching nutrition-page 12
+            PAGE=supplements/add/notfound shoot l23-supplement-notfound nutrition-page 12
             PAGE=life BOTTOM=1 shoot m-life nutrition-page 12
             PAGE=life/day BOTTOM=1 shoot m-life-day nutrition-page 12
             PAGE=life/week BOTTOM=1 shoot m-life-week nutrition-page 12
@@ -232,10 +250,15 @@ jobs:
             PAGE=macro/fat shoot n03-fat nutrition-page 12
             PAGE=macro/fibre shoot n04-fibre nutrition-page 12
             PAGE=macro/fibre BOTTOM=1 shoot n04-fibre-bottom nutrition-page 13
+            # The explaining films: two of them on a middle beat, and one in French. Their cards show on the food pages above.
+            PAGE=protein shoot x01-film-protein food-film 13
+            PAGE=foodDay shoot x02-film-food-day food-film 13
+            PAGE=fats shootfr x03-film-fats-fr food-film 13
             PAGE=targets/kcal shoot n05-targets-kcal nutrition-page 13
             PAGE=targets/fibre shoot n06-targets-fibre nutrition-page 13
             PAGE=life/day shootfr l02-day-fr nutrition-page 11
             PAGE=life shootfr l01-hub-fr nutrition-page 11
+            PAGE=life/drinks shootfr l19-drinks-fr nutrition-page 12
             shootfr f01-food-fr food 12
             shootfr f06-macros-fr macros 12
             shootfr f16-vitamin-d-fr micro-vitamin-d 12
@@ -363,6 +386,10 @@ jobs:
           shoot 02b-checkin-mood checkin-mood
           shoot 03-checkin-done checkin-done 12
           shoot 04-meal-log meal 12
+          shoot 04b-meal-drawn meal-drawn 12
+          shoot 04c-meal-digestion meal-digestion 14
+          shoot 04d-meal-felt meal-felt 14
+          shoot 04e-meal-nutrients meal-nutrients 14
           shoot 05-food-day food 12
           shoot 06-trends trends 12
           shoot 07-care-plan careplan

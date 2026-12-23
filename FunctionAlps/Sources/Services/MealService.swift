@@ -95,7 +95,12 @@ struct MealService: Sendable {
         return (try? await backend.mealReactions(patientId: patientId, since: since)) ?? [:]
     }
 
-    /// The member rated the meal (the reaction sheet, or "Felt fine" from the notification). Every read
+    /// The estimated digestion profile, or nil: the page hides the section, never an error (the function may not be on the server yet).
+    func digestion(mealId: String) async -> MealDigestionProfile? {
+        try? await backend.mealDigestion(mealId: mealId)
+    }
+
+    /// The member rated the meal (the meal page, or "Felt fine" from the notification). Every read
     /// and every symptom is 0–10; `MealFeedback` owns how the sheet's five steps map onto them.
     func saveReaction(mealId: String, patientId: String, overall: Double?, bloating: Int = 0, fullness: Int = 0, gas: Int = 0,
                       burning: Int = 0, fatigue: Int = 0, digestion: Int? = nil, energy: Int? = nil,

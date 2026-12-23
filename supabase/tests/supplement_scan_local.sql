@@ -30,6 +30,7 @@ create function can_access_patient(p_patient_id uuid) returns boolean language s
   select exists (select 1 from patients p join users u on u.clinic_id = p.clinic_id where p.id = p_patient_id and u.auth_user_id = auth.uid()) $$;
 create function patient_local_today(p_patient uuid) returns date language sql stable security definer as $$ select (now() at time zone 'Europe/Zurich')::date $$;
 create function is_demo_user() returns boolean language sql stable as $$ select false $$;
+create function is_expert_session() returns boolean language sql stable as $$ select false $$;
 create function demo_fence_on_create_table() returns event_trigger language plpgsql as $$
 declare obj record;
 begin

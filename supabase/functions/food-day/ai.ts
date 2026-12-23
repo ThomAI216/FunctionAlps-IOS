@@ -21,12 +21,17 @@ export type Gate = { refusal: Result } | { refusal: null }
 
 const refuse = (status: number, error: string): { refusal: Result } => ({ refusal: { status, body: { error } } })
 
+/** Our switch for the food pages, and the key they need. */
+const foodOpen = (): boolean => Deno.env.get("FOOD_LIFE_AI_ENABLED") === "true" && !!Deno.env.get("INFOMANIAK_AI_API_KEY")
+
 /**
  * Signed-in member → consent → "AI off" → our own switch → `last` (whatever else the function must know before it may
  * answer; it may refuse) → the day's limit. The limit comes last, so that a refused member never loses a turn.
+ * `open`: another feature's own switch.
  */
 export async function passGates(
-  db: Db, feature: "talk" | "menu", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
+  db: Db, feature: "talk" | "menu" | "supplement_web", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
+  open: () => boolean = foodOpen,
 ): Promise<Gate> {
   const patient = await patientId(db)
   if (!patient) return refuse(403, "no_member")
@@ -36,7 +41,7 @@ export async function passGates(
   if (!(consents ?? []).some((c) => c.consent_key === "health_data_processing" && c.accepted === true)) return refuse(403, "consent_required")
   const profile = await readProfile(db, patient)
   if (profile?.ai_processing_opted_out_at) return refuse(403, "ai_off")
-  if (Deno.env.get("FOOD_LIFE_AI_ENABLED") !== "true" || !Deno.env.get("INFOMANIAK_AI_API_KEY")) return refuse(503, "unavailable")
+  if (!open()) return refuse(503, "unavailable")
   const refusal = await last(patient, profile)
   if (refusal) return { refusal }
   if ((await must(db.rpc("member_ai_take", { p_feature: feature }))) !== true) return refuse(429, "daily_limit")

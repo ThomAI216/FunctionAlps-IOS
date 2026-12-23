@@ -6,6 +6,9 @@ FunctionAlps fonctionne grâce à l’IA. Vos photographies de repas et vos sais
 
 - Elle identifie les aliments à partir d’une photographie ou d’une description, estime les portions et en déduit macronutriments et micronutriments.
 - Elle convertit la saisie vocale en texte lorsque vous choisissez de parler plutôt que d’écrire.
+- Elle lit une photo de votre frigo, de votre placard ou d’une recette et en fait une liste que vous vérifiez, si vous l’acceptez.
+- Elle cherche un complément sur le web lorsqu’aucune base de produits ne le connaît. Son meilleur moment et son effet ne vous sont montrés qu’une fois approuvés par une personne de notre équipe.
+- Elle répond à vos questions sur votre journée alimentaire, prépare des menus et propose des actions, à partir de ce que vous avez enregistré. Elle ne pose jamais de diagnostic, ne prescrit rien et ne vous dit jamais quelle quantité d’un complément prendre.
 - Elle note chaque repas et relie ce que vous mangez à ce que vous déclarez ressentir au fil du temps.
 - Elle détecte des tendances dans vos saisies et rédige les observations de vos pages de score.
 - Elle rédige vos rapports quotidiens, hebdomadaires et mensuels.
@@ -32,9 +35,9 @@ Vous pouvez corriger tout aliment ou toute portion que l’application a mal év
 
 ### 4. Où elle s’exécute, et qui ne reçoit pas vos données
 
-L’identification des aliments sur une photo ou une description de repas s’exécute chez OpenAI, aux États-Unis. Tout le reste s’exécute sur l’infrastructure souveraine d’Infomaniak à Genève, en Suisse. L’un et l’autre traitent vos données strictement sur nos instructions, dans le cadre d’un accord de sous-traitance, et ne peuvent les utiliser à leurs propres fins.
+L’identification des aliments sur une photo ou une description de repas s’exécute chez OpenAI, aux États-Unis, tout comme la lecture d’une photo de votre frigo ou d’une recette, si vous l’acceptez. La recherche sur le web d’un complément inconnu s’exécute chez Anthropic, aux États-Unis, à partir du seul nom, de la marque ou du code-barres du produit. Tout le reste s’exécute sur l’infrastructure souveraine d’Infomaniak à Genève, en Suisse. Tous traitent ce qu’ils reçoivent strictement sur nos instructions, dans le cadre d’un accord de sous-traitance, et ne peuvent les utiliser à leurs propres fins.
 
-En dehors des photos et descriptions de repas transmises à OpenAI pour identifier les aliments, vos données de santé ne sont transmises ni à OpenAI, ni à Google, ni à Anthropic, ni à Meta, ni à aucun autre fournisseur d’IA généraliste. Elles ne servent pas à entraîner de modèles, ni les nôtres, ni ceux d’OpenAI, ni ceux d’Infomaniak, ni ceux de quiconque. Elles ne sont pas vendues et ne parviennent jamais à des annonceurs ni à des assureurs.
+En dehors des photos et descriptions de repas transmises à OpenAI pour identifier les aliments, et des photos de cuisine et de recettes que vous avez accepté d’envoyer (Déclaration de confidentialité, section 8c), vos données de santé ne sont transmises ni à OpenAI, ni à Google, ni à Anthropic, ni à Meta, ni à aucun autre fournisseur d’IA généraliste. Elles ne servent pas à entraîner de modèles, ni les nôtres, ni ceux d’OpenAI, ni ceux d’Infomaniak, ni ceux de quiconque. Elles ne sont pas vendues et ne parviennent jamais à des annonceurs ni à des assureurs.
 
 ### 5. Ce qui est réellement transmis, et les limites honnêtes de la dépersonnalisation
 

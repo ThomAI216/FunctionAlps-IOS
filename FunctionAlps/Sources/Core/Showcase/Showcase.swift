@@ -29,6 +29,10 @@ enum Showcase {
         case trendsMiddle = "trends-middle", trendsBottom = "trends-bottom", trendsEnergyOpen = "trends-energy-open", trendsStressOpen = "trends-stress-open"
         /// Supplement ticking (2026-11-13): Home's "Supplements today", one supplement's page, and Trends' "taken per day" strips.
         case supplementsHome = "supplements-home", supplementPage = "supplement-page", trendsSupplements = "trends-supplements"
+        /// "Your supplements today" on the wheel; `-FAPage caffeine` with one chosen, `-FAPage checking` before anything is approved.
+        case supplementWheel = "supplement-wheel"
+        /// Home at the supplements' card, when a moment is near.
+        case homeSupplements = "home-supplements"
         case trendsStress = "trends-stress", trendsStressDays = "trends-stress-days", trendsSleep = "trends-sleep", trendsDigestion = "trends-digestion", trendsDevice = "trends-device", trendsPatterns = "trends-patterns"
         /// The signal explanations (owner, 2026-11-11): "About energy" from its top and scrolled to the plate and the actions,
         /// "About sleep", "About digestion", "About stress", the influences and the map of connections, and the score's page.
@@ -74,14 +78,18 @@ enum Showcase {
         case workouts, workoutsMore = "workouts-more", libraryWorkouts = "library-workouts"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
         // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
-        case foodBottom = "food-bottom", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
+        case foodBottom = "food-bottom", foodSupplements = "food-supplements", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
         case macros, macrosBottom = "macros-bottom", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
         case micros, microsBottom = "micros-bottom", microVitamins = "micro-vitamins", microMinerals = "micro-minerals", microVitaminD = "micro-vitamin-d", microMagnesium = "micro-magnesium", microOmega = "micro-omega"
         case coach
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
+        /// A film of the food pages, standing still on its middle beat, over its page: `-FAPage protein` (an `ExplainFilm`).
+        case foodFilm = "food-film"
         /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
         case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
+        /// A meal logged with words, drawn; its "How did it go?" with its cards open; its digestion; its nutrients (2026-12-23).
+        case mealDrawn = "meal-drawn", mealFelt = "meal-felt", mealDigestion = "meal-digestion", mealNutrients = "meal-nutrients"
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -104,6 +112,8 @@ enum Showcase {
     /// The minute of the day the widgets pretend it is, for the shots of the simulator's own Home Screen.
     static let widgetMinute: Int? = argument("-FAWidgetMinute").flatMap(Int.init)
 
+    static var film: ExplainFilm? { screen == .foodFilm ? ExplainFilm(rawValue: nutritionPage ?? "protein") : nil }
+
     /// The food score whose page opens by itself, for its two scenes.
     static var scoreKind: MealScoreKind? {
         guard screen == .scorePage || screen == .scoreScience else { return nil }
@@ -122,11 +132,12 @@ enum Showcase {
         proxy.scrollTo(FuelSceneAnchor.bottom, anchor: .bottom)
     }
 
-    /// The hour the editorial Home is drawn for; nil = the phone's.
+    /// The hour Home and the Food tab are drawn for; nil = the phone's.
     static var homeHour: Int? {
         switch screen {
         case .homeDay: 8
-        case .homeMidday, .homeRecipe, .homeScan: 12
+        case .supplementWheel: 14
+        case .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodBottom: 12
         case .homeTraining: 17
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         default: nil
@@ -136,7 +147,7 @@ enum Showcase {
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
         switch screen {
-        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .feel, .feelEvening, .todayBottom: true
+        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom: true
         default: false
         }
     }
@@ -197,7 +208,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening, .widgets: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets: "functionalps://home"
         case .orbiAsk: "functionalps://orbi"
         case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
@@ -213,7 +224,9 @@ enum Showcase {
         case .profile: "functionalps://profile"
         case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
-        case .food, .foodBottom, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
+        case .food, .foodBottom, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
+        case .mealDrawn, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"
+        case .mealFelt: "functionalps://meal/\(ShowcaseData.drawnMealId)?rate=1"
         case .macros, .macrosBottom: "functionalps://nutrition/macros"
         case .macroProtein, .macroProteinBottom: "functionalps://nutrition/macro/protein"
         case .nutritionTargets, .nutritionTargetsBottom: "functionalps://nutrition/targets"
@@ -225,6 +238,16 @@ enum Showcase {
         case .microOmega: "functionalps://nutrition/nutrient/dha"
         case .coach: "functionalps://nutrition/coach/protein"
         case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
+        case .foodFilm:
+            switch film {
+            case .foodDay: "functionalps://food"
+            case .carbs: "functionalps://nutrition/macro/carbs"
+            case .fats: "functionalps://nutrition/macro/fat"
+            case .fibre: "functionalps://nutrition/macro/fibre"
+            case .micros: "functionalps://nutrition/micros"
+            case .today: "functionalps://nutrition/macros"
+            default: "functionalps://nutrition/macro/protein"
+            }
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .scorePage, .scoreScience: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"

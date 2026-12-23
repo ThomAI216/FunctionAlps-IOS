@@ -70,7 +70,13 @@ final class MealEditModel {
         return nil
     }
 
-    func beginEdit() { editing = true }
+    func beginEdit(adding: Bool = false) {
+        startsAdding = adding
+        editing = true
+    }
+
+    /// "Add something I missed" opens the list with its empty line ready.
+    private(set) var startsAdding = false
 
     /// Back to whatever the pipeline last gave us, discarding the edits.
     func cancelEdit() {

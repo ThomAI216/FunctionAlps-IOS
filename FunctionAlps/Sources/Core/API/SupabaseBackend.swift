@@ -7,7 +7,7 @@ struct SupabaseBackend: FunctionAlpsBackend {
     // Not private: `SupabaseBackend+FoodLife.swift` is this type's second file.
     let rest: PostgRESTClient
     let functions: EdgeFunctionClient
-    private let storage: StorageClient
+    let storage: StorageClient
     /// Nil = no live channel (previews, tests): watchers poll.
     private let realtime: RealtimeClient?
     /// The CLINICAL library API (the show); nil = not configured (`FA_CLINICAL_API_URL` empty) → no show data.
@@ -1519,11 +1519,44 @@ struct SupabaseBackend: FunctionAlpsBackend {
 
     private struct ReactionRow: Decodable, Sendable { let overall: Double?; let reactionFlags: [String]?; let bloating: Double?; let fullness: Double?; let gasBurden: Double? }
 
+    /// One meal's row, with the reads its cards show again. `responses` is free JSON: whatever is not a number reads as not answered.
+    private struct ReactionReads: Decodable, Sendable {
+        let row: ReactionRow
+        let digestion: Double?
+        let energy: Double?
+        let focus: Double?
+        let felt: Double?
+        private enum Keys: String, CodingKey { case digestion, energy, focus, overall, responses }
+
+        init(from decoder: any Decoder) throws {
+            row = try ReactionRow(from: decoder)
+            let columns = try decoder.container(keyedBy: Keys.self)
+            digestion = try columns.decodeIfPresent(Double.self, forKey: .digestion)
+            energy = try columns.decodeIfPresent(Double.self, forKey: .energy)
+            let told = try? columns.nestedContainer(keyedBy: Keys.self, forKey: .responses)
+            focus = told.flatMap { try? $0.decodeIfPresent(Double.self, forKey: .focus) }
+            felt = told.flatMap { try? $0.decodeIfPresent(Double.self, forKey: .overall) }
+        }
+    }
+
     func mealReaction(mealId: String) async throws -> MealReaction? {
-        let row: ReactionRow? = try await rest.selectOne("nb_meal_reactions", query: [
-            PG.select("overall,reaction_flags,bloating,fullness,gas_burden"), PG.eq("meal_log_id", mealId), PG.order("reaction_time", descending: true), PG.limit(1),
+        let read: ReactionReads? = try await rest.selectOne("nb_meal_reactions", query: [
+            PG.select("overall,reaction_flags,bloating,fullness,gas_burden,digestion,energy,responses"), PG.eq("meal_log_id", mealId), PG.order("reaction_time", descending: true), PG.limit(1),
         ])
-        return row.map { MealReaction(overall: $0.overall, flags: $0.reactionFlags ?? [], bloating: $0.bloating, fullness: $0.fullness, gas: $0.gasBurden) }
+        return read.map {
+            MealReaction(overall: $0.row.overall, flags: $0.row.reactionFlags ?? [], bloating: $0.row.bloating, fullness: $0.row.fullness, gas: $0.row.gasBurden,
+                         felt: $0.felt, digestion: $0.digestion, energy: $0.energy, focus: $0.focus)
+        }
+    }
+
+    private struct MealDigestionBody: Encodable, Sendable { let pMealId: String }
+
+    func mealDigestion(mealId: String) async throws -> MealDigestionProfile? {
+        // jsonb, or `null` for a meal without usable totals.
+        let data = try await rest.rpcRaw("member_meal_digestion", body: MealDigestionBody(pMealId: mealId))
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty || text == "null" { return nil }
+        return try JSON.decode(MealDigestionProfile.self, from: data)
     }
 
 

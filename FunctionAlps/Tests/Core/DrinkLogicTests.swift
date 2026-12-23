@@ -1,0 +1,149 @@
+import Foundation
+import Testing
+@testable import FunctionAlps
+
+/// Drinks: the drawing's sums, the marks for a dial, the search, sizes and times.
+@Suite("Drinks")
+struct DrinkLogicTests {
+    private static var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Zurich") ?? .gmt
+        return c
+    }
+
+    private let calendar = DrinkLogicTests.calendar
+
+    private func at(_ hour: Int, _ minute: Int = 0, day: Int = 23) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute)) ?? .distantPast
+    }
+
+    private func drink(_ id: String, _ time: Date, ml: Int = 200, caffeine: Double? = nil) -> Drink {
+        Drink(id: id, key: "x", label: nil, nameEn: "X", nameFr: "X", group: "coffee", ml: ml, takenAt: time, caffeineMg: caffeine, sugarG: nil, alcoholG: nil)
+    }
+
+    private func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, ml: Int = 200) -> DrinkKind {
+        DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: [DrinkSize(key: "cup", ml: ml)])
+    }
+
+    private var catalogue: [DrinkKind] {
+        [kind("water", "water", "Water", "Eau", ml: 250), kind("espresso", "coffee", "Espresso", "Expresso", ml: 40), kind("cafe_creme", "coffee", "Café crème", "Café crème"),
+         kind("black_tea", "tea", "Black tea", "Thé noir"), kind("cappuccino", "coffee", "Cappuccino", "Cappuccino")]
+    }
+
+    @Test("The level is flat before the first drink, rises with each, and never leaves the drawing")
+    func level() {
+        let points = [DrinkPoint(minute: 480, ml: 250, caffeineMg: 0), DrinkPoint(minute: 780, ml: 500, caffeineMg: 0)]
+        #expect(DrinkLogic.level(points, at: DrinkLogic.place(360)) == 0)
+        let morning = DrinkLogic.level(points, at: DrinkLogic.place(600))
+        let evening = DrinkLogic.level(points, at: DrinkLogic.place(1200))
+        #expect(abs(morning - 250 / DrinkLogic.scaleMl) < 0.0001 && abs(evening - 750 / DrinkLogic.scaleMl) < 0.0001)
+        let much = [DrinkPoint(minute: 600, ml: 3000, caffeineMg: 0), DrinkPoint(minute: 700, ml: 3000, caffeineMg: 0)]
+        #expect(DrinkLogic.level(much, at: 1) < 1)
+        #expect(DrinkLogic.level([], at: 1) == 0)
+        #expect(DrinkLogic.place(60) == 0 && DrinkLogic.place(1440) == 1)
+    }
+
+    @Test("Only drinks with caffeine are times for the dial, on the phone's clock")
+    func times() {
+        let times = DrinkLogic.caffeineTimes([drink("a", at(7, 30), caffeine: 80), drink("b", at(9), caffeine: 0), drink("c", at(10))], calendar: calendar)
+        #expect(times.count == 1 && times.first?.minute == 450 && times.first?.mg == 80)
+    }
+
+    @Test("Marks stand on the dial's grid; two within a bar are one, and the strongest is full")
+    func marks() {
+        let marks = DrinkLogic.caffeineMarks([(minute: 450, mg: 80), (minute: 458, mg: 80), (minute: 800, mg: 40), (minute: 900, mg: 0), (minute: 1450, mg: 40)])
+        #expect(marks == [CaffeineMark(minute: 0, mg: 40, weight: 0.25), CaffeineMark(minute: 450, mg: 160, weight: 1), CaffeineMark(minute: 795, mg: 40, weight: 0.25)])
+        #expect(DrinkLogic.caffeineMarks([]).isEmpty)
+        #expect(DrinkLogic.caffeineMarks([(minute: 450, mg: 80)], step: 0).isEmpty)
+    }
+
+    @Test("One tap offers their usual ones first, then the everyday ones, never one twice or one that is gone")
+    func quick() {
+        let start = DrinkLogic.quick([], catalogue: catalogue)
+        #expect(start.map(\.key) == ["water", "espresso", "black_tea"] && start.first?.ml == 250)
+        let mine = [DrinkFavourite(key: "espresso", ml: 80), DrinkFavourite(key: "gone", ml: 100), DrinkFavourite(key: nil, label: "Tonic", ml: 200)]
+        #expect(DrinkLogic.quick(mine, catalogue: catalogue).map { $0.key ?? $0.label } == ["espresso", "Tonic", "water"])
+        #expect(DrinkLogic.quick(mine, catalogue: []).count == 1)
+    }
+
+    @Test("Search takes both languages, no accents, the group's word, and looks past the open group")
+    func search() {
+        func keys(_ text: String, _ group: DrinkGroup? = nil) -> [String] {
+            DrinkLogic.search(catalogue, text: text, group: group, groupName: { $0.rawValue }).map(\.key)
+        }
+        #expect(keys("creme") == ["cafe_creme"] && keys(" THE noir ") == ["black_tea"])
+        #expect(keys("coffee") == ["espresso", "cafe_creme", "cappuccino"])
+        #expect(keys("", .tea) == ["black_tea"] && keys("eau", .tea) == ["water"])
+        #expect(keys("").count == 5 && keys("lava").isEmpty)
+    }
+
+    @Test("Plus and minus land on round amounts")
+    func steps() {
+        #expect(DrinkLogic.step(40, up: true) == 50 && DrinkLogic.step(40, up: false) == 30)
+        #expect(DrinkLogic.step(100, up: true) == 150 && DrinkLogic.step(100, up: false) == 90)
+        #expect(DrinkLogic.step(330, up: true) == 350 && DrinkLogic.step(330, up: false) == 300)
+        #expect(DrinkLogic.step(3000, up: true) == 3000 && DrinkLogic.step(10, up: false) == 10)
+    }
+
+    @Test("A time is put on its day and never lies ahead")
+    func dates() {
+        let now = at(17, 20)
+        #expect(DrinkLogic.date(day: "2026-12-23", time: at(7, 30), now: now, calendar: calendar) == at(7, 30))
+        #expect(DrinkLogic.date(day: "2026-12-22", time: at(22, 15), now: now, calendar: calendar) == at(22, 15, day: 22))
+        #expect(DrinkLogic.date(day: "2026-12-23", time: at(21), now: now, calendar: calendar) == now)
+    }
+
+    @Test("No figure stays no figure when it is read")
+    func decoding() throws {
+        let json = #"{"day":"2026-12-23","drinks":[{"id":"1","key":"matcha","name_en":"Matcha","name_fr":"Matcha","group":"tea","icon":"cup","ml":100,"taken_at":"2026-12-23T07:30:00.123456+00:00"},{"id":"2","label":"Tonic","group":"new","ml":200,"taken_at":"2026-12-23T09:00:00+00:00","caffeine_mg":0}],"total_ml":300,"water_ml":0,"caffeine_mg":0,"sugar_g":0.5,"alcohol_g":0,"caffeine_unknown":1}"#
+        let day = try JSON.decode(DrinkDay.self, from: Data(json.utf8))
+        #expect(day.drinks[0].caffeineMg == nil && day.drinks[0].kind == .tea && day.drinks[1].caffeineMg == 0)
+        #expect(day.drinks[1].kind == .other && day.drinks[1].name(french: true) == "Tonic")
+        #expect(day.caffeineUnknown == 1 && day.totalMl == 300)
+        let line = DrinkWords.line(day.drinks[0])
+        #expect(line == "100 ml")
+    }
+}
+
+@Suite("SupabaseBackend: member_drink RPCs")
+struct DrinksBackendTests {
+    private func make(_ transport: MockTransport) -> SupabaseBackend {
+        let store = InMemorySessionStore(session: Fixtures.session(expiresAt: .distantFuture))
+        let sessions = SessionManager(auth: SupabaseAuthClient(environment: Fixtures.environment, transport: transport), store: store)
+        let requester = AuthorizedRequester(sessions: sessions, transport: transport)
+        return SupabaseBackend(
+            rest: PostgRESTClient(environment: Fixtures.environment, requester: requester),
+            functions: EdgeFunctionClient(environment: Fixtures.environment, requester: requester),
+            storage: StorageClient(environment: Fixtures.environment, requester: requester)
+        )
+    }
+
+    private let empty = #"{"day":"2026-12-23","drinks":[],"total_ml":0,"water_ml":0,"caffeine_mg":0,"sugar_g":0,"alcohol_g":0,"caffeine_unknown":0}"#
+
+    @Test("Adding sends the server's argument names; no time means now")
+    func add() async throws {
+        let transport = MockTransport()
+        transport.enqueue(status: 200, json: empty)
+        let day = try await make(transport).addDrink(DrinkDraft(key: "espresso", ml: 40, via: .home), day: "2026-12-23")
+        #expect(day.drinks.isEmpty)
+        let request = try #require(transport.requests.first)
+        #expect(request.url.path == "/rest/v1/rpc/member_drink_add")
+        let sent = try #require(request.body)
+        let body = try #require(try JSONSerialization.jsonObject(with: sent) as? [String: Any])
+        #expect(body["p_key"] as? String == "espresso" && body["p_ml"] as? Int == 40)
+        #expect(body["p_day"] as? String == "2026-12-23" && body["p_via"] as? String == "home")
+        #expect(body["p_at"] == nil && body["p_label"] == nil)
+    }
+
+    @Test("Changing sends only what changed")
+    func update() async throws {
+        let transport = MockTransport()
+        transport.enqueue(status: 200, json: empty)
+        _ = try await make(transport).updateDrink(id: "d1", ml: 80, at: nil, day: nil)
+        let request = try #require(transport.requests.first)
+        #expect(request.url.path == "/rest/v1/rpc/member_drink_update")
+        let sent = try #require(request.body)
+        let body = try #require(try JSONSerialization.jsonObject(with: sent) as? [String: Any])
+        #expect(Set(body.keys) == ["p_id", "p_ml"])
+    }
+}

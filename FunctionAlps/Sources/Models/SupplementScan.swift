@@ -44,6 +44,34 @@ struct SupplementFact: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey { case name, form, amount, unit, nutrientKey }
 }
 
+/// What the pack says about taking it: the form, with what, at which temperature. Never an amount, never a moment.
+/// A word this app does not know is nil, and nothing is said about it.
+struct SupplementUse: Codable, Sendable, Equatable {
+    enum Form: String, Codable, Sendable, CaseIterable { case capsule, tablet, softgel, powder, drops, liquid, gummy, sachet, spray, other }
+    enum TakenAs: String, Codable, Sendable { case swallow, water, food, tongue, other }
+    enum Temperature: String, Codable, Sendable { case any, cold, warm, hot }
+    enum Rhythm: String, Codable, Sendable { case daily, occasional, aroundTraining = "around_training" }
+
+    var form: Form?
+    var takenAs: TakenAs?
+    var temperature: Temperature?
+    var rhythm: Rhythm?
+
+    init(form: Form? = nil, takenAs: TakenAs? = nil, temperature: Temperature? = nil, rhythm: Rhythm? = nil) {
+        self.form = form; self.takenAs = takenAs; self.temperature = temperature; self.rhythm = rhythm
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        form = c.text(.form).flatMap(Form.init(rawValue:))
+        takenAs = c.text(.takenAs).flatMap(TakenAs.init(rawValue:))
+        temperature = c.text(.temperature).flatMap(Temperature.init(rawValue:))
+        rhythm = c.text(.rhythm).flatMap(Rhythm.init(rawValue:))
+    }
+
+    private enum CodingKeys: String, CodingKey { case form, takenAs, temperature, rhythm }
+}
+
 /// A product as recognised, or as the member wrote it.
 struct SupplementProduct: Codable, Sendable, Equatable {
     /// What `facts` count for: one capsule (or drop, scoop, ml), or one serving when that is all the source says.
@@ -56,6 +84,9 @@ struct SupplementProduct: Codable, Sendable, Equatable {
     }
 
     enum Sure: String, Codable, Sendable { case yes, likely, check }
+
+    /// `searching`: added by its name while the web is still being searched for it.
+    enum Status: String, Codable, Sendable { case found, searching }
 
     var ref: String
     var name: String
@@ -72,6 +103,14 @@ struct SupplementProduct: Codable, Sendable, Equatable {
     var sourceName: String?
     var sourceUrl: String?
     var sure: Sure
+    /// The product in the practice's bank.
+    var entityId: String?
+    /// Whether a person of the practice has checked it; nil when the server does not say.
+    var reviewed: Bool?
+    /// A path in the private `product-images` bucket, read as the member.
+    var image: String?
+    var use: SupplementUse?
+    var status: Status?
 
     init(ref: String, name: String, brand: String? = nil, form: String? = nil, unit: String? = nil, per: Basis = .unit, unitsPerServing: Double? = nil,
          facts: [SupplementFact] = [], otherIngredients: String? = nil, source: Source, sourceName: String? = nil, sourceUrl: String? = nil, sure: Sure = .check) {
@@ -104,10 +143,16 @@ struct SupplementProduct: Codable, Sendable, Equatable {
         sourceName = c.text(.sourceName)
         sourceUrl = c.text(.sourceUrl)
         sure = c.text(.sure).flatMap(Sure.init(rawValue:)) ?? .check
+        entityId = c.text(.entityId)
+        reviewed = (try? c.decodeIfPresent(Bool.self, forKey: .reviewed)) ?? nil
+        image = c.text(.image)
+        use = (try? c.decodeIfPresent(SupplementUse.self, forKey: .use)) ?? nil
+        status = c.text(.status).flatMap(Status.init(rawValue:))
     }
 
     private enum CodingKeys: String, CodingKey {
         case ref, name, brand, form, unit, per, unitsPerServing, facts, otherIngredients, source, sourceName, sourceUrl, sure
+        case entityId, reviewed, image, use, status
     }
 }
 
@@ -125,9 +170,11 @@ struct SupplementFinding: Decodable, Sendable, Equatable {
     /// The product is known, its composition is not: a photo of the back would tell.
     var needsBack: Bool
     var prescribed: Prescribed?
+    /// Nothing sure, or no composition: the web may know more (`supplement-research`).
+    var canSearch: Bool
 
-    init(products: [SupplementProduct], labelRead: Bool = false, needsBack: Bool = false, prescribed: Prescribed? = nil) {
-        self.products = products; self.labelRead = labelRead; self.needsBack = needsBack; self.prescribed = prescribed
+    init(products: [SupplementProduct], labelRead: Bool = false, needsBack: Bool = false, prescribed: Prescribed? = nil, canSearch: Bool = false) {
+        self.products = products; self.labelRead = labelRead; self.needsBack = needsBack; self.prescribed = prescribed; self.canSearch = canSearch
     }
 
     init(from decoder: any Decoder) throws {
@@ -136,9 +183,10 @@ struct SupplementFinding: Decodable, Sendable, Equatable {
         labelRead = (try? c.decodeIfPresent(Bool.self, forKey: .labelRead)) ?? false
         needsBack = (try? c.decodeIfPresent(Bool.self, forKey: .needsBack)) ?? false
         prescribed = try? c.decodeIfPresent(Prescribed.self, forKey: .prescribed)
+        canSearch = (try? c.decodeIfPresent(Bool.self, forKey: .canSearch)) ?? false
     }
 
-    private enum CodingKeys: String, CodingKey { case products, labelRead, needsBack, prescribed }
+    private enum CodingKeys: String, CodingKey { case products, labelRead, needsBack, prescribed, canSearch }
 }
 
 /// What is asked of `supplement-identify`: text and a barcode read on the phone, or a name typed. Never the photo.
@@ -160,6 +208,96 @@ struct SupplementQuestion: Encodable, Sendable, Equatable {
     }
 }
 
+/// What goes to the web search: a name, a brand or a barcode. Never the label's other lines, and never who asks.
+struct SupplementResearchQuestion: Encodable, Sendable, Equatable {
+    var query: String?
+    var brand: String?
+    var barcode: String?
+    var locale: String
+
+    init(query: String? = nil, brand: String? = nil, barcode: String? = nil, locale: String) {
+        self.query = query.map { String($0.prefix(SupplementQuestion.maxLength)) }
+        self.brand = brand.map { String($0.prefix(SupplementQuestion.maxLength)) }
+        self.barcode = barcode
+        self.locale = locale
+    }
+
+    var isEmpty: Bool { query == nil && barcode == nil }
+}
+
+/// Where a web search stands (`member_supplement_lookup`).
+struct SupplementLookup: Decodable, Sendable, Equatable {
+    enum Status: String, Sendable {
+        case queued, searching, reading, done, failed
+        case notFound = "not_found"
+        var isOpen: Bool { self == .queued || self == .searching || self == .reading }
+    }
+
+    var id: String
+    var status: Status
+    var product: SupplementProduct?
+
+    init(id: String, status: Status, product: SupplementProduct? = nil) { self.id = id; self.status = status; self.product = product }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""
+        product = ((try? c.decodeIfPresent(SupplementProduct.self, forKey: .product)) ?? nil).flatMap { $0.name.isEmpty ? nil : $0 }
+        // A step this app does not know is still a step.
+        status = c.text(.status).map { Status(rawValue: $0) ?? .searching } ?? .failed
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, status, product }
+}
+
+/// A sentence about one supplement that a person of the practice approved (`member_supplement_tips`). The app never writes one itself.
+struct SupplementTip: Decodable, Sendable, Equatable {
+    enum Kind: String, Sendable { case moment, food, effect, caution, learned }
+
+    struct Source: Decodable, Sendable, Equatable {
+        let title: String
+        let url: String?
+
+        init(title: String, url: String?) { self.title = title; self.url = url }
+
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            title = c.text(.title) ?? c.text(.url) ?? ""
+            url = c.text(.url)
+        }
+
+        private enum CodingKeys: String, CodingKey { case title, url }
+    }
+
+    /// Nil = a kind this app does not know; its words are still the practice's.
+    let kind: Kind?
+    let text: String
+    let sources: [Source]
+    /// Only on `food`, and only a clear yes. The sentence says it already.
+    let emptyStomach: Bool
+
+    init(kind: Kind?, text: String, sources: [Source] = [], emptyStomach: Bool = false) {
+        self.kind = kind; self.text = text; self.sources = sources; self.emptyStomach = emptyStomach
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = c.text(.kind).flatMap(Kind.init(rawValue:))
+        text = c.text(.text) ?? ""
+        sources = ((try? c.decodeIfPresent([Source].self, forKey: .sources)) ?? []).filter { !$0.title.isEmpty }
+        emptyStomach = (try? c.decodeIfPresent(Bool.self, forKey: .emptyStomach)) ?? false
+    }
+
+    private enum CodingKeys: String, CodingKey { case kind, text, sources, emptyStomach }
+}
+
+/// "What do you take it for?" Always the member's own answer, and never needed.
+enum SupplementPurpose: String, Codable, Sendable, CaseIterable {
+    case sleep, recovery, training, focus, energy, digestion, immunity
+    case skinHair = "skin_hair", bonesJoints = "bones_joints"
+    case general, practitioner, other
+}
+
 /// What the member adds: the product they checked, and how they already take it. `units` nil = they did not say, and that is fine.
 struct OwnSupplementDraft: Encodable, Sendable, Equatable {
     var product: SupplementProduct
@@ -170,6 +308,10 @@ struct OwnSupplementDraft: Encodable, Sendable, Equatable {
     var remind: Bool
     /// The prescription this product belongs to: that one keeps its dose, moments and ticks.
     var planId: String?
+    /// The product of the bank, or the web search that will complete it later.
+    var entityId: String? = nil
+    var lookupId: String? = nil
+    var purpose: SupplementPurpose? = nil
 }
 
 enum OwnSupplementStatus: String, Sendable { case active, paused, stopped }

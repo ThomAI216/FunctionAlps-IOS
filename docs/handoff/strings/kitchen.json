@@ -1,0 +1,322 @@
+{
+ "basket.about": {
+  "en": "about CHF %@",
+  "fr": "environ CHF %@"
+ },
+ "basket.add": {
+  "en": "Add to this week's groceries",
+  "fr": "Ajouter aux courses de la semaine"
+ },
+ "basket.allHome": {
+  "en": "Everything it needs is at home already",
+  "fr": "Tout ce qu’il faut est déjà à la maison"
+ },
+ "basket.change": {
+  "en": "Change it to %@",
+  "fr": "Passer à %@"
+ },
+ "basket.extra.allHome": {
+  "en": "all of it at home",
+  "fr": "tout est à la maison"
+ },
+ "basket.home.many": {
+  "en": "%lld things are already at home",
+  "fr": "%lld choses sont déjà à la maison"
+ },
+ "basket.home.one": {
+  "en": "1 thing is already at home",
+  "fr": "1 chose est déjà à la maison"
+ },
+ "basket.in": {
+  "en": "On this week's groceries",
+  "fr": "Dans les courses de la semaine"
+ },
+ "basket.open": {
+  "en": "See the list",
+  "fr": "Voir la liste"
+ },
+ "basket.takeOut": {
+  "en": "Take it out",
+  "fr": "Retirer"
+ },
+ "basket.takeOut.of": {
+  "en": "Take %@ out of the list",
+  "fr": "Retirer %@ de la liste"
+ },
+ "grocery.empty.recipes": {
+  "en": "It is made from your meal plan, and from the recipes you add to it with the cart.",
+  "fr": "Elle se fait à partir de votre plan de repas, et des recettes que vous y ajoutez avec le caddie."
+ },
+ "grocery.extras": {
+  "en": "Recipes you added",
+  "fr": "Les recettes que vous avez ajoutées"
+ },
+ "grocery.loose": {
+  "en": "Also for your recipes",
+  "fr": "Aussi pour vos recettes"
+ },
+ "kitchen.consent.agree": {
+  "en": "I agree",
+  "fr": "Je suis d’accord"
+ },
+ "kitchen.consent.keep": {
+  "en": "What is kept",
+  "fr": "Ce qui est gardé"
+ },
+ "kitchen.consent.keep.line": {
+  "en": "We never store the picture. OpenAI may keep it for up to 30 days to prevent misuse, then deletes it. We keep only the list you save.",
+  "fr": "Nous n’enregistrons jamais l’image. OpenAI peut la garder jusqu’à 30 jours pour éviter les abus, puis la supprime. Nous gardons seulement la liste que vous enregistrez."
+ },
+ "kitchen.consent.other": {
+  "en": "Without a photo, you can type or say what you have.",
+  "fr": "Sans photo, vous pouvez écrire ou dire ce que vous avez."
+ },
+ "kitchen.consent.title": {
+  "en": "Where your photo goes",
+  "fr": "Où va votre photo"
+ },
+ "kitchen.consent.what": {
+  "en": "What is sent",
+  "fr": "Ce qui est envoyé"
+ },
+ "kitchen.consent.what.line": {
+  "en": "Only the picture and your language. Not your name, not your account, nothing about your health. Everything in the picture is sent, so leave out letters, medicine and people.",
+  "fr": "Seulement l’image et votre langue. Ni votre nom, ni votre compte, rien sur votre santé. Tout ce qui est sur l’image est envoyé : évitez le courrier, les médicaments et les personnes."
+ },
+ "kitchen.consent.who": {
+  "en": "Who reads it",
+  "fr": "Qui la lit"
+ },
+ "kitchen.consent.who.line": {
+  "en": "OpenAI, a company in the United States. Its AI writes down what it sees, for us.",
+  "fr": "OpenAI, une entreprise aux États-Unis. Son IA note ce qu’elle voit, pour nous."
+ },
+ "kitchen.photo.aiOff": {
+  "en": "AI is turned off for your account, so I can't read photos. Your practitioner can help you turn it back on.",
+  "fr": "L’IA est désactivée pour votre compte, je ne peux donc pas lire de photos. Votre praticien peut vous aider à la réactiver."
+ },
+ "kitchen.photo.another": {
+  "en": "Another photo",
+  "fr": "Une autre photo"
+ },
+ "kitchen.photo.check": {
+  "en": "Is this right?",
+  "fr": "Est-ce juste ?"
+ },
+ "kitchen.photo.check.line": {
+  "en": "Only what you keep goes into your kitchen.",
+  "fr": "Seul ce que vous gardez entre dans votre cuisine."
+ },
+ "kitchen.photo.checkRecipe": {
+  "en": "Check your recipe",
+  "fr": "Vérifiez votre recette"
+ },
+ "kitchen.photo.checkRecipe.line": {
+  "en": "Change what I read wrong. It then joins your own recipes.",
+  "fr": "Corrigez ce que j’ai mal lu. Elle rejoint ensuite vos propres recettes."
+ },
+ "kitchen.photo.closed": {
+  "en": "I can't read photos right now. You can still type or say what you have.",
+  "fr": "Je ne peux pas lire de photos pour le moment. Vous pouvez toujours écrire ou dire ce que vous avez."
+ },
+ "kitchen.photo.consent": {
+  "en": "To read a photo for you, I need your agreement to the processing of your health data. You can give it in your consents.",
+  "fr": "Pour lire une photo pour vous, j’ai besoin de votre accord pour le traitement de vos données de santé. Vous pouvez le donner dans vos consentements."
+ },
+ "kitchen.photo.fridge": {
+  "en": "Photograph your fridge",
+  "fr": "Photographier votre frigo"
+ },
+ "kitchen.photo.fridge.line": {
+  "en": "Open the door, take a step back. The freezer and the cupboard work too.",
+  "fr": "Ouvrez la porte, reculez d’un pas. Le congélateur et le placard, ça marche aussi."
+ },
+ "kitchen.photo.limit": {
+  "en": "That is all the photos I can read today. Come back tomorrow, or type what you have.",
+  "fr": "C’est tout ce que je peux lire comme photos aujourd’hui. Revenez demain, ou écrivez ce que vous avez."
+ },
+ "kitchen.photo.looking": {
+  "en": "Looking at your kitchen",
+  "fr": "Je regarde votre cuisine"
+ },
+ "kitchen.photo.more": {
+  "en": "Add another photo",
+  "fr": "Ajouter une photo"
+ },
+ "kitchen.photo.one": {
+  "en": "Your photo",
+  "fr": "Votre photo"
+ },
+ "kitchen.photo.openRecipe": {
+  "en": "Open your recipe",
+  "fr": "Ouvrir votre recette"
+ },
+ "kitchen.photo.read": {
+  "en": "See what is there",
+  "fr": "Voir ce qu’il y a"
+ },
+ "kitchen.photo.readRecipe": {
+  "en": "Read the recipe",
+  "fr": "Lire la recette"
+ },
+ "kitchen.photo.readingRecipe": {
+  "en": "Reading the recipe",
+  "fr": "Je lis la recette"
+ },
+ "kitchen.photo.recipe": {
+  "en": "Photograph a recipe",
+  "fr": "Photographier une recette"
+ },
+ "kitchen.photo.recipe.line": {
+  "en": "A page of a book, a screen, a handwritten card.",
+  "fr": "Une page de livre, un écran, une fiche écrite à la main."
+ },
+ "kitchen.photo.remove": {
+  "en": "Remove this photo",
+  "fr": "Retirer cette photo"
+ },
+ "kitchen.photo.saved": {
+  "en": "It is in your recipes",
+  "fr": "Elle est dans vos recettes"
+ },
+ "kitchen.photo.stocked": {
+  "en": "It is in your kitchen",
+  "fr": "C’est dans votre cuisine"
+ },
+ "kitchen.photo.unreadable": {
+  "en": "I can't see any food in that one. Try again with the door wide open and some light.",
+  "fr": "Je ne vois pas d’aliments sur celle-ci. Réessayez avec la porte grande ouverte et un peu de lumière."
+ },
+ "kitchen.photo.unreadableRecipe": {
+  "en": "I can't read a recipe in that one. Hold the phone flat over the page, with some light.",
+  "fr": "Je n’arrive pas à lire de recette sur celle-ci. Tenez le téléphone à plat au-dessus de la page, avec un peu de lumière."
+ },
+ "kitchen.photo.upTo": {
+  "en": "Up to three photos. We never keep them.",
+  "fr": "Jusqu’à trois photos. Nous ne les gardons jamais."
+ },
+ "kitchen.recipe.addLine": {
+  "en": "Add an ingredient",
+  "fr": "Ajouter un ingrédient"
+ },
+ "kitchen.recipe.amount": {
+  "en": "For the whole dish",
+  "fr": "Pour tout le plat"
+ },
+ "kitchen.recipe.minutes": {
+  "en": "Time to make it",
+  "fr": "Temps de préparation"
+ },
+ "kitchen.recipe.name": {
+  "en": "Its name",
+  "fr": "Son nom"
+ },
+ "kitchen.recipe.newLine": {
+  "en": "New ingredient",
+  "fr": "Nouvel ingrédient"
+ },
+ "kitchen.recipe.portions.ask": {
+  "en": "The page does not say for how many it is. Tell me first.",
+  "fr": "La page ne dit pas pour combien de personnes c’est. Dites-le-moi d’abord."
+ },
+ "kitchen.recipe.row.hint": {
+  "en": "Change the name or the amount",
+  "fr": "Changer le nom ou la quantité"
+ },
+ "kitchen.recipe.save": {
+  "en": "Save my recipe",
+  "fr": "Enregistrer ma recette"
+ },
+ "kitchen.recipe.step": {
+  "en": "Step %lld",
+  "fr": "Étape %lld"
+ },
+ "kitchen.recipe.steps": {
+  "en": "How it is made",
+  "fr": "Comment la faire"
+ },
+ "kitchen.review.keep": {
+  "en": "Keep %@",
+  "fr": "Garder %@"
+ },
+ "kitchen.review.name": {
+  "en": "What it is",
+  "fr": "Ce que c’est"
+ },
+ "kitchen.review.remove": {
+  "en": "Remove it",
+  "fr": "Retirer"
+ },
+ "kitchen.review.row.hint": {
+  "en": "Change the name, the amount or the place",
+  "fr": "Changer le nom, la quantité ou l’endroit"
+ },
+ "kitchen.review.save.many": {
+  "en": "Put %lld things in my kitchen",
+  "fr": "Mettre %lld choses dans ma cuisine"
+ },
+ "kitchen.review.save.one": {
+  "en": "Put 1 thing in my kitchen",
+  "fr": "Mettre 1 chose dans ma cuisine"
+ },
+ "kitchen.review.unsure": {
+  "en": "I am not sure about these",
+  "fr": "J’ai un doute sur ceux-ci"
+ },
+ "kitchen.review.unsure.line": {
+  "en": "Tick what is right, or open it and tell me what it is.",
+  "fr": "Cochez ce qui est juste, ou ouvrez la ligne et dites-moi ce que c’est."
+ },
+ "kitchen.unit.bottle": {
+  "en": "1 bottle",
+  "fr": "1 bouteille"
+ },
+ "kitchen.unit.bottles": {
+  "en": "%lld bottles",
+  "fr": "%lld bouteilles"
+ },
+ "kitchen.unit.bunch": {
+  "en": "1 bunch",
+  "fr": "1 botte"
+ },
+ "kitchen.unit.bunches": {
+  "en": "%lld bunches",
+  "fr": "%lld bottes"
+ },
+ "kitchen.unit.jar": {
+  "en": "1 jar",
+  "fr": "1 bocal"
+ },
+ "kitchen.unit.jars": {
+  "en": "%lld jars",
+  "fr": "%lld bocaux"
+ },
+ "kitchen.unit.pack": {
+  "en": "1 pack",
+  "fr": "1 paquet"
+ },
+ "kitchen.unit.packs": {
+  "en": "%lld packs",
+  "fr": "%lld paquets"
+ },
+ "kitchen.unit.tin": {
+  "en": "1 tin",
+  "fr": "1 boîte"
+ },
+ "kitchen.unit.tins": {
+  "en": "%lld tins",
+  "fr": "%lld boîtes"
+ },
+ "recipe.own.delete": {
+  "en": "Delete my recipe",
+  "fr": "Supprimer ma recette"
+ },
+ "recipe.own.delete.ask": {
+  "en": "Delete this recipe for good?",
+  "fr": "Supprimer définitivement cette recette ?"
+ },
+ "recipes.own": {
+  "en": "Your own recipes",
+  "fr": "Vos propres recettes"
+ }
+}

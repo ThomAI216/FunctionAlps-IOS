@@ -3,7 +3,7 @@ import Foundation
 /// Domain operations the app needs. Implementations own the transport.
 /// Today: `SupabaseBackend` (PostgREST + Edge Functions + Storage on CM OS).
 /// Later: `GatewayBackend` for `api.functionalps.ch` — same protocol, no feature changes.
-protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
+protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, SupplementDayBackend, DrinksBackend, Sendable {
     /// `patients.id` for the signed-in account, or nil when the account has no patient row yet.
     func currentPatientId() async throws -> String?
     func memberProfile(patientId: String) async throws -> MemberProfile?
@@ -20,6 +20,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
     func nutrientDictionary() async throws -> [NutrientDefinition]
     /// `nutrient_reference_intakes_daily`, adult rows: the reference a meal's % is read against.
     func nutrientReferenceIntakes() async throws -> [NutrientReference]
+    /// How one meal is expected to move through digestion (`member_meal_digestion`). Nil = nothing to say about it.
+    func mealDigestion(mealId: String) async throws -> MealDigestionProfile?
     /// Inserts the minimal `queued` row and returns its id. The meal is real from this moment;
     /// nothing analysis-derived is written by the client (the server owns every later status).
     func createPendingMeal(_ input: PendingMealInput) async throws -> String
@@ -575,6 +577,8 @@ extension FunctionAlpsBackend {
     // Full nutrient catalogue: a backend that does not model it reads as "no dictionary" (legacy names, no %).
     func nutrientDictionary() async throws -> [NutrientDefinition] { [] }
     func nutrientReferenceIntakes() async throws -> [NutrientReference] { [] }
+
+    func mealDigestion(mealId: String) async throws -> MealDigestionProfile? { nil }
     func setGroceryChecked(patientId: String, list: GroceryList, target: GroceryTarget, checked: Bool) async throws { throw AppError.unknown(detail: "meal plan not supported") }
 }
 

@@ -31,6 +31,7 @@ struct LifeHubView: View {
             }
         }
         .task(id: dependencies.foodLife.version) { await model.load(dependencies) }
+        .task(id: dependencies.supplements.version) { await dependencies.supplements.loadDay() }
     }
 
     // MARK: Today
@@ -48,10 +49,13 @@ struct LifeHubView: View {
 
     private var hero: some View {
         let day = dial
+        let supplements = dependencies.supplements.dialLayer(at: Date())
         return VStack(spacing: 14) {
-            DayDial(day: day, size: min(330, max(220, width)), selected: selected, center: day.asleepMinutes == nil ? .none : .sleep, tours: model.isStored)
+            DayDial(day: day, size: min(330, max(220, width)), selected: selected, center: day.asleepMinutes == nil ? .none : .sleep, tours: model.isStored,
+                    supplements: supplements)
                 .frame(maxWidth: .infinity)
             if model.isStored { DialLegend(day: day, selected: $selected) }
+            if let supplements { DialSupplementLine(supplements: supplements) }
         }
         .padding(.top, 6)
         .onGeometryChange(for: CGFloat.self) { proxy in

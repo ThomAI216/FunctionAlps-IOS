@@ -1,0 +1,298 @@
+{
+ "supp.checked.yes": {
+  "en": "Checked by our team",
+  "fr": "Vérifié par notre équipe"
+ },
+ "supp.checked.no": {
+  "en": "Not yet checked by our team",
+  "fr": "Pas encore vérifié par notre équipe"
+ },
+ "supp.form.capsule": {
+  "en": "Capsule",
+  "fr": "Gélule"
+ },
+ "supp.form.tablet": {
+  "en": "Tablet",
+  "fr": "Comprimé"
+ },
+ "supp.form.softgel": {
+  "en": "Soft capsule",
+  "fr": "Capsule molle"
+ },
+ "supp.form.powder": {
+  "en": "Powder",
+  "fr": "Poudre"
+ },
+ "supp.form.drops": {
+  "en": "Drops",
+  "fr": "Gouttes"
+ },
+ "supp.form.liquid": {
+  "en": "Liquid",
+  "fr": "Liquide"
+ },
+ "supp.form.gummy": {
+  "en": "Gummy",
+  "fr": "Gomme à mâcher"
+ },
+ "supp.form.sachet": {
+  "en": "Sachet",
+  "fr": "Sachet"
+ },
+ "supp.form.spray": {
+  "en": "Spray",
+  "fr": "Spray"
+ },
+ "supp.use.cold": {
+  "en": "in cold water",
+  "fr": "dans de l'eau froide"
+ },
+ "supp.use.warm": {
+  "en": "in warm water",
+  "fr": "dans de l'eau tiède"
+ },
+ "supp.use.hot": {
+  "en": "in hot water",
+  "fr": "dans de l'eau chaude"
+ },
+ "supp.use.water": {
+  "en": "in water",
+  "fr": "dans de l'eau"
+ },
+ "supp.use.food": {
+  "en": "mixed into food",
+  "fr": "mélangé à un aliment"
+ },
+ "supp.use.tongue": {
+  "en": "under the tongue",
+  "fr": "sous la langue"
+ },
+ "supp.use.swallow": {
+  "en": "to swallow",
+  "fr": "à avaler"
+ },
+ "supp.purpose.sleep": {
+  "en": "Sleep",
+  "fr": "Sommeil"
+ },
+ "supp.purpose.recovery": {
+  "en": "Recovery",
+  "fr": "Récupération"
+ },
+ "supp.purpose.training": {
+  "en": "Training",
+  "fr": "Entraînement"
+ },
+ "supp.purpose.focus": {
+  "en": "Focus",
+  "fr": "Concentration"
+ },
+ "supp.purpose.energy": {
+  "en": "Energy",
+  "fr": "Énergie"
+ },
+ "supp.purpose.digestion": {
+  "en": "Digestion",
+  "fr": "Digestion"
+ },
+ "supp.purpose.immunity": {
+  "en": "Immunity",
+  "fr": "Immunité"
+ },
+ "supp.purpose.skinHair": {
+  "en": "Skin and hair",
+  "fr": "Peau et cheveux"
+ },
+ "supp.purpose.bonesJoints": {
+  "en": "Bones and joints",
+  "fr": "Os et articulations"
+ },
+ "supp.purpose.general": {
+  "en": "General health",
+  "fr": "Santé générale"
+ },
+ "supp.purpose.practitioner": {
+  "en": "My practitioner asked me to",
+  "fr": "Mon praticien me l'a demandé"
+ },
+ "supp.purpose.other": {
+  "en": "Something else",
+  "fr": "Autre chose"
+ },
+ "supp.today.ofTaken": {
+  "en": "%lld of %lld taken today",
+  "fr": "%lld sur %lld pris aujourd'hui"
+ },
+ "supp.tips.emptyStomach": {
+  "en": "Best on an empty stomach.",
+  "fr": "De préférence à jeun."
+ },
+ "supp.hunt.searching": {
+  "en": "I'm searching the web for it",
+  "fr": "Je le cherche sur le web"
+ },
+ "supp.hunt.reading": {
+  "en": "I'm reading its label",
+  "fr": "Je lis son étiquette"
+ },
+ "supp.hunt.queued": {
+  "en": "I'm about to start",
+  "fr": "Je m'y mets"
+ },
+ "supp.hunt.still": {
+  "en": "Composition on its way",
+  "fr": "Composition en cours de recherche"
+ },
+ "supp.tips.noneOfThese": {
+  "en": "Our team is looking at the best moment for these.",
+  "fr": "Notre équipe cherche le meilleur moment pour ceux-ci."
+ },
+ "supp.tips.none": {
+  "en": "Our team is looking at the best moment for this one.",
+  "fr": "Notre équipe cherche le meilleur moment pour celui-ci."
+ },
+ "supp.hunt.off": {
+  "en": "I can't search the web right now. Photograph its composition, or add it by its name.",
+  "fr": "Je ne peux pas chercher sur le web pour le moment. Photographiez sa composition, ou ajoutez-le par son nom."
+ },
+ "supp.hunt.stillLine": {
+  "en": "I'm still looking for its composition. It will be here when I've found it.",
+  "fr": "Je cherche encore sa composition. Elle sera ici dès que je l'aurai trouvée."
+ },
+ "supp.own.purpose": {
+  "en": "For: %@",
+  "fr": "Pour : %@"
+ },
+ "supp.today.of": {
+  "en": "of %lld taken today",
+  "fr": "sur %lld pris aujourd'hui"
+ },
+ "supp.all.title": {
+  "en": "What you take",
+  "fr": "Ce que vous prenez"
+ },
+ "supp.food.allDone": {
+  "en": "All taken for today",
+  "fr": "Tout est pris pour aujourd'hui"
+ },
+ "supp.food.more": {
+  "en": "and %lld more",
+  "fr": "et %lld de plus"
+ },
+ "supp.food.add": {
+  "en": "Add",
+  "fr": "Ajouter"
+ },
+ "supp.food.addSpoken": {
+  "en": "Add a supplement",
+  "fr": "Ajouter un complément"
+ },
+ "supp.tips.title": {
+  "en": "Good to know",
+  "fr": "Bon à savoir"
+ },
+ "supp.tips.sources": {
+  "en": "Where this comes from",
+  "fr": "D'où cela vient"
+ },
+ "supp.tips.open": {
+  "en": "Open",
+  "fr": "Ouvert"
+ },
+ "supp.tips.closed": {
+  "en": "Closed",
+  "fr": "Fermé"
+ },
+ "supp.results.other": {
+  "en": "Another name",
+  "fr": "Un autre nom"
+ },
+ "supp.results.title": {
+  "en": "Which one is it?",
+  "fr": "Lequel est-ce ?"
+ },
+ "supp.results.web": {
+  "en": "None of these, look on the web",
+  "fr": "Aucun de ceux-ci, chercher sur le web"
+ },
+ "supp.results.web.line": {
+  "en": "I look for the maker's page and read its label.",
+  "fr": "Je cherche la page du fabricant et je lis son étiquette."
+ },
+ "supp.hunt.title": {
+  "en": "Looking for it",
+  "fr": "Je le cherche"
+ },
+ "supp.hunt.addNow": {
+  "en": "Add it now, I'll complete it when I've found it",
+  "fr": "Ajoutez-le maintenant, je le compléterai quand je l'aurai trouvé"
+ },
+ "supp.hunt.stop": {
+  "en": "Stop looking",
+  "fr": "Arrêter la recherche"
+ },
+ "supp.hunt.line": {
+  "en": "Only the name, the brand and the barcode are searched. This can take a few minutes.",
+  "fr": "Seuls le nom, la marque et le code-barres sont recherchés. Cela peut prendre quelques minutes."
+ },
+ "supp.miss.keep": {
+  "en": "Back to %@",
+  "fr": "Revenir à %@"
+ },
+ "supp.miss.name": {
+  "en": "Its name",
+  "fr": "Son nom"
+ },
+ "supp.miss.needsName": {
+  "en": "What is it called?",
+  "fr": "Comment s'appelle-t-il ?"
+ },
+ "supp.miss.tooLong": {
+  "en": "Still looking",
+  "fr": "Je cherche encore"
+ },
+ "supp.miss.noSearch": {
+  "en": "No search right now",
+  "fr": "Pas de recherche pour le moment"
+ },
+ "supp.miss.unknown": {
+  "en": "I couldn't find it",
+  "fr": "Je ne l'ai pas trouvé"
+ },
+ "supp.miss.needsName.line": {
+  "en": "I can't tell its name from the label. Type it, and I'll look for it.",
+  "fr": "Je ne reconnais pas son nom sur l'étiquette. Écrivez-le, et je le chercherai."
+ },
+ "supp.miss.tooLong.line": {
+  "en": "It takes longer than usual. Add it now, and I'll complete it when I've found it.",
+  "fr": "C'est plus long que d'habitude. Ajoutez-le maintenant, je le compléterai quand je l'aurai trouvé."
+ },
+ "supp.miss.unknown.line": {
+  "en": "Photograph its composition and I'll read it, or add it by its name.",
+  "fr": "Photographiez sa composition et je la lirai, ou ajoutez-le par son nom."
+ },
+ "supp.hunt.failed": {
+  "en": "The search stopped before it found anything.",
+  "fr": "La recherche s'est arrêtée avant de trouver quelque chose."
+ },
+ "supp.intake.purpose": {
+  "en": "What do you take it for?",
+  "fr": "Pourquoi le prenez-vous ?"
+ },
+ "supp.intake.purpose.skip": {
+  "en": "You can leave this open.",
+  "fr": "Vous pouvez laisser cette question ouverte."
+ },
+ "supp.results.back": {
+  "en": "Back to the list",
+  "fr": "Revenir à la liste"
+ },
+ "supp.scan.findInside": {
+  "en": "Look for it on the web",
+  "fr": "La chercher sur le web"
+ },
+ "supp.added.later": {
+  "en": "I go on looking for its composition. When I find it, it will be on its page.",
+  "fr": "Je continue à chercher sa composition. Quand je l'aurai trouvée, elle sera sur sa page."
+ }
+}

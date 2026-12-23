@@ -1,0 +1,98 @@
+{
+ "supp.wheel.taken": {
+  "en": "Taken at %@",
+  "fr": "Pris à %@"
+ },
+ "supp.wheel.usually": {
+  "en": "Usually at %@",
+  "fr": "D'habitude à %@"
+ },
+ "supp.wheel.acts": {
+  "en": "Acts from about %@ to about %@, strongest around %@",
+  "fr": "Agit d'environ %@ à environ %@, le plus fort vers %@"
+ },
+ "supp.wheel.builds": {
+  "en": "Builds up over weeks",
+  "fr": "S'installe au fil des semaines"
+ },
+ "supp.wheel.checking": {
+  "en": "Our team is checking how long each one acts.",
+  "fr": "Notre équipe vérifie combien de temps chacun agit."
+ },
+ "life.dial.a11y.supplements": {
+  "en": "Supplements today: %lld of %lld taken.",
+  "fr": "Compléments du jour : %lld pris sur %lld."
+ },
+ "life.dial.supplements": {
+  "en": "Supplements, %lld of %lld",
+  "fr": "Compléments, %lld sur %lld"
+ },
+ "supp.due.takeAll": {
+  "en": "I took them all",
+  "fr": "Je les ai tous pris"
+ },
+ "supp.due.all": {
+  "en": "All taken",
+  "fr": "Tous pris"
+ },
+ "supp.due.when": {
+  "en": "%@, around %@",
+  "fr": "%@, vers %@"
+ },
+ "supp.wheel.title": {
+  "en": "Your supplements today",
+  "fr": "Vos compléments du jour"
+ },
+ "supp.wheel.short.span": {
+  "en": "about %@ to %@",
+  "fr": "environ %@ à %@"
+ },
+ "supp.wheel.short.peak": {
+  "en": "strongest about %@",
+  "fr": "le plus fort vers %@"
+ },
+ "supp.wheel.failed": {
+  "en": "I couldn't read your supplements of today.",
+  "fr": "Je n'ai pas pu lire vos compléments du jour."
+ },
+ "supp.wheel.bodies": {
+  "en": "These times are approximate: every body is different.",
+  "fr": "Ces heures sont approximatives : chaque corps est différent."
+ },
+ "supp.wheel.named": {
+  "en": "%@: %@",
+  "fr": "%@ : %@"
+ },
+ "supp.wheel.actsFrom": {
+  "en": "Acts from about %@, strongest around %@",
+  "fr": "Agit à partir d'environ %@, le plus fort vers %@"
+ },
+ "supp.wheel.actsUntil": {
+  "en": "Strongest around %@, until about %@",
+  "fr": "Le plus fort vers %@, jusqu'à environ %@"
+ },
+ "supp.wheel.strongest": {
+  "en": "Strongest around %@",
+  "fr": "Le plus fort vers %@"
+ },
+ "supp.wheel.short.from": {
+  "en": "from about %@",
+  "fr": "à partir d'environ %@"
+ },
+ "supp.wheel.short.until": {
+  "en": "until about %@",
+  "fr": "jusqu'à environ %@"
+ },
+ "supp.wheel.actsAtLeast": {
+  "en": "Acts from about %@, at least until %@, strongest around %@",
+  "fr": "Agit à partir d'environ %@, au moins jusqu'à %@, le plus fort vers %@"
+ },
+ "supp.wheel.strongestAtLeast": {
+  "en": "Strongest around %@, acts at least until %@",
+  "fr": "Le plus fort vers %@, agit au moins jusqu'à %@"
+ },
+ "supp.wheel.short.atLeast": {
+  "en": "at least until %@",
+  "fr": "au moins jusqu'à %@"
+ }
+}

@@ -38,12 +38,12 @@ struct EditableItemList<UnderRow: View>: View {
     /// Anything the caller wants directly under a row — the photo review's reference portions live here.
     @ViewBuilder var underRow: (Int) -> UnderRow
 
-    @State private var adding = false
+    @State private var adding: Bool
     @State private var newName = ""
     @State private var wheel: Int?
     @FocusState private var addFocused: Bool
 
-    init(items: [EditableRow], questions: [RowQuestion] = [], onRename: @escaping (Int, String) -> Void, onGrams: @escaping (Int, Double) -> Void, onRemove: @escaping (Int) -> Void, onAdd: ((String) -> Void)? = nil, addLabel: String? = nil, @ViewBuilder underRow: @escaping (Int) -> UnderRow) {
+    init(items: [EditableRow], questions: [RowQuestion] = [], onRename: @escaping (Int, String) -> Void, onGrams: @escaping (Int, Double) -> Void, onRemove: @escaping (Int) -> Void, onAdd: ((String) -> Void)? = nil, addLabel: String? = nil, startsAdding: Bool = false, @ViewBuilder underRow: @escaping (Int) -> UnderRow) {
         self.items = items
         self.questions = questions
         self.onRename = onRename
@@ -51,6 +51,7 @@ struct EditableItemList<UnderRow: View>: View {
         self.onRemove = onRemove
         self.onAdd = onAdd
         self.addLabel = addLabel
+        _adding = State(initialValue: startsAdding)
         self.underRow = underRow
     }
 
@@ -209,8 +210,8 @@ struct EditableItemList<UnderRow: View>: View {
 }
 
 extension EditableItemList where UnderRow == EmptyView {
-    init(items: [EditableRow], questions: [RowQuestion] = [], onRename: @escaping (Int, String) -> Void, onGrams: @escaping (Int, Double) -> Void, onRemove: @escaping (Int) -> Void, onAdd: ((String) -> Void)? = nil, addLabel: String? = nil) {
-        self.init(items: items, questions: questions, onRename: onRename, onGrams: onGrams, onRemove: onRemove, onAdd: onAdd, addLabel: addLabel) { _ in EmptyView() }
+    init(items: [EditableRow], questions: [RowQuestion] = [], onRename: @escaping (Int, String) -> Void, onGrams: @escaping (Int, Double) -> Void, onRemove: @escaping (Int) -> Void, onAdd: ((String) -> Void)? = nil, addLabel: String? = nil, startsAdding: Bool = false) {
+        self.init(items: items, questions: questions, onRename: onRename, onGrams: onGrams, onRemove: onRemove, onAdd: onAdd, addLabel: addLabel, startsAdding: startsAdding) { _ in EmptyView() }
     }
 }
 

@@ -1,0 +1,58 @@
+{
+ "food.day.a11y.coming": {
+  "en": "Still to come: %@.",
+  "fr": "À venir : %@."
+ },
+ "food.day.a11y.eaten": {
+  "en": "Eaten: %@.",
+  "fr": "Mangé : %@."
+ },
+ "food.day.a11y.marks": {
+  "en": "Also: %@.",
+  "fr": "Aussi : %@."
+ },
+ "food.day.a11y.none": {
+  "en": "Nothing logged yet.",
+  "fr": "Rien d’enregistré pour l’instant."
+ },
+ "food.day.a11y.title": {
+  "en": "Your food day.",
+  "fr": "Votre journée côté repas."
+ },
+ "food.day.a11y.training": {
+  "en": "Training: %@.",
+  "fr": "Entraînement : %@."
+ },
+ "food.day.openHint": {
+  "en": "Opens your day",
+  "fr": "Ouvre votre journée"
+ },
+ "food.scan.fills": {
+  "en": "One picture, and your day fills in",
+  "fr": "Une photo, et votre journée se remplit"
+ },
+ "food.scan.onPlan": {
+  "en": "On your plan: %@",
+  "fr": "À votre menu : %@"
+ },
+ "food.today.left": {
+  "en": "%@ left",
+  "fr": "Encore %@"
+ },
+ "food.today.ofKcal": {
+  "en": "of %@ kcal",
+  "fr": "sur %@ kcal"
+ },
+ "food.today.over": {
+  "en": "%@ above target",
+  "fr": "%@ au-dessus de l’objectif"
+ },
+ "home.fuel.openHint": {
+  "en": "Opens Food",
+  "fr": "Ouvre Repas"
+ },
+ "home.fuel.title": {
+  "en": "Fuel today",
+  "fr": "Vos apports"
+ }
+}

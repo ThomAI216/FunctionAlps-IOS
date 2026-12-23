@@ -64,6 +64,7 @@ struct HomePage: View {
             .task { await Showcase.scroll(proxy, to: "showcase.homeFood", on: .homeRecipe, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeFood", on: .homeRecipeEvening, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeFood", on: .homeScan, anchor: .center) }
+            .task { await Showcase.scroll(proxy, to: "showcase.homeSupplements", on: .homeSupplements, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeEveningBottom, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaiting, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaitingEvening, anchor: .bottom) }
@@ -165,14 +166,14 @@ struct HomePage: View {
                 .padding(.top, -28)   // half on the picture
             HomeOrbiAsk(ask: ask, theme: theme) { router.openCheckin(listening: true) }.padding(.horizontal, 8)
             notices
-            ForEach(cards) { card in
+            HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
                 VStack(alignment: .leading, spacing: 8) {
                     if let hint = card.hint {
                         Text(hint).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
                     }
                     block(card, workout: workout, rows: rows)
                 }
-            }
+            } }
             extras
             Color.clear.frame(height: 1).id("showcase.homeEnd")
         }
@@ -260,7 +261,7 @@ struct HomePage: View {
             if let plan = plan?.plan, case .recipe(let meal, let date) = food {
                 HomeRecipeBlock(plan: plan, meal: meal, date: date, scanTitle: scanTitle, bars: bars, supplementNutrients: supplements, onScan: onScan)
             } else {
-                HomeFuelBlock(scanTitle: scanTitle, bars: bars, supplementNutrients: supplements, onScan: onScan)
+                HomeFuelBlock(scanTitle: scanTitle, meals: content.today.meals, profile: content.member.profile, supplementNutrients: supplements, onScan: onScan)
             }
         }
     }

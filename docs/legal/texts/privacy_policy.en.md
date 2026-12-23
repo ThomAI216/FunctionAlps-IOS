@@ -5,7 +5,7 @@ This policy explains what personal data FunctionAlps collects, why we process it
 ### 1. At a glance
 
 - We process what you log (meals and their photographs, check-ins, symptoms, supplements, measurements) to show you how your body responds to food. It makes no difference whether you logged it in the app or on the members dashboard: it is one record.
-- Your meal photographs and meal descriptions are sent to OpenAI, in the United States, to identify the foods and estimate the portions, without your name or any identifier that would let OpenAI know they come from you (see section 8b). Everything else is analysed by Infomaniak, a Swiss provider, on infrastructure in Geneva, and is not sent to OpenAI, Google, Anthropic or any other general-purpose AI provider. None of your data is used to train anyone’s models.
+- Your meal photographs and meal descriptions are sent to OpenAI, in the United States, to identify the foods and estimate the portions, without your name or any identifier that would let OpenAI know they come from you (see section 8b). If you agree to it, the photo of your fridge or of a recipe is read by OpenAI too (see section 8c). Everything else about you is analysed by Infomaniak, a Swiss provider, on infrastructure in Geneva, and is not sent to OpenAI, Google, Anthropic or any other general-purpose AI provider. None of your data is used to train anyone’s models.
 - If you use voice input, the recording is transcribed by Infomaniak and then handled like anything else you log.
 - If you connect Apple Health on your iPhone, we read the readings you allow (steps, sleep, heart rate and similar, including what your Apple Watch recorded) and nothing is written back. That is described in section 9a.
 - If you link a wearable account (Oura, WHOOP, Polar, Garmin, Withings, Suunto or Google Fitbit), we receive the readings that service holds about you, under an access credential you can revoke at any time. That too is described in section 9a.
@@ -38,9 +38,15 @@ We collect only what the service needs to work. In detail:
 - Account data: your email address, first and last name, telephone number, date of birth, and an encrypted password (or, if you sign in with Google or with Apple, an identifier from that provider rather than a password; Apple may give us a private relay address instead of your own email address).
 - Profile data: age, sex, height, weight, body-composition estimate, activity level, workout habits, dietary pattern, health goals, current complaints and self-reported supplements.
 - Meal data: the photographs you take, your written or spoken descriptions, the foods and portions we identify, the nutritional and micronutrient estimates it derives, and the scores it assigns.
+- Drinks: what you drink and when: water, coffee and tea, soft drinks and alcohol, with an estimate of the caffeine, sugar or alcohol in them.
+- Supplements: the ones you take, the times you say you took them, and the text and barcode of their label. When you photograph a label, your phone reads it: the photograph stays on your phone, and only the text and the barcode are sent to us.
+- Kitchen, groceries and recipes: what you say you have at home, your shopping lists and what you paid if you enter it, the recipes you keep, and the recipes you add yourself.
+- The shape of your week: the usual times of your meals, sleep, work and training, your cooking habits and your food budget, if you choose to give them.
+- How a meal went: what you tell us about your energy, focus and digestion after eating.
 - Check-in data: how you feel across sleep, energy, mood and stress; bed and wake times; and any free-text answers you write, including options you create yourself.
 - Digestive and symptom data: bloating, stool quality and related symptoms, including any safety flags you report.
 - Voice recordings: where you use voice input, the audio you record, and the text transcribed from it. See section 9.
+- Photos of your fridge or of a recipe: not kept by us. OpenAI may keep them for up to 30 days to detect abuse, then deletes them. A photo of a supplement label stays on your phone.
 - Wearable data: if you connect Apple Health on your iPhone (including what an Apple Watch or another device has written there): steps, distance, energy burned, exercise minutes and workouts; sleep and its stages; heart rate, resting heart rate and heart-rate variability; breathing rate, blood oxygen and VO₂ max; weight, body-fat percentage and body temperature; and flights climbed. Each reading carries the day or time it was recorded and the device category it came from. See section 9a. The same categories reach us from a wearable account you link, plus what only that service computes: heart-rate variability, recovery or readiness scores, stress, skin-temperature deviation, body composition, blood pressure and, where the service provides it, cycle information.
 - Messages: what you write to your practitioner through FunctionAlps, and their replies to you.
 - Generated content: your reports, patterns, observations, scores and any practitioner-reviewed interpretation of them.
@@ -125,6 +131,12 @@ Only one function of FunctionAlps uses a provider outside Europe: recognising th
 
 The safeguards for this transfer to the United States are described in section 12.
 
+### 8c. Fridge, recipe and supplement photos: exactly what is sent
+
+**A photo of your fridge, your cupboard or a recipe.** This is optional, and the app asks for your agreement, separately, before the first one. If you agree, our servers send OpenAI, in the United States, the photo or photos (three at most), your language and our reading instructions. No name, no email address, no account identifier and nothing else from your record goes with them. OpenAI returns a list of foods, or the text of the recipe. You check it, and we keep only what you save. We never store the photo. Everything visible in a photo is sent, so please leave out people, letters and medicines. You can withdraw your agreement at any time in Privacy & Data; you can then still type or say what you have.
+
+**A supplement.** Your phone reads the label itself, and the photo does not leave it. To find the product, our servers look up its name or its barcode in public product databases: Open Food Facts, in France, and the label database of the National Institutes of Health, in the United States. If neither knows it, its name, brand or barcode can be searched on the web by an AI service of Anthropic, in the United States. These services receive the name of a product, as anyone could type it into a search engine. They never receive who is asking, your photo, the rest of the label, or anything about your health. What is found joins our product list without any link to you, and a person on our team checks it.
+
 ### 9. Voice recordings
 
 Where you choose to describe something by speaking (in the app, on the members dashboard, or in a form on our website) we record audio and send it to Infomaniak in Switzerland for speech-to-text conversion. The resulting text is then treated like anything else you log, and the transcript is subject to the same retention rules as the entry it belongs to.
@@ -145,7 +157,7 @@ You can stop the connection at any time on the Devices screen in the app; the ph
 
 ### 10. Who inside FunctionAlps can see your data
 
-Your practitioner and the FunctionAlps care team can see your logged and generated data, in order to support you. Access is limited to those who need it for your care and to the small number of people who administer the service.
+Your practitioner and the FunctionAlps care team can see your logged and generated data, in order to support you. This covers the whole food part of the app: your meals, your drinks (coffee and alcohol included), your supplements and when you take them, your kitchen, groceries and recipes, your week, and how a meal went. Access is limited to those who need it for your care and to the small number of people who administer the service.
 
 Where we detect a pattern or a flagged symptom that may deserve attention, a summary may be reviewed. Your identity is re-associated only where a reviewer needs to follow up with you, and every such look-up is recorded in an internal log.
 
@@ -157,7 +169,8 @@ We rely on a small number of providers, each acting on our instructions under a 
 
 - Supabase: database, authentication and file storage. Hosted in the European Union (Stockholm, Sweden).
 - Infomaniak: AI analysis, speech-to-text, and our transactional email. Switzerland (Geneva).
-- OpenAI: recognising the foods in your meal photographs and meal descriptions, and nutritional values from the name of each recognised food alone, with no identifier about you (section 8b). United States. OpenAI may keep what it receives for up to 30 days to detect abuse, then deletes it, and does not use it to train its models.
+- OpenAI: recognising the foods in your meal photographs and meal descriptions, and nutritional values from the name of each recognised food alone, with no identifier about you (section 8b); and, only if you agree to it, reading the photo of your fridge or of a recipe (section 8c). United States. OpenAI may keep what it receives for up to 30 days to detect abuse, then deletes it, and does not use it to train its models.
+- Anthropic: searching the web for a supplement we do not know yet, from its name, brand or barcode, without anything about you (section 8c). United States.
 - Google or Apple: only if you choose to sign in with one of them, and then only for authenticating you.
 - Apple: for push notifications, if you allow them on your iPhone: Apple delivers the notification and receives only your device token; the text never contains health data.
 - Vercel: hosts the web app and the members dashboard and delivers their files through a global network; it sees the technical data of your connection, including your IP address, and nothing you log.
@@ -165,7 +178,7 @@ We rely on a small number of providers, each acting on our instructions under a 
 
 ### 12. Where your data is processed, and transfer safeguards
 
-Your data is stored and processed in the European Union and in Switzerland, with one exception: your meal photographs and meal descriptions are sent to OpenAI in the United States to identify the foods, under the safeguards described in the next paragraph. The European Union and Switzerland are each recognised by the other as providing an adequate level of data protection, and Switzerland is recognised as adequate by the European Commission. The web app’s files are delivered by Vercel’s global network, which sees only your connection data; everything you log is stored in the EU and Switzerland as described.
+Your data is stored and processed in the European Union and in Switzerland, with one exception: your meal photographs and meal descriptions and, if you agree to it, the photo of your fridge or of a recipe are sent to OpenAI in the United States, under the safeguards described in the next paragraph. The European Union and Switzerland are each recognised by the other as providing an adequate level of data protection, and Switzerland is recognised as adequate by the European Commission. The web app’s files are delivered by Vercel’s global network, which sees only your connection data; everything you log is stored in the EU and Switzerland as described.
 
 Where a provider or its parent is established outside Switzerland or the EEA, transfers are protected by appropriate safeguards: the European Commission’s Standard Contractual Clauses, in the version recognised by the Swiss authorities, together with supplementary technical measures such as encryption in transit and at rest. That is the case for OpenAI. The United States is recognised as providing an adequate level of protection only for companies certified under the Data Privacy Framework (EU-US and Swiss-US), and OpenAI is not. The transfer of your meal photographs and descriptions therefore relies on the Standard Contractual Clauses in our data processing agreement with OpenAI, together with the measures described in section 8b: no identifier sent, retention limited to 30 days, no use for training. You can ask us for details of the safeguards applying to any specific provider.
 
@@ -174,7 +187,7 @@ Where a provider or its parent is established outside Switzerland or the EEA, tr
 We keep data only as long as it serves the purpose it was collected for:
 
 - Account and profile data: while your account is active.
-- Meals, check-ins, symptoms and supplements: while your account is active, so your own history and trends remain available to you.
+- Meals, drinks, check-ins, symptoms, supplements, kitchen, groceries, recipes and your week: while your account is active, so your own history and trends remain available to you.
 - Voice dictation in the app (meals, check-ins, messages): the audio is never saved on our servers. It is sent to Infomaniak to be transcribed and discarded as soon as the text comes back; the text follows the entry it belongs to.
 - Voice notes you leave in Analyses, on the members dashboard: the audio is kept with the note until you delete it or delete your account.
 - Wearable readings: while your account is active, like the rest of your record; the raw submissions from your phone are kept alongside them so that a value can always be traced back to what the phone sent.

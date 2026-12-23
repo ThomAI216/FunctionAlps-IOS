@@ -1,0 +1,174 @@
+{
+ "drinks.a11y.add": {
+  "en": "Add %@",
+  "fr": "Ajouter : %@"
+ },
+ "drinks.about.caffeine": {
+  "en": "about %@ mg of caffeine",
+  "fr": "environ %@ mg de caféine"
+ },
+ "drinks.about.g": {
+  "en": "about %@ g",
+  "fr": "environ %@ g"
+ },
+ "drinks.about.mg": {
+  "en": "about %@ mg",
+  "fr": "environ %@ mg"
+ },
+ "drinks.add": {
+  "en": "Add a drink",
+  "fr": "Ajouter une boisson"
+ },
+ "drinks.added": {
+  "en": "%@ added",
+  "fr": "%@ : ajouté"
+ },
+ "drinks.another": {
+  "en": "Choose another drink",
+  "fr": "Choisir une autre boisson"
+ },
+ "drinks.caffeine": {
+  "en": "Caffeine",
+  "fr": "Caféine"
+ },
+ "drinks.empty": {
+  "en": "Nothing yet today",
+  "fr": "Rien pour l'instant aujourd'hui"
+ },
+ "drinks.empty.yesterday": {
+  "en": "Nothing noted yesterday",
+  "fr": "Rien de noté hier"
+ },
+ "drinks.failed": {
+  "en": "I couldn't read your drinks",
+  "fr": "Je n'ai pas pu lire vos boissons"
+ },
+ "drinks.group.energy": {
+  "en": "Energy drinks",
+  "fr": "Boissons énergisantes"
+ },
+ "drinks.group.juice": {
+  "en": "Juice",
+  "fr": "Jus"
+ },
+ "drinks.group.milk": {
+  "en": "Milk and plant drinks",
+  "fr": "Lait et boissons végétales"
+ },
+ "drinks.group.other": {
+  "en": "Other",
+  "fr": "Autres"
+ },
+ "drinks.group.soft": {
+  "en": "Soft drinks",
+  "fr": "Sodas et sirops"
+ },
+ "drinks.group.tea": {
+  "en": "Tea",
+  "fr": "Thé"
+ },
+ "drinks.group.water": {
+  "en": "Water",
+  "fr": "Eau"
+ },
+ "drinks.howMuch": {
+  "en": "How much",
+  "fr": "Quelle quantité"
+ },
+ "drinks.inside": {
+  "en": "What was in them",
+  "fr": "Ce qu'elles contenaient"
+ },
+ "drinks.loading": {
+  "en": "Reading your drinks…",
+  "fr": "Je lis vos boissons…"
+ },
+ "drinks.own": {
+  "en": "Add “%@”",
+  "fr": "Ajouter « %@ »"
+ },
+ "drinks.own.detail": {
+  "en": "Your own drink, without figures",
+  "fr": "Votre propre boisson, sans chiffres"
+ },
+ "drinks.page.empty": {
+  "en": "Add what you drink, with its time. A coffee, a glass of water, anything.",
+  "fr": "Ajoutez ce que vous buvez, avec l'heure. Un café, un verre d'eau, ce que vous voulez."
+ },
+ "drinks.row.hint": {
+  "en": "Change the amount or the time, or remove it",
+  "fr": "Changer la quantité ou l'heure, ou l'enlever"
+ },
+ "drinks.search": {
+  "en": "Coffee, water, something else",
+  "fr": "Café, eau, autre chose"
+ },
+ "drinks.size.bottle": {
+  "en": "Bottle",
+  "fr": "Bouteille"
+ },
+ "drinks.size.can": {
+  "en": "Can",
+  "fr": "Canette"
+ },
+ "drinks.size.cup": {
+  "en": "Cup",
+  "fr": "Tasse"
+ },
+ "drinks.size.double": {
+  "en": "Double",
+  "fr": "Double"
+ },
+ "drinks.size.glass": {
+  "en": "Glass",
+  "fr": "Verre"
+ },
+ "drinks.size.large": {
+  "en": "Large",
+  "fr": "Grand"
+ },
+ "drinks.size.mug": {
+  "en": "Mug",
+  "fr": "Grande tasse"
+ },
+ "drinks.size.pint": {
+  "en": "Half a litre",
+  "fr": "Demi-litre"
+ },
+ "drinks.size.ristretto": {
+  "en": "Ristretto",
+  "fr": "Ristretto"
+ },
+ "drinks.size.shot": {
+  "en": "Single",
+  "fr": "Simple"
+ },
+ "drinks.size.small": {
+  "en": "Small",
+  "fr": "Petit"
+ },
+ "drinks.sources": {
+  "en": "Average figures from EFSA, the BfR, the USDA, CIQUAL and the Swiss food composition database. Your cup may hold more or less.",
+  "fr": "Chiffres moyens de l'EFSA, du BfR, de l'USDA, du CIQUAL et de la base suisse de données des valeurs nutritives. Votre tasse peut en contenir plus ou moins."
+ },
+ "drinks.sugar": {
+  "en": "Sugar",
+  "fr": "Sucre"
+ },
+ "drinks.title": {
+  "en": "Drinks",
+  "fr": "Boissons"
+ },
+ "drinks.unknown.many": {
+  "en": "%lld of them have no caffeine figure, so they are not in this number.",
+  "fr": "Nous n'avons pas de chiffre de caféine pour %lld d'entre elles : elles ne sont pas comptées ici."
+ },
+ "drinks.unknown.one": {
+  "en": "One of them has no caffeine figure, so it is not in this number.",
+  "fr": "Nous n'avons pas de chiffre de caféine pour l'une d'elles : elle n'est pas comptée ici."
+ },
+ "drinks.when": {
+  "en": "When",
+  "fr": "Quand"
+ }
+}

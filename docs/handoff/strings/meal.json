@@ -1,0 +1,158 @@
+{
+ "meal.digestion.meal": {
+  "en": "Meal",
+  "fr": "Repas"
+ },
+ "meal.edit.missed": {
+  "en": "Add something I missed",
+  "fr": "Ajouter ce qui manque"
+ },
+ "meal.felt.ask": {
+  "en": "How did it go?",
+  "fr": "Comment ça s'est passé ?"
+ },
+ "meal.nutrients.all": {
+  "en": "All %lld",
+  "fr": "Voir les %lld"
+ },
+ "meal.nutrients.all.a11y": {
+  "en": "All of %@",
+  "fr": "Tout voir : %@"
+ },
+ "meal.nutrients.every": {
+  "en": "Every micronutrient in it",
+  "fr": "Tous ses micronutriments"
+ },
+ "meal.nutrients.missing": {
+  "en": "No data for %@",
+  "fr": "Pas de données pour %@"
+ },
+ "meal.nutrients.sub": {
+  "en": "What this meal brings of your day, and the food it mostly comes from",
+  "fr": "Ce que ce repas apporte à votre journée, et l'aliment qui en apporte le plus"
+ },
+ "meal.orbi.sub": {
+  "en": "Tell me what to change",
+  "fr": "Dites-moi ce qu'il faut changer"
+ },
+ "meal.orbi.title": {
+  "en": "Did I get it right?",
+  "fr": "Est-ce que j'ai bien vu ?"
+ },
+ "meal.quality.title": {
+  "en": "The quality of this plate",
+  "fr": "La qualité de cette assiette"
+ },
+ "meal.saveToday": {
+  "en": "Save to today",
+  "fr": "Enregistrer dans ma journée"
+ },
+ "meal.share.day": {
+  "en": "%lld%% of your day",
+  "fr": "%lld%% de votre journée"
+ },
+ "meal.share.micros": {
+  "en": "Micros",
+  "fr": "Micros"
+ },
+ "meal.share.of100": {
+  "en": "of 100",
+  "fr": "sur 100"
+ },
+ "meal.why.carbsFibre": {
+  "en": "carbohydrate comes with its fibre",
+  "fr": "les glucides arrivent avec leurs fibres"
+ },
+ "meal.why.carbsFrom": {
+  "en": "most carbohydrate came from %@",
+  "fr": "l'essentiel des glucides vient de : %@"
+ },
+ "meal.why.carbsNoFibre": {
+  "en": "carbohydrate arrives with little fibre",
+  "fr": "les glucides arrivent avec peu de fibres"
+ },
+ "meal.why.carbsRefined": {
+  "en": "most carbohydrate came from refined sources",
+  "fr": "l'essentiel des glucides vient d'aliments raffinés"
+ },
+ "meal.why.fatFrom": {
+  "en": "fat mostly from %@",
+  "fr": "les graisses viennent surtout de : %@"
+ },
+ "meal.why.fibre": {
+  "en": "%lld g of fibre",
+  "fr": "%lld g de fibres"
+ },
+ "meal.why.fibreSource": {
+  "en": "%@ is a strong fibre source",
+  "fr": "%@ : une bonne source de fibres"
+ },
+ "meal.why.herbs": {
+  "en": "herbs and spices add variety",
+  "fr": "les herbes et les épices apportent de la variété"
+ },
+ "meal.why.littleCarbs": {
+  "en": "very little carbohydrate in this meal to assess",
+  "fr": "trop peu de glucides dans ce repas pour en juger"
+ },
+ "meal.why.littleFat": {
+  "en": "very little fat in this meal to assess",
+  "fr": "trop peu de graisses dans ce repas pour en juger"
+ },
+ "meal.why.littleFibre": {
+  "en": "little fibre in this meal",
+  "fr": "peu de fibres dans ce repas"
+ },
+ "meal.why.littleSugar": {
+  "en": "little added sugar",
+  "fr": "peu de sucres ajoutés"
+ },
+ "meal.why.lowerFat": {
+  "en": "%@ contributes lower-quality fat",
+  "fr": "%@ : des graisses de moindre qualité"
+ },
+ "meal.why.noFoods": {
+  "en": "no foods recorded",
+  "fr": "aucun aliment enregistré"
+ },
+ "meal.why.noPlants": {
+  "en": "no plant foods recorded",
+  "fr": "aucun aliment végétal enregistré"
+ },
+ "meal.why.omega3": {
+  "en": "contains omega-3 fats",
+  "fr": "contient des oméga-3"
+ },
+ "meal.why.onePlant": {
+  "en": "all the plant content came from one food",
+  "fr": "tout le végétal vient d'un seul aliment"
+ },
+ "meal.why.plantsMany": {
+  "en": "%lld different plant foods",
+  "fr": "%lld aliments végétaux différents"
+ },
+ "meal.why.plantsSome": {
+  "en": "%lld plant foods",
+  "fr": "%lld aliments végétaux"
+ },
+ "meal.why.saturated": {
+  "en": "a large share of the fat is saturated",
+  "fr": "une grande part des graisses est saturée"
+ },
+ "meal.why.smallPart": {
+  "en": "plants are a small part of the plate",
+  "fr": "les végétaux occupent une petite part de l'assiette"
+ },
+ "meal.why.sugar": {
+  "en": "about %lld g sugar from sweetened foods",
+  "fr": "environ %lld g de sucre venant d'aliments sucrés"
+ },
+ "meal.why.unsaturated": {
+  "en": "mostly unsaturated fat",
+  "fr": "surtout des graisses insaturées"
+ },
+ "meal.why.wholeCarbs": {
+  "en": "%@ is an intact carbohydrate source",
+  "fr": "%@ : une source de glucides peu transformée"
+ }
+}
