@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The moving colour. `FuelGround` fills whatever holds it; it rests with Reduce Motion, off screen and in the background.
 struct FuelGround: View {
-    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, targets, foodDay }
+    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, targets, foodDay, fatsFilm }
     let look: Look
     @State private var drift = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -51,6 +51,8 @@ struct FuelGround: View {
         case .targets: return stops(0x0A4358, 0x126277, 0x20798A, 0x2F8A8C, 0.42, 0.76)
         // The food day: deep green for the coloured lines to stand on, the orange of the calories only at its foot.
         case .foodDay: return stops(0x0C4F48, 0x12604A, 0x2C6A3E, 0x8A5A1E, 0.4, 0.72)
+        // The two films about fats fill the screen, where the deep gold of the page reads brown: saffron, melting into orange under the words.
+        case .fatsFilm: return stops(0xA24E00, 0xB67A00, 0xB25A00, 0xB84A00, 0.36, 0.66)
         }
     }
 
@@ -70,6 +72,7 @@ struct FuelGround: View {
         case .energy: [Glow(color: 0xF4742C, alpha: 0.6, x: 0.9, y: 0.92, w: 0.96, h: 1.1), Glow(color: 0x6078AA, alpha: 0.5, x: 0.3, y: 0, w: 1, h: 1)]
         case .targets: [Glow(color: 0xFFC48C, alpha: 0.36, x: 1, y: 0.96, w: 0.9, h: 0.7), Glow(color: 0x2C8CCB, alpha: 0.42, x: 0.08, y: 0.1, w: 0.92, h: 0.88)]
         case .foodDay: [Glow(color: 0xFF8A2E, alpha: 0.4, x: 0.96, y: 1, w: 0.9, h: 0.55), Glow(color: 0x2FB4A0, alpha: 0.34, x: 0.08, y: 0.1, w: 0.9, h: 0.72)]
+        case .fatsFilm: [Glow(color: 0xFFD02A, alpha: 0.17, x: 0.94, y: 0.33, w: 0.86, h: 0.46), Glow(color: 0xF0401C, alpha: 0.2, x: 0.04, y: 1, w: 0.9, h: 0.44)]
         }
     }
 

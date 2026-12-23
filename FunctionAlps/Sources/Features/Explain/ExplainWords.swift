@@ -66,7 +66,7 @@ extension ExplainFilm {
             String(localized: "explain.fats.1", defaultValue: "Fats are long chains too: the fatty acids, held three by three."),
             String(localized: "explain.fats.2", defaultValue: "Straight chains pack tight, like butter. Kinked ones stay loose, like olive oil."),
             String(localized: "explain.fats.3", defaultValue: "Every cell of your body is wrapped in a thin double layer of fats."),
-            String(localized: "explain.fats.4", defaultValue: "In omega-3, the first kink sits three steps from the end. Your body cannot make it: food brings it."),
+            String(localized: "explain.fats.4", defaultValue: "Your body cannot make the omega-3 called ALA: food has to bring it. From ALA it makes only a little EPA and DHA, so oily fish counts."),
             String(localized: "explain.fats.5", defaultValue: "Olive oil, nuts, avocado and oily fish bring mostly kinked chains."),
         ]
         case .fibre: [

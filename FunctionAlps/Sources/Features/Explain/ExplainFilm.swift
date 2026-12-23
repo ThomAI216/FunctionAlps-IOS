@@ -13,7 +13,7 @@ enum ExplainFilm: String, CaseIterable, Identifiable, Sendable {
         case .today: [5.4, 5, 5.2]
         case .protein: [4.4, 4.8, 5.4, 4.8, 4.6]
         case .carbs: [4.6, 4.6, 6, 4.4, 4.8]
-        case .fats: [4.4, 5.6, 4.6, 5.8, 4.4]
+        case .fats: [4, 5.2, 4.2, 7.4, 4]
         case .fibre: [4.4, 5, 5, 5.4, 5.2]
         case .plantsScore: [4.6, 4.6, 5, 4.6, 5]
         case .fatScore: [5, 5, 4.6, 4, 5]
@@ -33,7 +33,7 @@ enum ExplainFilm: String, CaseIterable, Identifiable, Sendable {
         case .today: .kcal
         case .protein: .protein
         case .carbs, .carbScore: .carbs
-        case .fats, .fatScore: .fat
+        case .fats, .fatScore: .fatsFilm
         case .fibre, .plantsScore: .fibre
         case .micros: .micros
         }
