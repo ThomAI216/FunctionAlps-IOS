@@ -77,8 +77,8 @@ struct OrbiLargeView: View {
                     Spacer(minLength: 0)
                 } else {
                     ZStack(alignment: .topTrailing) {
-                        OrbiStill(size: 126 * k, wave: face.scene.wave).widgetAccentable()
-                        OrbiTitle(text: face.line.text, width: 196 * k, size: 28 * k, maxLines: 4)
+                        OrbiStill(size: 114 * k, wave: face.scene.wave).padding(.top, 4 * k).widgetAccentable()
+                        OrbiTitle(text: face.line.text, width: 190 * k, size: 27 * k, maxLines: 4)
                             .padding(.top, 14 * k).padding(.leading, 4 * k)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }

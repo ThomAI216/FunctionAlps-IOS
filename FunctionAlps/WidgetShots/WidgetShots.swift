@@ -45,12 +45,15 @@ final class WidgetShots: XCTestCase {
         addButton.tap()
         let search = board.searchFields.firstMatch
         guard search.waitForExistence(timeout: 10) else { return false }
+        // The gallery's search does not always take the keyboard on a simulator: then its list is scrolled down to the app.
         search.tap()
-        search.typeText("FunctionAlps")
-        sleep(3)
+        sleep(2)
+        if !board.keyboards.firstMatch.exists { search.tap(); sleep(2) }
+        if board.keyboards.firstMatch.exists { board.typeText("FunctionAlps"); sleep(3) }
         let result = board.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'FunctionAlps' AND elementType IN {9, 48, 75}")).firstMatch
         let cell = board.collectionViews.cells.matching(NSPredicate(format: "label CONTAINS 'FunctionAlps'")).firstMatch
-        if cell.waitForExistence(timeout: 5) { cell.tap() } else if result.exists { result.tap() } else { return false }
+        for _ in 0..<6 where !cell.waitForExistence(timeout: 2) { board.swipeUp() }
+        if cell.exists { cell.tap() } else if result.exists { result.tap() } else { return false }
         sleep(3)
         for _ in 0..<size { board.swipeLeft(); sleep(1) }
         save("gallery-\(size)")
