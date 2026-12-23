@@ -370,3 +370,8 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 One conversation over the app: what the member says becomes a large card each (meal, drink, workout, check-in, supplements, actions, plan,
 question, offers, the ache form, photo). iOS only; no web or Expo counterpart. Detail and limits: `docs/orbi.md` → "The app". Written on
 Windows/Linux without a compiler: CI is its first build.
+
+### Orbi's globe (2026-12-23)
+While he listens and thinks, Orbi's globe takes the states of the website's orb (connected dots, Rubik's cube, wave) in place of the halo and
+rings: `OrbiGlobe`, `OrbiMood`, `OrbiMoodGlobe`. iOS only, no Expo counterpart. Detail: `docs/orbi.md` → "The globe". Written without a
+compiler: CI is its first build. To check on a real iPhone: the voice's effect on the points, and the battery during a five-minute talk.

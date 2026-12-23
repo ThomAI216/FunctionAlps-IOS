@@ -335,6 +335,7 @@ jobs:
           shootfr 00g8-talk-over-fr talk-over 12
           shoot 00o1-orbi-empty orbi-empty 14
           shootfr 00o1-orbi-empty-fr orbi-empty 14
+          shoot 00o0-orbi-globe orbi-globe 14
           shoot 00o2-orbi-cards orbi-cards 14
           shootfr 00o2-orbi-cards-fr orbi-cards 14
           shoot 00o3-orbi-plan orbi-plan 14

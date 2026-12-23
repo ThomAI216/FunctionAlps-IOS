@@ -61,6 +61,22 @@ alone), openable, with "Add to my routine"; nothing published = no block. **The 
 answer (a rule written by hand counts as much as a model for the medical device question). A person of the team answers and sends the exercises.
 **Before any member gets this: a regulatory assessment** (symptom questions are on the list that needs one) and the clinical team's approval of the words.
 
+## The globe (owner, 2026-12-23)
+"When he listens the dots connect, a bit scattered at first, they move. If he has to think longer, Rubik's cube. Then waving." No rings, no
+halo around him any more: the globe itself says what he does.
+
+- **What he does → what one sees** (`Core/Orbi/OrbiMood`, tested): listening = `connecting`; the words are on their way or the answer is
+  awaited = still `connecting`, and after 1.2 s `solving`; the answer is there, or nothing goes on = `wave`.
+- **The four modes** (`DesignSystem/Globe`): the website's hero orb (`makeOrb`), with 646 points instead of about 1060. `scattered`: groups
+  drifting apart. `connecting`: from half scattered to one loose sphere, threads between near points (pairs known in advance), the voice
+  carries points and threads. `solving`: quarter turns, each landing on the lattice before the next. `wave`: dot for dot `FAOrbMark`.
+- **One set of points.** Every passage (1 to 1.4 s) carries the same points; interrupted, it goes on from where they are; a quarter turn
+  under way always finishes first, so the wave can come up to a second after the answer.
+- **The voice**: `LiveSpeech.level` / `SpeechDictation.level` (0…1): the microphone's own power reading (`VoiceMeter`), no sound is kept.
+- **Where**: `OrbiMoodGlobe` in Orbi, the check-in told to Orbi and its dock, "Tell me what you ate", "an ordinary day". Elsewhere
+  `FAOrbMark` stays. 30 pictures a second at most, none off screen or in the background; Reduce Motion: a still picture, changes fade.
+- Screenshot `orbi-globe` (the four modes, day and evening). Tests: `Tests/Core/OrbiGlobeTests.swift`.
+
 ## The app (`FunctionAlps/Sources`)
 **Way in, one place** (`App/AppRouter+Orbi.swift`): the middle button, Orbi on Home and on the day page, and `functionalps://orbi` /
 `orbi/talk` (same key rule: only the key opens the microphone) open `OrbiView` over the app when `CoachFeature.isOpenForMember` (or the
