@@ -12,6 +12,13 @@ final class DocumentsViewModel {
         var id: String { url.absoluteString }
     }
 
+    /// A resource's own HTML page, read from storage.
+    struct HTMLPage: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let html: String
+    }
+
     var filter: DocumentFilter = .all
     private(set) var openingId: String?
     var page: Page?
@@ -20,6 +27,9 @@ final class DocumentsViewModel {
     /// Set when a consultation report is tapped: the view pushes its structured page (`Route.reportDoc`) and clears it.
     /// The PDF (its release) stays one tap away on that page ("Open PDF").
     var reportToShow: String?
+    var htmlPage: HTMLPage?
+    /// Set when a link is a library article: the view pushes the reader and clears it.
+    var articleToShow: String?
     private(set) var openError: AppError?
 
     private let service: DocumentsService
@@ -78,6 +88,10 @@ final class DocumentsViewModel {
             switch try await service.resolve(doc) {
             case .browser(let url): page = Page(url: url)
             case .plan: showPlan = true
+            case .article(let slug): articleToShow = slug
+            case .report(let id, _): reportToShow = id
+            case .resource(_, let web): page = Page(url: web)
+            case .html(let html): htmlPage = HTMLPage(id: doc.id, title: doc.title, html: html)
             }
             await service.markSeen(doc)
         } catch let error as AppError {

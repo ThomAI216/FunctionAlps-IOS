@@ -229,6 +229,9 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload?
     /// A short-lived signed URL for an object of a document bucket (`document-releases`, `invoices`); other buckets throw.
     func signedDocumentURL(bucket: String, path: String) async throws -> URL
+    /// The HTML of a bank resource granted to the member (`clinic_resources` → bucket `member-resources`, both under
+    /// her own RLS). nil when there is no readable row or the file is not HTML.
+    func memberResourceHTML(resourceId: String) async throws -> String?
     /// `member_mark_document_seen(p_release_id)` — stamps the first and last open.
     func markDocumentSeen(releaseId: String) async throws
     /// `member_has_draft_plan()` — a plan exists but is still a draft (shown blurred, never its content).
@@ -542,6 +545,7 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 extension FunctionAlpsBackend {
     func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws {}
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
+    func memberResourceHTML(resourceId: String) async throws -> String? { nil }
     func checkinExtract(note: String, locale: String, menu: NoteExtraction.Menu) async throws -> NoteExtraction.Proposal { NoteExtraction.Proposal() }
     func checkinMomentsRange(patientId: String, since: String) async throws -> [String: [CheckinMoment]] { [:] }
     func checkinEvents(patientId: String, dimensions: [String], since: Date) async throws -> [CheckinEvent] { [] }

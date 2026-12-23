@@ -133,10 +133,41 @@ final class DocumentsService {
         switch DocumentsLogic.plan(for: doc, file: file) {
         case .sign(let bucket, let path):
             return .browser(try await backend.signedDocumentURL(bucket: bucket, path: path))
+        case .destination(.report(let id, let web)):
+            return try await hasReportPage(id) ? .report(id: id, web: web) : .browser(web)
+        case .destination(.resource(let id, let web)):
+            return try await resourcePage(id).map { .html($0) } ?? .browser(web)
         case .destination(let destination):
             return destination
         case .unavailable:
             throw AppError.notFound
+        }
+    }
+
+    /// Whether the report page would have something to show. A failed read says no (the members site still opens);
+    /// a 401 has already signed the member out in `reportDoc` and is passed on.
+    private func hasReportPage(_ reportId: String) async throws -> Bool {
+        do {
+            return try await reportDoc(reportId: reportId)?.doc?.visibleBlocks.isEmpty == false
+        } catch let error as AppError {
+            if case .unauthorized = error { throw error }
+            Log.error(error, in: Log.data, context: "documents.reportDoc")
+            return false
+        }
+    }
+
+    /// The resource's own file, or nil (no grant, no file yet, a failed read): the members site then opens.
+    private func resourcePage(_ resourceId: String) async throws -> String? {
+        do {
+            return try await backend.memberResourceHTML(resourceId: resourceId)
+        } catch let error as AppError {
+            if case .unauthorized = error {
+                forget()
+                await auth.handleUnauthorized()
+                throw error
+            }
+            Log.error(error, in: Log.data, context: "documents.resource")
+            return nil
         }
     }
 
