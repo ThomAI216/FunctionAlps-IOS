@@ -346,6 +346,10 @@ jobs:
           shoot 02b-checkin-mood checkin-mood
           shoot 03-checkin-done checkin-done 12
           shoot 04-meal-log meal 12
+          shoot 04b-meal-drawn meal-drawn 12
+          shoot 04c-meal-digestion meal-digestion 14
+          shoot 04d-meal-felt meal-felt 14
+          shoot 04e-meal-nutrients meal-nutrients 14
           shoot 05-food-day food 12
           shoot 06-trends trends 12
           shoot 07-care-plan careplan

@@ -9,25 +9,20 @@ final class MealDetailViewModel {
     var isSavingNote = false
     var isDeleting = false
     var errorMessage: String?
-    private(set) var reaction: MealReaction?
-    /// The nutrient dictionary + reference intakes; nil while loading (`NutrientCatalogue.empty` when unreadable).
-    private(set) var catalogue: NutrientCatalogue?
-    /// The member's sex, for the reference intake; nil = unknown (only "any" references apply).
-    private(set) var sex: MemberProfile.Sex?
+    /// How often the page was read: what loads by itself on it (the feeling) follows a pull to refresh.
+    private(set) var loads = 0
     /// Corrections, days later — the same editor as the capture page.
     let edit: MealEditModel
 
     private let mealId: String
     private let meals: MealService
     private let auth: AuthService
-    private let members: MemberService
     private var watcher: MealWatcher?
 
     init(mealId: String, meals: MealService, members: MemberService, auth: AuthService) {
         self.mealId = mealId
         self.meals = meals
         self.auth = auth
-        self.members = members
         edit = MealEditModel(mealId: mealId, meals: meals, members: members)
     }
 
@@ -40,9 +35,8 @@ final class MealDetailViewModel {
             state = .loaded(meal)
             edit.adopt(meal)
             noteDraft = meal.patientNote ?? ""
-            reaction = await meals.reaction(mealId: mealId)
+            loads += 1
             if meal.status.isWorking { watch() }
-            if catalogue == nil { await loadCatalogue() }
         } catch let error as AppError {
             Log.error(error, in: Log.data, context: "meal.load")
             if case .unauthorized = error { await auth.handleUnauthorized(); return }
@@ -50,12 +44,6 @@ final class MealDetailViewModel {
         } catch {
             if state.value == nil { state = .failed(.unknown(detail: String(describing: error))) }
         }
-    }
-
-    /// Once per screen: the dictionary and references never fail the meal (`MealService.nutrientCatalogue`).
-    private func loadCatalogue() async {
-        sex = (try? await members.currentMember())?.profile?.sex
-        catalogue = await meals.nutrientCatalogue()
     }
 
     /// A meal still being analysed keeps refreshing until it settles (Realtime, polling underneath).
@@ -69,9 +57,6 @@ final class MealDetailViewModel {
             edit.adopt(meal)
         }
     }
-
-    /// The reaction sheet saved a row: show it without a reload.
-    func reactionSaved(_ r: MealReaction) { reaction = r }
 
     func saveNote() async -> Bool {
         isSavingNote = true

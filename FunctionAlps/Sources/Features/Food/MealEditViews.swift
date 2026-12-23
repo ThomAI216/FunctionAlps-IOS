@@ -3,7 +3,7 @@ import SwiftUI
 // The correction surfaces around the meal page: one editable list underneath, rendered by `EditableItemList`.
 
 /// The one control under the ingredient list, in its three states: re-analysis in flight, re-analysis failed,
-/// or the invitation to adjust. Nothing at all until the meal has been priced (a dead button is not honest).
+/// or the invitation to add what is missing (a row's tap changes that row). Nothing at all until the meal has been priced (a dead button is not honest).
 struct MealAdjustBar: View {
     @Bindable var model: MealEditModel
 
@@ -27,8 +27,16 @@ struct MealAdjustBar: View {
             }
             .padding(.top, 14)
         } else if model.canAdjust {
-            MealSoftButton(title: String(localized: "meal.edit.adjust", defaultValue: "Adjust foods & portions")) { model.beginEdit() }
-                .padding(.top, 14)
+            Button { model.beginEdit(adding: true) } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 40).accessibilityHidden(true)
+                    Text(String(localized: "meal.edit.missed", defaultValue: "Add something I missed")).font(FATypography.sans(16, .semibold, relativeTo: .body))
+                }
+                .foregroundStyle(HomeTheme.day.green)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 }
@@ -67,7 +75,8 @@ struct MealItemsEditor: View {
                 onRename: { model.rename($0, to: $1) },
                 onGrams: { model.setGrams($0, $1) },
                 onRemove: { model.remove($0) },
-                onAdd: { model.add($0) }
+                onAdd: { model.add($0) },
+                startsAdding: model.startsAdding
             )
             MealSoftButton(title: model.reanalyzing ? String(localized: "meal.edit.updating", defaultValue: "Updating nutrition…") : String(localized: "meal.edit.updateNutrition", defaultValue: "Update nutrition"),
                            busy: model.reanalyzing) { Task { await model.updateNutrition() } }

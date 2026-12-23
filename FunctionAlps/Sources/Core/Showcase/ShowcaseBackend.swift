@@ -24,6 +24,7 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     }
 
     func meal(id: String) async throws -> MealLog? { ShowcaseData.meal(id: id) }
+    func nutrientReferenceIntakes() async throws -> [NutrientReference] { ShowcaseData.nutrientReferences }
     func createPendingMeal(_ input: PendingMealInput) async throws -> String { "stub" }
     func attachMealPhotos(mealId: String, paths: [String]) async throws {}
     func transcribeAudio(base64: String, mimeType: String) async throws -> String { "" }
@@ -56,6 +57,7 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func showProgress(patientId: String) async throws -> [ShowProgressRow] { ShowcaseData.showProgress() }
     func mealReaction(mealId: String) async throws -> MealReaction? { nil }
     func mealReactions(patientId: String, since: Date) async throws -> [String: MealReaction] { Showcase.isTrends ? ShowcaseData.trendMealReactions() : [:] }
+    func mealDigestion(mealId: String) async throws -> MealDigestionProfile? { ShowcaseData.digestion }
     func saveMealReaction(_ write: MealReactionWrite) async throws {}
     func registerPatient(firstName: String, lastName: String, email: String) async throws -> RegisterOutcome { .patient(id: ShowcaseData.patientId) }
     func stampOnboardingComplete(patientId: String) async throws -> Date { Date() }

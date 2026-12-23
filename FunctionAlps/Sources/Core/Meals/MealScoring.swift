@@ -29,6 +29,12 @@ enum MealScoring {
         let confidence: Confidence
         let positive: [String]
         let limiting: [String]
+
+        /// The one sentence that explains the score best, in the member's language.
+        var reason: String? {
+            let first = value >= 60 ? positive.first ?? limiting.first : limiting.first ?? positive.first
+            return first.map { $0.prefix(1).uppercased() + $0.dropFirst() }
+        }
     }
 
     struct Composition: Sendable, Equatable {
@@ -223,15 +229,15 @@ enum MealScoring {
 
         let value = pct(0.45 * fibrePart + 0.35 * varietyPart + 0.20 * sharePart)
 
-        if totals.fiber >= 8 { positive.append("\(Int(totals.fiber.rounded())) g of fibre") }
-        if count >= 4 { positive.append("\(count) different plant foods") } else if count >= 2 { positive.append("\(count) plant foods") }
-        if herbs > 0 { positive.append("herbs and spices add variety") }
+        if totals.fiber >= 8 { positive.append(String(localized: "meal.why.fibre", defaultValue: "\(Int(totals.fiber.rounded())) g of fibre")) }
+        if count >= 4 { positive.append(String(localized: "meal.why.plantsMany", defaultValue: "\(count) different plant foods")) } else if count >= 2 { positive.append(String(localized: "meal.why.plantsSome", defaultValue: "\(count) plant foods")) }
+        if herbs > 0 { positive.append(String(localized: "meal.why.herbs", defaultValue: "herbs and spices add variety")) }
         if let top = feats.filter({ plantGroups.contains($0.group) }).max(by: { $0.fiber < $1.fiber }), top.fiber >= 3 {
-            positive.append("\(top.name) is a strong fibre source")
+            positive.append(String(localized: "meal.why.fibreSource", defaultValue: "\(top.name) is a strong fibre source"))
         }
-        if totals.fiber < 5 { limiting.append("little fibre in this meal") }
-        if count == 0 { limiting.append("no plant foods recorded") } else if count == 1 { limiting.append("all the plant content came from one food") }
-        if sharePart < 0.25, count > 0 { limiting.append("plants are a small part of the plate") }
+        if totals.fiber < 5 { limiting.append(String(localized: "meal.why.littleFibre", defaultValue: "little fibre in this meal")) }
+        if count == 0 { limiting.append(String(localized: "meal.why.noPlants", defaultValue: "no plant foods recorded")) } else if count == 1 { limiting.append(String(localized: "meal.why.onePlant", defaultValue: "all the plant content came from one food")) }
+        if sharePart < 0.25, count > 0 { limiting.append(String(localized: "meal.why.smallPart", defaultValue: "plants are a small part of the plate")) }
 
         let (p, l) = trimmed(positive, limiting)
         return ScoreResult(value: value, band: band(value), confidence: confidenceBand(weightedTrust(feats)), positive: p, limiting: l)
@@ -255,7 +261,7 @@ enum MealScoring {
         let fatBearing = feats.filter { $0.fat > 0.5 }
 
         if totals.fat < 3 || fatBearing.isEmpty {
-            return ScoreResult(value: 60, band: .strong, confidence: .low, positive: [], limiting: ["very little fat in this meal to assess"])
+            return ScoreResult(value: 60, band: .strong, confidence: .low, positive: [], limiting: [String(localized: "meal.why.littleFat", defaultValue: "very little fat in this meal to assess")])
         }
 
         let fatGrams = max(fatBearing.reduce(0) { $0 + $1.fat }, 1)
@@ -281,11 +287,11 @@ enum MealScoring {
         // JS sorts descending by quality then takes the first — the first maximum in list order.
         let best = fatBearing.max(by: { (fatSourceQuality[$0.group] ?? 0.5) < (fatSourceQuality[$1.group] ?? 0.5) })
         let worst = fatBearing.min(by: { (fatSourceQuality[$0.group] ?? 0.5) < (fatSourceQuality[$1.group] ?? 0.5) })
-        if let best, (fatSourceQuality[best.group] ?? 0) >= 0.8 { positive.append("fat mostly from \(best.name)") }
-        if o3 >= 0.5 { positive.append("contains omega-3 fats") }
-        if let satShare, satShare <= 0.33 { positive.append("mostly unsaturated fat") }
-        if let satShare, satShare >= 0.5 { limiting.append("a large share of the fat is saturated") }
-        if let worst, (fatSourceQuality[worst.group] ?? 1) <= 0.3 { limiting.append("\(worst.name) contributes lower-quality fat") }
+        if let best, (fatSourceQuality[best.group] ?? 0) >= 0.8 { positive.append(String(localized: "meal.why.fatFrom", defaultValue: "fat mostly from \(best.name)")) }
+        if o3 >= 0.5 { positive.append(String(localized: "meal.why.omega3", defaultValue: "contains omega-3 fats")) }
+        if let satShare, satShare <= 0.33 { positive.append(String(localized: "meal.why.unsaturated", defaultValue: "mostly unsaturated fat")) }
+        if let satShare, satShare >= 0.5 { limiting.append(String(localized: "meal.why.saturated", defaultValue: "a large share of the fat is saturated")) }
+        if let worst, (fatSourceQuality[worst.group] ?? 1) <= 0.3 { limiting.append(String(localized: "meal.why.lowerFat", defaultValue: "\(worst.name) contributes lower-quality fat")) }
 
         let trust = weightedTrust(fatBearing) * (satCoverage >= 0.5 ? 1 : 0.6)
         let (p, l) = trimmed(positive, limiting)
@@ -302,7 +308,7 @@ enum MealScoring {
         var limiting: [String] = []
 
         if totals.carbs < 5 {
-            return ScoreResult(value: 60, band: .strong, confidence: .low, positive: [], limiting: ["very little carbohydrate in this meal to assess"])
+            return ScoreResult(value: 60, band: .strong, confidence: .low, positive: [], limiting: [String(localized: "meal.why.littleCarbs", defaultValue: "very little carbohydrate in this meal to assess")])
         }
 
         let ratio = totals.fiber / totals.carbs
@@ -317,18 +323,18 @@ enum MealScoring {
 
         let value = pct(0.40 * ratioPart + 0.35 * wholePart + 0.25 * freeSugarPart)
 
-        if ratio >= 0.1 { positive.append("carbohydrate comes with its fibre") }
+        if ratio >= 0.1 { positive.append(String(localized: "meal.why.carbsFibre", defaultValue: "carbohydrate comes with its fibre")) }
         if let topWhole = feats.filter({ wholeCarbGroups.contains($0.group) }).max(by: { $0.carbs < $1.carbs }), topWhole.carbs >= 5 {
-            positive.append("\(topWhole.name) is an intact carbohydrate source")
+            positive.append(String(localized: "meal.why.wholeCarbs", defaultValue: "\(topWhole.name) is an intact carbohydrate source"))
         }
-        if freeSugar > 0, freeSugar < 5 { positive.append("little added sugar") }
+        if freeSugar > 0, freeSugar < 5 { positive.append(String(localized: "meal.why.littleSugar", defaultValue: "little added sugar")) }
 
-        if ratio < 0.05 { limiting.append("carbohydrate arrives with little fibre") }
+        if ratio < 0.05 { limiting.append(String(localized: "meal.why.carbsNoFibre", defaultValue: "carbohydrate arrives with little fibre")) }
         if wholePart < 0.4 {
             let topRefined = feats.filter { !wholeCarbGroups.contains($0.group) && $0.carbs > 0 }.max(by: { $0.carbs < $1.carbs })
-            limiting.append(topRefined.map { "most carbohydrate came from \($0.name)" } ?? "most carbohydrate came from refined sources")
+            limiting.append(topRefined.map { String(localized: "meal.why.carbsFrom", defaultValue: "most carbohydrate came from \($0.name)") } ?? String(localized: "meal.why.carbsRefined", defaultValue: "most carbohydrate came from refined sources"))
         }
-        if freeSugar >= 10 { limiting.append("about \(Int(freeSugar.rounded())) g sugar from sweetened foods") }
+        if freeSugar >= 10 { limiting.append(String(localized: "meal.why.sugar", defaultValue: "about \(Int(freeSugar.rounded())) g sugar from sweetened foods")) }
 
         let carbBearing = feats.filter { $0.carbs > 0.5 }
         let (p, l) = trimmed(positive, limiting)
@@ -362,7 +368,7 @@ enum MealScoring {
     static func composition(of items: [MealItem]) -> Composition {
         let feats = featurise(items)
         if feats.isEmpty {
-            let empty = ScoreResult(value: 60, band: .strong, confidence: .low, positive: [], limiting: ["no foods recorded"])
+            let empty = ScoreResult(value: 60, band: .strong, confidence: .low, positive: [], limiting: [String(localized: "meal.why.noFoods", defaultValue: "no foods recorded")])
             return Composition(plantsFibre: empty, fatQuality: empty, carbQuality: empty)
         }
         var totals = Totals(
