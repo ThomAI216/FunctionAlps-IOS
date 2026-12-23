@@ -7,7 +7,7 @@ struct SupabaseBackend: FunctionAlpsBackend {
     // Not private: `SupabaseBackend+FoodLife.swift` is this type's second file.
     let rest: PostgRESTClient
     let functions: EdgeFunctionClient
-    private let storage: StorageClient
+    let storage: StorageClient
     /// Nil = no live channel (previews, tests): watchers poll.
     private let realtime: RealtimeClient?
     /// The CLINICAL library API (the show); nil = not configured (`FA_CLINICAL_API_URL` empty) → no show data.

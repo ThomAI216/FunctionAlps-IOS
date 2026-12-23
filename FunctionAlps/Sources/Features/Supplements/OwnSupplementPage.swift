@@ -25,6 +25,7 @@ struct OwnSupplementPage: View {
             // The reminder line reads the member's reminder times.
             if let member = try? await dependencies.members.currentMember() { await dependencies.notifications.loadPrefs(patientId: member.patientId) }
         }
+        .task { await dependencies.supplements.followSearches() }
         .sheet(isPresented: $changing) {
             if let s = supplement { SupplementIntakeSheet(product: product(s), intake: SupplementIntake(s)) { await change($0, of: s) } }
         }
@@ -40,10 +41,15 @@ struct OwnSupplementPage: View {
     private func product(_ s: Supplement) -> SupplementProduct { s.product ?? .typed(name: s.name) }
 
     private func hero(_ s: Supplement) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let count = product(s).facts.count
+        return VStack(alignment: .leading, spacing: 6) {
+            SupplementOpening(supplement: s)
+            if count > 0 { FuelNumber(value: "\(count)", unit: SupplementWords.things(count), size: 64) }
+            if let subtitle = SupplementWords.subtitle(product(s)) {
+                Text(subtitle).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+            }
             Text([SupplementWords.giver(own: true), s.isActive ? nil : String(localized: "supp.paused", defaultValue: "Paused")].compactMap { $0 }.joined(separator: " · "))
                 .font(FATypography.sans(16, relativeTo: .body))
-            SupplementHero(product: product(s), showsName: false)
         }
     }
 
@@ -72,7 +78,11 @@ struct OwnSupplementPage: View {
     private func blocks(_ s: Supplement, _ model: SupplementPageViewModel) -> some View {
         if let problem { PlanNotice(message: problem) { self.problem = nil } }
         today(s, model)
+        SupplementTipsCard(supplements: [s], named: false)
         if s.observance != nil { regularity(s) }
+        if s.isBeingSearched {
+            KitchenNote(String(localized: "supp.hunt.stillLine", defaultValue: "I'm still looking for its composition. It will be here when I've found it."))
+        }
         SupplementComposition(product: product(s), lines: SupplementEdit(product(s)).lines)
         if let others = SupplementPageBlocks.trimmed(product(s).otherIngredients) { SupplementOther(text: others) }
         if let effect = SupplementPageBlocks.bodyEffect(s) { approved(effect) }
@@ -122,9 +132,11 @@ struct OwnSupplementPage: View {
     private func intake(_ s: Supplement, _ model: SupplementPageViewModel) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             FuelHeading(String(localized: "supp.own.how", defaultValue: "How you take it"))
+            if let use = SupplementWords.use(product(s).use) { line(use) }
             line(s.slots.map(\.displayName).joined(separator: ", "))
             line(SupplementWords.days(s.rule, s.daysOfWeek))
             line(SupplementLogic.doseText(s) ?? String(localized: "supp.own.noAmount", defaultValue: "You did not say how many. That is fine."))
+            if let purpose = s.purpose { line(String(localized: "supp.own.purpose", defaultValue: "For: \(SupplementWords.purpose(purpose))")) }
             line(model.reminderLine(s) ?? String(localized: "supp.own.noReminder", defaultValue: "No reminder"))
             PlanPill(title: String(localized: "supp.own.change", defaultValue: "Change"), filled: false, disabled: busy) { changing = true }
         }
@@ -146,7 +158,7 @@ struct OwnSupplementPage: View {
     // MARK: Changes
 
     private func change(_ intake: SupplementIntake, of s: Supplement) async -> String? {
-        guard let draft = intake.draft(product(s)) else { return AppError.unknown(detail: "supplement draft").userMessage }
+        guard let draft = intake.draft(product(s), lookupId: s.lookupId) else { return AppError.unknown(detail: "supplement draft").userMessage }
         do {
             try await dependencies.supplements.save(draft, id: s.id)
             if draft.remind, s.remind != true { await dependencies.supplements.enableReminders() }

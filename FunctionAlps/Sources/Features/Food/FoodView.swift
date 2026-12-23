@@ -195,6 +195,7 @@ private struct FoodScreen: View {
             }
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: "food-bottom", on: .foodBottom, anchor: .bottom) }
+            .task { await Showcase.scroll(proxy, to: "food-supplements", on: .foodSupplements, anchor: .center) }
             #endif
         }
         .clockVeil()
@@ -214,7 +215,7 @@ private struct FoodScreen: View {
         YourDayCard(today: plan.range?.from, actions: HomeRows.dots(dependencies))
         VStack(alignment: .leading, spacing: 14) { logMeal }
         VStack(alignment: .leading, spacing: 14) { today(content) }
-        FoodSupplementsSection()
+        FoodSupplementsSection().id("food-supplements")
         FoodLifeSection(life: dependencies.foodLife)
         VStack(alignment: .leading, spacing: 14) { recent(content) }
     }

@@ -41,6 +41,9 @@ final class SupplementService {
     @ObservationIgnored private var loadedFor: String?
     /// The day the member's own were last read.
     @ObservationIgnored private var ownDay: String?
+    /// Approved sentences by supplement, once they were read. A failed read leaves no entry: then nothing is claimed.
+    private(set) var tips: [String: [SupplementTip]] = [:]
+    @ObservationIgnored private let photoURLs = PhotoURLCache()
     @ObservationIgnored private var nutrientsRead: (key: String, task: Task<SupplementNutrients?, Never>)?
 
     private enum Key { static let explained = "fa.supplements.reminderExplained" }
@@ -91,6 +94,7 @@ final class SupplementService {
             phase = .idle
             dayNutrients = nil
             nutrientsRead = nil
+            tips = [:]
         }
         if case .loaded = phase {} else { phase = .loading }
         let member = loadedFor
@@ -124,6 +128,7 @@ final class SupplementService {
         ownFailed = false
         dayNutrients = nil
         nutrientsRead = nil
+        tips = [:]
         loadedFor = nil
         ownDay = nil
         if loading { loadAgain = auth.currentUserId != nil }
@@ -212,6 +217,47 @@ final class SupplementService {
     /// What the phone read on a label, or a typed name → the product and its composition.
     func identify(_ question: SupplementQuestion) async throws -> SupplementFinding {
         try await signedIn { try await self.backend.identifySupplement(question) }
+    }
+
+    /// Starts a web search for a product: a name or a barcode, never who asks.
+    func research(_ question: SupplementResearchQuestion) async throws -> SupplementLookup {
+        try await signedIn { try await self.backend.researchSupplement(question) }
+    }
+
+    func lookup(id: String) async throws -> SupplementLookup {
+        try await signedIn { try await self.backend.supplementLookup(id: id) }
+    }
+
+    /// While a page is on screen: reads the list again every twenty seconds as long as a composition is still being searched for, four
+    /// minutes at most.
+    func followSearches(pause: Duration = .seconds(20)) async {
+        for _ in 0..<12 where supplements.contains(where: \.isBeingSearched) {
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled else { return }
+            await load()
+        }
+    }
+
+    /// The approved sentences of these supplements, each read once while the member stays signed in. Quiet when it fails.
+    func loadTips(_ ids: [String]) async {
+        let member = loadedFor, backend = self.backend
+        let missing = ids.filter { tips[$0] == nil }
+        let read = await withTaskGroup(of: (String, [SupplementTip]?).self) { group in
+            for id in missing { group.addTask { (id, try? await backend.supplementTips(id: id)) } }
+            var out: [String: [SupplementTip]] = [:]
+            for await (id, found) in group { if let found { out[id] = found } }
+            return out
+        }
+        guard loadedFor == member, !read.isEmpty else { return }
+        tips.merge(read) { _, new in new }
+    }
+
+    /// Where to read a product's picture, for this member and for an hour.
+    func photoURL(path: String) async -> URL? {
+        if let known = await photoURLs.url(for: path, now: now()) { return known }
+        guard let url = try? await backend.productImageURL(path: path) else { return nil }
+        await photoURLs.store(url, for: path, expires: now().addingTimeInterval(3570))
+        return url
     }
 
     /// Adds a supplement (`id` nil) or changes one.

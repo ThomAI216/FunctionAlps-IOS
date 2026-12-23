@@ -22,7 +22,7 @@ struct SupplementScanView: View {
 
 enum SupplementLook {
     /// The one colour of every supplement page.
-    static let ground: FuelGround.Look = .minerals
+    static let ground: FuelGround.Look = .supplements
 }
 
 private struct SupplementScanSteps: View {
@@ -34,6 +34,9 @@ private struct SupplementScanSteps: View {
             case .start: SupplementScanStart(model: model)
             case .turnOver: SupplementScanTurnOver(model: model)
             case .reading, .searching: SupplementScanWaiting(searching: model.step == .searching)
+            case .results: SupplementResults(model: model)
+            case .hunting: SupplementHunting(model: model)
+            case .notFound: SupplementNotFound(model: model)
             case .product: SupplementScanProduct(model: model)
             case .added: SupplementScanAdded(model: model)
             }

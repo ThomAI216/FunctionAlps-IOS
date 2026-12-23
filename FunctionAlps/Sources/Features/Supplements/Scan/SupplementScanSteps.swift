@@ -99,6 +99,9 @@ struct SupplementScanAdded: View {
                 KitchenNote(model.added?.linked == true
                     ? String(localized: "supp.added.linked", defaultValue: "Its composition is kept with your prescription. The dose and the reminders stay as your practitioner set them.")
                     : String(localized: "supp.added.line", defaultValue: "It is now with your supplements of the day. Your practitioner can see it."))
+                if model.added?.completedLater == true {
+                    KitchenNote(String(localized: "supp.added.later", defaultValue: "I go on looking for its composition. When I find it, it will be on its page."))
+                }
                 if remindersBlocked {
                     KitchenNote(String(localized: "supp.added.blocked", defaultValue: "Notifications are off on this phone, so there will be no reminder. You can turn them on in the phone's settings."))
                 }

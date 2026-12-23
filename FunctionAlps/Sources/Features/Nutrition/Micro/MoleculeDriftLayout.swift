@@ -204,6 +204,10 @@ enum MoleculeDriftLayout {
 enum MoleculeDriftCast: Sendable, Equatable {
     case everything
     case group(NutrientCatalog.GroupKey)
+    /// The supplement pages: what they really contain in front, the first ones largest, then a few quiet ones far behind.
+    case supplements([String])
+    /// One supplement's page: only what is in it, several times over.
+    case inside([String])
 
     /// Omega-3 has EPA's drawing: one of the two is enough.
     var items: [MoleculeDriftLayout.Item] {
@@ -218,7 +222,31 @@ enum MoleculeDriftCast: Sendable, Equatable {
             Self.items(near: ["magnesium", "iron", "zinc"], mid: ["calcium", "selenium", "potassium"], far: ["iodine", "phosphorus"])
         case .group(.fattyAcids):
             Self.items(near: ["dha", "epa"], mid: ["ala", "choline"], far: [])
+        case .supplements(let keys):
+            Self.mix(keys)
+        case .inside(let keys):
+            Self.only(keys)
         }
+    }
+
+    private static let quiet = ["vitamin_b12", "magnesium", "vitamin_c", "epa", "zinc", "vitamin_d3", "iron", "folate", "calcium", "dha", "selenium"]
+
+    /// Twelve at most. One drawing each: omega-3 is EPA's, and a key without a drawing is left out.
+    private static func mix(_ keys: [String]) -> [MoleculeDriftLayout.Item] {
+        var own: [String] = []
+        for key in keys.map({ $0 == "omega3" ? "epa" : $0 }) where !own.contains(key) && item(key, .near) != nil { own.append(key) }
+        own = Array(own.prefix(9))
+        let around = quiet.filter { !own.contains($0) }.prefix(own.isEmpty ? 9 : max(3, 11 - own.count))
+        return items(near: Array(own.prefix(3)), mid: Array(own.dropFirst(3)), far: Array(around))
+    }
+
+    private static func only(_ keys: [String]) -> [MoleculeDriftLayout.Item] {
+        var own: [String] = []
+        for key in keys.map({ $0 == "omega3" ? "epa" : $0 }) where !own.contains(key) && item(key, .near) != nil { own.append(key) }
+        guard !own.isEmpty else { return [] }
+        let near = Array(own.prefix(2)), rest = Array(own.dropFirst(2).prefix(4))
+        let around = (0..<max(0, 9 - near.count - rest.count)).map { own[$0 % own.count] }
+        return items(near: near, mid: rest + around.prefix(2), far: Array(around.dropFirst(2)))
     }
 
     private static func items(near: [String], mid: [String], far: [String]) -> [MoleculeDriftLayout.Item] {

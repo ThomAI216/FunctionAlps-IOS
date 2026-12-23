@@ -6,6 +6,7 @@ extension SupabaseBackend {
     private struct PutOwnBody: Encodable, Sendable { let pId: String?; let pDraft: OwnSupplementDraft }
     private struct OwnStatusBody: Encodable, Sendable { let pId: String; let pStatus: String }
     private struct OwnLogBody: Encodable, Sendable { let pId: String; let pMoment: String; let pTaken: Bool; let pDay: String? }
+    private struct IdBody: Encodable, Sendable { let pId: String }
     private struct NutrientsBody: Encodable, Sendable { let pFrom: String; let pTo: String }
     private struct Put: Decodable, Sendable { let id: String }
     private struct ScanRefusal: Decodable, Sendable { let error: String? }
@@ -13,17 +14,41 @@ extension SupabaseBackend {
     /// Refuses in the same words as the food helpers: consent, "AI off", the day's limit, unreadable.
     func identifySupplement(_ question: SupplementQuestion) async throws -> SupplementFinding {
         let reply = try await functions.invokeAccepting([403, 422, 429], "supplement-identify", body: question)
-        switch reply.status {
+        try refuse(reply.status, reply.body)
+        return try JSON.decode(SupplementFinding.self, from: reply.body)
+    }
+
+    /// The four refusals of these functions, in the app's own errors.
+    private func refuse(_ status: Int, _ body: Data) throws {
+        switch status {
+        case 503: throw SupplementSearchError.off
         case 429: throw FoodLifeError.dailyLimit
         case 422: throw FoodLifeError.unreadable
         case 403:
-            switch (try? JSON.decode(ScanRefusal.self, from: reply.body))?.error {
+            switch (try? JSON.decode(ScanRefusal.self, from: body))?.error {
             case "consent_required": throw FoodLifeError.consentRequired
             case "ai_off": throw FoodLifeError.aiOff
-            default: throw AppError.fromStatus(403, body: reply.body)
+            default: throw AppError.fromStatus(403, body: body)
             }
-        default: return try JSON.decode(SupplementFinding.self, from: reply.body)
+        default: break
         }
+    }
+
+    func researchSupplement(_ question: SupplementResearchQuestion) async throws -> SupplementLookup {
+        let reply = try await functions.invokeAccepting([403, 422, 429, 503], "supplement-research", body: question)
+        try refuse(reply.status, reply.body)
+        return try JSON.decode(SupplementLookup.self, from: reply.body)
+    }
+
+    func supplementLookup(id: String) async throws -> SupplementLookup { try await rest.rpc("member_supplement_lookup", body: IdBody(pId: id)) }
+
+    func supplementTips(id: String) async throws -> [SupplementTip] {
+        let tips: [SupplementTip] = try await rest.rpc("member_supplement_tips", body: IdBody(pId: id))
+        return tips.filter { !$0.text.isEmpty || $0.emptyStomach }
+    }
+
+    func productImageURL(path: String) async throws -> URL {
+        try await storage.signedURL(bucket: "product-images", path: path, expiresIn: 3600)
     }
 
     func ownSupplements() async throws -> [Supplement] { try await rest.rpc("member_own_supplements", body: EmptyBody()) }

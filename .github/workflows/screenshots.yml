@@ -203,6 +203,13 @@ jobs:
             PAGE=group/fatty_acids shoot l17-omegas nutrition-page 14
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
+            # The supplements card, the page once its pill has opened, and the search.
+            shoot l19-supplements-card food-supplements 13
+            PAGE=supplements/mine shoot l20-supplements-page nutrition-page 16
+            PAGE=supplements/mine BOTTOM=1 shoot m-supplements-page nutrition-page 16
+            PAGE=supplements/add/results shoot l21-supplement-results nutrition-page 12
+            PAGE=supplements/add/searching shoot l22-supplement-searching nutrition-page 12
+            PAGE=supplements/add/notfound shoot l23-supplement-notfound nutrition-page 12
             PAGE=life BOTTOM=1 shoot m-life nutrition-page 12
             PAGE=life/day BOTTOM=1 shoot m-life-day nutrition-page 12
             PAGE=life/week BOTTOM=1 shoot m-life-week nutrition-page 12

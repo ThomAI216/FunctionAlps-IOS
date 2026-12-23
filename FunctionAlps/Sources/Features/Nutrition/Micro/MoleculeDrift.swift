@@ -33,6 +33,11 @@ struct MoleculeDrift: View {
     }
 
     private func field(_ size: CGSize) -> MoleculeDriftLayout.Field {
+        Self.field(size, above: above, below: below, titleLines: titleLines, large: large)
+    }
+
+    /// The field of a page's top: `above` reaches up beside the title, `below` down beside the number.
+    static func field(_ size: CGSize, above: CGFloat, below: CGFloat, titleLines: Int, large: Bool) -> MoleculeDriftLayout.Field {
         let clear = CGRect(x: 4, y: above, width: max(0, size.width - 8), height: max(0, size.height - above - below))
         let title = CGRect(x: 0, y: above - CGFloat(titleLines) * 44 - 8, width: size.width * (titleLines > 1 ? 0.86 : 0.8), height: CGFloat(titleLines) * 44 + 4)
         let back = CGRect(x: 0, y: 0, width: size.width * 0.55, height: 44)
@@ -74,7 +79,7 @@ private struct MoleculeDriftField: View {
 
 /// What a field keeps between two frames: its figures, ready to stroke, its own clock and the scroll. Not observed: the timeline reads it.
 @MainActor
-private final class MoleculeStage {
+final class MoleculeStage {
     struct Moment {
         /// Seconds this field has been moving.
         let time: Double
@@ -116,7 +121,7 @@ private final class MoleculeStage {
 }
 
 /// One molecule or element, its lines around its own centre.
-private struct MoleculeFigure {
+struct MoleculeFigure {
     private struct Line {
         let path: Path
         let width: CGFloat
@@ -158,6 +163,26 @@ private struct MoleculeFigure {
         context.translateBy(x: place.x, y: place.y)
         context.rotate(by: .radians(angle(moment.time)))
         context.opacity = spot.opacity
+        draw(drawn, in: context)
+    }
+
+    /// The same figure on its way out of the pill: number `index`, `clock` on the pill's own time.
+    func draw(_ moment: MoleculeStage.Moment, leaving pill: PillOpening, index: Int, clock: Double, in canvas: GraphicsContext) {
+        let chance = PillOpening.scatter(index * 13 + 4)
+        guard let flight = pill.flight(index, to: centre(moment), opacity: spot.opacity, chance: chance, clock) else { return }
+        var context = canvas
+        context.translateBy(x: flight.point.x, y: flight.point.y)
+        context.opacity = flight.opacity
+        if flight.bead > 0 {
+            context.fill(Path(ellipseIn: CGRect(x: -3.4, y: -3.4, width: 6.8, height: 6.8)), with: .color(.white.opacity(flight.bead)))
+        }
+        guard flight.drawn > 0 else { return }
+        context.rotate(by: .radians(angle(moment.time) + flight.turn))
+        context.scaleBy(x: flight.scale, y: flight.scale)
+        draw(flight.drawn, in: context)
+    }
+
+    private func draw(_ drawn: Double, in context: GraphicsContext) {
         for line in lines {
             let path = drawn < 1 ? line.path.trimmedPath(from: 0, to: CGFloat(drawn)) : line.path
             context.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: line.width, lineCap: .round, lineJoin: .round))
