@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Expo `(tabs)/profile.tsx`, card for card: profile card → access window strip → Functional
-/// trend → Your care plan → Your baseline → Your feedback → Learn.
+/// The profile: a colour hero (name, care team), then on the cream sheet the access window, the functional trend,
+/// the care plan, results and documents, the baseline, and the app's own pages.
 struct ProfileView: View {
     @Environment(AppDependencies.self) private var dependencies
     @State private var model: ProfileViewModel?
@@ -10,7 +10,6 @@ struct ProfileView: View {
         ZStack {
             if let model { ProfileScreen(model: model) }
         }
-        .faWall()
         .toolbar(.hidden, for: .navigationBar)
         .task {
             if model == nil {
@@ -25,16 +24,20 @@ struct ProfileView: View {
 private struct ProfileScreen: View {
     @Bindable var model: ProfileViewModel
     @Environment(AppRouter.self) private var router
+    @Environment(AppDependencies.self) private var dependencies
     @Environment(\.openURL) private var openURL
+    /// Read again on every appearance, so the energy card follows a baseline just saved.
+    @State private var fresh: Member?
 
     var body: some View {
         switch model.state {
         case .loading:
-            FALoadingState()
+            FALoadingState().frame(maxWidth: .infinity, maxHeight: .infinity).fuelSheet()
         case .failed(let error):
             FAErrorState(title: String(localized: "profile.error.title", defaultValue: "Couldn't load your profile"), message: error.userMessage) {
                 Task { await model.load() }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).fuelSheet()
         case .empty:
             VStack(spacing: FASpacing.lg) {
                 FAEmptyState(
@@ -47,99 +50,87 @@ private struct ProfileScreen: View {
                 }
             }
             .padding(FASpacing.lg)
+            .frame(maxWidth: .infinity, maxHeight: .infinity).fuelSheet()
         case .loaded(let member):
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    profileCard(member).padding(.top, 6)
-                    if !model.careTeam.isEmpty {
-                        ProfileSectionLabel(title: String(localized: "profile.team", defaultValue: "Your care team"))
-                        CareTeamCard(team: model.careTeam) { router.profilePath.append(.messages) }
-                    }
-                    accessStrip
-                    ProfileSectionLabel(title: String(localized: "profile.trend", defaultValue: "Functional trend"), action: String(localized: "profile.trend.open", defaultValue: "Open Health ›")) { router.tab = .trends }
-                    trendCard
-                    ProfileSectionLabel(title: String(localized: "profile.carePlan", defaultValue: "Your care plan"), action: String(localized: "profile.carePlan.open", defaultValue: "View full plan ›")) { router.profilePath.append(.carePlan) }
-                    carePlanPreview(member)
-                    ProfileSectionLabel(title: String(localized: "profile.results", defaultValue: "Your results"))
-                    ProfileIconRowCard(
-                        symbol: "testtube.2",
-                        title: String(localized: "profile.results.title", defaultValue: "Lab results"),
-                        subtitle: String(localized: "profile.results.sub", defaultValue: "Blood work and other tests, explained by your nutritionist once reviewed")
-                    ) { router.profilePath.append(.labResults) }
-                    ProfileIconRowCard(
-                        symbol: "doc.on.doc",
-                        title: String(localized: "profile.documents.title", defaultValue: "Documents"),
-                        subtitle: String(localized: "profile.documents.sub", defaultValue: "Reports, resources and invoices your care team shared with you")
-                    ) { router.profilePath.append(.documents) }
-                    ProfileSectionLabel(title: String(localized: "profile.details", defaultValue: "Your baseline"))
-                    ProfileIconRowCard(
-                        symbol: "safari",
-                        title: String(localized: "profile.baseline.title", defaultValue: "Baseline & energy compass"),
-                        subtitle: String(localized: "profile.baseline.sub", defaultValue: "Age, height, weight and activity. Updating them re-estimates your daily energy")
-                    ) { router.profilePath.append(.baseline) }
-                    ProfileSectionLabel(title: String(localized: "profile.feedback", defaultValue: "Your feedback"))
-                    ProfileIconRowCard(
-                        symbol: "bubble.left.and.text.bubble.right",
-                        title: String(localized: "profile.feedback.title", defaultValue: "Tell us about the app"),
-                        subtitle: String(localized: "profile.feedback.sub", defaultValue: "What is confusing, slow or missing. It helps us a lot, and it goes to the team, not your nutritionist"),
-                        tintHex: 0xC48B35, borderHex: 0xC48B35
-                    ) { router.profilePath.append(.feedback) }
-                    ProfileSectionLabel(title: String(localized: "profile.learn", defaultValue: "Learn"))
-                    ProfileIconRowCard(
-                        symbol: "book",
-                        title: String(localized: "profile.learn.title", defaultValue: "How this app works"),
-                        subtitle: String(localized: "profile.learn.sub", defaultValue: "Every screen explained, in plain language"),
-                        borderHex: 0x4A8A5C
-                    ) { router.profilePath.append(.guide) }
-                }
-                .padding(.horizontal, 18)
-                .padding(.bottom, FASpacing.navBarClearance)
-            }
-            .refreshable { await model.load() }
+            page(member)
         }
     }
 
-    // MARK: Profile card
-
-    private func profileCard(_ member: Member) -> some View {
-        Button { router.profilePath.append(.settings) } label: {
-            FACard {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 13) {
-                        ZStack {
-                            Circle().fill(Color(hex: 0x4A8A5C, opacity: 0.18))
-                            Circle().strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.55), lineWidth: 1.5)
-                            Text(String(member.firstName.prefix(1)).uppercased())
-                                .font(FATypography.display(26, relativeTo: .title))
-                                .foregroundStyle(FAColor.forestSoft)
-                        }
-                        .frame(width: 58, height: 58)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(member.firstName).font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(FAColor.ink).lineLimit(1)
-                            // "client", never "patient" — D-18.
-                            Text(String(localized: "profile.client", defaultValue: "FunctionAlps client")).font(FATypography.sans(11, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    HStack(spacing: 4) {
-                        Text(String(localized: "profile.settingsRow", defaultValue: "Account & settings"))
-                            .font(FATypography.sans(11.5, .semibold, relativeTo: .caption))
-                            .foregroundStyle(ProfilePalette.muted)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(ProfilePalette.gold)
-                    }
-                    .padding(.top, 11)
-                    .overlay(alignment: .top) { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) }
-                    .padding(.top, 12)
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous)
-                    .strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.35), lineWidth: 1)
+    private func page(_ member: Member) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                hero(member)
+                sheet(member)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 24)
+                    .padding(.bottom, FASpacing.navBarClearance)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(HomeTheme.day.sheetTop, in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
+                    .reportsUnderClock()
+                    .padding(.top, -30)
             }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "profile.settingsRow", defaultValue: "Account & settings"))
+        .ignoresSafeArea(edges: .top)
+        .refreshable { await model.load() }
+        .clockVeil()
+        .background(HomeTheme.day.sheetTop.ignoresSafeArea())
+        .task { fresh = try? await dependencies.members.currentMember() }
+    }
+
+    private func sheet(_ member: Member) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            accessStrip
+            trendBlock
+            carePlanPreview(member).padding(.top, 28)
+            planDetails
+            results.padding(.top, 12)
+            energyCard(fresh ?? member).padding(.top, 12)
+            links.padding(.top, 24)
+        }
+    }
+
+    // MARK: Hero
+
+    private func hero(_ member: Member) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Spacer()
+                Button { router.profilePath.append(.settings) } label: {
+                    Image(systemName: "gearshape").font(.system(size: 18, weight: .medium))
+                        .frame(width: 44, height: 44)
+                        .background(Color.white.opacity(0.16), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "profile.settingsRow", defaultValue: "Account & settings"))
+            }
+            // "client", never "patient" — D-18.
+            Text(String(localized: "profile.client", defaultValue: "FunctionAlps client"))
+                .font(FATypography.sans(16, relativeTo: .body))
+                .padding(.top, 96)
+            Text(member.firstName)
+                .font(FATypography.display(58, relativeTo: .largeTitle))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if !model.careTeam.isEmpty {
+                CareTeamCard(team: model.careTeam) { router.profilePath.append(.messages) }
+                    .padding(.top, 14)
+            }
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 20)
+        .padding(.top, 56)
+        .padding(.bottom, 56)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                FuelGround(.green)
+                FineArt(.contour)
+                    .mask(LinearGradient(colors: [.white, .white, .white.opacity(0.3)], startPoint: .top, endPoint: .bottom))
+                    .allowsHitTesting(false)
+            }
+            .clipped()
+        }
     }
 
     // MARK: Access window strip (windowed tiers only; nothing for a client)
@@ -147,27 +138,21 @@ private struct ProfileScreen: View {
     @ViewBuilder
     private var accessStrip: some View {
         if let c = model.countdown {
-            let tint: Color = c.urgent ? FAColor.gold : FAColor.forestSoft
-            let strip = HStack(spacing: 11) {
-                ZStack {
-                    Circle().fill(c.urgent ? Color(hex: 0xC48B35, opacity: 0.18) : ProfilePalette.accentSoft)
-                    Image(systemName: "hourglass").font(.system(size: 14, weight: .semibold)).foregroundStyle(tint)
+            let tint: Color = c.urgent ? FAColor.gold : HomeTheme.day.green
+            let strip = HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(c.label).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(tint)
+                    Text(c.headline).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                    Text(c.detail).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                 }
-                .frame(width: 34, height: 34)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(c.label.uppercased()).font(FATypography.sans(9.5, .bold, relativeTo: .caption2)).tracking(1.2).foregroundStyle(tint)
-                    Text(c.headline).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).padding(.top, 2)
-                    Text(c.detail).font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineSpacing(3).padding(.top, 3)
-                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if c.tier == .discovery {
-                    Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
-                }
+                if c.tier == .discovery { PlanChevron(symbol: "arrow.up.right") }
             }
-            .padding(13)
-            .background(c.urgent ? Color(hex: 0xC48B35, opacity: 0.10) : ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(c.urgent ? Color(hex: 0xC48B35, opacity: 0.45) : ProfilePalette.hairline, lineWidth: 1) }
-            .padding(.top, 10)
+            .profileRowLine()
+            .contentShape(Rectangle())
+            .padding(.bottom, 16)
 
             if c.tier == .discovery {
                 Button { openURL(AccessCountdown.membersRequestURL) } label: { strip }.buttonStyle(.plain)
@@ -177,67 +162,91 @@ private struct ProfileScreen: View {
         }
     }
 
-    // MARK: Functional trend (compact)
+    // MARK: Functional trend
 
-    private var trendCard: some View {
+    private var trendBlock: some View {
         Button { router.tab = .trends } label: {
-            FACard {
-                HStack(spacing: 12) {
-                    TrendSparkline(series: model.scores?.crownSeries ?? [])
-                        .frame(width: 92, height: 36)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(trendHeadline).font(FATypography.sans(13, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        HStack(spacing: 5) {
-                            ForEach(pillarChips, id: \.0) { chip in
-                                Text(chip.0)
-                                    .font(FATypography.sans(10, .bold, relativeTo: .caption2))
-                                    .foregroundStyle(chip.1)
-                                    .padding(.horizontal, 7).padding(.vertical, 3)
-                                    .background(ProfilePalette.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                            }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(trendHeadline).font(FATypography.display(26, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+                        if model.scores?.composite.score != nil {
+                            Text(String(localized: "profile.trend.caption", defaultValue: "Your functional score, last 14 days"))
+                                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                         }
                     }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("›").font(.system(size: 18)).foregroundStyle(ProfilePalette.muted)
+                    if let score = model.scores?.composite.score {
+                        Text("\(Int(score.rounded()))")
+                            .font(.system(size: 46, weight: .light)).monospacedDigit().foregroundStyle(HomeTheme.day.ink)
+                    }
                 }
+                TrendSparkline(series: model.scores?.crownSeries ?? [])
+                    .frame(height: 64)
+                    .padding(.top, 10)
+                FuelFlow(spacing: 20) {
+                    ForEach(pillarChips) { chip in
+                        HStack(spacing: 7) {
+                            Circle().fill(chip.dot).frame(width: 10, height: 10)
+                            Text(chip.name).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                            Text(chip.arrow).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(chip.arrowColor)
+                        }
+                    }
+                }
+                .padding(.top, 12)
+                Text(String(localized: "profile.trend.open", defaultValue: "Open Health ›"))
+                    .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                    .frame(minHeight: 44)
             }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
     private var trendHeadline: String {
-        guard let scores = model.scores, let score = scores.composite.score else {
+        guard let scores = model.scores, scores.composite.score != nil else {
             return String(localized: "profile.trend.none", defaultValue: "No trend yet · log a few days")
         }
-        let n = Int(score.rounded())
         switch scores.trend {
-        case .up: return String(localized: "profile.trend.up", defaultValue: "Trending up · \(n)")
-        case .down: return String(localized: "profile.trend.down", defaultValue: "Trending down · \(n)")
-        default: return String(localized: "profile.trend.flat", defaultValue: "Holding steady · \(n)")
+        case .up: return String(localized: "profile.trend.word.up", defaultValue: "Trending up")
+        case .down: return String(localized: "profile.trend.word.down", defaultValue: "Trending down")
+        default: return String(localized: "profile.trend.word.flat", defaultValue: "Holding steady")
         }
     }
 
+    private struct PillarChip: Identifiable {
+        let name: String
+        let arrow: String
+        let arrowColor: Color
+        let dot: Color
+        var id: String { name }
+    }
+
     /// `Energy ↑ · Sleep → · Digestion ↑` from the three pillar breakdowns' 14-day series.
-    private var pillarChips: [(String, Color)] {
-        guard let s = model.scores else {
-            return [(String(localized: "profile.chip.energy", defaultValue: "Energy") + " →", ProfilePalette.muted),
-                    (String(localized: "profile.chip.sleep", defaultValue: "Sleep") + " →", ProfilePalette.muted),
-                    (String(localized: "profile.chip.digestion", defaultValue: "Digestion") + " →", ProfilePalette.muted)]
-        }
+    private var pillarChips: [PillarChip] {
         func arrow(_ series: [Double?]) -> (String, Color) {
             let values = series.compactMap { $0 }
-            guard values.count >= 4 else { return ("→", ProfilePalette.muted) }
+            guard values.count >= 4 else { return ("→", HomeTheme.day.muted) }
             let half = values.count / 2
             let early = values.prefix(half).reduce(0, +) / Double(half)
             let late = values.suffix(values.count - half).reduce(0, +) / Double(values.count - half)
-            if late - early >= 2 { return ("↑", FAColor.forestSoft) }
+            if late - early >= 2 { return ("↑", HomeTheme.day.green) }
             if early - late >= 2 { return ("↓", FAColor.warning) }
-            return ("→", ProfilePalette.muted)
+            return ("→", HomeTheme.day.muted)
         }
-        let e = arrow(s.vitality.series14d), sl = arrow(s.metabolic.series14d), d = arrow(s.gut.series14d)
-        return [(String(localized: "profile.chip.energy", defaultValue: "Energy") + " " + e.0, e.1),
-                (String(localized: "profile.chip.sleep", defaultValue: "Sleep") + " " + sl.0, sl.1),
-                (String(localized: "profile.chip.digestion", defaultValue: "Digestion") + " " + d.0, d.1)]
+        let flat: (String, Color) = ("→", HomeTheme.day.muted)
+        let e = model.scores.map { arrow($0.vitality.series14d) } ?? flat
+        let sl = model.scores.map { arrow($0.metabolic.series14d) } ?? flat
+        let d = model.scores.map { arrow($0.gut.series14d) } ?? flat
+        return [
+            PillarChip(name: String(localized: "profile.chip.energy", defaultValue: "Energy"), arrow: e.0, arrowColor: e.1, dot: Color(hex: 0xEE9B0C)),
+            PillarChip(name: String(localized: "profile.chip.sleep", defaultValue: "Sleep"), arrow: sl.0, arrowColor: sl.1, dot: Color(hex: 0x8B55D6)),
+            PillarChip(name: String(localized: "profile.chip.digestion", defaultValue: "Digestion"), arrow: d.0, arrowColor: d.1, dot: Color(hex: 0x2F9466)),
+        ]
     }
 
     // MARK: Care plan preview
@@ -245,70 +254,198 @@ private struct ProfileScreen: View {
     @ViewBuilder
     private func carePlanPreview(_ member: Member) -> some View {
         if let plan = model.plan {
-            Button { router.profilePath.append(.carePlan) } label: {
-                FACard {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(plan.title).font(FATypography.display(17, relativeTo: .title3)).foregroundStyle(FAColor.ink)
-                        Text(plan.practitioner + (plan.startDate.isEmpty ? "" : String(localized: "profile.carePlan.since", defaultValue: " · since \(plan.startDate)")))
-                            .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).padding(.top, 3)
+            Button { router.profilePath.append(.carePlan) } label: { planCard(plan, member: member) }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+        } else {
+            Text(model.planLoading
+                 ? String(localized: "careplan.loading", defaultValue: "Loading your plan…")
+                 : String(localized: "careplan.waiting", defaultValue: "Your personalised care plan appears here once your practitioner publishes it after your call."))
+                .font(FATypography.sans(15, relativeTo: .body))
+                .fixedSize(horizontal: false, vertical: true)
+                .fuelGroundCard(.minerals, radius: 26)
+        }
+    }
 
-                        let complaints = (member.profile?.currentComplaints ?? []).map(ComplaintLabels.label)
-                        if !complaints.isEmpty {
-                            Text(String(localized: "profile.carePlan.addressing", defaultValue: "Addressing").uppercased())
-                                .font(FATypography.sans(9.5, .bold, relativeTo: .caption2)).tracking(1.2).foregroundStyle(ProfilePalette.muted)
-                                .padding(.top, 15).padding(.bottom, 8)
-                            FlowLayout(spacing: 6) {
-                                ForEach(complaints, id: \.self) { c in
-                                    Text(c)
-                                        .font(FATypography.sans(11.5, .semibold, relativeTo: .caption))
-                                        .foregroundStyle(FAColor.forestSoft)
-                                        .padding(.horizontal, 9).padding(.vertical, 5)
-                                        .background(Color(hex: 0x4A8A5C, opacity: 0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(hex: 0x4A8A5C, opacity: 0.3), lineWidth: 1) }
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 6) {
-                            Image(systemName: "target").font(.system(size: 12, weight: .semibold)).foregroundStyle(ProfilePalette.gold)
-                            Text(String(localized: "profile.carePlan.objectives", defaultValue: "Objectives").uppercased())
-                                .font(FATypography.sans(9.5, .bold, relativeTo: .caption2)).tracking(1.2).foregroundStyle(ProfilePalette.muted)
-                        }
-                        .padding(.top, 16).padding(.bottom, 9)
-                        ForEach(plan.goals.prefix(3), id: \.self) { goal in
-                            HStack(alignment: .top, spacing: 8) {
-                                Circle().fill(ProfilePalette.gold).frame(width: 5, height: 5).padding(.top, 6)
-                                Text(goal).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(FAColor.ink).lineSpacing(4)
-                            }
-                            .padding(.bottom, 7)
-                        }
-
-                        if let tip = plan.sections.first(where: { $0.category == "Lifestyle" })?.items.first?.text ?? plan.sections.first?.items.first?.text {
-                            HStack(alignment: .top, spacing: 9) {
-                                Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold)).foregroundStyle(FAColor.forestSoft).padding(.top, 1)
-                                Text(tip).font(FATypography.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.ink).lineSpacing(4)
-                            }
-                            .padding(11)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(ProfilePalette.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .padding(.top, 12)
-                        }
+    private func planCard(_ plan: CarePlan, member: Member) -> some View {
+        let complaints = (member.profile?.currentComplaints ?? []).map(ComplaintLabels.label)
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(String(localized: "profile.carePlan", defaultValue: "Your care plan"))
+                .font(FATypography.sans(15, relativeTo: .subheadline))
+            Text(plan.title).font(FATypography.display(26, relativeTo: .title2))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+            Text(plan.practitioner + (plan.startDate.isEmpty ? "" : String(localized: "profile.carePlan.since", defaultValue: " · since \(plan.startDate)")))
+                .font(FATypography.sans(15, relativeTo: .subheadline))
+                .padding(.top, 6)
+            if !complaints.isEmpty {
+                Text(String(localized: "profile.carePlan.addressing", defaultValue: "Addressing"))
+                    .font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+                    .padding(.top, 14).padding(.bottom, 8)
+                FuelFlow(spacing: 8) {
+                    ForEach(complaints, id: \.self) { c in
+                        Text(c)
+                            .font(FATypography.sans(15, relativeTo: .subheadline))
+                            .padding(.horizontal, 14).padding(.vertical, 7)
+                            .background(Color.white.opacity(0.16), in: Capsule())
+                            .overlay { Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 1) }
                     }
                 }
             }
-            .buttonStyle(.plain)
-        } else {
-            FACard {
-                Text(model.planLoading
-                     ? String(localized: "careplan.loading", defaultValue: "Loading your plan…")
-                     : String(localized: "careplan.waiting", defaultValue: "Your personalised care plan appears here once your practitioner publishes it after your call."))
-                    .font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).lineSpacing(5)
+            Spacer(minLength: 110)
+            Text(String(localized: "profile.carePlan.open", defaultValue: "View full plan ›"))
+                .font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+        }
+        .foregroundStyle(Color.white)
+        .padding(20)
+        .frame(maxWidth: .infinity, minHeight: 300, alignment: .topLeading)
+        .background {
+            ZStack(alignment: .bottom) {
+                FuelGround(.minerals)
+                FineArt(.ridge)
+                    .frame(height: 170)
+                    .mask(LinearGradient(colors: [.white.opacity(0), .white, .white.opacity(0.45)], startPoint: .top, endPoint: .bottom))
+                    .allowsHitTesting(false)
             }
+        }
+        .clipShape(shape)
+        .contentShape(shape)
+    }
+
+    /// The plan's objectives and first tip, as lines under the card.
+    @ViewBuilder
+    private var planDetails: some View {
+        if let plan = model.plan {
+            let goals = Array(plan.goals.prefix(3))
+            let tip = plan.sections.first(where: { $0.category == "Lifestyle" })?.items.first?.text ?? plan.sections.first?.items.first?.text
+            VStack(alignment: .leading, spacing: 0) {
+                if !goals.isEmpty {
+                    Text(String(localized: "profile.carePlan.objectives", defaultValue: "Objectives"))
+                        .font(FATypography.display(22, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
+                        .padding(.top, 20)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(goals, id: \.self) { goal in
+                        Text(goal)
+                            .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .profileRowLine()
+                    }
+                }
+                if let tip {
+                    Text(tip)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 12)
+                }
+            }
+        }
+    }
+
+    // MARK: Results and baseline
+
+    private var results: some View {
+        HStack(alignment: .top, spacing: 12) {
+            resultCard(
+                title: String(localized: "profile.results.title", defaultValue: "Lab results"),
+                hint: String(localized: "profile.results.sub", defaultValue: "Blood work and other tests, explained by your nutritionist once reviewed"),
+                look: .night
+            ) {
+                FineArt(.range(0.42)).frame(height: 58).padding(.horizontal, 20).padding(.bottom, 40)
+            } action: { router.profilePath.append(.labResults) }
+            resultCard(
+                title: String(localized: "profile.documents.title", defaultValue: "Documents"),
+                hint: String(localized: "profile.documents.sub", defaultValue: "Reports, resources and invoices your care team shared with you"),
+                look: .protein
+            ) {
+                FineArt(.sheets).frame(width: 128, height: 128).frame(maxWidth: .infinity, alignment: .trailing)
+            } action: { router.profilePath.append(.documents) }
+        }
+    }
+
+    private func resultCard<Art: View>(title: String, hint: String, look: FuelGround.Look, @ViewBuilder art: () -> Art, action: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let drawing = art()
+        return Button(action: action) {
+            Text(title)
+                .font(FATypography.sans(16, .medium, relativeTo: .body)).foregroundStyle(Color.white)
+                .multilineTextAlignment(.leading)
+                .padding(20)
+                .frame(maxWidth: .infinity, minHeight: 178, alignment: .topLeading)
+                .background {
+                    ZStack(alignment: .bottom) {
+                        FuelGround(look)
+                        drawing.allowsHitTesting(false)
+                    }
+                }
+                .clipShape(shape)
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(hint)
+    }
+
+    /// The daily energy is the server's (`tdee_kcal`), rounded as the baseline page rounds it.
+    private func energyCard(_ member: Member) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let kcal: Int? = member.profile?.tdeeKcal.map(BaselineLogic.roundToNearest50)
+        let subtitle = String(localized: "profile.baseline.sub", defaultValue: "Age, height, weight and activity. Updating them re-estimates your daily energy")
+        return Button { router.profilePath.append(.baseline) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(String(localized: "profile.baseline.title", defaultValue: "Baseline & energy compass"))
+                    .font(FATypography.sans(16, .medium, relativeTo: .body))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, 110)
+                Spacer(minLength: 24)
+                if let kcal {
+                    Text("~\(kcal.formatted())").font(.system(size: 46, weight: .light)).monospacedDigit()
+                    Text(String(localized: "profile.energy.unit", defaultValue: "kcal a day, from your baseline"))
+                        .font(FATypography.sans(15, relativeTo: .subheadline))
+                } else {
+                    Text(subtitle)
+                        .font(FATypography.sans(15, relativeTo: .subheadline))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.trailing, 110)
+                }
+            }
+            .foregroundStyle(Color.white)
+            .multilineTextAlignment(.leading)
+            .padding(20)
+            .frame(maxWidth: .infinity, minHeight: 176, alignment: .topLeading)
+            .background {
+                ZStack(alignment: .topTrailing) {
+                    FuelGround(.kcal)
+                    FineArt(.bloom).frame(width: 136, height: 136).padding(18).allowsHitTesting(false)
+                }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(subtitle)
+    }
+
+    // MARK: Rows
+
+    private var links: some View {
+        VStack(spacing: 0) {
+            ProfileRow(
+                title: String(localized: "profile.learn.title", defaultValue: "How this app works"),
+                sub: String(localized: "profile.learn.sub", defaultValue: "Every screen explained, in plain language")
+            ) { router.profilePath.append(.guide) }
+            ProfileRow(
+                title: String(localized: "profile.feedback.title", defaultValue: "Tell us about the app"),
+                sub: String(localized: "profile.feedback.sub", defaultValue: "What is confusing, slow or missing. It helps us a lot, and it goes to the team, not your nutritionist")
+            ) { router.profilePath.append(.feedback) }
+            ProfileRow(title: String(localized: "settings.help", defaultValue: "Help & FAQ"), last: true) { router.profilePath.append(.help) }
         }
     }
 }
 
-/// The 92×36 polyline with the end dot, from the 14-day composite series (dashes when empty).
+/// The 14-day composite series as one line with its end dot (dashes when empty).
 private struct TrendSparkline: View {
     let series: [Int?]
 
@@ -321,14 +458,15 @@ private struct TrendSparkline: View {
                         p.move(to: pts[0])
                         for pt in pts.dropFirst() { p.addLine(to: pt) }
                     }
-                    .stroke(FAColor.forestSoft, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                    Circle().fill(FAColor.forestSoft).frame(width: 6, height: 6).position(pts[pts.count - 1])
+                    .stroke(HomeTheme.day.green, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .shadow(color: HomeTheme.day.green.opacity(0.22), radius: 6, y: 6)
+                    Circle().fill(HomeTheme.day.green).frame(width: 10, height: 10).position(pts[pts.count - 1])
                 } else {
                     Path { p in
                         p.move(to: CGPoint(x: 2, y: geo.size.height * 0.6))
                         p.addLine(to: CGPoint(x: geo.size.width - 2, y: geo.size.height * 0.6))
                     }
-                    .stroke(ProfilePalette.hairline, style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                    .stroke(HomeTheme.day.green.opacity(0.2), style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
                 }
             }
         }
@@ -341,8 +479,8 @@ private struct TrendSparkline: View {
         let lo = Double(values.min() ?? 0), hi = Double(values.max() ?? 100)
         let span = max(1, hi - lo)
         return values.enumerated().map { i, v in
-            let x = 2 + CGFloat(i) / CGFloat(values.count - 1) * (size.width - 4)
-            let y = 4 + (1 - CGFloat((Double(v) - lo) / span)) * (size.height - 8)
+            let x = 5 + CGFloat(i) / CGFloat(values.count - 1) * (size.width - 10)
+            let y = 6 + (1 - CGFloat((Double(v) - lo) / span)) * (size.height - 12)
             return CGPoint(x: x, y: y)
         }
     }
