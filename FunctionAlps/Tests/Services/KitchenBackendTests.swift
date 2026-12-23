@@ -35,6 +35,32 @@ struct KitchenBackendTests {
         #expect(sent["agreed"] as? Bool == true)
     }
 
+    @Test(arguments: [true, false])
+    func theSwitchIsAskedWithoutAPhoto(on: Bool) async throws {
+        let transport = MockTransport()
+        transport.enqueue(status: 200, json: #"{"on":\#(on)}"#)
+        let answer = try await make(transport).kitchenPhotosOn()
+        #expect(answer == on)
+        let request = try #require(transport.requests.first)
+        #expect(request.url.path.hasSuffix("/functions/v1/kitchen-photo"))
+        #expect(try Set(body(request).keys) == ["kind"])
+        #expect(try body(request)["kind"] as? String == "status")
+    }
+
+    @Test func aServerWithoutTheFunctionIsNotAYes() async throws {
+        let transport = MockTransport()
+        transport.enqueue(status: 404, json: #"{"message":"not found"}"#)
+        let service = await FoodLifeService(backend: make(transport))
+        await service.learnPhotos()
+        #expect(await service.photosOn == nil)
+        // It is asked again by the next page, and once it answered never again.
+        transport.enqueue(status: 200, json: #"{"on":false}"#)
+        await service.learnPhotos()
+        await service.learnPhotos()
+        #expect(await service.photosOn == false)
+        #expect(transport.requests.count == 2)
+    }
+
     @Test(arguments: [
         (403, #"{"error":"consent_required"}"#, KitchenPhotoError.consentRequired), (403, #"{"error":"ai_off"}"#, .aiOff),
         (422, #"{"error":"unreadable"}"#, .unreadable), (429, #"{"error":"daily_limit"}"#, .dailyLimit), (503, #"{"error":"unavailable"}"#, .closed),

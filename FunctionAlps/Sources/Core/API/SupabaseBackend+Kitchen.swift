@@ -3,12 +3,19 @@ import Foundation
 // The CM OS names behind `KitchenBackend`: RPCs of `20261223123000_member_recipes.sql` and the function `kitchen-photo`.
 extension SupabaseBackend {
     private struct PhotoBody: Encodable, Sendable { let kind: String; let imagesBase64: [String]; let locale: String; let agreed: Bool }
+    private struct StatusBody: Encodable, Sendable { let kind = "status" }
+    private struct Status: Decodable, Sendable { let on: Bool }
     private struct RecipeBody: Encodable, Sendable { let pRecipe: OwnRecipeDraft }
     private struct BasketBody: Encodable, Sendable { let pRecipe: String; let pPortions: Double? }
     private struct TickBody: Encodable, Sendable { let pRef: String; let pOn: Bool }
     private struct Refusal: Decodable, Sendable { let error: String? }
     private struct Saved: Decodable, Sendable { let id: String }
     private struct Done: Decodable, Sendable { let ok: Bool? }
+
+    func kitchenPhotosOn() async throws -> Bool {
+        let status: Status = try await functions.invoke("kitchen-photo", body: StatusBody())
+        return status.on
+    }
 
     func readFridge(imagesBase64: [String], locale: String) async throws -> FridgeRead {
         try await readPhoto(PhotoBody(kind: "fridge", imagesBase64: imagesBase64, locale: locale, agreed: true))

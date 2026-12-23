@@ -31,6 +31,7 @@ enum ShowcaseKitchen {
 }
 
 extension ShowcaseBackend {
+    func kitchenPhotosOn() async throws -> Bool { true }
     func readFridge(imagesBase64: [String], locale: String) async throws -> FridgeRead { ShowcaseKitchen.fridge }
     func readRecipePhoto(imagesBase64: [String], locale: String) async throws -> RecipeRead { ShowcaseKitchen.recipe }
     func saveOwnRecipe(_ draft: OwnRecipeDraft) async throws -> String { "r-soup" }

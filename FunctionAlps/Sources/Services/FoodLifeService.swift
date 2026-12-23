@@ -25,6 +25,10 @@ final class FoodLifeService {
         didSet { defaults.set(photoAgreed, forKey: Self.photoAgreedKey) }
     }
 
+    /// The server's word on whether it reads kitchen photos, kept for the session; nil until it answered. Only a yes shows a photo button.
+    private(set) var photosOn: Bool?
+    @ObservationIgnored private var askingPhotos: Task<Bool?, Never>?
+
     let backend: any FunctionAlpsBackend
     @ObservationIgnored private let members: MemberService?
     @ObservationIgnored private let defaults: UserDefaults
@@ -47,6 +51,8 @@ final class FoodLifeService {
         defaults.removeObject(forKey: Self.shortNightKey)
         // The next member on this phone is asked again before a photo goes out.
         photoAgreed = false
+        askingPhotos?.cancel()
+        askingPhotos = nil; photosOn = nil
         ownRecipes = nil
     }
 
@@ -187,6 +193,17 @@ final class FoodLifeService {
     }
 
     // MARK: Kitchen photos, own recipes, a recipe on this week's groceries
+
+    /// Asked once: pages that open together share the question. No answer is not a no, the next page asks again.
+    func learnPhotos() async {
+        guard photosOn == nil else { return }
+        let asking = askingPhotos ?? Task { [backend] in try? await backend.kitchenPhotosOn() }
+        askingPhotos = asking
+        let answer = await asking.value
+        guard askingPhotos == asking else { return }
+        askingPhotos = nil
+        photosOn = answer
+    }
 
     func readFridge(_ jpegs: [Data]) async throws -> FridgeRead {
         guard photoAgreed else { throw KitchenPhotoError.consentRequired }

@@ -24,6 +24,8 @@ export function readFoods(raw: unknown): Foods {
 export async function runKitchenPhoto(raw: unknown, db: Db, options: PhotoOptions = {}): Promise<Result> {
   if (!raw || typeof raw !== "object") return refuse(400, "bad_request")
   const input = raw as { kind?: unknown; images_base64?: unknown; locale?: unknown; agreed?: unknown }
+  // Asked by the app before it offers a photo: this switch, and nothing of the member's is read or counted.
+  if (input.kind === "status") return { status: 200, body: { on: on() } }
   if (input.agreed !== true) return refuse(403, "consent_required")
   if (input.kind !== "fridge" && input.kind !== "recipe") return refuse(400, "bad_request")
   if (!Array.isArray(input.images_base64) || input.images_base64.length < 1 || input.images_base64.length > LIMITS.images) return refuse(400, "bad_request")

@@ -254,5 +254,5 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 ## The kitchen card, photos of the kitchen and of recipes, a recipe on the groceries (2026-12-23, owner; new in iOS, no Expo counterpart)
 
 - **The kitchen** (`KitchenGround`, `FridgeScene`): `Media/kitchen.webp`, darkened by a multiplied green so white words keep 5:1 anywhere, drifting slowly, with an open fridge in fine white lines in front. It is the card on the Food page (`KitchenCard`) and the top of "At home".
-- **Photos** (`Features/FoodLife/Kitchen`): `functionalps://nutrition/life/fridge` and `life/recipe-photo`. Consent sheet, one to three photos, the list to check, then saved. Server: `kitchen-photo`, off until `KITCHEN_PHOTO_ENABLED`.
+- **Photos** (`Features/FoodLife/Kitchen`): `functionalps://nutrition/life/fridge` and `life/recipe-photo`. Consent sheet, one to three photos, the list to check, then saved. Server: `kitchen-photo`, off until `KITCHEN_PHOTO_ENABLED`; until then the photo buttons do not show.
 - **The cart** on the recipe page (`RecipeBasketViews`) and "Recipes you added" on the groceries, also without a plan. Rules and shapes: `docs/FOOD_LIFE.md`.

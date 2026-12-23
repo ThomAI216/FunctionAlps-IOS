@@ -10,6 +10,7 @@ struct FoodLifeSection: View {
             KitchenCard(line: pantryLine)
             KitchenLink(title: String(localized: "recipes.title", defaultValue: "Recipes"), line: recipesLine, route: .foodLife(.recipes))
         }
+        .task { await life.learnPhotos() }
     }
 
     private var pantryLine: String {

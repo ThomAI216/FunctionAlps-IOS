@@ -16,6 +16,7 @@ struct RecipesView: View {
         .task {
             if model == nil { model = RecipesViewModel(service: dependencies.foodLife, auth: dependencies.auth) }
         }
+        .task { await dependencies.foodLife.learnPhotos() }
     }
 }
 

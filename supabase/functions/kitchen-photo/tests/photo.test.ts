@@ -82,6 +82,14 @@ Deno.test("CONSENT: without the member's yes for this recipient nothing is read,
   }
 })
 
+Deno.test("STATUS: whether photos can be read, before any photo or yes; nothing is read, asked or counted", async () => {
+  const rows: [Record<string, string | undefined>, boolean][] = [[{}, true], [{ KITCHEN_PHOTO_ENABLED: undefined }, false], [{ KITCHEN_PHOTO_ENABLED: "1" }, false], [{ OPENAI_API_KEY: undefined }, false]]
+  for (const [env, on] of rows) {
+    const { status, body, sent, log } = await ask([FRIDGE], { env, input: { kind: "status", images_base64: undefined, agreed: undefined } })
+    assert.deepEqual([status, body, sent.length, log.length], [200, { on }, 0, 0])
+  }
+})
+
 Deno.test("the same gates as the other helpers, in order, and the count comes last", async () => {
   const off = { tables: { nb_patient_app_profiles: [{ patient_id: "p1", ...PROFILE, ai_processing_opted_out_at: "2026-12-01T00:00:00Z" }] } }
   const rows: [Parameters<typeof ask>[1], number, string][] = [

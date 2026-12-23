@@ -17,6 +17,7 @@ struct PantryView: View {
             if model == nil { model = PantryViewModel(service: dependencies.foodLife, meals: dependencies.meals, auth: dependencies.auth) }
             await model?.load()
         }
+        .task { await dependencies.foodLife.learnPhotos() }
         .onDisappear { model?.dictation.cancel() }
         .sheet(item: $open) { item in
             if let model {

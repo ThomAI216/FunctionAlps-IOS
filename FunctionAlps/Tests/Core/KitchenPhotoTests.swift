@@ -171,6 +171,15 @@ struct RecipeBasketTests {
 struct KitchenPhotoConsentTests {
     private func defaults() throws -> UserDefaults { try #require(UserDefaults(suiteName: "kitchen-photo-" + UUID().uuidString)) }
 
+    @Test func theButtonsWaitForAYesAndASignOutForgetsIt() async throws {
+        let service = FoodLifeService(backend: ShowcaseBackend(), defaults: try defaults())
+        #expect(service.photosOn == nil)
+        await service.learnPhotos()
+        #expect(service.photosOn == true)
+        service.reset()
+        #expect(service.photosOn == nil)
+    }
+
     @Test func nothingIsSentWithoutTheAgreement() async throws {
         let store = try defaults()
         let service = FoodLifeService(backend: ShowcaseBackend(), defaults: store)

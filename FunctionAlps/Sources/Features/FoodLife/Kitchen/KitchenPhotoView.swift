@@ -16,6 +16,7 @@ struct KitchenPhotoView: View {
             guard model == nil else { return }
             let fresh = KitchenPhotoModel(kind: kind, service: dependencies.foodLife, auth: dependencies.auth)
             model = fresh
+            await fresh.start()
             #if DEBUG
             if Showcase.screen == .nutritionPage { await fresh.showSample() }
             #endif
@@ -84,7 +85,7 @@ private struct KitchenPhotoPage: View {
         }
         switch model.phase {
         case .ask:
-            pickers
+            if model.canAsk { pickers } else { FALoadingState().frame(height: 200) }
         case .reading:
             EmptyView()
         case .problem(let problem):

@@ -62,7 +62,15 @@ final class KitchenPhotoModel {
     }
 
     var room: Int { max(0, KitchenPhotoLogic.maxPhotos - photos.count) }
+    /// No camera and no library before the server said it reads photos.
+    var canAsk: Bool { service.photosOn == true }
     var tickedCount: Int { KitchenPhotoLogic.drafts(rows).count }
+
+    /// A link can open this page without a button: it says so when no photo can be read.
+    func start() async {
+        await service.learnPhotos()
+        if !canAsk, phase == .ask { phase = .problem(.closed) }
+    }
 
     // MARK: Where the photos go, asked before the first one
 
