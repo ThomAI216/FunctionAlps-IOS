@@ -54,7 +54,7 @@ enum OrbiDayEntry: Sendable, Equatable {
         let minute = DialClock.minutes(change.at).map(DialClock.text)
         switch self {
         case .training(var t):
-            if let kind = change.kind.flatMap({ $0 == "mobility" ? .yoga : LifeTraining.Kind(rawValue: $0) }) { t.kind = kind }
+            if let raw = change.kind, let kind: LifeTraining.Kind = raw == "mobility" ? .yoga : LifeTraining.Kind(rawValue: raw) { t.kind = kind }
             if let minute { t.at = minute }
             if let said = change.minutes { t.minutes = min(LifeDayEdit.longestTraining, max(LifeDayEdit.shortestTraining, said)) }
             if let effort = change.effort.flatMap(LifeTraining.Effort.init(rawValue:)) { t.effort = effort }
