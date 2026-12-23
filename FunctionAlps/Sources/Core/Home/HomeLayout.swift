@@ -66,6 +66,37 @@ enum HomeLayout {
     }
 }
 
+/// Three small pills: the actions always first, then the first two that have something to say.
+enum HomePill: Sendable, Equatable, Identifiable {
+    case actions(done: Int, total: Int)
+    case messages(Int)
+    case supplements(done: Int, total: Int)
+    case meals(Int)
+    case sleep(minutes: Int)
+    case steps(Int)
+
+    var id: String {
+        switch self {
+        case .actions: "actions"
+        case .messages: "messages"
+        case .supplements: "supplements"
+        case .meals: "meals"
+        case .sleep: "sleep"
+        case .steps: "steps"
+        }
+    }
+
+    static func pick(actions: (done: Int, total: Int), unread: Int, supplements: (done: Int, total: Int), meals: Int, sleepMinutes: Int?, steps: Int?) -> [HomePill] {
+        var others: [HomePill] = []
+        if supplements.total > 0 { others.append(.supplements(done: supplements.done, total: supplements.total)) }
+        if unread > 0 { others.append(.messages(unread)) }
+        others.append(.meals(meals))
+        if let sleepMinutes, sleepMinutes > 0 { others.append(.sleep(minutes: sleepMinutes)) }
+        if let steps, steps > 0 { others.append(.steps(steps)) }
+        return [.actions(done: actions.done, total: actions.total)] + others.prefix(2)
+    }
+}
+
 /// How the member said they feel today, 1 to 10 per signal. Their own answers and nothing else: no score of ours, no medical meaning.
 struct FeelingValues: Sendable, Equatable {
     var values: [SignalKind: Int] = [:]

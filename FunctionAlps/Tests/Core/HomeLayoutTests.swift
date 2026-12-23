@@ -56,6 +56,13 @@ struct HomeLayoutTests {
         #expect(HomeLayout.showsWorkout(startTime: nil, minuteOfDay: 10 * 60))
     }
 
+    @Test func pillsAreActionsThenTheFirstTwoWithSomethingToSay() {
+        let full = HomePill.pick(actions: (2, 9), unread: 1, supplements: (2, 4), meals: 0, sleepMinutes: 430, steps: 900)
+        #expect(full == [.actions(done: 2, total: 9), .supplements(done: 2, total: 4), .messages(1)])
+        let quiet = HomePill.pick(actions: (0, 1), unread: 0, supplements: (0, 0), meals: 2, sleepMinutes: nil, steps: 900)
+        #expect(quiet == [.actions(done: 0, total: 1), .meals(2), .steps(900)])
+    }
+
     @Test func feelingIsTheAverageOfTheMembersAnswers() {
         var values = FeelingValues()
         values[.sleep] = 8
