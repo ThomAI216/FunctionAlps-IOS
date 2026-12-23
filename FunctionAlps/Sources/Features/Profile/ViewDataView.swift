@@ -8,68 +8,31 @@ struct ViewDataView: View {
     @State private var loading = true
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                BackLink(title: String(localized: "data.title", defaultValue: "Your data"))
-                if loading {
-                    VStack(spacing: 12) {
-                        ProgressView().tint(ProfilePalette.muted)
-                        Text(String(localized: "state.loading", defaultValue: "Loading…")).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted)
-                    }
-                    .frame(maxWidth: .infinity).padding(.top, 60)
-                } else if let summary {
-                    section(String(localized: "data.profile", defaultValue: "Profile")) {
-                        SurfaceCard {
-                            VStack(spacing: 0) {
-                                row(String(localized: "data.name", defaultValue: "Name"), summary.profileName ?? "·")
-                                row(String(localized: "profile.age", defaultValue: "Age"), summary.age.map { "\($0)" } ?? "·")
-                                row(String(localized: "data.sex", defaultValue: "Sex"), summary.sex ?? "·")
-                                row(String(localized: "data.goals", defaultValue: "Goals"), summary.goals.isEmpty ? "·" : summary.goals.joined(separator: ", "))
-                                row(String(localized: "data.diet", defaultValue: "Dietary pattern"), summary.dietaryPattern ?? "·", last: true)
-                            }
-                        }
-                    }
-                    section(String(localized: "data.hold", defaultValue: "What we hold")) {
-                        SurfaceCard {
-                            VStack(spacing: 0) {
-                                ForEach(Array(summary.counts.enumerated()), id: \.element.id) { i, c in
-                                    row(c.label, "\(c.value)", last: i == summary.counts.count - 1)
-                                }
-                            }
-                        }
-                    }
-                    if !summary.recentMeals.isEmpty {
-                        section(String(localized: "data.recentMeals", defaultValue: "Recent meals")) {
-                            SurfaceCard {
-                                VStack(spacing: 0) {
-                                    ForEach(Array(summary.recentMeals.enumerated()), id: \.element.id) { i, m in
-                                        HStack {
-                                            Text(m.name).font(FATypography.sans(13, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                                            Text(m.loggedAt.map { $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? "·").font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-                                        }
-                                        .padding(.vertical, 10)
-                                        .overlay(alignment: .bottom) { if i < summary.recentMeals.count - 1 { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) } }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Text(String(localized: "data.footnote", defaultValue: "This is a read-only view of your stored data.\nTo request deletion, visit Privacy & data settings."))
-                        .font(FATypography.sans(11, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).multilineTextAlignment(.center).lineSpacing(4)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    VStack(spacing: 6) {
-                        Text(String(localized: "data.none.title", defaultValue: "No data yet")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        Text(String(localized: "data.none.body", defaultValue: "Once you start logging meals and check-ins,\nyour data will appear here.")).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).multilineTextAlignment(.center).lineSpacing(4)
-                    }
-                    .frame(maxWidth: .infinity).padding(.top, 60)
+        QuietPage {
+            QuietTop(title: String(localized: "data.title", defaultValue: "Your data"),
+                     backLabel: String(localized: "settings.privacy", defaultValue: "Privacy & data"))
+            if loading {
+                VStack(spacing: 12) {
+                    ProgressView().tint(HomeTheme.day.green)
+                    Text(String(localized: "state.loading", defaultValue: "Loading…")).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                 }
+                .frame(maxWidth: .infinity).padding(.top, 60)
+            } else if let summary {
+                profile(summary)
+                held(summary)
+                if !summary.recentMeals.isEmpty { recent(summary) }
+                Text(String(localized: "data.footnote", defaultValue: "This is a read-only view of your stored data.\nTo request deletion, visit Privacy & data settings."))
+                    .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted).multilineTextAlignment(.center).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity).padding(.top, 28)
+            } else {
+                VStack(spacing: 6) {
+                    Text(String(localized: "data.none.title", defaultValue: "No data yet")).font(FATypography.display(25, relativeTo: .title2))
+                    Text(String(localized: "data.none.body", defaultValue: "Once you start logging meals and check-ins,\nyour data will appear here.")).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).multilineTextAlignment(.center).lineSpacing(4)
+                }
+                .frame(maxWidth: .infinity).padding(.top, 60)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task {
             if let member = try? await dependencies.members.currentMember() {
                 summary = await dependencies.account.dataSummary(member: member)
@@ -78,23 +41,65 @@ struct ViewDataView: View {
         }
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func profile(_ summary: DataSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased()).font(FATypography.sans(10.5, .bold, relativeTo: .caption2)).tracking(1.4).foregroundStyle(ProfilePalette.muted)
-                .padding(.horizontal, 2).padding(.bottom, 10)
-            content()
+            FuelHeading(String(localized: "data.profile", defaultValue: "Profile")).padding(.top, 28).padding(.bottom, 4)
+            row(String(localized: "data.name", defaultValue: "Name"), summary.profileName ?? "·")
+            row(String(localized: "profile.age", defaultValue: "Age"), summary.age.map { "\($0)" } ?? "·")
+            row(String(localized: "data.sex", defaultValue: "Sex"), summary.sex ?? "·")
+            row(String(localized: "data.goals", defaultValue: "Goals"), summary.goals.isEmpty ? "·" : summary.goals.joined(separator: ", "))
+            row(String(localized: "data.diet", defaultValue: "Dietary pattern"), summary.dietaryPattern ?? "·", last: true)
         }
-        .padding(.bottom, 24)
+    }
+
+    /// The counts, one tile of colour each.
+    private func held(_ summary: DataSummary) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            FuelHeading(String(localized: "data.hold", defaultValue: "What we hold")).padding(.top, 32)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+                ForEach(Array(summary.counts.enumerated()), id: \.element.id) { i, c in
+                    tile(c, look: Self.looks[i % Self.looks.count])
+                }
+            }
+        }
+    }
+
+    private static let looks: [FuelGround.Look] = [.kcal, .minerals, .night, .green]
+
+    private func tile(_ count: DataSummary.Count, look: FuelGround.Look) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(count.value)").font(.system(size: 40, weight: .light)).monospacedDigit()
+            Text(count.label).font(FATypography.sans(15, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Color.white)
+        .padding(20)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .background { FuelGround(look) }
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func recent(_ summary: DataSummary) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FuelHeading(String(localized: "data.recentMeals", defaultValue: "Recent meals")).padding(.top, 32).padding(.bottom, 4)
+            ForEach(Array(summary.recentMeals.enumerated()), id: \.element.id) { i, m in
+                row(m.name, m.loggedAt.map { $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? "·", last: i == summary.recentMeals.count - 1)
+            }
+        }
     }
 
     private func row(_ label: String, _ value: String, last: Bool = false) -> some View {
-        HStack {
-            Text(label).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted)
-            Spacer()
-            Text(value).font(FATypography.sans(13, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).multilineTextAlignment(.trailing)
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text(label).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                Spacer(minLength: 0)
+                Text(value).font(FATypography.sans(16, relativeTo: .body)).multilineTextAlignment(.trailing)
+            }
+            .padding(.vertical, 12)
+            .frame(minHeight: 52)
+            .accessibilityElement(children: .combine)
+            if !last { PlanRule() }
         }
-        .padding(.vertical, 10)
-        .overlay(alignment: .bottom) { if !last { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) } }
     }
 }
 

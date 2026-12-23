@@ -101,7 +101,7 @@ struct HealthPlanCard: View {
 
     /// The card frame: the plan's icon, "My health plan", an optional phase line, then the content.
     private func shell<Content: View>(chevron: Bool = false, subtitle: String? = nil, @ViewBuilder _ content: () -> Content) -> some View {
-        FACard {
+        VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     Image(systemName: "leaf").font(.system(size: 18, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
@@ -124,5 +124,6 @@ struct HealthPlanCard: View {
                 content()
             }
         }
+        .fuelPane(radius: 28)
     }
 }

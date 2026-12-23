@@ -35,7 +35,7 @@ struct DescribeMealSheet: View {
                             .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    DictationResults(model: model, analyseTitle: String(localized: "food.describe.analyse", defaultValue: "Analyse with AI")) {
+                    DictationResults(model: model, analyseTitle: String(localized: "food.describe.analyse", defaultValue: "Analyse")) {
                         focused = false
                         onAnalyse()
                     }

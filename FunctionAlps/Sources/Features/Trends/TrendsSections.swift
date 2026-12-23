@@ -79,10 +79,13 @@ struct TrendsPlanBlock: View {
 
     private func supplement(_ row: TrendsEngine.SupplementRow) -> some View {
         let size: CGFloat = row.days.count > 7 ? 9 : 14
-        return HStack(spacing: 12) {
+        // Four weeks of dots take a line of their own: beside the name they were wider than the screen.
+        let long = row.days.count > 14
+        let layout = long ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             Text(row.name).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
                 .lineLimit(2).minimumScaleFactor(0.8)
-                .frame(width: 98, alignment: .leading)
+                .frame(width: long ? nil : 98, alignment: .leading)
             HStack(spacing: 0) {
                 ForEach(row.days) { day in dot(SupplementLogic.mark(day), size: size).frame(maxWidth: .infinity) }
             }
@@ -90,7 +93,7 @@ struct TrendsPlanBlock: View {
             Text(row.due > 0 ? String(localized: "trends.supp.count", defaultValue: "\(row.taken) of \(row.due) days") : "")
                 .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
                 .lineLimit(1).minimumScaleFactor(0.75)
-                .frame(width: 86, alignment: .trailing)
+                .frame(width: long ? nil : 86, alignment: .trailing)
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)

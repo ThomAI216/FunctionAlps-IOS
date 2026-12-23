@@ -1,7 +1,9 @@
+require "base64"
 default_platform(:ios)
 
 BUNDLE_ID = ENV["FA_BUNDLE_ID"] || "com.functionalps.patient"
 PROJECT = "FunctionAlps.xcodeproj"
+WIDGETS_ID = "#{BUNDLE_ID}.widgets"
 
 platform :ios do
   desc "Build, sign with match and upload to TestFlight. Runs on CI; no Mac required locally."
@@ -21,17 +23,28 @@ platform :ios do
     # through the API key and stores them in the certificates repo; later runs reuse.
     # fastlane forces readonly on CI by default; the first run must be allowed to
     # create the certificate + profile, later runs simply reuse what is in the repo.
-    match(type: "appstore", api_key: api_key, app_identifier: [BUNDLE_ID], readonly: false, force: true) # force: profile picks up capability changes (Sign in with Apple)
-
-    update_code_signing_settings(
-      path: PROJECT,
-      use_automatic_signing: false,
-      team_id: ENV.fetch("APPLE_TEAM_ID"),
-      targets: ["FunctionAlps"],
-      code_sign_identity: "Apple Distribution",
-      bundle_identifier: BUNDLE_ID,
-      profile_name: ENV.fetch("sigh_#{BUNDLE_ID}_appstore_profile-name")
+    # The widgets are a second bundle with its own App ID, created here the first time. It needs no capability: what it shares with the app
+    # goes through a Keychain group, which every App ID of the team may use.
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key: Base64.decode64(ENV.fetch("ASC_KEY_P8_BASE64"))
     )
+    unless Spaceship::ConnectAPI::BundleId.find(WIDGETS_ID)
+      Spaceship::ConnectAPI::BundleId.create(name: "FunctionAlps Widgets", platform: Spaceship::ConnectAPI::Platform::IOS, identifier: WIDGETS_ID)
+    end
+
+    match(type: "appstore", api_key: api_key, app_identifier: [BUNDLE_ID, WIDGETS_ID], readonly: false, force: true) # force: profile picks up capability changes (Sign in with Apple)
+
+    { "FunctionAlps" => BUNDLE_ID, "FunctionAlpsWidgets" => WIDGETS_ID }.each do |target, id|
+      update_code_signing_settings(
+        path: PROJECT,
+        use_automatic_signing: false,
+        team_id: ENV.fetch("APPLE_TEAM_ID"),
+        targets: [target],
+        code_sign_identity: "Apple Distribution",
+        bundle_identifier: id,
+        profile_name: ENV.fetch("sigh_#{id}_appstore_profile-name")
+      )
+    end
 
     latest = begin
       latest_testflight_build_number(api_key: api_key, app_identifier: BUNDLE_ID, initial_build_number: 0)

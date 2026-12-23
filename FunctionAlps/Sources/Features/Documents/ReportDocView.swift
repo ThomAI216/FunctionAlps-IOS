@@ -12,89 +12,74 @@ struct ReportDocView: View {
     @State private var model: ReportDocViewModel?
 
     var body: some View {
-        VStack(spacing: 0) {
-            CenteredHeader(title: model?.title ?? String(localized: "documents.consult.title.report", defaultValue: "Your consultation report"), hairline: true)
+        PaperScene(backLabel: String(localized: "documents.title", defaultValue: "Documents"), look: .green, minHeight: 340, wordsAtFoot: true) {
+            art
+        } words: {
+            words
+        } sheet: {
             if let model { content(model) } else { FALoadingState() }
         }
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await model?.load() }
         .task {
             if model == nil { model = ReportDocViewModel(reportId: reportId, service: dependencies.documents) }
             await model?.load()
+        }
+        .modifier(ReportPresentations(model: model))
+    }
+
+    /// Two sources whose waves cross, fading out where the words stand.
+    private var art: some View {
+        FineArt(.meet)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.48), .init(color: .black.opacity(0.14), location: 0.76)], startPoint: .top, endPoint: .bottom))
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let subtitle = model?.subtitle, !subtitle.isEmpty {
+                Text(subtitle).font(FATypography.sans(15, relativeTo: .callout)).fixedSize(horizontal: false, vertical: true)
+            }
+            PaperTitle(model?.title ?? String(localized: "documents.consult.title.report", defaultValue: "Your consultation report"))
         }
     }
 
     @ViewBuilder
     private func content(_ model: ReportDocViewModel) -> some View {
-        @Bindable var model = model
-        Group {
-            switch model.state {
-            case .loading:
-                FALoadingState(message: String(localized: "reportdoc.loading", defaultValue: "Loading your report…"))
-            case .failed(let error):
-                ScrollView {
-                    VStack(spacing: 12) {
-                        FACard {
-                            // `.unauthorized` signs the member out in the service; the card still says what happened (rule 5).
-                            FAErrorState(title: String(localized: "reportdoc.error.title", defaultValue: "Couldn't load your report"), message: error.userMessage) {
-                                Task { await model.load() }
-                            }
-                        }
-                        pdfButton(model)
-                    }
-                    .padding(16)
-                }
-            case .empty:
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 12) {
-                        FAEmptyState(
-                            title: String(localized: "reportdoc.empty.title", defaultValue: "This report is a PDF"),
-                            message: String(localized: "reportdoc.empty.message", defaultValue: "The detailed view isn't available for this report. Open the PDF to read it."),
-                            systemImage: "doc.richtext"
-                        )
-                        pdfButton(model)
-                    }
-                    .padding(16).padding(.bottom, FASpacing.navBarClearance)
-                }
-            case .loaded:
-                ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 14) {
-                        if !model.subtitle.isEmpty {
-                            Text(model.subtitle).font(FATypography.callout).foregroundStyle(ProfilePalette.muted)
-                        }
-                        ForEach(model.blocks) { block in
-                            BlockCard(block: block, links: model.links, open: openResource, openSession: { router.push(.training($0)) })
-                        }
-                        pdfButton(model)
-                    }
-                    .padding(16).padding(.bottom, FASpacing.navBarClearance)
-                }
-                .refreshable { await model.load() }
+        switch model.state {
+        case .loading:
+            FALoadingState(message: String(localized: "reportdoc.loading", defaultValue: "Loading your report…"))
+        case .failed(let error):
+            // `.unauthorized` signs the member out in the service; the page still says what happened (rule 5).
+            FAErrorState(title: String(localized: "reportdoc.error.title", defaultValue: "Couldn't load your report"), message: error.userMessage) {
+                Task { await model.load() }
             }
-        }
-        .sheet(item: $model.page) { page in
-            DocumentSafariView(url: page.url).ignoresSafeArea()
-        }
-        .alert(
-            String(localized: "documents.open.error.title", defaultValue: "Couldn't open this document"),
-            isPresented: Binding(get: { model.pdfError != nil }, set: { if !$0 { model.dismissPDFError() } })
-        ) {
-            Button(String(localized: "action.ok", defaultValue: "OK"), role: .cancel) {}
-        } message: {
-            Text(model.pdfError?.userMessage ?? "")
+            pdfButton(model)
+        case .empty:
+            FAEmptyState(
+                title: String(localized: "reportdoc.empty.title", defaultValue: "This report is a PDF"),
+                message: String(localized: "reportdoc.empty.message", defaultValue: "The detailed view isn't available for this report. Open the PDF to read it."),
+                systemImage: "doc.richtext"
+            )
+            pdfButton(model)
+        case .loaded:
+            ForEach(model.blocks) { block in
+                BlockSection(block: block, links: model.links, open: openResource, openSession: { router.push(.training($0)) })
+            }
+            pdfButton(model)
         }
     }
 
     private func pdfButton(_ model: ReportDocViewModel) -> some View {
         Button { Task { await model.openPDF() } } label: {
             HStack(spacing: 8) {
-                if model.isOpeningPDF { ProgressView() } else { Image(systemName: "doc.richtext") }
+                if model.isOpeningPDF { ProgressView() }
                 Text(String(localized: "reportdoc.pdf", defaultValue: "Open PDF"))
             }
-            .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
-            .foregroundStyle(FAColor.forest)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .font(FATypography.sans(17, .semibold, relativeTo: .headline))
+            .foregroundStyle(HomeTheme.day.green)
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(HomeTheme.day.green.opacity(0.1), in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(model.isOpeningPDF)
@@ -104,39 +89,68 @@ struct ReportDocView: View {
     private func openResource(_ url: URL) { router.open(url) }
 }
 
+/// The PDF in the in-app browser, or why it could not open.
+private struct ReportPresentations: ViewModifier {
+    let model: ReportDocViewModel?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: Binding(get: { model?.page }, set: { model?.page = $0 })) { page in
+                DocumentSafariView(url: page.url).ignoresSafeArea()
+            }
+            .alert(
+                String(localized: "documents.open.error.title", defaultValue: "Couldn't open this document"),
+                isPresented: Binding(get: { model?.pdfError != nil }, set: { if !$0 { model?.dismissPDFError() } })
+            ) {
+                Button(String(localized: "action.ok", defaultValue: "OK"), role: .cancel) {}
+            } message: {
+                Text(model?.pdfError?.userMessage ?? "")
+            }
+    }
+}
+
 /// One block: its server title, then its content by shape.
-private struct BlockCard: View {
+private struct BlockSection: View {
     let block: ReportBlock
     let links: [String: String]
     let open: (URL) -> Void
     let openSession: (String) -> Void
 
     var body: some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 10) {
-                if !block.title.isEmpty {
-                    Text(block.title).font(FATypography.title).foregroundStyle(FAColor.ink)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                switch block.content {
-                case .prose(let paragraphs):
-                    ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, p in
-                        if !p.text.isEmpty { Text(p.text).font(FATypography.body).foregroundStyle(FAColor.ink).fixedSize(horizontal: false, vertical: true) }
-                    }
-                case .lines(let items, let next):
-                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in LineRow(item: item, links: links, open: open) }
-                    if let next { NextView(next: next) }
-                case .table(let columns, let rows):
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in RowView(row: row, columns: columns) }
-                case .mealPlan(let plan):
-                    MealPlanView(plan: plan)
-                case .exercisePlan(let sessions):
-                    ForEach(sessions) { SessionView(session: $0, open: openSession) }
-                case .unknown:
-                    EmptyView()
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            if !block.title.isEmpty { FuelHeading(block.title) }
+            shape
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var shape: some View {
+        switch block.content {
+        case .prose(let paragraphs):
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, p in
+                if !p.text.isEmpty { Text(p.text).font(FATypography.sans(16, relativeTo: .body)).lineSpacing(4).fixedSize(horizontal: false, vertical: true) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        case .lines(let items, let next):
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                LineRow(item: item, links: links, open: open)
+                PlanRule()
+            }
+            if let next { NextView(next: next) }
+        case .table(let columns, let rows):
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                RowView(row: row, columns: columns)
+                PlanRule()
+            }
+        case .mealPlan(let plan):
+            MealPlanView(plan: plan)
+        case .exercisePlan(let sessions):
+            ForEach(sessions) { session in
+                SessionView(session: session, open: openSession)
+                PlanRule()
+            }
+        case .unknown:
+            EmptyView()
         }
     }
 }
@@ -152,12 +166,24 @@ private func tagLabel(_ tag: String) -> String? {
     }
 }
 
+/// A word on a soft pill. The word carries the meaning; the colour only helps the eye.
 private struct TagChip: View {
     let text: String
+    var tag: String? = nil
+
+    private var ground: Color {
+        switch tag {
+        case "improved": Color(hex: 0xD3E7D9)
+        case "new": Color(hex: 0xDDE0F4)
+        case "worse": Color(hex: 0xF3DAD3)
+        default: Color(hex: 0xE4E1D3)
+        }
+    }
+
     var body: some View {
-        Text(text).font(FATypography.label).foregroundStyle(FAColor.forest)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(FAColor.forestGlow, in: Capsule())
+        Text(text).font(FATypography.sans(13, .medium, relativeTo: .caption)).foregroundStyle(HomeTheme.day.ink)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(ground, in: Capsule())
     }
 }
 
@@ -168,26 +194,23 @@ private struct LineRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("•").foregroundStyle(FAColor.forestSoft).accessibilityHidden(true)
-                Text(item.text).font(FATypography.body).foregroundStyle(FAColor.ink).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(item.text).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let tag = item.tag, let label = tagLabel(tag) { TagChip(text: label, tag: tag) }
             }
-            HStack(spacing: 6) {
-                if let tag = item.tag, let label = tagLabel(tag) { TagChip(text: label) }
-                if let by = item.by { byChip(by) }
-            }
-            .padding(.leading, 16)
+            if let by = item.by { byChip(by) }
             if let slug = item.resourceSlug, let url = ReportDocLogic.resourceURL(slug: slug, links: links) {
                 Button { open(url) } label: {
                     Label(String(localized: "reportdoc.resource.open", defaultValue: "Open"), systemImage: "arrow.up.right")
-                        .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.forest)
-                        .frame(minHeight: 36)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
-                .padding(.leading, 16)
                 .accessibilityLabel("\(String(localized: "reportdoc.resource.open", defaultValue: "Open")): \(item.text)")
             }
         }
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder private func byChip(_ by: String) -> some View {
@@ -206,17 +229,18 @@ private struct RowView: View {
     var body: some View {
         let pairs = ReportDocLogic.pairs(row: row, columns: columns)
         VStack(alignment: .leading, spacing: 3) {
-            if let tag = row.tag, let label = tagLabel(tag) { TagChip(text: label) }
+            if let tag = row.tag, let label = tagLabel(tag) { TagChip(text: label, tag: tag) }
             ForEach(Array(pairs.enumerated()), id: \.offset) { index, pair in
                 if index == 0 {
-                    Text(pair.value).font(FATypography.headline).foregroundStyle(FAColor.ink)
+                    Text(pair.value).font(FATypography.sans(16, .semibold, relativeTo: .body))
                 } else {
-                    Text(pair.label.isEmpty ? pair.value : "\(pair.label): \(pair.value)").font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
+                    Text(pair.label.isEmpty ? pair.value : "\(pair.label): \(pair.value)")
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
     }
 }
@@ -231,9 +255,13 @@ private struct NextView: View {
         case .clientBooks(let bookingURL):
             if let url = ReportDocLogic.httpsURL(bookingURL) {
                 Link(destination: url) {
-                    Label(String(localized: "reportdoc.next.book", defaultValue: "Book your next appointment"), systemImage: "calendar.badge.plus")
-                        .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.forest)
-                        .frame(minHeight: 44, alignment: .leading)
+                    Text(String(localized: "reportdoc.next.book", defaultValue: "Book your next appointment"))
+                        .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(Color.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 20).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(HomeTheme.day.button, in: Capsule())
+                        .contentShape(Capsule())
                 }
             }
         }
@@ -243,17 +271,17 @@ private struct NextView: View {
         VStack(alignment: .leading, spacing: 3) {
             if let date = ReportDocLogic.appointmentDate(a.startsAt) {
                 Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute()))
-                    .font(FATypography.headline).foregroundStyle(FAColor.ink)
+                    .font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
             }
             let detail = [a.typeLabel, a.practitionerName,
                           a.minutes.map { String(format: String(localized: "documents.consult.minutes", defaultValue: "%d min"), $0) },
                           a.place].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-            if !detail.isEmpty { Text(detail).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary) }
+            if !detail.isEmpty { Text(detail).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted) }
             if let url = ReportDocLogic.httpsURL(a.joinUrl) {
                 Link(destination: url) {
                     Label(String(localized: "reportdoc.next.join", defaultValue: "Open the video link"), systemImage: "video")
-                        .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.forest)
-                        .frame(minHeight: 36, alignment: .leading)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
+                        .frame(minHeight: 44, alignment: .leading)
                 }
             }
         }
@@ -267,17 +295,17 @@ private struct MealPlanView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let snap = plan.snapshot {
-                if let name = snap.name, !name.isEmpty { Text(name).font(FATypography.headline).foregroundStyle(FAColor.ink) }
+                if let name = snap.name, !name.isEmpty { Text(name).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink) }
                 if !snap.diets.isEmpty { labelled(String(localized: "reportdoc.meal.diets", defaultValue: "Diets"), snap.diets.joined(separator: ", ")) }
                 if !snap.paused.isEmpty { labelled(String(localized: "reportdoc.meal.paused", defaultValue: "Paused"), snap.paused.joined(separator: ", ")) }
                 ForEach(ReportDocLogic.grid(snap), id: \.index) { day in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(String(format: String(localized: "reportdoc.day", defaultValue: "Day %d"), day.index + 1))
-                            .font(FATypography.sans(13, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.forest)
+                            .font(FATypography.display(19, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(Array(day.meals.enumerated()), id: \.offset) { _, meal in
                             Text("\(meal.moment): \(meal.titles.joined(separator: " / "))" + (meal.note.map { " (\($0))" } ?? ""))
-                                .font(FATypography.callout).foregroundStyle(FAColor.ink).fixedSize(horizontal: false, vertical: true)
+                                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -286,13 +314,13 @@ private struct MealPlanView: View {
                 RowView(row: row, columns: [])
             }
             ForEach(Array(plan.reasons.enumerated()), id: \.offset) { _, reason in
-                Text(reason.text).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary).fixedSize(horizontal: false, vertical: true)
+                Text(reason.text).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
     private func labelled(_ label: String, _ value: String) -> some View {
-        Text("\(label): \(value)").font(FATypography.callout).foregroundStyle(FAColor.inkSecondary).fixedSize(horizontal: false, vertical: true)
+        Text("\(label): \(value)").font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -302,19 +330,19 @@ private struct SessionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(session.title).font(FATypography.headline).foregroundStyle(FAColor.ink)
-            if let goal = session.goal, !goal.isEmpty { Text(goal).font(FATypography.callout).foregroundStyle(FAColor.inkSecondary) }
+            Text(session.title).font(FATypography.sans(16, .semibold, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+            if let goal = session.goal, !goal.isEmpty { Text(goal).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted) }
             if let minutes = session.estMinutes, minutes > 0 {
                 Text(String(format: String(localized: "documents.consult.minutes", defaultValue: "%d min"), minutes))
-                    .font(FATypography.caption).foregroundStyle(ProfilePalette.muted)
+                    .font(FATypography.caption).foregroundStyle(HomeTheme.day.muted)
             }
             ForEach(Array(session.blocks.enumerated()), id: \.offset) { _, block in
-                Text(line(block)).font(FATypography.callout).foregroundStyle(FAColor.ink).fixedSize(horizontal: false, vertical: true)
+                Text(line(block)).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink).fixedSize(horizontal: false, vertical: true)
             }
             if UUID(uuidString: session.id) != nil {
                 Button { open(session.id.lowercased()) } label: {
                     Label(String(localized: "reportdoc.session.open", defaultValue: "Open the session"), systemImage: "figure.strengthtraining.traditional")
-                        .font(FATypography.sans(13, .semibold, relativeTo: .footnote)).foregroundStyle(FAColor.forest)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.green)
                         .frame(minHeight: 44, alignment: .leading)
                 }
                 .buttonStyle(.plain)

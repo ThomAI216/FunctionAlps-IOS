@@ -40,6 +40,7 @@ struct HomePage: View {
                         .background(alignment: .bottom) { Color(hex: 0x16301F).frame(height: 1200) }   // pulling down shows the picture's own green
                     sheet(cards, ask: ask(moment), workout: workout, rows: rows)
                 }
+                .steadyWidth()
                 #if DEBUG
                 .background(alignment: .top) { ShowcasePageMarks() }
                 #endif
@@ -68,9 +69,24 @@ struct HomePage: View {
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaitingEvening, anchor: .bottom) }
             #endif
         }
+        .clockVeil(dark: theme.dark)
         .background { theme.sheetBottom.ignoresSafeArea() }
         .onChange(of: theme.dark, initial: true) { _, dark in router.homeIsDark = dark }
+        .onChange(of: widgetDay(rows), initial: true) { _, day in dependencies.widgets.take(day) }
         .task(id: rows.contains { $0.id == "kickoff" }) { await offerKickoff(rows) }
+    }
+
+    /// The same day, for the widgets.
+    private func widgetDay(_ rows: [HomeActionRow]) -> OrbiWidgetDay {
+        let last = content.today.moments.map(\.submittedAt).max()
+        let times = dependencies.notifications.prefs.supplementTimes
+        var workout: OrbiWidgetState.Workout?
+        if let next = ScheduleLogic.nextToday(dependencies.schedule.entries, now: now), let start = HomeLayout.minutes(of: next.startTime) {
+            workout = .init(sessionId: next.sessionId, entryId: next.id, start: start, minutes: next.estMinutes)
+        }
+        return OrbiWidgetDay(day: content.today.day, sleepTold: values[.sleep] != nil, lastAnswer: last.map { Calendar.current.component(.hour, from: $0) },
+                             workout: workout, actions: HomeRows.widgetActions(rows),
+                             times: Dictionary(uniqueKeysWithValues: SupplementMoment.timed.compactMap { m in HomeLayout.minutes(of: times.time(for: m)).map { (m.rawValue, $0) } }))
     }
 
     private var greeting: String {
@@ -167,6 +183,7 @@ struct HomePage: View {
                 .fill(LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom))
                 .shadow(color: Color(hex: 0x16301F, opacity: 0.35), radius: 15, y: -10)
         }
+        .reportsUnderClock()
         .padding(.top, -28)
     }
 
@@ -186,8 +203,8 @@ struct HomePage: View {
                 // The track's first day has no actions yet: no "Choose an action" either.
                 YourDayCard(style: .tall, today: content.today.day)
             } else {
-                HomeDayCard(today: content.today.day, minuteOfDay: minuteOfDay, rows: rows, waiting: isWaiting, failed: failedToRead,
-                            onRetry: retry) { HomeRows.toggle($0, dependencies) }
+                HomeDayCard(today: content.today.day, minuteOfDay: minuteOfDay, rows: rows, waiting: HomeRows.isWaiting(dependencies),
+                            failed: HomeRows.failedToRead(dependencies, showsTrack: showsTrackActions), onRetry: { HomeRows.retry(dependencies) }) { HomeRows.toggle($0, dependencies) }
                     .id("showcase.homeDay")
             }
         case .fuel:
@@ -269,26 +286,6 @@ struct HomePage: View {
     // MARK: Actions
 
     /// The habits have not been read yet: the block keeps quiet instead of saying "nothing today".
-    private var isWaiting: Bool {
-        switch dependencies.habits.phase {
-        case .idle, .loading: true
-        default: false
-        }
-    }
-
-    private var failedToRead: Bool {
-        if case .failed = dependencies.habits.phase { return true }
-        return showsTrackActions && dependencies.track.today == nil && dependencies.track.contentError != nil
-    }
-
-    private func retry() {
-        let habits = dependencies.habits, track = dependencies.track
-        Task {
-            if case .failed = habits.phase { await habits.retry() }
-            if track.contentError != nil { await track.retry() }
-        }
-    }
-
     /// The kickoff row is on Home: the day gets its row in the routine runs (offered, due), as the actions card does.
     private func offerKickoff(_ rows: [HomeActionRow]) async {
         guard rows.contains(where: { $0.id == "kickoff" }) else { return }

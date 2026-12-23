@@ -1,0 +1,138 @@
+import SwiftUI
+
+/// The day's ring: a clock of 24 hours, midnight on top. The hours to come run through the greens, the night is always
+/// violet, what has passed since waking turns grey, and an action that was done keeps its light.
+struct YourDayDial: View {
+    let day: YourDaySnapshot
+    let minute: Int
+    /// On the lock screen everything is one colour.
+    var plain = false
+
+    private static let count = 120
+    private static let step = 1440 / count
+
+    private struct Look { let color: Color; let length: Double; let alpha: Double }
+
+    var body: some View {
+        Canvas { context, size in
+            let side: Double = Double(min(size.width, size.height))
+            let center: Double = side / 2
+            let radius: Double = side / 2 - side * 0.045
+            for index in 0..<Self.count { bar(index, &context, center, radius) }
+            if !plain {
+                for hour in 0..<24 { tick(hour, &context, center, radius) }
+                for action in day.actions { dot(action, &context, center, radius, side) }
+            }
+        }
+        // The hand is its own view: the phone lets it glide from one entry to the next.
+        .overlay {
+            DayHand()
+                .fill(.white)
+                .rotationEffect(.degrees(Double(minute) / 4))
+                .animation(.smooth(duration: 1.6), value: minute)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+
+    private func angle(_ minute: Double) -> Double { minute / 1440 * 2 * .pi - .pi / 2 }
+
+    private func point(_ angle: Double, _ radius: Double, _ center: Double) -> CGPoint {
+        CGPoint(x: center + radius * cos(angle), y: center + radius * sin(angle))
+    }
+
+    private func bar(_ index: Int, _ context: inout GraphicsContext, _ center: Double, _ radius: Double) {
+        let at = index * Self.step
+        let look = look(at, index)
+        let turn = angle(Double(at))
+        var path = Path()
+        path.move(to: point(turn, radius, center))
+        path.addLine(to: point(turn, radius * (1 - look.length), center))
+        let width: Double = max(1.1, radius * 0.027)
+        context.stroke(path, with: .color(look.color.opacity(look.alpha)), style: StrokeStyle(lineWidth: width, lineCap: .round))
+    }
+
+    private func look(_ at: Int, _ index: Int) -> Look {
+        let passed = YourDayNow.span(day.wake, minute), place = YourDayNow.span(day.wake, at)
+        let whole = YourDayNow.span(day.wake, day.bed)
+        let asleep = passed >= whole
+        if place >= whole {
+            // The night breathes: its bars stand a little differently at each entry.
+            let wave: Double = 0.18 + 0.06 * sin(Double(index) * 0.62 + Double(minute) / 15 * 0.8)
+            let gone = asleep && place < passed
+            return Look(color: tint(0xC3A6FF), length: wave, alpha: gone ? 0.7 : 1)
+        }
+        let stop = day.stops.first { YourDayNow.span($0.minute - 7, at) < max(30, $0.length) }
+        if let stop {
+            let light = asleep ? YourDayNow.Light.past : YourDayNow.light(minute: stop.minute, length: stop.length, now: minute, wake: day.wake)
+            if light == .past { return Look(color: tint(0xC9D1CC), length: 0.17, alpha: 0.5) }
+            return Look(color: tint(color(stop.kind)), length: 0.29, alpha: 1)
+        }
+        let past = asleep || place < passed
+        if past { return Look(color: tint(0xC9D1CC), length: 0.075, alpha: 0.36) }
+        let along: Double = Double(place) / Double(max(1, whole))
+        return Look(color: green(along), length: 0.115 + 0.02 * sin(Double(index) * 0.9), alpha: plain ? 0.5 : 0.95)
+    }
+
+    /// From a morning lime to an evening sea green.
+    private func green(_ along: Double) -> Color {
+        guard !plain else { return .white }
+        return Color(.sRGB, red: (184 - 104 * along) / 255, green: (240 - 18 * along) / 255, blue: (120 + 58 * along) / 255, opacity: 1)
+    }
+
+    /// One small dot an hour against the ring; midnight, 6, noon and 18 are a little stronger. Nothing else stands inside.
+    private func tick(_ hour: Int, _ context: inout GraphicsContext, _ center: Double, _ radius: Double) {
+        let main = hour % 6 == 0
+        let half: Double = radius * (main ? 0.015 : 0.0085)
+        let place = point(angle(Double(hour * 60)), radius * 0.665, center)
+        context.fill(Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2)), with: .color(.white.opacity(main ? 0.95 : 0.5)))
+    }
+
+    private func color(_ kind: YourDaySnapshot.Kind) -> UInt32 {
+        switch kind {
+        case .meal: 0xFFCE60
+        case .move: 0xFF8E46
+        case .calm: 0x6EF0E2
+        case .writing: 0xFF9EC9
+        }
+    }
+
+    private func tint(_ hex: UInt32) -> Color { plain ? .white : Color.dayWidget(hex) }
+
+    /// Hollow while to do, full once done; a missed one is simply not there any more.
+    private func dot(_ action: YourDaySnapshot.Action, _ context: inout GraphicsContext, _ center: Double, _ radius: Double, _ side: Double) {
+        let grace = action.timed ? YourDayNow.grace : YourDayNow.looseGrace
+        let late = YourDayNow.span(day.wake, minute) > YourDayNow.span(day.wake, action.minute) + grace
+        guard action.done || !late else { return }
+        let place = point(angle(Double(action.minute)), radius + side * 0.03, center)
+        let half: Double = max(1.8, side * 0.013)
+        let path = Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2))
+        let blue = Color.dayWidget(0xA0D6FF)
+        if action.done {
+            let halo = half * 2.1
+            context.fill(Path(ellipseIn: CGRect(x: place.x - halo, y: place.y - halo, width: halo * 2, height: halo * 2)), with: .color(blue.opacity(0.28)))
+            context.fill(path, with: .color(.white))
+        } else { context.stroke(path, with: .color(blue), lineWidth: 1.3) }
+    }
+}
+
+/// The hour's hand at midnight; it is turned to the time.
+private struct DayHand: Shape {
+    func path(in rect: CGRect) -> Path {
+        let side: Double = Double(min(rect.width, rect.height))
+        let radius: Double = side / 2 - side * 0.045
+        let x: Double = Double(rect.midX), y: Double = Double(rect.midY)
+        var path = Path()
+        path.move(to: CGPoint(x: x, y: y - radius * 0.62))
+        path.addLine(to: CGPoint(x: x + radius * 0.045, y: y - radius * 0.53))
+        path.addLine(to: CGPoint(x: x - radius * 0.045, y: y - radius * 0.53))
+        path.closeSubpath()
+        return path
+    }
+}
+
+extension Color {
+    static func dayWidget(_ hex: UInt32) -> Color {
+        Color(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, opacity: 1)
+    }
+}

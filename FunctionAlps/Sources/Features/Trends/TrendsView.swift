@@ -53,6 +53,7 @@ struct TrendsView: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(String(localized: "trends.subtitle", defaultValue: "Your data, as you logged it."))
                         .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                        .padding(.trailing, 56)   // the profile orb
                         .padding(.bottom, 8)
                     TrendWindowPicker(selection: trends.window) { trends.setWindow($0) }
                     if page.hasAnyLog {
@@ -66,6 +67,7 @@ struct TrendsView: View {
                 .padding(.top, 10)
                 .padding(.bottom, FASpacing.navBarClearance)
                 .reportsUnderClock()
+                .steadyWidth()
             }
             .clockVeil()
             .refreshable { await trends.load(refresh: true) }

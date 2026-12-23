@@ -1,73 +1,6 @@
 import SwiftUI
 
-// The "final meal page" — the Expo confirm screen in read mode (ConfirmHero → ingredient rows with
-// their flags → the flag legend → the three score wheels → "Go back to home"), rendered for a row
-// the server is still pricing as well as for a finished one.
-
-/// Top of the page: the plate, the dish name, the macro line, and the one line that says where this
-/// meal stands. THE MACRO LINE IS ABSENT, NOT ZERO, before pricing lands.
-struct ConfirmHero: View {
-    let photo: UIImage?
-    let photoPath: String?
-    let meal: MealLog?
-    let itemCount: Int
-    let numbersReady: Bool
-    let showItems: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topTrailing) {
-                Group {
-                    if let photo {
-                        Image(uiImage: photo).resizable().scaledToFill()
-                    } else if let photoPath {
-                        MealPhotoView(path: photoPath, width: nil, height: 160, cornerRadius: 16)
-                    } else {
-                        AsyncImage(url: MealPlaceholderImage.url(mealType: meal?.mealType, dishName: meal?.name ?? "")) { phase in
-                            if case .success(let image) = phase { image.resizable().scaledToFill() } else { FAColor.surfaceMuted }
-                        }
-                    }
-                }
-                .frame(height: 160)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                if photo == nil && photoPath == nil {
-                    Text(String(localized: "meal.mockup", defaultValue: "Mockup image · to illustrate your plate"))
-                        .font(FATypography.sans(9, .semibold, relativeTo: .caption2)).foregroundStyle(Color(hex: 0xB9B4A8))
-                        .padding(.horizontal, 9).padding(.vertical, 4)
-                        .background(Color(hex: 0x14140F, opacity: 0.5), in: Capsule())
-                        .padding(8)
-                }
-            }
-            .padding(.bottom, 14)
-
-            Text(meal?.displayName ?? String(localized: "capture.scanning.plate", defaultValue: "Scanning your plate…"))
-                .font(FATypography.display(21, relativeTo: .title2)).foregroundStyle(FAColor.ink)
-
-            if numbersReady, let meal {
-                MacroLine(kcal: meal.totalCalories, protein: meal.totalProteinG, carbs: meal.totalCarbsG, fat: meal.totalFatG)
-                    .padding(.top, 7)
-            } else if showItems {
-                ShimmerBar(height: 13, width: 190, radius: 7).padding(.top, 9)
-            }
-
-            HStack(spacing: 6) {
-                if numbersReady {
-                    Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(FAColor.forestSoft)
-                    Text(String(localized: "meal.logged", defaultValue: "Logged to your day")).font(FATypography.sans(11, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.forestSoft)
-                } else {
-                    Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 10, weight: .semibold)).foregroundStyle(FAColor.accent)
-                    Text(showItems ? String(localized: "meal.working.pricing", defaultValue: "Looking up the nutrition…") : String(localized: "meal.working.reading", defaultValue: "Reading your plate…"))
-                        .font(FATypography.sans(11, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.accent)
-                }
-                if itemCount > 0 {
-                    Text("· " + String(localized: "meal.ingredients.count", defaultValue: "\(itemCount) ingredients")).font(FATypography.sans(11, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
-                }
-            }
-            .padding(.top, 8)
-        }
-    }
-}
+// The pieces of a read meal: its foods with their flags, the legend, and the three scores.
 
 /// The read-mode ingredient list with its PROGRESSIVE REVEAL: rows unveil one after another
 /// (60 ms apart) because a list that pops in all at once reads as a page load, while one that
@@ -127,7 +60,7 @@ struct MealItemRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Text(item.name.prefix(1).uppercased() + String(item.name.dropFirst()) + (item.estimatedGrams.map { " · \(Int($0.rounded()))g" } ?? ""))
-                    .font(FATypography.sans(13, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                    .font(FATypography.sans(16, .medium, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                 Spacer(minLength: 6)
                 HStack(spacing: 6) {
                     ForEach(Array(shown)) { FoodFlagIcon(flag: $0) }
@@ -143,7 +76,7 @@ struct MealItemRow: View {
                     Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
                     Text(label)
                 }
-                .font(FATypography.sans(11, .semibold, relativeTo: .caption)).foregroundStyle(FAColor.inkSecondary)
+                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)
             }
@@ -151,10 +84,10 @@ struct MealItemRow: View {
             if item.needsReview {
                 // The resolver could not identify this food and answered with zeros — said out loud, never counted silently.
                 Text(String(localized: "meal.item.notCounted", defaultValue: "Not in our food database · not counted"))
-                    .font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(FAColor.goldSoft)
+                    .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(FuelTint.fat.deep)
             } else if numbers, let kcal = item.kcal {
                 Self.numbersLine(item, kcal: kcal)
-                    .font(FATypography.sans(11.5, relativeTo: .caption))
+                    .font(FATypography.sans(14, relativeTo: .footnote))
             } else {
                 // A zero here would read as a FACT, so the space where the numbers go shimmers instead.
                 ShimmerBar(height: 10, radius: 5).frame(maxWidth: 210).padding(.top, 2)
@@ -188,7 +121,7 @@ struct FlagLegend: View {
                 ForEach(flags) { f in
                     HStack(spacing: 4) {
                         FoodFlagIcon(flag: f, size: 12)
-                        Text(f.label).font(FATypography.sans(10, .semibold, relativeTo: .caption2)).foregroundStyle(FAColor.inkSecondary)
+                        Text(f.label).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
                     }
                 }
             }
@@ -233,48 +166,9 @@ enum MealScoreKind: CaseIterable, Identifiable, Sendable {
     /// Every line describes the FOOD, never the person (the Expo `legacyVerdict`, 72 / 55).
     func verdict(_ v: Int) -> String {
         switch self {
-        case .digestion: MealScoresCard.Verdict.digestion(v)
-        case .inflammation: MealScoresCard.Verdict.inflammation(v)
-        case .glycemic: MealScoresCard.Verdict.glycemic(v)
+        case .digestion: MealVerdict.digestion(v)
+        case .inflammation: MealVerdict.inflammation(v)
+        case .glycemic: MealVerdict.glycemic(v)
         }
     }
 }
-
-/// The three reaction wheels, tappable into their explainers. ONLY EVER RENDERED WITH REAL SCORES.
-struct MealScoresRow: View {
-    let scores: MealScores
-    @State private var explaining: MealScoreKind?
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Text(String(localized: "meal.scores.heading", defaultValue: "How this meal scored").uppercased())
-                .font(FATypography.sans(11, .bold, relativeTo: .caption)).tracking(1.4).foregroundStyle(FAColor.inkSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 12)
-            HStack {
-                ForEach(MealScoreKind.allCases) { kind in
-                    Button { explaining = kind } label: {
-                        VStack(spacing: 5) {
-                            ScoreWheel(value: kind.value(in: scores), color: kind.color)
-                            Text(kind.short.uppercased()).font(FATypography.sans(8.5, .bold, relativeTo: .caption2)).tracking(0.4).foregroundStyle(FAColor.inkSecondary)
-                            Text(String(localized: "meal.score.understand", defaultValue: "Understand ›")).font(FATypography.sans(10.5, .bold, relativeTo: .caption2)).foregroundStyle(FAColor.forestSoft)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(kind.title): \(kind.value(in: scores)) out of 100. \(kind.verdict(kind.value(in: scores)))")
-                }
-            }
-            .padding(.bottom, 18)
-            Text(String(localized: "meal.scores.curious", defaultValue: "Curious what your plate is really doing? Tap a score and see exactly what's driving it."))
-                .font(FATypography.display(15, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).multilineTextAlignment(.center)
-                .padding(.horizontal, 10)
-        }
-        .sheet(item: $explaining) { kind in
-            ScoreExplainerView(kind: kind, mealScore: kind.value(in: scores))
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
-    }
-}
-

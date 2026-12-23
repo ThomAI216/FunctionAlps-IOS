@@ -108,11 +108,11 @@ struct PickHistoryTests {
         return CheckinSheet.latency
     }
 
-    @Test("Without a past, the question keeps its order: six in front, the new answers behind")
+    @Test("Without a past, the question keeps its order: six in front, a late night's good reasons among them")
     func fresh() {
         let out = PickHistory().arranged(keptUp)
         #expect(out.options == keptUp.options && out.front == 6)
-        #expect(keptUp.options.suffix(3).map(\.key) == ["late_work", "good_company", "night_out"])
+        #expect(keptUp.options.dropFirst(2).prefix(3).map(\.key) == ["late_work", "good_company", "night_out"])
         #expect(keptUp.options.count <= 16)   // checkin-extract refuses a longer list
     }
 

@@ -38,7 +38,7 @@ struct SignalAboutHero: View {
         .padding(.top, 56)
         .padding(.bottom, line == nil ? 76 : 58)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { ground }
+        .background { ground.stretchesOnPull() }
     }
 
     // MARK: The instrument and the number

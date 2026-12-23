@@ -18,6 +18,57 @@ enum ProfilePalette {
     static let readingBorder = Color(hex: 0x1A1A16, opacity: 0.10)
 }
 
+/// A line on the cream sheet: at least 64 pt, a thin rule under it.
+struct ProfileRowLine: ViewModifier {
+    var last = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .overlay(alignment: .bottom) { if !last { PlanRule() } }
+    }
+}
+
+extension View {
+    func profileRowLine(last: Bool = false) -> some View { modifier(ProfileRowLine(last: last)) }
+}
+
+/// A row that opens something: title, sub-line, an optional value or the chevron. No icon tile.
+struct ProfileRow: View {
+    let title: String
+    var sub: String? = nil
+    var value: String? = nil
+    var chevron = true
+    var last = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                    if let sub {
+                        Text(sub).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let value {
+                    Text(value).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                }
+                if chevron { PlanChevron() }
+            }
+            .profileRowLine(last: last)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 /// `SectionLabel`: uppercase 11 bold, tracking 1.4, muted; an optional forest action on the right.
 struct ProfileSectionLabel: View {
     let title: String

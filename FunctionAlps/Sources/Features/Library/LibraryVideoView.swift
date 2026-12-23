@@ -25,6 +25,7 @@ enum PlayerOrientation {
 /// it fills the screen.
 struct LibraryVideoView: View {
     let video: LibraryVideo
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var player: AVPlayer?
 
@@ -35,30 +36,41 @@ struct LibraryVideoView: View {
         GeometryReader { geo in
             let height = landscape ? geo.size.height : geo.size.width * 9 / 16
             VStack(spacing: 0) {
+                if !landscape {
+                    LibraryBackButton(label: String(localized: "library.title", defaultValue: "Library")) { dismiss() }
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20).padding(.bottom, 20)
+                }
                 surface
                     .frame(width: geo.size.width, height: height)
                     .background(Color.black)
                 if !landscape {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(LibraryVideoCopy.source(video).uppercased())
-                                .font(FATypography.sans(10, .bold, relativeTo: .caption)).tracking(1.2).foregroundStyle(FALibraryColor.gold)
-                            Text(video.title).font(FATypography.display(24, relativeTo: .title)).foregroundStyle(FAColor.ink)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("\(LibraryVideoCopy.source(video)) · \(String(localized: "library.watch.note", defaultValue: "plays in the app"))")
+                                .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                            Text(video.title).font(FATypography.display(34, relativeTo: .largeTitle)).foregroundStyle(HomeTheme.day.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
-                            LibraryPracticeSection(source: .video(url: video.url))
+                            LibraryPracticeSection(source: .video(url: video.url)).padding(.top, 20)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, FASpacing.navBarClearance)
+                        .padding(.horizontal, 20).padding(.top, 26).padding(.bottom, FASpacing.navBarClearance)
                     }
+                    .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)) }
+                    .padding(.top, 30)
                 }
             }
         }
         .background(landscape ? Color.black : Color.clear)
         .ignoresSafeArea(edges: landscape ? .all : [])
-        .faWall()
+        .background {
+            if !landscape { FuelGround(.minerals).ignoresSafeArea() }
+        }
         .statusBarHidden(landscape)
         .persistentSystemOverlays(landscape ? .hidden : .automatic)
-        .toolbar(landscape ? .hidden : .visible, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .navigationTitle(String(localized: "library.watch.title", defaultValue: "Watch"))
         .navigationBarTitleDisplayMode(.inline)

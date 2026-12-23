@@ -1,14 +1,14 @@
 import SwiftUI
+import UIKit
 
-/// Baseline & energy compass (the Expo `ob-baseline?edit=1` → `ob-activity` → `ob-energy` in edit mode):
-/// three steps on one stack — body values, activity, the recalculated compass — then back to the profile.
-/// One write, on the activity step, once all five inputs are known (never half a baseline on the row).
+/// Baseline and energy (the Expo `ob-baseline?edit=1` → `ob-activity` → `ob-energy` in edit mode), on one page:
+/// the number on the colour, then the body values, the activity and the save on the cream sheet.
+/// One write, once all five inputs are known (never half a baseline on the row). Every number shown is the server's.
 struct BaselineEditView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
 
-    private enum Step { case body, activity, energy }
-    @State private var step: Step = .body
     @State private var member: Member?
     @State private var sex: MemberProfile.Sex?
     @State private var age = ""
@@ -26,38 +26,26 @@ struct BaselineEditView: View {
             && BaselineLogic.ageError(age) == nil && BaselineLogic.heightError(height) == nil && BaselineLogic.weightError(weight) == nil
     }
 
-    var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    Button {
-                        switch step {
-                        case .body: dismiss()
-                        case .activity: withAnimation { step = .body }
-                        case .energy: withAnimation { step = .activity }
-                        }
-                    } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 19, weight: .medium)).foregroundStyle(FAColor.ink)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
-                    Text(step == .energy ? String(localized: "baseline.energy.eyebrow", defaultValue: "Your energy needs") : String(localized: "profile.details", defaultValue: "Your baseline"))
-                        .font(FATypography.sans(12, .semibold, relativeTo: .caption)).tracking(1.2).textCase(.uppercase).foregroundStyle(FAColor.forestSoft)
-                }
-                .padding(.vertical, 12)
+    private var kcal: Int? { savedKcal ?? member?.profile?.tdeeKcal.map(BaselineLogic.roundToNearest50) }
 
-                switch step {
-                case .body: bodyStep
-                case .activity: activityStep
-                case .energy: energyStep
-                }
+    /// Pushed on the profile's stack (not shown in a sheet): the back button can name the page behind.
+    private var inProfile: Bool { router.tab == .profile && router.profilePath.last == .baseline }
+
+    var body: some View {
+        FuelScene(
+            title: String(localized: "baseline.energy.compass", defaultValue: "Your energy compass"),
+            look: .kcal,
+            backLabel: inProfile ? String(localized: "tab.profile", defaultValue: "Profile") : nil
+        ) {
+            hero
+        } sheet: {
+            VStack(alignment: .leading, spacing: 0) {
+                aboutYou
+                week
+                actions
+                explanation
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
         .task {
             guard member == nil, let m = try? await dependencies.members.currentMember() else { return }
             member = m
@@ -72,100 +60,173 @@ struct BaselineEditView: View {
 
     private func formatNumber(_ v: Double) -> String { v == v.rounded() ? "\(Int(v))" : String(format: "%.1f", v) }
 
-    // MARK: Step 1 · body
+    // MARK: Hero
 
-    private var bodyStep: some View {
+    private var hero: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(String(localized: "baseline.edit.title", defaultValue: "Update your baseline.")).font(FATypography.display(28, relativeTo: .largeTitle)).foregroundStyle(FAColor.ink).padding(.bottom, 12)
-            Text(String(localized: "baseline.intro1", defaultValue: "We’ll start with a few basic measurements to estimate how much energy your body typically needs each day."))
-                .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(ProfilePalette.muted).lineSpacing(7).padding(.bottom, 8)
-            Text(String(localized: "baseline.intro2", defaultValue: "This gives us useful context when looking at your meals."))
-                .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(ProfilePalette.muted).lineSpacing(7).padding(.bottom, 22)
-
-            field(String(localized: "baseline.age", defaultValue: "How old are you?"), error: touched.contains("age") ? BaselineLogic.ageError(age) : nil) {
-                numberInput($age, id: "age", placeholder: "e.g. 42", suffix: String(localized: "baseline.years", defaultValue: "years"), decimal: false)
+            if let kcal {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("~\(kcal.formatted())").font(.system(size: 76, weight: .light)).tracking(-2).monospacedDigit().contentTransition(.numericText())
+                    Text(String(localized: "baseline.energy.unit", defaultValue: "kcal / day")).font(FATypography.sans(17, relativeTo: .body))
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.top, 12)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "baseline.energy.a11y", defaultValue: "About \(kcal) kilocalories per day"))
             }
-            field(String(localized: "baseline.sex", defaultValue: "Biological sex"), helper: String(localized: "baseline.sex.helper", defaultValue: "Used to estimate your energy requirements.")) {
-                HStack(spacing: 10) {
-                    chip(String(localized: "baseline.female", defaultValue: "Female"), selected: sex == .female) { sex = .female }
-                    chip(String(localized: "baseline.male", defaultValue: "Male"), selected: sex == .male) { sex = .male }
+            Text(String(localized: "baseline.energy.sub", defaultValue: "An estimate of your typical daily energy needs."))
+                .font(FATypography.sans(15, relativeTo: .body))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            if let p = member?.profile, let calories = p.targetCalories, calories > 0,
+               let protein = p.targetProteinG, let carbs = p.targetCarbsG, let fat = p.targetFatG {
+                BaselineMacros(calories: calories, protein: protein, carbs: carbs, fat: fat)
+                    .padding(.top, 20)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topTrailing) {
+            FineArt(.bloom).frame(width: 150, height: 150).opacity(0.55).offset(y: -40).allowsHitTesting(false)
+        }
+    }
+
+    // MARK: Body values
+
+    private var aboutYou: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FuelHeading(String(localized: "targets.about", defaultValue: "About you"))
+            note(String(localized: "baseline.intro1", defaultValue: "We’ll start with a few basic measurements to estimate how much energy your body typically needs each day."))
+                .padding(.top, 4)
+            note(String(localized: "baseline.intro2", defaultValue: "This gives us useful context when looking at your meals."))
+                .padding(.top, 4)
+
+            Text(String(localized: "baseline.sex", defaultValue: "Biological sex"))
+                .font(FATypography.sans(16, .semibold, relativeTo: .body))
+                .padding(.top, 18)
+            note(String(localized: "baseline.sex.helper", defaultValue: "Used to estimate your energy requirements."))
+            HStack(spacing: 10) {
+                FuelChip(title: String(localized: "baseline.female", defaultValue: "Female"), on: sex == .female) { sex = .female }
+                FuelChip(title: String(localized: "baseline.male", defaultValue: "Male"), on: sex == .male) { sex = .male }
+            }
+            .padding(.top, 8)
+
+            measure(
+                String(localized: "baseline.age", defaultValue: "How old are you?"), text: $age, id: "age", placeholder: "42",
+                unit: String(localized: "baseline.years", defaultValue: "years"), look: .vitamins, decimal: false,
+                range: Double(BaselineLogic.ageRange.lowerBound)...Double(BaselineLogic.ageRange.upperBound),
+                error: touched.contains("age") ? BaselineLogic.ageError(age) : nil
+            )
+            measure(
+                String(localized: "profile.height", defaultValue: "Height"), text: $height, id: "height", placeholder: "172",
+                unit: "cm", look: .minerals, decimal: true, range: BaselineLogic.heightRange,
+                error: touched.contains("height") ? BaselineLogic.heightError(height) : nil
+            )
+            measure(
+                String(localized: "baseline.weight", defaultValue: "Current weight"), text: $weight, id: "weight", placeholder: "68",
+                unit: "kg", look: .protein, decimal: true, range: BaselineLogic.weightRange,
+                error: touched.contains("weight") ? BaselineLogic.weightError(weight) : nil
+            )
+            note(String(localized: "baseline.later", defaultValue: "You can update any of this later in your profile."))
+                .padding(.top, 12)
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// One measure on its colour: the number (typed, decimals kept) over the slider.
+    private func measure(_ label: String, text: Binding<String>, id: String, placeholder: String, unit: String,
+                         look: FuelGround.Look, decimal: Bool, range: ClosedRange<Double>, error: String?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(label).font(FATypography.sans(17, relativeTo: .body))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    TextField("", text: text, prompt: Text(placeholder).foregroundStyle(Color.white.opacity(0.55)))
+                        .keyboardType(decimal ? .decimalPad : .numberPad)
+                        .focused($focus, equals: id)
+                        .onChange(of: focus) { _, now in if now != id, !text.wrappedValue.isEmpty { touched.insert(id) } }
+                        .font(.system(size: 42, weight: .light)).monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .tint(Color.white)
+                        .frame(width: 130)
+                        .frame(minHeight: 48)
+                        .accessibilityLabel(label)
+                    Text(unit).font(FATypography.sans(16, relativeTo: .body))
+                }
+                BaselineSlider(value: BaselineLogic.number(text.wrappedValue), range: range, label: label, unit: unit) { next in
+                    focus = nil
+                    touched.insert(id)
+                    text.wrappedValue = formatNumber(next)
                 }
             }
-            field(String(localized: "profile.height", defaultValue: "Height"), error: touched.contains("height") ? BaselineLogic.heightError(height) : nil) {
-                numberInput($height, id: "height", placeholder: "e.g. 172", suffix: "cm", decimal: true)
+            .fuelGroundCard(look, padding: 18, radius: 26)
+            if let error {
+                Text(error).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
             }
-            field(String(localized: "baseline.weight", defaultValue: "Current weight"), error: touched.contains("weight") ? BaselineLogic.weightError(weight) : nil) {
-                numberInput($weight, id: "weight", placeholder: "e.g. 68", suffix: "kg", decimal: true)
-            }
-
-            ForestPillButton(title: String(localized: "action.continue", defaultValue: "Continue"), enabled: bodyOk) {
-                focus = nil
-                withAnimation { step = .activity }
-            }
-            .padding(.top, 10)
-            Text(String(localized: "baseline.later", defaultValue: "You can update any of this later in your profile."))
-                .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).frame(maxWidth: .infinity).padding(.top, 12)
         }
+        .padding(.top, 12)
     }
 
-    private func field<Content: View>(_ label: String, helper: String? = nil, error: String? = nil, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
-            if let helper { Text(helper).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted) }
-            content()
-            if let error { Text(error).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.red) }
-        }
-        .padding(.bottom, 18)
-    }
+    // MARK: Activity
 
-    private func numberInput(_ text: Binding<String>, id: String, placeholder: String, suffix: String, decimal: Bool) -> some View {
-        HStack {
-            TextField(placeholder, text: text)
-                .keyboardType(decimal ? .decimalPad : .numberPad)
-                .focused($focus, equals: id)
-                .onChange(of: focus) { _, now in if now != id, !text.wrappedValue.isEmpty { touched.insert(id) } }
-                .font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(FAColor.ink)
-            Text(suffix).font(FATypography.sans(13, .semibold, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted)
-        }
-        .padding(.horizontal, 14).padding(.vertical, 13)
-        .background(ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(focus == id ? FAColor.forestSoft : ProfilePalette.hairline, lineWidth: 1.5) }
-    }
-
-    private func chip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(selected ? FAColor.charcoal : FAColor.ink)
-                .frame(maxWidth: .infinity).padding(.vertical, 12)
-                .background(selected ? FAColor.forestSoft : ProfilePalette.surface, in: Capsule())
-                .overlay { Capsule().strokeBorder(selected ? FAColor.forestSoft : ProfilePalette.hairline, lineWidth: 1) }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    // MARK: Step 2 · activity (the one write)
-
-    private var activityStep: some View {
+    private var week: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(String(localized: "baseline.activity.edit", defaultValue: "Update your activity.")).font(FATypography.display(28, relativeTo: .largeTitle)).foregroundStyle(FAColor.ink).padding(.bottom, 12)
-            Text(String(localized: "baseline.activity.intro", defaultValue: "This is the last piece of the estimate. Don’t overthink it · an ordinary week is the right answer, not your best one."))
-                .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(ProfilePalette.muted).lineSpacing(7).padding(.bottom, 22)
-            VStack(spacing: 9) {
+            FuelHeading(String(localized: "baseline.week", defaultValue: "An ordinary week"))
+                .padding(.top, 36)
+            note(String(localized: "baseline.activity.intro", defaultValue: "This is the last piece of the estimate. Don’t overthink it · an ordinary week is the right answer, not your best one."))
+                .padding(.top, 4)
+            VStack(spacing: 0) {
                 ForEach(Array(ActivityLevel.allCases.enumerated()), id: \.element.id) { i, level in
-                    ActivityCard(index: i, level: level, selected: activity == level) { activity = level }
+                    BaselineActivityRow(index: i, level: level, selected: activity == level) { activity = level }
                 }
             }
-            ForestPillButton(title: saving ? String(localized: "baseline.saving", defaultValue: "Saving…") : String(localized: "action.save", defaultValue: "Save"), enabled: activity != nil, busy: saving) {
+            .padding(.top, 6)
+            note(String(localized: "baseline.activity.footnote", defaultValue: "Pick the one that sounds most like a normal week."))
+                .padding(.top, 10)
+        }
+    }
+
+    // MARK: Save
+
+    private var actions: some View {
+        let ready: Bool = bodyOk && activity != nil
+        return VStack(spacing: 10) {
+            FuelButton(title: saving ? String(localized: "baseline.saving", defaultValue: "Saving…") : String(localized: "action.save", defaultValue: "Save"), busy: saving) {
+                focus = nil
                 Task { await save() }
             }
-            .padding(.top, 22)
+            .disabled(!ready || saving)
+            .opacity(ready ? 1 : 0.45)
             if let saveError {
-                Text(saveError).font(FATypography.sans(12.5, relativeTo: .caption)).foregroundStyle(ProfilePalette.red).lineSpacing(4).padding(.top, 12)
-            } else {
-                Text(String(localized: "baseline.activity.footnote", defaultValue: "Pick the one that sounds most like a normal week."))
-                    .font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(ProfilePalette.muted).frame(maxWidth: .infinity).padding(.top, 12)
+                Text(saveError).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(ProfilePalette.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if savedKcal != nil {
+                quietButton(String(localized: "action.done", defaultValue: "Done")) { dismiss() }
+            }
+            if inProfile {
+                quietButton(String(localized: "baseline.openTargets", defaultValue: "Open my targets")) { router.push(.nutritionTargets) }
             }
         }
+        .padding(.top, 24)
+    }
+
+    private func quietButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(FATypography.sans(16, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.green)
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(HomeTheme.day.green.opacity(0.1), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private func save() async {
@@ -175,73 +236,222 @@ struct BaselineEditView: View {
         do {
             let profile = try await dependencies.profile.saveBaseline(patientId: member.patientId, values: values)
             // The DB trigger is the authority; the identical local formula stands in until it answers.
-            savedKcal = profile?.tdeeKcal.map(BaselineLogic.roundToNearest50) ?? BaselineLogic.estimateKcal(values)
-            withAnimation { step = .energy }
+            let next: Int = profile?.tdeeKcal.map(BaselineLogic.roundToNearest50) ?? BaselineLogic.estimateKcal(values)
+            let reread = try? await dependencies.members.currentMember()
+            withAnimation {
+                if let reread { self.member = reread }
+                savedKcal = next
+            }
         } catch {
             saveError = String(localized: "baseline.saveFailed", defaultValue: "We couldn't save that just now. Your answers are safe · try again.")
         }
         saving = false
     }
 
-    // MARK: Step 3 · the compass
+    // MARK: What the number means
 
-    private var energyStep: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(String(localized: "baseline.energy.title", defaultValue: "Your estimated daily energy target")).font(FATypography.display(28, relativeTo: .largeTitle)).foregroundStyle(FAColor.ink).lineSpacing(4).padding(.bottom, 18)
-            FACard {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "safari").font(.system(size: 15, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
-                        Text(String(localized: "baseline.energy.compass", defaultValue: "Your energy compass").uppercased()).font(FATypography.sans(12, .semibold, relativeTo: .caption)).tracking(1.2).foregroundStyle(FAColor.forestSoft)
-                    }
-                    (Text("~\(savedKcal.map { $0.formatted() } ?? "·")").font(FATypography.display(38, relativeTo: .largeTitle)).foregroundColor(FAColor.ink)
-                        + Text("  " + String(localized: "baseline.energy.unit", defaultValue: "kcal / day")).font(FATypography.sans(16, relativeTo: .body)).foregroundColor(ProfilePalette.muted))
-                        .accessibilityLabel(String(localized: "baseline.energy.a11y", defaultValue: "About \(savedKcal ?? 0) kilocalories per day"))
-                    Text(String(localized: "baseline.energy.sub", defaultValue: "An estimate of your typical daily energy needs.")).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(5)
-                }
-            }
-            .padding(.bottom, 18)
-            Text(String(localized: "baseline.energy.p1", defaultValue: "Based on your profile and activity level, this is our current estimate of how much energy your body uses in a typical day."))
-                .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(ProfilePalette.muted).lineSpacing(7).padding(.bottom, 10)
-            (Text(String(localized: "baseline.energy.p2a", defaultValue: "Think of it as a ")).foregroundColor(ProfilePalette.muted)
-                + Text(String(localized: "baseline.energy.p2b", defaultValue: "compass, not a score.")).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundColor(FAColor.ink)
-                + Text(" " + String(localized: "baseline.energy.p2c", defaultValue: "You don’t need to hit this number perfectly every day.")).foregroundColor(ProfilePalette.muted))
-                .font(FATypography.sans(15, relativeTo: .body)).lineSpacing(7).padding(.bottom, 20)
-            FACard {
+    /// Closed until asked for; open once a save has just given a new number.
+    @ViewBuilder
+    private var explanation: some View {
+        if kcal != nil {
+            FuelDisclosure(title: String(localized: "baseline.energy.title", defaultValue: "Your estimated daily energy target"), startsOpen: savedKcal != nil) {
                 VStack(alignment: .leading, spacing: 12) {
+                    note(String(localized: "baseline.energy.p1", defaultValue: "Based on your profile and activity level, this is our current estimate of how much energy your body uses in a typical day."))
+                    (Text(String(localized: "baseline.energy.p2a", defaultValue: "Think of it as a "))
+                        + Text(String(localized: "baseline.energy.p2b", defaultValue: "compass, not a score.")).font(FATypography.sans(15, .semibold, relativeTo: .body))
+                        + Text(" " + String(localized: "baseline.energy.p2c", defaultValue: "You don’t need to hit this number perfectly every day.")))
+                        .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(String(localized: "baseline.energy.made", defaultValue: "We’re much more interested in what those calories are made of · and how you respond to them."))
-                        .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink).lineSpacing(6)
-                    FlowLayout(spacing: 7) {
-                        nutrientChip(String(localized: "macros.proteins", defaultValue: "Proteins"), FAColor.protein)
-                        nutrientChip(String(localized: "macros.fats", defaultValue: "Fats"), FAColor.fat)
-                        nutrientChip(String(localized: "macros.carbohydrates", defaultValue: "Carbohydrates"), FAColor.carbs)
-                        nutrientChip(String(localized: "macros.fibres", defaultValue: "Fibres"), FAColor.kcal)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .body))
+                        .fixedSize(horizontal: false, vertical: true)
+                    FuelFlow(spacing: 12) {
+                        nutrient(String(localized: "macros.proteins", defaultValue: "Proteins"), FAColor.protein)
+                        nutrient(String(localized: "macros.fats", defaultValue: "Fats"), FAColor.fat)
+                        nutrient(String(localized: "macros.carbohydrates", defaultValue: "Carbohydrates"), FAColor.carbs)
+                        nutrient(String(localized: "macros.fibres", defaultValue: "Fibres"), FAColor.kcal)
                     }
-                    Text(String(localized: "baseline.energy.alongside", defaultValue: "…alongside food quality, micronutrients, timing and meal composition."))
-                        .font(FATypography.sans(13.5, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(6)
+                    note(String(localized: "baseline.energy.alongside", defaultValue: "…alongside food quality, micronutrients, timing and meal composition."))
                     Text(String(localized: "baseline.energy.mostly", defaultValue: "And most importantly: how you feel, and the reactions or symptoms you notice around your food."))
-                        .font(FATypography.sans(13.5, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).lineSpacing(6)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .body))
+                        .fixedSize(horizontal: false, vertical: true)
+                    note(String(localized: "baseline.energy.change", defaultValue: "Your energy needs can also change over time depending on your activity, body composition and goals. This number gives us useful context for interpreting the rest of your nutrition."))
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.bottom, 18)
-            Text(String(localized: "baseline.energy.change", defaultValue: "Your energy needs can also change over time depending on your activity, body composition and goals. This number gives us useful context for interpreting the rest of your nutrition."))
-                .font(FATypography.sans(13.5, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(6)
-            ForestPillButton(title: String(localized: "action.done", defaultValue: "Done")) { dismiss() }.padding(.top, 22)
+            .id(savedKcal != nil)
+            .padding(.top, 28)
         }
     }
 
-    private func nutrientChip(_ label: String, _ color: Color) -> some View {
+    private func nutrient(_ label: String, _ color: Color) -> some View {
         HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Text(label).font(FATypography.sans(12.5, .medium, relativeTo: .caption)).foregroundStyle(FAColor.ink)
+            Circle().fill(color).frame(width: 9, height: 9)
+            Text(label).font(FATypography.sans(15, relativeTo: .body))
         }
-        .padding(.horizontal, 11).padding(.vertical, 6)
-        .background(ProfilePalette.surfaceSoft, in: Capsule())
-        .overlay { Capsule().strokeBorder(ProfilePalette.hairline, lineWidth: 1) }
     }
 }
 
-/// The activity cards rise in one after another (55 ms apart) and give a little when selected.
+/// The member's daily targets as the server holds them: one bar of three, then grams and share under it.
+private struct BaselineMacros: View {
+    let calories: Int
+    let protein: Int
+    let carbs: Int
+    let fat: Int
+
+    private struct Part: Identifiable {
+        let name: String
+        let grams: Int
+        let share: Double
+        let colors: [Color]
+        var id: String { name }
+    }
+
+    private var parts: [Part] {
+        func share(_ grams: Int, _ perGram: Int) -> Double { Double(grams * perGram) / Double(calories) }
+        return [
+            Part(name: MacroPageStyle.name("protein"), grams: protein, share: share(protein, 4), colors: [Color(hex: 0x9A2F78), Color(hex: 0xFF8A5C)]),
+            Part(name: MacroPageStyle.name("carbs"), grams: carbs, share: share(carbs, 4), colors: [Color(hex: 0x1D4FC0), Color(hex: 0x9CCBFF)]),
+            Part(name: MacroPageStyle.name("fat"), grams: fat, share: share(fat, 9), colors: [Color(hex: 0xC99A00), Color(hex: 0xFFE873)]),
+        ]
+    }
+
+    var body: some View {
+        let list: [Part] = parts
+        let total: Double = max(0.01, list.reduce(0) { $0 + $1.share })
+        VStack(alignment: .leading, spacing: 0) {
+            Text(String(localized: "baseline.targets.line", defaultValue: "Your daily targets · \(calories.formatted()) kcal"))
+                .font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+                .fixedSize(horizontal: false, vertical: true)
+            GeometryReader { geo in
+                let room: CGFloat = max(0, geo.size.width - 16)
+                HStack(spacing: 4) {
+                    ForEach(list) { part in
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(LinearGradient(colors: part.colors, startPoint: .leading, endPoint: .trailing))
+                            .frame(width: room * CGFloat(part.share / total))
+                    }
+                }
+                .padding(4)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            .frame(height: 20)
+            .padding(.top, 10)
+            .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(list) { part in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(part.name).font(FATypography.sans(15, relativeTo: .subheadline))
+                        Text("\(part.grams) g").font(.system(size: 27, weight: .light)).monospacedDigit()
+                        Text("\(Int((part.share * 100).rounded()))%").font(FATypography.sans(15, relativeTo: .subheadline))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.top, 12)
+        }
+    }
+}
+
+/// The white line and knob on a measure's colour. The finger is `SliderTouch`, as on the check-in.
+private struct BaselineSlider: View {
+    let value: Double?
+    let range: ClosedRange<Double>
+    let label: String
+    let unit: String
+    let onSet: (Double) -> Void
+
+    private static let knob: CGFloat = 32
+    private static let margin: CGFloat = 12
+    @State private var held = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var span: Double { range.upperBound - range.lowerBound }
+    private var fraction: Double { min(1, max(0, ((value ?? range.lowerBound) - range.lowerBound) / span)) }
+
+    var body: some View {
+        GeometryReader { geo in
+            let width: CGFloat = max(1, geo.size.width - Self.knob)
+            let x: CGFloat = CGFloat(fraction) * width
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.34)).frame(height: 6)
+                Circle().fill(Color.white)
+                    .frame(width: Self.knob, height: Self.knob)
+                    .shadow(color: Color.black.opacity(0.2), radius: 5, y: 2)
+                    .scaleEffect(held ? 1.12 : 1)
+                    .opacity(value == nil ? 0.6 : 1)
+                    .offset(x: x)
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.75), value: held)
+            .frame(maxHeight: .infinity)
+            .overlay {
+                SliderTouch(handles: [x + Self.knob / 2], margin: Self.margin) { held = $0 != nil } onMove: { _, at in
+                    set(at - Self.knob / 2, width: width, from: x)
+                }
+                .padding(.horizontal, -Self.margin)
+            }
+        }
+        .frame(height: 44)
+        .accessibilityElement()
+        .accessibilityLabel(label)
+        .accessibilityValue(value.map { "\($0.formatted()) \(unit)" } ?? String(localized: "feel.a11y.none", defaultValue: "Not answered"))
+        .accessibilityAdjustableAction { direction in
+            let now: Double = value ?? range.lowerBound
+            let next: Double = direction == .increment ? now + 1 : now - 1
+            onSet(min(range.upperBound, max(range.lowerBound, next)))
+        }
+    }
+
+    /// A touch that does not move the knob leaves the value as typed (decimals kept).
+    private func set(_ x: CGFloat, width: CGFloat, from: CGFloat) {
+        guard abs(x - from) >= 0.5 else { return }
+        let part: Double = min(1, max(0, Double(x / width)))
+        let next: Double = (range.lowerBound + part * span).rounded()
+        guard next != value else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        onSet(next)
+    }
+}
+
+/// One activity choice as a line: the tick, the words, and how much of a week it is.
+private struct BaselineActivityRow: View {
+    let index: Int
+    let level: ActivityLevel
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 28, weight: .light))
+                    .foregroundStyle(selected ? HomeTheme.day.green : HomeTheme.day.green.opacity(0.4))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(level.title).font(FATypography.sans(16, .medium, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                    Text(level.body).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .bottom, spacing: 3) {
+                    ForEach(0..<5, id: \.self) { j in
+                        Capsule().fill(HomeTheme.day.green.opacity(j <= index ? 1 : 0.2))
+                            .frame(width: 4, height: CGFloat(8 + j * 5))
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            .profileRowLine()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The onboarding's activity cards: they rise in one after another (55 ms apart) and give a little when selected.
 struct ActivityCard: View {
     let index: Int
     let level: ActivityLevel

@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// Help & FAQ (the Expo `profile-help.tsx`): search, three categories of expandable questions,
-/// and the green "Still need help?" card into Messages.
+/// and the "Still need help?" card into Messages.
 struct HelpView: View {
     @Environment(AppRouter.self) private var router
     @State private var search = ""
     @State private var open: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var filtered: [FAQCategory] {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -17,93 +18,76 @@ struct HelpView: View {
     }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                BackLink(title: String(localized: "settings.help", defaultValue: "Help & FAQ"))
-
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(ProfilePalette.muted)
-                    TextField(String(localized: "help.search", defaultValue: "Search questions..."), text: $search)
-                        .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(ProfilePalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(search.isEmpty ? ProfilePalette.hairline : FAColor.forestSoft, lineWidth: 1.5) }
-                .padding(.top, 6).padding(.bottom, 20)
-
-                ForEach(filtered) { cat in
-                    SurfaceCard(padding: 16) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 10) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex: 0x4A8A5C, opacity: 0.13))
-                                    Image(systemName: cat.symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
-                                }
-                                .frame(width: 32, height: 32)
-                                Text(cat.title).font(FATypography.sans(15, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                            }
-                            .padding(.bottom, 4)
-                            ForEach(Array(cat.items.enumerated()), id: \.element.id) { i, item in
-                                let key = cat.id + "/" + item.id
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        if open.contains(key) { open.remove(key) } else { open.insert(key) }
-                                    }
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        HStack(alignment: .top, spacing: 10) {
-                                            Text(item.question).font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).lineSpacing(4)
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                            Image(systemName: open.contains(key) ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(ProfilePalette.muted).padding(.top, 2)
-                                        }
-                                        if open.contains(key) {
-                                            Text(item.answer).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted).lineSpacing(5)
-                                        }
-                                    }
-                                    .multilineTextAlignment(.leading)
-                                    .padding(.vertical, 13)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .overlay(alignment: .bottom) {
-                                    if i < cat.items.count - 1 { Rectangle().fill(ProfilePalette.hairline).frame(height: 1) }
-                                }
-                            }
-                        }
-                    }
-                    .padding(.bottom, 14)
-                }
-
-                if filtered.isEmpty {
-                    Text(String(localized: "help.noResults", defaultValue: "No results for \"\(search)\""))
-                        .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted)
-                        .frame(maxWidth: .infinity).padding(.vertical, 40)
-                }
-
-                Button { router.profilePath.append(.messages) } label: {
-                    HStack(spacing: 12) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(FAColor.cream.opacity(0.18))
-                            Image(systemName: "bubble.left").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.cream)
-                        }
-                        .frame(width: 36, height: 36)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(String(localized: "help.stillNeed", defaultValue: "Still need help?")).font(FATypography.sans(14, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.cream)
-                            Text(String(localized: "help.stillNeed.sub", defaultValue: "Send a message to your nutritionist")).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(FAColor.cream.opacity(0.75))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(18)
-                    .background(LinearGradient(colors: [FAColor.forestSoft, FAColor.forest], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 4)
+        QuietPage {
+            QuietTop(title: String(localized: "settings.help", defaultValue: "Help & FAQ"))
+            searchField
+            ForEach(filtered) { cat in category(cat) }
+            if filtered.isEmpty {
+                Text(String(localized: "help.noResults", defaultValue: "No results for \"\(search)\""))
+                    .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    .frame(maxWidth: .infinity).padding(.vertical, 40)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, FASpacing.navBarClearance)
+            stillNeedHelp
         }
-        .scrollDismissesKeyboard(.interactively)
-        .faWall()
-        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").font(.system(size: 16)).foregroundStyle(HomeTheme.day.muted)
+                .accessibilityHidden(true)
+            TextField(String(localized: "help.search", defaultValue: "Search questions..."), text: $search)
+                .font(FATypography.sans(17, relativeTo: .body))
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 18).padding(.vertical, 6)
+        .frame(minHeight: 56)
+        .background(Color.white.opacity(0.8), in: Capsule())
+        .overlay { Capsule().strokeBorder(HomeTheme.day.green.opacity(search.isEmpty ? 0.16 : 0.6), lineWidth: 1) }
+        .padding(.top, 18)
+    }
+
+    private func category(_ cat: FAQCategory) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FuelHeading(cat.title).padding(.top, 30).padding(.bottom, 4)
+            ForEach(cat.items) { item in question(item, key: cat.id + "/" + item.id) }
+        }
+    }
+
+    private func question(_ item: FAQCategory.Item, key: String) -> some View {
+        let isOpen = open.contains(key)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    if isOpen { open.remove(key) } else { open.insert(key) }
+                }
+            } label: {
+                QuietRow(title: item.question, rule: false) { PlanChevron(symbol: isOpen ? "chevron.down" : "chevron.right") }
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? String(localized: "quiet.expanded", defaultValue: "Expanded") : String(localized: "quiet.collapsed", defaultValue: "Collapsed"))
+            if isOpen {
+                Text(item.answer).font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted).lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 14)
+            }
+            PlanRule()
+        }
+    }
+
+    /// The way to a person: the website's orb solving like a Rubik's cube, top right of the card.
+    private var stillNeedHelp: some View {
+        Button { router.profilePath.append(.messages) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                FineArt(.cube)
+                    .frame(width: 160, height: 160)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                Text(String(localized: "help.stillNeed", defaultValue: "Still need help?")).font(FATypography.display(26, relativeTo: .title2))
+                Text(String(localized: "help.stillNeed.sub", defaultValue: "Send a message to your nutritionist")).font(FATypography.sans(15, relativeTo: .subheadline))
+            }
+            .multilineTextAlignment(.leading)
+            .planDeep(.green)
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 30)
     }
 }

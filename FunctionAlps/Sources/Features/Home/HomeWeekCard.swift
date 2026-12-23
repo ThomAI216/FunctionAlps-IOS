@@ -15,7 +15,7 @@ struct HomeWeekCard: View {
     var body: some View {
         let sections = dependencies.schedule.week()
         if !sections.isEmpty {
-            FACard {
+            VStack(spacing: 0) {
               VStack(alignment: .leading, spacing: 10) {
                 Text(String(localized: "home.week.title", defaultValue: "Your week"))
                     .font(FATypography.headline).foregroundStyle(FAColor.ink)
@@ -30,6 +30,7 @@ struct HomeWeekCard: View {
               }
               .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .fuelPane(radius: 28)
         }
     }
 }

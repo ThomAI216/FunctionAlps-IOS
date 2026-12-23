@@ -17,83 +17,62 @@ struct SentTrackView: View {
     private var opened: Int { items.filter { $0.openedAt != nil }.count }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if !loaded {
-                    FALoadingState()
-                } else if items.isEmpty && tracks.isEmpty {
-                    FAEmptyState(
-                        title: String(localized: "pathway.empty.title", defaultValue: "Your Pathway is on its way"),
-                        message: String(localized: "pathway.empty.body", defaultValue: "When your practitioner answers you with something to read or try, it lands here.")
-                    )
-                } else {
-                    ForEach(tracks) { track in
-                        PersonalTrackCard(track: track, unopened: PersonalTrackLogic.unopened(track, openedSlugs: openedSlugs).count) {
-                            router.libraryPath.append(.personalTrack(track.id))
-                        }
-                    }
-                    if !items.isEmpty {
-                        hero
-                        list
-                    }
-                }
+        LibraryScene(look: .protein, backLabel: String(localized: "library.title", defaultValue: "Library"), heroHeight: 320) {
+            LibraryHeroArt(kind: .mind, width: 230, height: 230)
+        } head: {
+            LibraryHeroTitle(title: PathwayCopy.title)
+            if let intro, let sentence = PathwayLogic.sentence(intro.basis) {
+                Text(sentence).font(FATypography.sans(15, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(PathwayCopy.eyebrow).font(FATypography.sans(15, relativeTo: .subheadline))
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .padding(.bottom, FASpacing.navBarClearance)
+        } sheet: {
+            content
         }
-        .faWall()
         .navigationTitle(PathwayCopy.title)
-        .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
     }
 
-    private var hero: some View {
-        FACard(padded: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                // The cover carries only what is new; "Curated for you" is the eyebrow below (once, not twice).
-                PillarCover(pillar: "foundations", height: 120,
-                            badge: items.count > opened ? String(localized: "library.sent.newCount", defaultValue: "\(items.count - opened) new") : nil,
-                            badgeTone: .new)
-                ProgressHairline(pct: items.isEmpty ? 0 : Int((Double(opened) / Double(items.count) * 100).rounded()))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(PathwayCopy.eyebrow.uppercased())
-                        .font(FATypography.sans(9, .bold, relativeTo: .caption2)).tracking(1.2).foregroundStyle(FALibraryColor.gold)
-                    Text(PathwayCopy.title)
-                        .font(FATypography.display(23, relativeTo: .title2)).foregroundStyle(FAColor.charcoal)
-                    if let intro, let sentence = PathwayLogic.sentence(intro.basis) {
-                        Text(sentence)
-                            .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(Color(hex: 0x4A4A42)).lineSpacing(2)
-                    }
-                    if let focus = intro?.focus {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(String(localized: "pathway.focus", defaultValue: "Your focus").uppercased())
-                                .font(FATypography.sans(8.5, .bold, relativeTo: .caption2)).tracking(1.1).foregroundStyle(FAColor.forest)
-                            Text(focus).font(FATypography.display(15, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal)
-                        }
-                        .padding(11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(FAColor.forestGlow, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .padding(.top, 4)
-                    }
-                    Text(PathwayCopy.count(items.count, opened: opened))
-                        .font(FATypography.sans(10.5, .bold, relativeTo: .caption2)).foregroundStyle(FAColor.forest).padding(.top, 4)
+    @ViewBuilder
+    private var content: some View {
+        if !loaded {
+            FALoadingState()
+        } else if items.isEmpty && tracks.isEmpty {
+            FAEmptyState(
+                title: String(localized: "pathway.empty.title", defaultValue: "Your Pathway is on its way"),
+                message: String(localized: "pathway.empty.body", defaultValue: "When your practitioner answers you with something to read or try, it lands here.")
+            )
+        } else {
+            if let focus = intro?.focus {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(String(localized: "pathway.focus", defaultValue: "Your focus"))
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                    Text(focus).font(FATypography.display(26, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
                 }
-                .padding(14)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 22)
             }
-            .clipShape(RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous))
+            VStack(spacing: 12) {
+                ForEach(tracks) { track in
+                    PersonalTrackCard(track: track, unopened: PersonalTrackLogic.unopened(track, openedSlugs: openedSlugs).count) {
+                        router.libraryPath.append(.personalTrack(track.id))
+                    }
+                }
+            }
+            if !items.isEmpty { list }
         }
     }
 
     private var list: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(String(localized: "pathway.items", defaultValue: "Chosen for you"))
-                .font(FATypography.display(16.5, relativeTo: .headline)).foregroundStyle(FAColor.ink).padding(.top, 6)
+        VStack(alignment: .leading, spacing: 0) {
+            LibrarySectionHead(title: String(localized: "pathway.items", defaultValue: "Chosen for you"),
+                               note: PathwayCopy.count(items.count, opened: opened))
             ForEach(items) { r in
                 SentResourceRow(resource: r) { open(r) }
             }
         }
+        .padding(.top, tracks.isEmpty ? 0 : 34)
     }
 
     private func open(_ r: MessageResource) {
@@ -126,7 +105,7 @@ enum PathwayCopy {
     }
 }
 
-/// The Library's card for the Pathway: the same card family as a track.
+/// The Library's card for the Pathway: what was sent, how much of it is opened.
 struct SentTrackCard: View {
     let items: [MessageResource]
     let onPress: () -> Void
@@ -134,30 +113,28 @@ struct SentTrackCard: View {
     var body: some View {
         let opened = items.filter { $0.openedAt != nil }.count
         let unopened = items.count - opened
+        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
         Button(action: onPress) {
-            FACard(padded: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    PillarCover(pillar: "foundations", height: 96,
-                                badge: unopened > 0 ? String(localized: "library.sent.newCount", defaultValue: "\(unopened) new") : PathwayCopy.eyebrow,
-                                badgeTone: unopened > 0 ? .new : .plain)
-                    ProgressHairline(pct: items.isEmpty ? 0 : Int((Double(opened) / Double(items.count) * 100).rounded()))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(PathwayCopy.eyebrow.uppercased())
-                            .font(FATypography.sans(8.5, .bold, relativeTo: .caption2)).tracking(1.1).foregroundStyle(FALibraryColor.gold)
-                        Text(PathwayCopy.title)
-                            .font(FATypography.display(15, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal).lineLimit(2).multilineTextAlignment(.leading)
-                        HStack {
-                            Text(PathwayCopy.count(items.count, opened: opened))
-                                .font(FATypography.sans(9.5, relativeTo: .caption2)).foregroundStyle(FAColor.stone)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(FAColor.stoneLight)
-                        }
-                        .padding(.top, 4)
-                    }
-                    .padding(10)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous))
+            VStack(alignment: .leading, spacing: 8) {
+                if unopened > 0 { LibraryPill(text: String(localized: "library.sent.newCount", defaultValue: "\(unopened) new")) }
+                Text(PathwayCopy.title).font(FATypography.display(22, relativeTo: .title3))
+                Text(PathwayCopy.count(items.count, opened: opened)).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(0.92)
+                LibraryHeroProgress(fraction: items.isEmpty ? 0 : Double(opened) / Double(items.count))
+                    .frame(maxWidth: 170).padding(.top, 4)
             }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(Color.white)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack(alignment: .bottomTrailing) {
+                    FuelGround(.night)
+                    FineArt(.voice).frame(width: 170, height: 60)
+                }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(PathwayCopy.title)

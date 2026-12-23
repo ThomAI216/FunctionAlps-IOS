@@ -6,9 +6,12 @@ import Security
 /// never migrated to another device via backup (PRD §17, §30).
 struct Keychain: Sendable {
     let service: String
+    /// The access group items are kept in; nil = the app's own.
+    let group: String?
 
-    init(service: String = (Bundle.main.bundleIdentifier ?? "com.functionalps.patient") + ".keychain") {
+    init(service: String = (Bundle.main.bundleIdentifier ?? "com.functionalps.patient") + ".keychain", group: String? = nil) {
         self.service = service
+        self.group = group
     }
 
     enum KeychainError: Error, Equatable {
@@ -16,11 +19,13 @@ struct Keychain: Sendable {
     }
 
     private func baseQuery(_ account: String) -> [String: Any] {
-        [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
+        if let group { query[kSecAttrAccessGroup as String] = group }
+        return query
     }
 
     func read(_ account: String) throws -> Data? {

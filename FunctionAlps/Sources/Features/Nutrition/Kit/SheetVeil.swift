@@ -1,7 +1,8 @@
 import SwiftUI
 
-// A page whose sheet slides over its colour: once the sheet is under the clock, the page keeps a strip of cream there, so its
-// words never run through the time and the battery.
+// A page whose sheet slides over its colour: once the sheet is under the clock, the page keeps a strip of clear glass there, so
+// its words never run through the time and the battery. The glass takes the page's own colour and melts into it: never a white band
+// (owner, 2026-12-23).
 
 /// Said by a page's sheet: its top has gone under the status bar.
 struct SheetUnderClock: PreferenceKey {
@@ -20,10 +21,23 @@ extension View {
     }
 
     /// On the page that scrolls it, outside `ignoresSafeArea`.
-    func clockVeil() -> some View { modifier(ClockVeil()) }
+    func clockVeil(dark: Bool = false) -> some View { modifier(ClockVeil(dark: dark)) }
+
+    /// On the coloured top of a scrolling page: pulling the page down makes it grow, so its edge never shows.
+    func stretchesOnPull() -> some View {
+        visualEffect { content, proxy in
+            let pull = max(0, proxy.frame(in: .scrollView).minY)
+            let tall = max(1, proxy.size.height)
+            return content.scaleEffect((tall + pull) / tall, anchor: .bottom)
+        }
+    }
+
+    /// On the content of an up-and-down page: exactly as wide as the screen, so a wide row can never let the page slide sideways.
+    func steadyWidth() -> some View { containerRelativeFrame(.horizontal, alignment: .top) }
 }
 
 private struct ClockVeil: ViewModifier {
+    var dark = false
     @State private var under = false
 
     func body(content: Content) -> some View {
@@ -32,8 +46,13 @@ private struct ClockVeil: ViewModifier {
                 Task { @MainActor in under = value }
             }
             .overlay(alignment: .top) {
-                Color.clear.frame(height: 0)
-                    .background(HomeTheme.day.sheetTop.opacity(0.96), ignoresSafeAreaEdges: .top)
+                GeometryReader { geo in
+                    Rectangle().fill(.ultraThinMaterial)
+                        .environment(\.colorScheme, dark ? .dark : .light)
+                        .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                        .frame(height: geo.safeAreaInsets.top + 18)
+                        .offset(y: -geo.safeAreaInsets.top)
+                }
                     .opacity(under ? 1 : 0)
                     .animation(.easeOut(duration: 0.18), value: under)
                     .allowsHitTesting(false)

@@ -44,6 +44,8 @@ enum Showcase {
         /// The new MORNING check-in (owner-validated 2026-11-12): the top (sleep + "Feeling for the day"), the bottom (reveal row,
         /// the note, the yesterday prompt) and the two old end screens.
         case morningTop = "morning-top", morningBottom = "morning-bottom", morningYesterday = "morning-yesterday"
+        /// The morning told to Orbi (2026-12-23): he offers it, the cards arrive while the member talks, and the end.
+        case talkOffer = "talk-offer", talkLive = "talk-live", talkOver = "talk-over"
         case morningEndGreen = "morning-end-green", morningEndLowEnergy = "morning-end-lowenergy"
         /// Today's focus (owner-approved matrix, 2026-11-12): Home's card on P1 · P5 (with the practitioner line) · G1, the habit-choice
         /// sheet, an action opened from it (the two focus buttons), the kickoff morning routine (first step, finish) and the evening follow-up.
@@ -56,6 +58,8 @@ enum Showcase {
         /// The same row past its deadline (Missed), finished after it (Done late), and a Foundation Track member's Home with it.
         /// The editorial Home (2026-12-22) at midday, before a workout and in the evening; the quick check-in; the two workout pages.
         case homeMidday = "home-midday", homeTraining = "home-training", homeEvening = "home-evening", homeEveningBottom = "home-evening-bottom"
+        /// The Home Screen's widgets at their real sizes (`-FAPage small|medium|medium-2|large|large-2|large-3|lock`), and what they open in the app.
+        case widgets, orbiAsk = "orbi-ask", orbiSupplements = "orbi-supplements"
         /// Home at its food: the next planned meal at midday and in the evening, and the scan for a member without a plan.
         case homeRecipe = "home-recipe", homeRecipeEvening = "home-recipe-evening", homeScan = "home-scan"
         /// Home at its day card in the morning, the whole card in view.
@@ -96,6 +100,9 @@ enum Showcase {
     }
 
     static let nutritionPage: String? = argument("-FAPage")
+
+    /// The minute of the day the widgets pretend it is, for the shots of the simulator's own Home Screen.
+    static let widgetMinute: Int? = argument("-FAWidgetMinute").flatMap(Int.init)
 
     /// The food score whose page opens by itself, for its two scenes.
     static var scoreKind: MealScoreKind? {
@@ -141,6 +148,8 @@ enum Showcase {
         default: false
         }
     }
+
+    static var isTalkShot: Bool { screen == .talkOffer || screen == .talkLive || screen == .talkOver }
 
     /// The three morning check-in shots (a first morning, answers in progress).
     static var isMorningShot: Bool {
@@ -188,13 +197,15 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening, .widgets: "functionalps://home"
+        case .orbiAsk: "functionalps://orbi"
+        case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
         case .focusKickoff, .focusKickoffDone: "functionalps://focus/kickoff"
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.
         case .focusPageP1, .focusPageP5, .focusP1, .focusP5, .focusG1, .focusSheet: "functionalps://focus/today"
         case .focusEvening: "functionalps://checkin/evening"
-        case .morningTop, .morningBottom, .morningYesterday: "functionalps://checkin/morning"
+        case .morningTop, .morningBottom, .morningYesterday, .talkOffer, .talkLive, .talkOver: "functionalps://checkin/morning"
         case .habitPage, .habitFirst: "functionalps://habit/\(ShowcaseHabits.pageKey)"
         case .trackCard: "functionalps://foundation/card/\(ShowcaseTrack.cardId)/\(ShowcaseTrack.face)"
         case .trackRead: "functionalps://foundation/read/\(ShowcaseTrack.slug)"

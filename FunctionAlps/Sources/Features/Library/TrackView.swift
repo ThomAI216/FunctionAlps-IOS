@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Track page — the members TrackHero + lesson list at phone scale: cover band, "why this is in
-/// your plan" (priority tracks only), continue CTA, then the lesson rows (done ✓ · now · open · locked).
+/// Track page: the title and progress on the colour field, then "why this is in your plan" (priority tracks only),
+/// the continue button and the numbered lesson rows (done ✓ · now · open · locked).
 struct TrackView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
@@ -12,28 +12,22 @@ struct TrackView: View {
     @State private var loaded = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if let track {
-                    hero(track)
-                    lessons(track)
-                } else if loaded {
-                    FAErrorState(title: String(localized: "library.track.unavailable", defaultValue: "This track isn't available"), message: "", retryTitle: String(localized: "library.back", defaultValue: "Back to the library")) { dismiss() }
-                } else {
-                    FALoadingState()
-                }
+        LibraryScene(look: LibraryTopicArt.look(for: track?.pillar), backLabel: String(localized: "library.title", defaultValue: "Library")) {
+            if let track { LibraryHeroArt(kind: LibraryTopicArt.art(for: track.pillar).kind, alignment: .top) }
+        } head: {
+            if let track { heading(track) }
+        } sheet: {
+            if let track {
+                intro(track)
+                lessons(track)
+            } else if loaded {
+                FAErrorState(title: String(localized: "library.track.unavailable", defaultValue: "This track isn't available"), message: "", retryTitle: String(localized: "library.back", defaultValue: "Back to the library")) { dismiss() }
+            } else {
+                FALoadingState()
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .padding(.bottom, FASpacing.navBarClearance)
         }
-        .faWall()
-        // The standard iOS navigation bar and its back button (owner, 2026-10-12: the small custom back control was poor):
-        // a 44 pt target that stays put while the page scrolls, VoiceOver and Dynamic Type for free, native swipe back.
-        // The title names this page in the next screen's back button; the bar itself stays empty (the hero has it).
+        // The title names this page for the next screen's back button.
         .navigationTitle(track?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text(verbatim: "") } }
         .task(id: slug) { await load() }
     }
 
@@ -46,94 +40,110 @@ struct TrackView: View {
         priority = bundle.prioritySlugs.contains(slug)
     }
 
-    private func hero(_ t: TrackWithProgress) -> some View {
+    @ViewBuilder
+    private func heading(_ t: TrackWithProgress) -> some View {
+        if let label = t.state == .locked ? (t.lockLabel ?? String(localized: "library.locked", defaultValue: "Locked")) : t.badge.label {
+            LibraryPill(text: label)
+        }
+        LibraryHeroTitle(eyebrow: eyebrow(t), title: t.title)
+        if t.state != .locked, t.total > 0 {
+            LibraryHeroProgress(fraction: Double(t.pct) / 100).padding(.top, 10)
+            Text(String(localized: "library.lessons.done", defaultValue: "\(t.done) of \(t.total)"))
+                .font(FATypography.sans(15, relativeTo: .footnote))
+        }
+    }
+
+    /// "Sleep · 6 lessons".
+    private func eyebrow(_ t: TrackWithProgress) -> String {
+        let pillar: String = t.pillar.prefix(1).uppercased() + String(t.pillar.dropFirst())
+        let count = String(localized: "library.lessons.count", defaultValue: "\(t.total) lessons")
+        return "\(pillar) · \(count)"
+    }
+
+    @ViewBuilder
+    private func intro(_ t: TrackWithProgress) -> some View {
         let first = LibraryLogic.firstOpenIndex(t.lessons)
         let resume = t.lessons.isEmpty ? nil : t.lessons[min(first, t.lessons.count - 1)]
-        return FACard(padded: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                PillarCover(pillar: t.pillar, height: 120, badge: t.state == .locked ? nil : t.badge.label, badgeTone: t.badge.tone,
-                            lockLabel: t.state == .locked ? (t.lockLabel ?? String(localized: "library.locked", defaultValue: "Locked")) : nil, cover: t.cover)
-                ProgressHairline(pct: t.pct)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("\(t.pillar) · \(String(localized: "library.lessons.count", defaultValue: "\(t.total) lessons"))".uppercased())
-                        .font(FATypography.sans(9, .bold, relativeTo: .caption2)).tracking(1.2).foregroundStyle(FALibraryColor.gold)
-                    Text(t.title).font(FATypography.display(21, relativeTo: .title2)).foregroundStyle(FAColor.charcoal)
-                    if !t.description.isEmpty {
-                        Text(t.description).font(FATypography.sans(12, relativeTo: .footnote)).foregroundStyle(FAColor.stone)
-                    }
-                    if priority {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(String(localized: "library.why.kicker", defaultValue: "Why this is in your plan").uppercased()).font(FATypography.sans(8.5, .bold, relativeTo: .caption2)).tracking(1.1).foregroundStyle(FAColor.forest)
-                            Text(String(localized: "library.why.body", defaultValue: "Your practitioner put this first for you · start here before the rest.")).font(FATypography.sans(11.5, relativeTo: .caption)).foregroundStyle(Color(hex: 0x4A4A42))
-                        }
-                        .padding(11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(FAColor.forestGlow, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .padding(.top, 6)
-                    }
-                    if t.state != .locked, t.total > 0, t.state != .completed, let resume {
-                        Button { router.libraryPath.append(.read(resume.contentSlug)) } label: {
-                            Text(t.done > 0 ? String(localized: "library.continue.cta", defaultValue: "Continue · lesson \(first + 1) of \(t.total)") : String(localized: "library.start", defaultValue: "Start the track"))
-                                .font(FATypography.sans(12.5, .bold, relativeTo: .footnote)).foregroundStyle(FAColor.cream)
-                                .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(FAColor.forest, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 8)
-                    }
-                }
-                .padding(15)
+        VStack(alignment: .leading, spacing: 16) {
+            if !t.description.isEmpty {
+                Text(t.description).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .clipShape(RoundedRectangle(cornerRadius: FACornerRadius.glass, style: .continuous))
+            if priority {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(String(localized: "library.why.kicker", defaultValue: "Why this is in your plan"))
+                        .font(FATypography.display(26, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(String(localized: "library.why.body", defaultValue: "Your practitioner put this first for you · start here before the rest."))
+                        .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if t.state != .locked, t.total > 0, t.state != .completed, let resume {
+                FuelButton(title: t.done > 0 ? String(localized: "library.continue.cta", defaultValue: "Continue · lesson \(first + 1) of \(t.total)") : String(localized: "library.start", defaultValue: "Start the track")) {
+                    router.libraryPath.append(.read(resume.contentSlug))
+                }
+            }
         }
+        .padding(.bottom, 8)
     }
 
     /// The WHOLE TRACK decides whether its rows carry a preview, not each row.
     private func lessons(_ t: TrackWithProgress) -> some View {
         let first = LibraryLogic.firstOpenIndex(t.lessons)
         let illustrated = t.lessons.contains { $0.coverURL != nil }
-        return FACard(padded: false) {
-            VStack(spacing: 0) {
-                ForEach(Array(t.lessons.enumerated()), id: \.element.id) { i, l in
-                    let access: LessonAccess = t.state == .locked ? .locked : LibraryLogic.lessonAccess(index: i, first: first)
-                    Button { router.libraryPath.append(.read(l.contentSlug)) } label: {
-                        HStack(spacing: 10) {
-                            if illustrated { ArticleCoverSlot(pillar: t.pillar, trackCover: t.cover, coverURL: l.coverURL, radius: 8) }
-                            statusDot(access, index: i)
-                            Text(l.title).font(FATypography.display(13.5, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal).lineLimit(illustrated ? 2 : 1).multilineTextAlignment(.leading)
-                            Spacer(minLength: 6)
-                            Text(accessLabel(access)).font(FATypography.sans(10, .bold, relativeTo: .caption2)).foregroundStyle(accessColor(access))
+        return VStack(spacing: 0) {
+            ForEach(Array(t.lessons.enumerated()), id: \.element.id) { i, l in
+                let access: LessonAccess = t.state == .locked ? .locked : LibraryLogic.lessonAccess(index: i, first: first)
+                Button { router.libraryPath.append(.read(l.contentSlug)) } label: {
+                    VStack(spacing: 0) {
+                        HStack(spacing: 14) {
+                            Text(verbatim: "\(i + 1)").font(.system(size: 30, weight: .light)).monospacedDigit()
+                                .foregroundStyle(access == .current ? HomeTheme.day.green : HomeTheme.day.muted)
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .frame(width: 38, alignment: .leading)
+                                .accessibilityHidden(true)
+                            if illustrated { ArticleCoverSlot(pillar: t.pillar, trackCover: t.cover, coverURL: l.coverURL, width: 56, height: 44, radius: 10) }
+                            Text(l.title).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            mark(access)
                         }
-                        .padding(.horizontal, illustrated ? 10 : 13)
-                        .padding(.vertical, illustrated ? 8 : 12)
+                        .frame(minHeight: 40)
+                        .padding(.vertical, 12)
                         .opacity(access == .locked ? 0.55 : 1)
-                        .contentShape(Rectangle())
+                        if i < t.lessons.count - 1 { PlanRule() }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(access == .locked)
-                    if i < t.lessons.count - 1 { Divider().overlay(Color(hex: 0x1A1A16, opacity: 0.06)) }
+                    .contentShape(Rectangle())
                 }
-                if t.lessons.isEmpty {
-                    Text(String(localized: "library.track.empty", defaultValue: "The lessons for this track are being written · check back soon."))
-                        .font(FATypography.sans(12, relativeTo: .footnote)).foregroundStyle(FAColor.stone).multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity).padding(18)
-                }
+                .buttonStyle(.plain)
+                .disabled(access == .locked)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(["\(i + 1)", l.title, accessLabel(access)].filter { !$0.isEmpty }.joined(separator: ". "))
+                .accessibilityAddTraits(.isButton)
+            }
+            if t.lessons.isEmpty {
+                Text(String(localized: "library.track.empty", defaultValue: "The lessons for this track are being written · check back soon."))
+                    .font(FATypography.sans(15, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity).padding(18)
             }
         }
     }
 
-    private func statusDot(_ access: LessonAccess, index: Int) -> some View {
-        ZStack {
-            Circle().fill(access == .done ? FAColor.forest : access == .current ? FALibraryColor.goldMist : FALibraryColor.warm)
-            Circle().strokeBorder(access == .done ? FAColor.forest : access == .current ? FALibraryColor.gold : Color(hex: 0x1A1A16, opacity: 0.1), lineWidth: 1)
-            switch access {
-            case .done: Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
-            case .locked: Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(FALibraryColor.stoneLight)
-            default: Text("\(index + 1)").font(FATypography.sans(10.5, .bold, relativeTo: .caption2)).foregroundStyle(access == .current ? FALibraryColor.gold : FALibraryColor.stoneLight)
-            }
+    @ViewBuilder
+    private func mark(_ access: LessonAccess) -> some View {
+        switch access {
+        case .done:
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 24)).foregroundStyle(HomeTheme.day.green)
+        case .current:
+            Text(accessLabel(access)).font(FATypography.sans(14, .semibold, relativeTo: .footnote)).foregroundStyle(Color.white)
+                .padding(.horizontal, 14).padding(.vertical, 6)
+                .background(HomeTheme.day.button, in: Capsule())
+        case .open:
+            PlanChevron()
+        case .locked:
+            PlanChevron(symbol: "lock.fill")
         }
-        .frame(width: 26, height: 26)
-        .accessibilityHidden(true)
     }
 
     private func accessLabel(_ a: LessonAccess) -> String {
@@ -142,13 +152,6 @@ struct TrackView: View {
         case .current: String(localized: "library.lesson.now", defaultValue: "Now")
         case .open: String(localized: "library.lesson.open", defaultValue: "Open")
         case .locked: ""
-        }
-    }
-    private func accessColor(_ a: LessonAccess) -> Color {
-        switch a {
-        case .done: FAColor.forestSoft
-        case .current: FALibraryColor.gold
-        default: FALibraryColor.stoneLight
         }
     }
 }

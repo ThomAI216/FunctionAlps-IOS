@@ -53,6 +53,10 @@ struct CheckinCard: View {
     let kind: SignalKind
     let dark: Bool
     @Binding var open: Bool
+    /// While the member talks: the answer and what they said about it, without the questions.
+    var brief = false
+    /// Several cards on one screen: the name, the number and the slider, without the drawing.
+    var slim = false
 
     private var step: Int? { model.step(kind) }
     private var ink: CheckinCardInk { CheckinCardInk(kind: kind, waiting: step == nil, dark: dark) }
@@ -69,12 +73,17 @@ struct CheckinCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     CheckinCardName(kind: kind, heard: isHeard)
                     Spacer(minLength: 0)
-                    if !wordIsLarge { Text(word).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(ink.soft) }
+                    if slim || !wordIsLarge { Text(word).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(ink.soft) }
+                    if slim { number(size: 30) }
                 }
-                if kind == .stress { gaugeRow } else if hasRing { ringRow } else { numberRow }
+                if slim { EmptyView() } else if kind == .stress { gaugeRow } else if hasRing { ringRow } else { numberRow }
                 CheckinSlider(label: SignalText.title(kind), value: shown, spoken: shown.map { "\($0), \(word)" } ?? "", ink: ink, shines: kind == .energy) { model.set(kind, kind.shown($0)) }
-                CheckinDayLine(kind: kind, trail: model.trail(kind), again: model.canMoveAgain(kind), ink: ink)
-                CheckinMore(model: model, kind: kind, ink: ink, open: $open)
+                if brief {
+                    if let said = model.sheet.said(kind) { Text(said).font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
+                } else {
+                    CheckinDayLine(kind: kind, trail: model.trail(kind), again: model.canMoveAgain(kind), ink: ink)
+                    CheckinMore(model: model, kind: kind, ink: ink, open: $open)
+                }
             }
         }
         .accessibilityElement(children: .contain)

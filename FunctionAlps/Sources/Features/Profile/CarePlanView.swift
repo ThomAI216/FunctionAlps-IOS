@@ -24,11 +24,10 @@ struct CarePlanView: View {
                         FALoadingState(message: String(localized: "careplan.loading", defaultValue: "Loading your plan…"))
                             .frame(maxWidth: .infinity).padding(.top, 40)
                     case .failed(let message):
-                        FACard {
-                            FAErrorState(title: String(localized: "plan.error.title", defaultValue: "Couldn't load your plan"), message: message) {
-                                Task { await habits.retry() }
-                            }
+                        FAErrorState(title: String(localized: "plan.error.title", defaultValue: "Couldn't load your plan"), message: message) {
+                            Task { await habits.retry() }
                         }
+                        .fuelPane(radius: 36)
                     case .loaded(let plan):
                         content(plan)
                     }
@@ -43,7 +42,7 @@ struct CarePlanView: View {
             #endif
             }
         }
-        .faWall()
+        .fuelSheet()
         .toolbar(.hidden, for: .navigationBar)
         // Re-run when the day's plan finishes loading: a single `.task` could be cancelled while the page is
         // being pushed (a deep link lands here at launch) and then never run again, leaving every clinician
@@ -75,15 +74,14 @@ struct CarePlanView: View {
             // A draft exists but is not released: blurred, no content (Thomas, 2026-11-11).
             DraftPlanPreparingView()
         } else if plan.header == nil {
-            FACard {
-                PlanLockedArea(reason: .awaitingCall(dependencies.habits.nextCall)) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        PlanPlaceholderLines(lines: 3)
-                        PlanPlaceholderLines(lines: 4)
-                        PlanPlaceholderLines(lines: 1, chips: true)
-                    }
+            PlanLockedArea(reason: .awaitingCall(dependencies.habits.nextCall)) {
+                VStack(alignment: .leading, spacing: 18) {
+                    PlanPlaceholderLines(lines: 3)
+                    PlanPlaceholderLines(lines: 4)
+                    PlanPlaceholderLines(lines: 1, chips: true)
                 }
             }
+            .fuelPane(radius: 36)
         } else {
             intro(plan, week: week)
             objective(plan)
@@ -101,8 +99,8 @@ struct CarePlanView: View {
         let articles = PlanPageLogic.articles(plan)
         if !articles.isEmpty { reading(articles) }
         Text(String(localized: "careplan.updateNote", defaultValue: "Care plan is updated after each appointment by your practitioner."))
-            .font(FATypography.sans(13, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.forest)
-            .faFrost(cornerRadius: 14, horizontal: 14, vertical: 12)
+            .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Sections
@@ -118,19 +116,18 @@ struct CarePlanView: View {
             .compactMap { $0 }.filter { !$0.isEmpty }
         if !parts.isEmpty {
             Text(parts.joined(separator: " · "))
-                .font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                .faFrost(cornerRadius: 12, horizontal: 12, vertical: 7)
+                .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     /// A plan area the clinician has not written yet: its heading, then the blurred stand-in.
     private func locked(_ title: String, lines: Int, chips: Bool = false) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 8) {
-                label(title)
-                PlanLockedArea(reason: .notDefinedYet) { PlanPlaceholderLines(lines: lines, chips: chips) }
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            label(title)
+            PlanLockedArea(reason: .notDefinedYet) { PlanPlaceholderLines(lines: lines, chips: chips) }
         }
+        .fuelPane(radius: 36)
     }
 
     @ViewBuilder
@@ -146,22 +143,35 @@ struct CarePlanView: View {
         if line.isEmpty && approach.isEmpty {
             locked(String(localized: "careplan.objective", defaultValue: "Your objective"), lines: 3)
         } else {
-            FACard {
-                VStack(alignment: .leading, spacing: 10) {
-                    label(String(localized: "careplan.objective", defaultValue: "Your objective"))
-                    if !line.isEmpty {
-                        Text(line).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(FAColor.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if !approach.isEmpty {
-                        Text(String(localized: "careplan.approach", defaultValue: "How we'll get there"))
-                            .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.forest)
-                            .padding(.top, line.isEmpty ? 0 : 6)
-                        PlanProseView(text: approach, collapsible: true)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                if !line.isEmpty { objectiveHero(line) }
+                if !approach.isEmpty { approachPane(approach, titled: line.isEmpty) }
             }
         }
+    }
+
+    /// The objective in one sentence, on the living green ground: what the page is about.
+    private func objectiveHero(_ line: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "careplan.objective", defaultValue: "Your objective"))
+                .font(FATypography.sans(15, relativeTo: .callout))
+                .accessibilityAddTraits(.isHeader)
+            Text(line).font(FATypography.display(30, relativeTo: .title))
+                .fixedSize(horizontal: false, vertical: true)
+            FineArt(.ridge).frame(height: 140).padding(.horizontal, -20).padding(.bottom, -32)
+        }
+        .padding(.vertical, 12)
+        .planDeep(.green)
+    }
+
+    private func approachPane(_ approach: String, titled: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if titled { label(String(localized: "careplan.objective", defaultValue: "Your objective")) }
+            Text(String(localized: "careplan.approach", defaultValue: "How we'll get there"))
+                .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.forest)
+            PlanProseView(text: approach, collapsible: true)
+        }
+        .fuelPane(radius: 36)
     }
 
     @ViewBuilder
@@ -178,21 +188,20 @@ struct CarePlanView: View {
     private func journey(_ plan: HabitPlan, week: Int?) -> some View {
         let total = PlanPageLogic.totalWeeks(plan.phases)
         let planGoals = detail?.planGoals ?? []
-        return FACard {
-            VStack(alignment: .leading, spacing: 12) {
-                label(String(localized: "careplan.journey", defaultValue: "Your journey"))
-                if let week {
-                    Text(total.map { String(localized: "careplan.weekOf", defaultValue: "Week \(week) of \($0)") }
-                         ?? String(localized: "home.healthPlan.week", defaultValue: "Week \(week)"))
-                        .font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(FAColor.ink)
-                    if let total { PlanProgressBar(week: week, total: total) }
-                }
-                ForEach(Array(plan.phases.enumerated()), id: \.offset) { index, phase in
-                    phaseRow(phase, number: index + 1, state: PlanPageLogic.phaseState(phase, week: week),
-                             goals: planGoals.filter { $0.phaseKey == phase.phaseKey })
-                }
+        return VStack(alignment: .leading, spacing: 12) {
+            label(String(localized: "careplan.journey", defaultValue: "Your journey"))
+            if let week {
+                Text(total.map { String(localized: "careplan.weekOf", defaultValue: "Week \(week) of \($0)") }
+                     ?? String(localized: "home.healthPlan.week", defaultValue: "Week \(week)"))
+                    .font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(FAColor.ink)
+                if let total { PlanProgressBar(week: week, total: total) }
+            }
+            ForEach(Array(plan.phases.enumerated()), id: \.offset) { index, phase in
+                phaseRow(phase, number: index + 1, state: PlanPageLogic.phaseState(phase, week: week),
+                         goals: planGoals.filter { $0.phaseKey == phase.phaseKey })
             }
         }
+        .fuelPane(radius: 36)
     }
 
     /// One phase: its weeks and state, its title and summary (the whole arc is shown, the current one lit), and the
@@ -239,34 +248,32 @@ struct CarePlanView: View {
     }
 
     private func priorities(_ priorities: [String]) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 10) {
-                label(String(localized: "careplan.priorities", defaultValue: "This week's priorities"))
-                FlowLayout(spacing: 6) {
-                    ForEach(Array(priorities.enumerated()), id: \.offset) { _, priority in
-                        Text(priority)
-                            .font(FATypography.sans(13, .medium, relativeTo: .subheadline)).foregroundStyle(FAColor.forestDark)
-                            .padding(.horizontal, 11).padding(.vertical, 6)
-                            .background(FAColor.forestSoft.opacity(0.16), in: Capsule())
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            label(String(localized: "careplan.priorities", defaultValue: "This week's priorities"))
+            FlowLayout(spacing: 6) {
+                ForEach(Array(priorities.enumerated()), id: \.offset) { _, priority in
+                    Text(priority)
+                        .font(FATypography.sans(13, .medium, relativeTo: .subheadline)).foregroundStyle(FAColor.forestDark)
+                        .padding(.horizontal, 11).padding(.vertical, 6)
+                        .background(FAColor.forestSoft.opacity(0.16), in: Capsule())
                 }
             }
         }
+        .fuelPane(radius: 36)
     }
 
     private func actions(_ plan: HabitPlan) -> some View {
         let days = PlanPageLogic.week(plan)
         let totals = PlanPageLogic.weekTotals(days)
-        return FACard {
-            VStack(alignment: .leading, spacing: 12) {
-                if plan.activeHabits.isEmpty {
-                    label(String(localized: "careplan.actions", defaultValue: "My actions"))
-                    PlanLockedArea(reason: .noActions) { PlanPlaceholderLines(lines: 4) }
-                } else {
-                    actionsList(plan, days: days, totals: totals)
-                }
+        return VStack(alignment: .leading, spacing: 12) {
+            if plan.activeHabits.isEmpty {
+                label(String(localized: "careplan.actions", defaultValue: "My actions"))
+                PlanLockedArea(reason: .noActions) { PlanPlaceholderLines(lines: 4) }
+            } else {
+                actionsList(plan, days: days, totals: totals)
             }
         }
+        .fuelPane(radius: 36)
     }
 
     @ViewBuilder
@@ -290,7 +297,8 @@ struct CarePlanView: View {
                 NavigationLink(value: Route.actionBank) {
                     Label(String(localized: "bank.addOne", defaultValue: "Add a foundation action"), systemImage: "plus.circle")
                         .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.forest)
-                        .padding(.top, 4)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
     }
@@ -318,42 +326,42 @@ struct CarePlanView: View {
                     .accessibilityHidden(true)
             }
             .padding(.vertical, 4)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     private func sections(_ plan: CarePlan) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 14) {
-                label(String(localized: "careplan.detail", defaultValue: "The plan in detail"))
-                ForEach(plan.sections) { section in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            Image(systemName: section.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: section.colorHex))
-                                .frame(width: 28, height: 28)
-                                .background(Color(hex: section.colorHex, opacity: 0.13), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        VStack(alignment: .leading, spacing: 14) {
+            label(String(localized: "careplan.detail", defaultValue: "The plan in detail"))
+            ForEach(plan.sections) { section in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        Image(systemName: section.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: section.colorHex))
+                            .frame(width: 28, height: 28)
+                            .background(Color(hex: section.colorHex, opacity: 0.13), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .accessibilityHidden(true)
+                        Text(section.category).font(FATypography.sans(15, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                    }
+                    ForEach(section.items) { item in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: item.status == .completed ? "checkmark.circle" : item.status == .paused ? "pause.circle" : "circle")
+                                .font(.system(size: 14)).foregroundStyle(item.status == .completed ? FAColor.forestSoft : FAColor.inkMuted)
+                                .padding(.top, 2)
                                 .accessibilityHidden(true)
-                            Text(section.category).font(FATypography.sans(15, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
-                        }
-                        ForEach(section.items) { item in
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: item.status == .completed ? "checkmark.circle" : item.status == .paused ? "pause.circle" : "circle")
-                                    .font(.system(size: 14)).foregroundStyle(item.status == .completed ? FAColor.forestSoft : FAColor.inkMuted)
-                                    .padding(.top, 2)
-                                    .accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.text).font(FATypography.sans(13, relativeTo: .subheadline))
-                                        .foregroundStyle(item.status == .paused ? FAColor.inkSecondary : FAColor.ink).lineSpacing(4)
-                                    Text(itemStatus(item.status)).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                                }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.text).font(FATypography.sans(13, relativeTo: .subheadline))
+                                    .foregroundStyle(item.status == .paused ? FAColor.inkSecondary : FAColor.ink).lineSpacing(4)
+                                Text(itemStatus(item.status)).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
                             }
-                            .accessibilityElement(children: .combine)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
         }
+        .fuelPane(radius: 36)
     }
 
     private func itemStatus(_ status: CarePlan.Item.Status) -> String {
@@ -365,33 +373,35 @@ struct CarePlanView: View {
     }
 
     private func reading(_ articles: [(slug: String, title: String?)]) -> some View {
-        FACard {
-            VStack(alignment: .leading, spacing: 8) {
-                label(String(localized: "careplan.reading", defaultValue: "To read for your plan"))
-                ForEach(articles, id: \.slug) { article in
-                    NavigationLink(value: Route.read(article.slug)) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "book").font(.system(size: 14, weight: .semibold)).foregroundStyle(FAColor.forest)
-                                .frame(width: 32, height: 32)
-                                .background(FAColor.forestSoft.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                .accessibilityHidden(true)
-                            Text(article.title ?? String(localized: "action.read.fallback", defaultValue: "The article for this action"))
-                                .font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkMuted)
-                                .accessibilityHidden(true)
-                        }
-                        .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 8) {
+            label(String(localized: "careplan.reading", defaultValue: "To read for your plan"))
+            ForEach(articles, id: \.slug) { article in
+                NavigationLink(value: Route.read(article.slug)) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "book").font(.system(size: 14, weight: .semibold)).foregroundStyle(FAColor.forest)
+                            .frame(width: 32, height: 32)
+                            .background(FAColor.forestSoft.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .accessibilityHidden(true)
+                        Text(article.title ?? String(localized: "action.read.fallback", defaultValue: "The article for this action"))
+                            .font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FAColor.inkMuted)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
+        .fuelPane(radius: 36)
     }
 
     private func label(_ text: String) -> some View {
-        Text(text.uppercased()).font(FATypography.sans(10, .bold, relativeTo: .caption2)).tracking(0.9).foregroundStyle(FAColor.inkSecondary)
+        Text(text).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

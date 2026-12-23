@@ -164,4 +164,79 @@ struct CheckinPageModelTests {
         #expect(await model.flush())
         #expect(writes(backend) == ["gutUpsert:2026-09-02", "gutUpsert:2026-09-02"])
     }
+
+    // MARK: Told to Orbi
+
+    @Test("The card is there at the word, before anything was read, and its value comes at the pause")
+    func toldToOrbi() async {
+        let backend = RecordingBackend()
+        backend.extraction = { _ in .init(sliders: ["sleep.refreshed": 1]) }
+        let model = make(backend, .morning)
+        await model.load()
+        model.beginTalk()
+        model.listen(to: "j'ai mal dormi")
+        #expect(model.talkCards == [.sleep] && model.sheet.step(.sleep) == nil)
+        #expect(!backend.calls.contains { $0.hasPrefix("extract:") })
+        await model.pauseTalk("j'ai mal dormi")
+        #expect(model.sheet.slider("sleep.refreshed") == 25 && model.heard == [.sleep])
+    }
+
+    @Test("Several pauses read all the words each time and write them once in the note")
+    func oneNote() async {
+        let backend = RecordingBackend()
+        let model = make(backend, .morning)
+        await model.load()
+        model.edit { $0.note = "déjà écrit" }
+        model.beginTalk()
+        await model.pauseTalk("j'ai mal dormi")
+        await model.pauseTalk("j'ai mal dormi")
+        await model.endTalk("j'ai mal dormi mais ça va")
+        #expect(model.sheet.note == "déjà écrit\n\nj'ai mal dormi mais ça va")
+        #expect(backend.calls.filter { $0.hasPrefix("extract:") } == ["extract:j'ai mal dormi", "extract:j'ai mal dormi mais ça va"])
+        #expect(!model.hasUnreadWords)
+    }
+
+    @Test("What the member set is never touched; what Orbi filled follows the words, until the member moves it")
+    func neverOverwritten() async {
+        let backend = RecordingBackend()
+        backend.extraction = { $0.contains("en fait") ? .init(sliders: ["sleep.refreshed": 3, "feeling.energy": 4, "feeling.mood": 0]) : .init(sliders: ["sleep.refreshed": 1, "feeling.energy": 1, "feeling.mood": 3]) }
+        let model = make(backend, .morning)
+        await model.load()
+        model.set(.mood, 6)
+        model.beginTalk()
+        await model.pauseTalk("mal dormi, peu d'énergie")
+        #expect(model.sheet.step(.mood) == 6 && model.sheet.slider("feeling.energy") == 25)
+        model.set(.energy, 8)
+        await model.endTalk("mal dormi, peu d'énergie. en fait bien dormi")
+        #expect(model.sheet.slider("sleep.refreshed") == 75)
+        #expect(model.sheet.step(.energy) == 8 && model.sheet.step(.mood) == 6)
+        model.undoFill()
+        #expect(model.sheet.slider("sleep.refreshed") == nil && model.sheet.step(.energy) == 8 && model.sheet.step(.mood) == 6)
+        #expect(model.talkCards.isEmpty)
+    }
+
+    @Test("An emergency is answered on the phone: nothing is sent to be read, the words stay in the note")
+    func emergencyIsNotRead() async {
+        let backend = RecordingBackend()
+        let model = make(backend, .morning)
+        await model.load()
+        await model.endTalk("I slept badly and I have chest pain")
+        #expect(model.needsAPerson && model.fixedReply?.kind == .emergency)
+        #expect(!backend.calls.contains { $0.hasPrefix("extract:") })
+        #expect(model.sheet.note == "I slept badly and I have chest pain")
+    }
+
+    @Test("A reading that fails keeps the words, says so, and the next pause tries again")
+    func readingFails() async {
+        let backend = RecordingBackend()
+        backend.extraction = { _ in nil }
+        let model = make(backend, .morning)
+        await model.load()
+        model.beginTalk()
+        await model.pauseTalk("j'ai mal dormi")
+        #expect(model.readFailed && model.hasUnreadWords && model.sheet.note == "j'ai mal dormi")
+        backend.extraction = { _ in .init(sliders: ["sleep.refreshed": 0]) }
+        await model.endTalk("j'ai mal dormi")
+        #expect(!model.readFailed && model.sheet.slider("sleep.refreshed") == 0)
+    }
 }

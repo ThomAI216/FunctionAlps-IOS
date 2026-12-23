@@ -69,7 +69,7 @@ struct CheckinSheet: Sendable, Equatable {
         let p = Self.parts(path)
         switch p[0] {
         case "sleep": night.sliders[p[1]] = value
-        case "feeling": if let metric = DayFeelingSchema.Metric(rawValue: p[1]) { feeling[metric] = value }
+        case "feeling": if let metric = DayFeelingSchema.Metric(rawValue: p[1]) { setFeeling(metric, value) }
         case "gut": if let dim = GutDimKey(rawValue: p[1]) { gut[dim, default: .empty].sliders[p[2]] = value }
         default: if let dim = DimKey(rawValue: p[0]) { answers[dim, default: .empty].sliders[p[1]] = value }
         }
@@ -81,7 +81,9 @@ struct CheckinSheet: Sendable, Equatable {
         case "sleep" where p[1] == "latency": return night.specials.latency.map { [$0] } ?? []
         case "sleep" where p[1] == "wakeCount": return night.specials.wakeCount.map { [$0] } ?? []
         case "sleep": return night.pills[p[1]] ?? []
-        case "feeling": return feelingPills[p[1]] ?? []
+        case "feeling":
+            if let ask = DayFeelingSchema.Ask(influencePath: path) { return pickedInfluences(ask) }
+            return feelingPills[p[1]] ?? []
         case "catalog": return catalog[p[1]] ?? []
         case "gut": return GutDimKey(rawValue: p[1]).flatMap { gut[$0]?.pills[p[2]] } ?? []
         default: return DimKey(rawValue: p[0]).flatMap { answers[$0]?.pills[p[1]] } ?? []
@@ -94,7 +96,7 @@ struct CheckinSheet: Sendable, Equatable {
         case "sleep" where p[1] == "latency": night.specials.latency = keys.first
         case "sleep" where p[1] == "wakeCount": night.specials.wakeCount = keys.first
         case "sleep": night.pills[p[1]] = keys
-        case "feeling": feelingPills[p[1]] = keys
+        case "feeling": if let ask = DayFeelingSchema.Ask(influencePath: path) { setInfluences(ask, keys) } else { feelingPills[p[1]] = keys }
         case "catalog": catalog[p[1]] = keys
         case "gut": if let dim = GutDimKey(rawValue: p[1]) { gut[dim, default: .empty].pills[p[2]] = keys }
         default: if let dim = DimKey(rawValue: p[0]) { answers[dim, default: .empty].pills[p[1]] = keys }

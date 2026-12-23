@@ -21,7 +21,7 @@ struct HomeSupplementsCard: View {
         let rows = service.rows()
         Group {
             if !rows.isEmpty {
-                FACard {
+                VStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(String(localized: "supp.home.title", defaultValue: "Supplements today"))
@@ -38,6 +38,7 @@ struct HomeSupplementsCard: View {
                         }
                     }
                 }
+                .fuelPane(radius: 28)
             }
         }
         .task {
