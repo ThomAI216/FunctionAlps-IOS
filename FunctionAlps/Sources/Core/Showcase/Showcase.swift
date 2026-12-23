@@ -29,6 +29,10 @@ enum Showcase {
         case trendsMiddle = "trends-middle", trendsBottom = "trends-bottom", trendsEnergyOpen = "trends-energy-open", trendsStressOpen = "trends-stress-open"
         /// Supplement ticking (2026-11-13): Home's "Supplements today", one supplement's page, and Trends' "taken per day" strips.
         case supplementsHome = "supplements-home", supplementPage = "supplement-page", trendsSupplements = "trends-supplements"
+        /// "Your supplements today" on the wheel; `-FAPage caffeine` with one chosen, `-FAPage checking` before anything is approved.
+        case supplementWheel = "supplement-wheel"
+        /// Home at the supplements' card, when a moment is near.
+        case homeSupplements = "home-supplements"
         case trendsStress = "trends-stress", trendsStressDays = "trends-stress-days", trendsSleep = "trends-sleep", trendsDigestion = "trends-digestion", trendsDevice = "trends-device", trendsPatterns = "trends-patterns"
         /// The signal explanations (owner, 2026-11-11): "About energy" from its top and scrolled to the plate and the actions,
         /// "About sleep", "About digestion", "About stress", the influences and the map of connections, and the score's page.
@@ -119,7 +123,8 @@ enum Showcase {
     static var homeHour: Int? {
         switch screen {
         case .homeDay: 8
-        case .homeMidday, .homeRecipe, .homeScan: 12
+        case .supplementWheel: 14
+        case .homeMidday, .homeRecipe, .homeScan, .homeSupplements: 12
         case .homeTraining: 17
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         default: nil
@@ -129,7 +134,7 @@ enum Showcase {
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
         switch screen {
-        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .feel, .feelEvening, .todayBottom: true
+        case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom: true
         default: false
         }
     }
@@ -188,7 +193,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel: "functionalps://home"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"
         case .focusKickoff, .focusKickoffDone: "functionalps://focus/kickoff"
         // Today's focus lives on its own page now (Home no longer carries the card): the page, and the habit-choice sheet over it.

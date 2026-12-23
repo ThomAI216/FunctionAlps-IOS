@@ -40,6 +40,7 @@ struct FunctionAlpsApp: App {
                     .overlay {
                         if Showcase.screen == .bonAppetit { BonAppetitView(phrase: BonAppetit.phrases[0], onDone: {}, holds: true) }
                         if let rule = Showcase.morningEndRule { MorningEndView(rule: rule, onAction: { _ in }, onContinue: {}, holds: true) }
+                        if Showcase.screen == .supplementWheel { ShowcaseSupplementWheel() }
                     }
                     #endif
             } else {
