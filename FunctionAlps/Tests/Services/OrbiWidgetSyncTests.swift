@@ -90,11 +90,13 @@ struct OrbiWidgetSyncTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Zurich")!
         let wednesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 9))!
-        let one = Supplement(id: "a", name: "A", moments: ["morning"], daysRule: "weekdays", daysOfWeek: [1, 3], dueToday: true)
+        // Only the member's own rule is certain for the days ahead (`SupplementReminders.isDue`).
+        let own = SupplementID.ownPrefix + "a"
+        let one = Supplement(id: own, name: "A", moments: ["morning"], daysRule: "weekdays", daysOfWeek: [1, 3], dueToday: true)
         let paused = Supplement(id: "b", name: "B", moments: ["morning"], dueToday: false)
         let days = OrbiWidgetSync.pillDays([one, paused], from: wednesday, calendar: calendar)
         #expect(days.map(\.day).first == "2026-12-23" && days.count == 7)
-        #expect(days.filter { $0.pills.contains { $0.id == "a" } }.map(\.day) == ["2026-12-23", "2026-12-28"])
-        #expect(days[0].pills.map(\.id) == ["a"] && days[1].pills.map(\.id) == ["b"])
+        #expect(days.filter { $0.pills.contains { $0.id == own } }.map(\.day) == ["2026-12-23", "2026-12-28"])
+        #expect(days[0].pills.map(\.id) == [own] && days[1].pills.map(\.id) == ["b"])
     }
 }
