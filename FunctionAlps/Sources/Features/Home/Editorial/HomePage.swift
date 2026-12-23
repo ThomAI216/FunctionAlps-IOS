@@ -242,7 +242,7 @@ struct HomePage: View {
             if let plan = plan?.plan, case .recipe(let meal, let date) = food {
                 HomeRecipeBlock(plan: plan, meal: meal, date: date, scanTitle: scanTitle, bars: bars, supplementNutrients: supplements, onScan: onScan)
             } else {
-                HomeFuelBlock(scanTitle: scanTitle, bars: bars, supplementNutrients: supplements, onScan: onScan)
+                HomeFuelBlock(scanTitle: scanTitle, meals: content.today.meals, profile: content.member.profile, supplementNutrients: supplements, onScan: onScan)
             }
         }
     }

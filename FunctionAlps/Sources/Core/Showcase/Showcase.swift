@@ -115,11 +115,11 @@ enum Showcase {
         proxy.scrollTo(FuelSceneAnchor.bottom, anchor: .bottom)
     }
 
-    /// The hour the editorial Home is drawn for; nil = the phone's.
+    /// The hour Home and the Food tab are drawn for; nil = the phone's.
     static var homeHour: Int? {
         switch screen {
         case .homeDay: 8
-        case .homeMidday, .homeRecipe, .homeScan: 12
+        case .homeMidday, .homeRecipe, .homeScan, .food, .foodBottom: 12
         case .homeTraining: 17
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         default: nil

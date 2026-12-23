@@ -170,7 +170,7 @@ private struct FoodScreen: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    hero
+                    hero(content)
                     KitchenSheet {
                         FoodTabs(selection: section) { section = $0 }
                         switch section {
@@ -201,9 +201,9 @@ private struct FoodScreen: View {
     }
 
     @ViewBuilder
-    private var hero: some View {
+    private func hero(_ content: FoodViewModel.Content) -> some View {
         switch section {
-        case .logging: FoodScanHero { capture.openScan() }
+        case .logging: FoodScanHero(plan: plan.todayDay, meals: content.meals, today: model.todayMeals(content)) { capture.openScan() }
         case .plan: PlanHero(plan: plan)
         case .groceries: GroceriesHero(plan: plan)
         }
@@ -244,8 +244,22 @@ private struct FoodScreen: View {
         let profile = content.member.profile
         let meals = model.todayMeals(content)
         let openMacros: () -> Void = { router.push(profile?.hasBodyData == true ? .macros : .nutritionTargets) }
-        FuelHeading(String(localized: "food.soFar", defaultValue: "So far today"))
-        FoodTodayCard(totals: FoodDayTotals(meals: meals), profile: profile, onOpen: openMacros) { router.push(.macro($0)) }
+        HStack(spacing: 12) {
+            FuelHeading(String(localized: "food.soFar", defaultValue: "So far today"))
+            NavigationLink(value: Route.nutritionTargets) {
+                HStack(spacing: 4) {
+                    Text(String(localized: "life.week.targets", defaultValue: "Your targets")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
+                }
+                .foregroundStyle(HomeTheme.day.button)
+                .fixedSize()
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        FoodTodayCard(meals: meals, profile: profile, onOpen: openMacros)
+        FoodMacroTiles(meals: meals, profile: profile) { router.push(.macro($0)) }
         FoodQualityPane(scores: model.todayScores(content), onOpen: openMacros)
         FoodMicrosPane(trend: model.microTrend(content), today: MicroCoverage.overallDetail(meals: meals, sex: profile?.sex))
         CoachLink(topic: nil)
