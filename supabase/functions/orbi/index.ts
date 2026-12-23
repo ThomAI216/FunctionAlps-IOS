@@ -1,5 +1,6 @@
 // orbi — serves ./orbi.ts. verify_jwt stays ON (not in NO_JWT). Open for the accounts of ORBI_ANTHROPIC_USER_IDS
-// (the owner's own), and for every member with ORBI_OPEN=true; until then anybody else gets "unavailable" and the app keeps the check-in talk. Docs: docs/orbi.md.
+// (the owner's own), and with ORBI_OPEN=true for every member who said yes to Claude
+// ("choice_required" before that). Otherwise "unavailable": the app keeps the check-in talk. Docs: docs/orbi.md.
 import { claudeFor, onAnthropic } from "../_shared/orbi-anthropic.ts"
 import { memberDoor } from "../food-day/http.ts"
 import { LIMITS, runOrbi } from "./orbi.ts"

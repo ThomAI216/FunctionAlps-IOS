@@ -215,7 +215,7 @@ export function readSay(raw: unknown, max: number): string | null {
 }
 
 export async function runOrbi(raw: unknown, db: Db, options: AiOptions & { counted?: boolean } = {}): Promise<Result> {
-  if (!options.claude && !orbiOpen()) return { status: 503, body: { error: "unavailable" } }
+  if (!options.claude) return orbiOpen() ? { status: 403, body: { error: "choice_required" } } : { status: 503, body: { error: "unavailable" } }
   const input = validInput(raw)
   if (!input) return { status: 400, body: { error: "bad_request" } }
   // The words that need a person are answered even when the day's count is reached.

@@ -10,7 +10,7 @@ select 'orbi_claude', 'v1', t.locale, t.title, t.summary, t.body, false, 240,
        'Explicit consent (revFADP art. 6(6)-(7), art. 17(1)(a); GDPR art. 9(2)(a), 49(1)(a)) to send health data to Anthropic, United States, for Orbi.',
        'draft_pending_legal_review', now(), 'optional_consent', 'feature_consent'
 from (values
-('fr', 'Orbi avec Claude', 'Pour mieux vous comprendre, Orbi peut utiliser Claude, une IA d’Anthropic, aux États-Unis. C’est votre choix, et vous pouvez changer d’avis.',
+('fr', 'Orbi avec Claude', 'Pour mieux vous comprendre, Orbi utilise Claude, une IA d’Anthropic, aux États-Unis. Il a besoin de votre accord, et vous pouvez changer d’avis.',
 $t$**Ce qui est envoyé.** Ce que vous dites ou écrivez à Orbi, vos réponses de bilan, vos repas, boissons, compléments, actions et votre journée, quand c’est utile à votre demande, et les photos de menus ou de repas que vous lui donnez. Ce sont des données de santé.
 
 **Ce qui n’est pas joint.** Votre nom, votre adresse électronique, votre date de naissance et votre numéro de dossier. Vos propres mots ou une photo peuvent quand même vous identifier : ces données ne sont donc pas anonymes. Évitez d’y mettre des noms.
@@ -19,10 +19,10 @@ $t$**Ce qui est envoyé.** Ce que vous dites ou écrivez à Orbi, vos réponses 
 
 **Une exception que vous décidez.** Sans votre accord, vos données de santé ne vont pas chez Anthropic, comme l’explique « Comment l’IA est utilisée ».
 
-**Si vous refusez.** Orbi fonctionne avec Infomaniak, en Suisse. Rien d’autre ne change.
+**Si vous préférez ne pas l’utiliser.** Vous gardez l’application et le bilan par la voix, analysé en Suisse. Vous pouvez accepter ou retirer votre accord à tout moment, dans vos consentements.
 
 **Orbi n’est pas un professionnel de santé.** Il ne pose pas de diagnostic et ne propose pas de traitement.$t$),
-('en', 'Orbi with Claude', 'To understand you better, Orbi can use Claude, an AI made by Anthropic, in the United States. It is your choice, and you can change your mind.',
+('en', 'Orbi with Claude', 'To understand you better, Orbi uses Claude, an AI made by Anthropic, in the United States. He needs your agreement, and you can change your mind.',
 $t$**What is sent.** What you say or write to Orbi, your check-in answers, your meals, drinks, supplements, actions and your day, when your request needs them, and the photos of menus or meals you give him. This is health data.
 
 **What is not attached.** Your name, email address, date of birth and file number. Your own words or a photo can still identify you, so this data is not anonymous. Please leave names out.
@@ -31,7 +31,7 @@ $t$**What is sent.** What you say or write to Orbi, your check-in answers, your 
 
 **An exception you decide.** Without your agreement your health data does not go to Anthropic, as “How AI is used” explains.
 
-**If you say no.** Orbi works with Infomaniak, in Switzerland. Nothing else changes.
+**If you would rather not use him.** You keep the app and the spoken check-in, read in Switzerland. You can agree, or take your agreement back, at any time in your consents.
 
 **Orbi is not a health professional.** He makes no diagnosis and suggests no treatment.$t$)
 ) t(locale, title, summary, body)

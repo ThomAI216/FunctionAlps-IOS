@@ -31,10 +31,12 @@ Deno.serve(async (req: Request) => {
     } catch {
       return json({ error: "bad_request" }, 400)
     }
-    const enabled = Deno.env.get("NUTRITION_COACH_ENABLED") === "true" || orbiOpen()
+    const enabled = Deno.env.get("NUTRITION_COACH_ENABLED") === "true"
     // The app asks whether to show the way in. Nothing is read or counted.
-    if (body && typeof body === "object" && (body as { probe?: unknown }).probe === true) return json({ open: enabled || (await claudeFor(db, user.id)) })
-    const result = await runCoach(body, memberStore(db), { enabled, claude: await claudeFor(db, user.id) })
+    // `choice`: Orbi is there for them once they say yes to Claude.
+    const claude = await claudeFor(db, user.id)
+    if (body && typeof body === "object" && (body as { probe?: unknown }).probe === true) return json({ open: enabled || claude, choice: !claude && orbiOpen() })
+    const result = await runCoach(body, memberStore(db), { enabled, claude })
     return json(result.body, result.status)
   } catch (err) {
     // Database and network errors only: no message text passes through here.

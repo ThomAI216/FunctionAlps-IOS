@@ -4,7 +4,6 @@
 // member's own day (../food-day/day.ts, the practice's calendar included) and from what they avoid (exclusions.ts).
 // `avoid` means "ask the kitchen"; nothing here ever says a dish is safe. The photo goes to Infomaniak once and is not
 // stored or logged.
-import { orbiOpen } from "../_shared/orbi-anthropic.ts"
 import { type AiOptions, askModel, lang, passGates } from "../food-day/ai.ts"
 import { memberDays, type Result } from "../food-day/day.ts"
 import { localNow, oneOf, safeTimeZone } from "../food-day/life.ts"
@@ -105,7 +104,7 @@ export async function runMenuScan(raw: unknown, db: Db, options: AiOptions = {})
     const { life, answer: { days: [today], reason } } = await memberDays(db, patient, { dates: [date], today: date, profile })
     moment = momentOf(life, today, minute, mayInform(reason))
     return null
-  }, options.claude || orbiOpen() ? () => true : undefined)
+  }, options.claude ? () => true : undefined)
   if (gate.refusal) return gate.refusal
 
   const reply = await askModel({ name: "menu-scan", system: SYSTEM_PROMPT, user: "List the dishes on this menu.", image: photo.image, maxTokens: 2600, list: true }, options)

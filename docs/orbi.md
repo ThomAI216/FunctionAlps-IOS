@@ -7,7 +7,8 @@ talks or types; each thing they said is done at once and becomes a large card in
 **Who has it.** Today the owner's account (secret `ORBI_ANTHROPIC_USER_IDS`); for everybody else the middle button keeps the check-in talk.
 **Opening it to every member** (the owner's go of 2026-12-23) is two steps, in this order, on his approval of the text: 1. `review_status =
 'approved'` with `approved_by`/`approved_at` on both rows of `consent_definitions` `orbi_claude` v1; 2. the secret `ORBI_OPEN=true`. Then each
-member chooses once: yes = Claude (`claudeFor`, read on every request, so a withdrawal counts at once), no or nothing = Infomaniak. 60 messages a day
+member is asked once: yes = Orbi, on Claude (`claudeFor`, read on every request, so a withdrawal counts at once); no or nothing = the check-in
+talk as before. Infomaniak answers only when Claude cannot. 60 messages a day
 per member (`member_ai_take('orbi')`), 1000 AI calls a day for everybody together. To close it again: remove `ORBI_OPEN`.
 
 ## `supabase/functions/orbi`

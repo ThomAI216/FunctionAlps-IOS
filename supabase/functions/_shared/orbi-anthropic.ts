@@ -19,7 +19,7 @@ export function onAnthropic(userId: string | null | undefined): boolean {
   return (Deno.env.get("ORBI_ANTHROPIC_USER_IDS") ?? "").split(",").map((id) => id.trim().toLowerCase()).filter(Boolean).includes(userId.toLowerCase())
 }
 
-/** Orbi is open to every member (secret ORBI_OPEN=true). Who said no to Claude, or has not chosen, is answered by Infomaniak. */
+/** Orbi is offered to every member (secret ORBI_OPEN=true). He runs on Claude (owner, 2026-12-23), so a member has him once they said yes. */
 export const orbiOpen = (): boolean => Deno.env.get("ORBI_OPEN") === "true"
 
 type Rpc = { rpc(fn: string): PromiseLike<{ data: unknown; error: unknown }> }

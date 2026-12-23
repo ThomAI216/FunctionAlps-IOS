@@ -35,14 +35,12 @@ Deno.test("several things in one breath become several acts", async () => {
   assert.deepEqual([body.say, body.ask, body.fixed, sent.length], ["Noted.", "How hard was it?", null, 1])
 })
 
-Deno.test("closed until it is opened; then a no is answered in Switzerland, a yes by Claude, and both are counted", async () => {
-  const shut = await run({}, {}, { claude: false })
-  assert.deepEqual([shut.status, shut.sent.length], [503, 0])
-  const answer = { say: "Noted.", acts: [{ type: "drink", id: "espresso" }] }
-  const no = await run({}, answer, { claude: false, open: true }), yes = await run({}, answer, { claude: true, open: true })
-  assert.deepEqual([no.status, no.hosts, yes.hosts], [200, ["api.infomaniak.com"], ["api.anthropic.com"]])
-  assert.deepEqual(no.body.acts, [{ type: "drink", id: "espresso" }])
-  for (const r of [no, yes]) assert.ok(JSON.stringify(r.log).includes("member_ai_take"))
+Deno.test("closed until it is opened; then nothing is sent anywhere before a yes, and a yes is counted", async () => {
+  const shut = await run({}, {}, { claude: false }), asked = await run({}, {}, { claude: false, open: true })
+  assert.deepEqual([shut.status, asked.status, asked.body, shut.sent.length + asked.sent.length], [503, 403, { error: "choice_required" }, 0])
+  const yes = await run({}, { say: "Noted.", acts: [] }, { claude: true, open: true })
+  assert.deepEqual([yes.status, yes.hosts], [200, ["api.anthropic.com"]])
+  assert.ok(JSON.stringify(yes.log).includes("member_ai_take"))
 })
 
 Deno.test("words that need a person never reach the model", async () => {
