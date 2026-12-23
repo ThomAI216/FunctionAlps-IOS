@@ -241,4 +241,16 @@ enum ScoreBands {
             Band(color: Color(hex: 0xDB5A4B), label: String(localized: "score.band.attention", defaultValue: "Needs attention"), range: "0–20"),
         ]
     }
+
+    /// The word of one score.
+    static func word(_ score: Int) -> String {
+        let bands = all
+        switch score {
+        case 80...: return bands[0].label
+        case 60..<80: return bands[1].label
+        case 40..<60: return bands[2].label
+        case 20..<40: return bands[3].label
+        default: return bands[4].label
+        }
+    }
 }

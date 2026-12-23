@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The moving colour. `FuelGround` fills whatever holds it; it rests with Reduce Motion, off screen and in the background.
 struct FuelGround: View {
-    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, sun, targets, foodDay, drinks, supplements, fatsFilm, digest, walk, focus, sport, indigo, violet, aminoAcids, carotenoids, compounds }
+    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, sun, targets, foodDay, drinks, supplements, fatsFilm, digest, walk, focus, sport, indigo, violet, aminoAcids, carotenoids, compounds, mealMorning, mealNoon, mealSnack, mealEvening }
     let look: Look
     @State private var drift = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -76,6 +76,11 @@ struct FuelGround: View {
         case .sport: return stops(0x6E2A08, 0x97400A, 0xB45410, 0xB26410, 0.4, 0.76)
         case .indigo: return stops(0x1B1660, 0x2C2689, 0x4038A2, 0x3C52A6, 0.4, 0.76)
         case .violet: return stops(0x2A1C76, 0x4B2A98, 0x723AA8, 0x96489C, 0.4, 0.76)
+        // A meal card, by the hour it was eaten (owner, 2026-12-23). The second colour is the one its inks are measured against (`MealGround`).
+        case .mealMorning: return stops(0x4E2C02, 0x6C4202, 0x6C4202, 0x7A5006, 0.56, 0.6)
+        case .mealNoon: return stops(0x0E3B2C, 0x1F5A3C, 0x1F5A3C, 0x2F6B43, 0.56, 0.6)
+        case .mealSnack: return stops(0x083E46, 0x0F5A62, 0x0F5A62, 0x1D6B6E, 0.56, 0.6)
+        case .mealEvening: return stops(0x1A1C52, 0x2B2C78, 0x2B2C78, 0x48438F, 0.56, 0.6)
         }
     }
 
@@ -108,11 +113,23 @@ struct FuelGround: View {
         case .sport: [Glow(color: 0xFF9A30, alpha: 0.46, x: 0.94, y: 0.88, w: 0.96, h: 0.96), Glow(color: 0x8A1E0A, alpha: 0.45, x: 0.08, y: 0.08, w: 0.92, h: 0.88)]
         case .indigo: [Glow(color: 0x5AD0E0, alpha: 0.28, x: 0.9, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x7A4CD8, alpha: 0.42, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .violet: [Glow(color: 0xD878C8, alpha: 0.45, x: 0.88, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x2E3CB0, alpha: 0.5, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
+        case .mealMorning: [Glow(color: 0xCE9420, alpha: 0.4, x: 0.88, y: 0.08, w: 1, h: 0.92), Glow(color: 0x82380A, alpha: 0.5, x: 0.08, y: 0.96, w: 1.04, h: 0.96)]
+        case .mealNoon: [Glow(color: 0x3C9678, alpha: 0.45, x: 0.88, y: 0.08, w: 1, h: 0.92), Glow(color: 0x78A04A, alpha: 0.35, x: 0.08, y: 0.96, w: 1.04, h: 0.96)]
+        case .mealSnack: [Glow(color: 0x3CAAB4, alpha: 0.4, x: 0.88, y: 0.08, w: 1, h: 0.92), Glow(color: 0x285A96, alpha: 0.45, x: 0.08, y: 0.96, w: 1.04, h: 0.96)]
+        case .mealEvening: [Glow(color: 0x5A64D2, alpha: 0.5, x: 0.88, y: 0.08, w: 1, h: 0.92), Glow(color: 0x8C4696, alpha: 0.4, x: 0.08, y: 0.96, w: 1.04, h: 0.96)]
+        }
+    }
+
+    /// Straight down on a page; a meal card is lit from its far corner.
+    private var ends: (from: UnitPoint, to: UnitPoint) {
+        switch look {
+        case .mealMorning, .mealNoon, .mealSnack, .mealEvening: (UnitPoint(x: 0.24, y: -0.2), UnitPoint(x: 0.76, y: 1.2))
+        default: (UnitPoint(x: 0.45, y: 0), UnitPoint(x: 0.55, y: 1))
         }
     }
 
     var body: some View {
-        LinearGradient(stops: base, startPoint: UnitPoint(x: 0.45, y: 0), endPoint: UnitPoint(x: 0.55, y: 1))
+        LinearGradient(stops: base, startPoint: ends.from, endPoint: ends.to)
             .overlay {
                 GeometryReader { geo in
                     ForEach(Array(glows.enumerated()), id: \.offset) { index, glow in

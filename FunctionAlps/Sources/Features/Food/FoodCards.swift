@@ -214,59 +214,6 @@ struct MacroLine: View {
     }
 }
 
-/// `420 kcal  ·  P 18  C 60  F 12` in the food kit's tints, for a meal card on a light pane.
-/// Meal detail and the result page keep `MacroLine` (the locked macro palette).
-struct LogMacroLine: View {
-    let kcal: Double?
-    let protein: Double?
-    let carbs: Double?
-    let fat: Double?
-
-    var body: some View {
-        let figures = MacroFigures(kcal: kcal, protein: protein, carbs: carbs, fat: fat)
-        let bold = FATypography.sans(11, .bold, relativeTo: .caption)
-        let plain = FATypography.sans(11, relativeTo: .caption)
-        let energy: Text = Text("\(figures.kcal) kcal").font(bold).foregroundColor(FuelTint.kcal.deep)
-        let dot: Text = Text("  ·  ").font(plain).foregroundColor(FoodPalette.muted)
-        let gap: Text = Text("  ").font(plain)
-        let p: Text = Text("P \(figures.protein)").font(bold).foregroundColor(FuelTint.protein.deep)
-        let c: Text = Text("C \(figures.carbs)").font(bold).foregroundColor(FuelTint.carbs.deep)
-        let f: Text = Text("F \(figures.fat)").font(bold).foregroundColor(FuelTint.fat.deep)
-        let start: Text = energy + dot + p
-        let line: Text = start + gap + c
-        let whole: Text = line + gap + f
-        whole.accessibilityLabel(figures.spoken)
-    }
-}
-
-/// The "how it felt" line: sentiment dot + word + top flags; un-rated meals show the hint.
-struct MealReactionLine: View {
-    let reaction: MealReaction?
-    var size: CGFloat = 10.5
-
-    var body: some View {
-        if let reaction, let sentiment = reaction.sentiment {
-            let tone: Color = sentiment == .good ? Color(hex: 0x4A8A5C) : sentiment == .watch ? Color(hex: 0xC99A3B) : Color(hex: 0xC0453A)
-            let word = sentiment == .good
-                ? String(localized: "meal.felt.good", defaultValue: "Sat well")
-                : sentiment == .watch ? String(localized: "meal.felt.watch", defaultValue: "A bit off") : String(localized: "meal.felt.bad", defaultValue: "Rough")
-            let labels = reaction.flagLabels()
-            HStack(spacing: 5) {
-                Circle().fill(tone).frame(width: 6, height: 6)
-                Text(word).font(FATypography.sans(size, .semibold, relativeTo: .caption2)).foregroundStyle(tone)
-                if !labels.isEmpty {
-                    Text("· " + labels.joined(separator: ", ")).font(FATypography.sans(size, relativeTo: .caption2)).foregroundStyle(FoodPalette.muted)
-                }
-            }
-            .lineLimit(1)
-        } else {
-            Text(String(localized: "meal.felt.unrated", defaultValue: "How did it feel?"))
-                .font(FATypography.sans(size, relativeTo: .caption2))
-                .foregroundStyle(FoodPalette.muted)
-        }
-    }
-}
-
 // MARK: - RelogToast
 
 /// "{name} logged · NNN kcal added to today" with Adjust / Undo, pinned above the tab bar.
