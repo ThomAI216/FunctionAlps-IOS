@@ -155,6 +155,20 @@ final class HabitsService {
         }
     }
 
+    /// An action of the member's own that no card stands for (Orbi's routine). Returns its id, nil when it was not written.
+    func addOwn(title: String, description: String) async -> String? {
+        guard let request else { return nil }
+        do {
+            let id = try await backend.addOwnHabit(OwnHabitInsert(patientId: request.patientId, title: title, description: description,
+                                                                  frequencyRule: "FREQ=DAILY", slot: nil, pillar: nil, habitBankId: nil))
+            await load(patientId: request.patientId, day: request.day)
+            return id
+        } catch {
+            report(error, context: "habits.addOwn")
+            return nil
+        }
+    }
+
     /// Remove one of the member's own habits (a prescribed one is the clinician's and never offered here).
     func remove(ownHabitId id: String) async -> Bool {
         guard let request else { return false }

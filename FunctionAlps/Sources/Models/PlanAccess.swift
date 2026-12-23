@@ -13,7 +13,8 @@ struct OwnHabitInsert: Encodable, Sendable, Equatable {
     let frequencyRule: String
     let slot: String?
     let pillar: String?
-    let habitBankId: String
+    /// Nil for one the member made from exercises (Orbi), not from a card of the bank.
+    let habitBankId: String?
     var source = "self_initiated"
     var status = "active"
 }

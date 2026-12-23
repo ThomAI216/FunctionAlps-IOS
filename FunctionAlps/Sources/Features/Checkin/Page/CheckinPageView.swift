@@ -58,6 +58,8 @@ struct CheckinPageView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { await start() }
         .onChange(of: router.orbiCalls) { calledAgain() }
+        // Orbi opened over the page: this microphone closes.
+        .onChange(of: router.orbiShown) { _, shown in if shown { speech?.leave() } }
         .onDisappear {
             // Nobody sees Orbi any more: the microphone closes, whatever took his place.
             speech?.leave()

@@ -17,12 +17,21 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     let drinks: [OrbiNamed]
     let actions: [OrbiNamed]
     let supplements: [OrbiNamed]
+    /// What exists today in the app, read under the member's own session: Orbi offers nothing else.
+    var workouts: [OrbiNamed] = []
+    var exercises: [OrbiNamed] = []
+    var articles: [OrbiNamed] = []
+    var bank: [OrbiNamed] = []
     let recent: [OrbiRecent]
 }
 
 /// One thing to do. A field the member did not say is nil. The decoder has converted the wire's snake_case.
 struct OrbiAct: Decodable, Sendable, Equatable {
-    enum Kind: String, Decodable, Sendable { case meal, drink, workout, moment, checkin, supplement, action, plan, question, open, message, note }
+    enum Kind: String, Decodable, Sendable {
+        case meal, drink, workout, moment, checkin, supplement, action, plan, question, open, message, note
+        case showWorkouts = "show_workouts", showExercises = "show_exercises", showArticles = "show_articles", suggestActions = "suggest_actions"
+        case recipes, tips, photo, discomfort
+    }
 
     let type: Kind
     var ref: String?
@@ -45,15 +54,25 @@ struct OrbiAct: Decodable, Sendable, Equatable {
     var ids: [String] = []
     var scope: String?
     var page: String?
+    /// Recipes: what to search, the longest time, several days ahead.
+    var query: String?
+    var maxMinutes: Int?
+    var prep: Bool?
+    /// A photo of: meal, menu, supplement.
+    var of: String?
+    /// Where it is, for the app's own form (`OrbiAche`).
+    var area: String?
 
-    private enum CodingKeys: String, CodingKey { case type, ref, slot, at, words, id, ml, count, kind, name, minutes, effort, day, ids, scope, page }
+    private enum CodingKeys: String, CodingKey { case type, ref, slot, at, words, id, ml, count, kind, name, minutes, effort, day, ids, scope, page, query, maxMinutes, prep, of, area }
 
     init(type: Kind, ref: String? = nil, slot: String? = nil, at: String? = nil, words: String? = nil, id: String? = nil, ml: Int? = nil, count: Int? = nil,
          kind: String? = nil, name: String? = nil, minutes: Int? = nil, effort: String? = nil, day: String? = nil,
-         answers: NoteExtraction.Proposal = NoteExtraction.Proposal(), ids: [String] = [], scope: String? = nil, page: String? = nil) {
+         answers: NoteExtraction.Proposal = NoteExtraction.Proposal(), ids: [String] = [], scope: String? = nil, page: String? = nil,
+         query: String? = nil, maxMinutes: Int? = nil, prep: Bool? = nil, of: String? = nil, area: String? = nil) {
         self.type = type; self.ref = ref; self.slot = slot; self.at = at; self.words = words; self.id = id; self.ml = ml; self.count = count
         self.kind = kind; self.name = name; self.minutes = minutes; self.effort = effort; self.day = day
         self.answers = answers; self.ids = ids; self.scope = scope; self.page = page
+        self.query = query; self.maxMinutes = maxMinutes; self.prep = prep; self.of = of; self.area = area
     }
 
     /// Only the type has to be there, and be one this build knows. A field of the wrong shape reads as not said.
@@ -67,6 +86,8 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         ml = number(.ml); count = number(.count); minutes = number(.minutes)
         ids = ((try? c.decodeIfPresent([String].self, forKey: .ids)) ?? nil) ?? []
         answers = (try? NoteExtraction.Proposal(from: decoder)) ?? NoteExtraction.Proposal()
+        query = text(.query); of = text(.of); area = text(.area); maxMinutes = number(.maxMinutes)
+        prep = (try? c.decodeIfPresent(Bool.self, forKey: .prep)) ?? nil
     }
 
     /// This act completed by what was said later: a value the new one brings replaces the old.
@@ -89,6 +110,11 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         out.ids = ids + later.ids.filter { !ids.contains($0) }
         out.scope = later.scope ?? scope
         out.page = later.page ?? page
+        out.query = later.query ?? query
+        out.maxMinutes = later.maxMinutes ?? maxMinutes
+        out.prep = later.prep ?? prep
+        out.of = later.of ?? of
+        out.area = later.area ?? area
         return out
     }
 }
@@ -100,12 +126,14 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     let ask: String?
     let acts: [OrbiAct]
     let fixed: Fixed?
+    /// They asked what only a practitioner may answer: `say` is the fixed sentence, with the way to write.
+    let referral: Bool
 
-    init(say: String? = nil, ask: String? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil) {
-        self.say = say; self.ask = ask; self.acts = acts; self.fixed = fixed
+    init(say: String? = nil, ask: String? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false) {
+        self.say = say; self.ask = ask; self.acts = acts; self.fixed = fixed; self.referral = referral
     }
 
-    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed }
+    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral }
     /// An act this build does not know is skipped, never a failed reply.
     private struct Lossy: Decodable {
         let act: OrbiAct?
@@ -118,6 +146,7 @@ struct OrbiReply: Decodable, Sendable, Equatable {
         ask = try c.decodeIfPresent(String.self, forKey: .ask)
         acts = (try c.decodeIfPresent([Lossy].self, forKey: .acts) ?? []).compactMap(\.act)
         fixed = try c.decodeIfPresent(Fixed.self, forKey: .fixed)
+        referral = try c.decodeIfPresent(Bool.self, forKey: .referral) ?? false
     }
 }
 

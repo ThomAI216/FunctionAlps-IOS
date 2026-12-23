@@ -18,7 +18,7 @@ struct OrbiPlan: Sendable, Equatable {
 
 /// What a card holds once its act is under way.
 enum OrbiResult: Sendable, Equatable {
-    case none
+    case nothing
     case meal(id: String, row: MealLog?)
     case drinks(name: String, ml: Int, count: Int)
     case entry(OrbiDayEntry)
@@ -26,6 +26,24 @@ enum OrbiResult: Sendable, Equatable {
     case ticked(names: [String], already: [String])
     case plan(OrbiPlan)
     case answer(CoachReply)
+    case workouts([WorkoutLibraryItem])
+    case exercises([TrainingExercise])
+    case articles([LibraryArticle])
+    case bank([ActionCardRow])
+    case recipes([RecipeSuggestion])
+    case tips([OrbiTip])
+    /// The app's own form about an ache. Its answers stay here: never in the history, never to a model.
+    case ache(OrbiAche)
+}
+
+/// Orbi's own words of one turn.
+struct OrbiWords: Sendable, Equatable {
+    var say: String?
+    var ask: String?
+    /// Easy · Medium · Hard under the question.
+    var effort = false
+    /// "Write to your practitioner" under the sentence.
+    var referral = false
 }
 
 struct OrbiCard: Sendable, Equatable, Identifiable {
@@ -40,20 +58,20 @@ struct OrbiCard: Sendable, Equatable, Identifiable {
     let ref: String
     var act: OrbiAct
     var state: State = .working
-    var result: OrbiResult = .none
+    var result: OrbiResult = .nothing
     var id: String { ref }
 }
 
 enum OrbiItem: Sendable, Equatable, Identifiable {
     /// `stopped`: a barrier caught it, so it is never sent again.
     case member(number: Int, text: String, stopped: Bool)
-    case orbi(number: Int, say: String?, ask: String?, effort: Bool)
+    case orbi(number: Int, words: OrbiWords)
     case fixed(number: Int, reply: CoachReply)
     case card(OrbiCard)
 
     var id: String {
         switch self {
-        case .member(let n, _, _), .orbi(let n, _, _, _), .fixed(let n, _): "t\(n)"
+        case .member(let n, _, _), .orbi(let n, _), .fixed(let n, _): "t\(n)"
         case .card(let card): card.ref
         }
     }
@@ -83,7 +101,10 @@ struct OrbiConversation: Sendable, Equatable {
     mutating func said(_ text: String, stopped: Bool = false) {
         // Once the member speaks again, the quick answers of the last question are gone.
         for i in items.indices {
-            if case .orbi(let n, let say, let ask, true) = items[i] { items[i] = .orbi(number: n, say: say, ask: ask, effort: false) }
+            if case .orbi(let n, var words) = items[i], words.effort {
+                words.effort = false
+                items[i] = .orbi(number: n, words: words)
+            }
         }
         items.append(.member(number: next(), text: text, stopped: stopped))
     }
@@ -115,8 +136,9 @@ struct OrbiConversation: Sendable, Equatable {
             }
         }
         items += new
-        if reply.say != nil || reply.ask != nil {
-            items.append(.orbi(number: next(), say: reply.say, ask: reply.ask, effort: workout && reply.ask != nil))
+        if reply.say != nil || reply.ask != nil || reply.referral {
+            let words = OrbiWords(say: reply.say, ask: reply.ask, effort: workout && reply.ask != nil, referral: reply.referral)
+            items.append(.orbi(number: next(), words: words))
         }
         return work
     }
@@ -130,6 +152,12 @@ struct OrbiConversation: Sendable, Equatable {
         return card
     }
 
+    /// The cards of earlier turns: they fold to one line once the member speaks again.
+    var earlierCards: Set<String> {
+        guard let last = items.lastIndex(where: { if case .member = $0 { true } else { false } }) else { return [] }
+        return Set(items[..<last].compactMap { if case .card(let card) = $0 { card.ref } else { nil } })
+    }
+
     var allCards: [OrbiCard] { items.compactMap { if case .card(let card) = $0 { card } else { nil } } }
 
     mutating func set(_ ref: String, state: OrbiCard.State? = nil, result: OrbiResult? = nil) {
@@ -141,13 +169,14 @@ struct OrbiConversation: Sendable, Equatable {
 
     /// What the server is told was already done, so "it was hard" completes it instead of adding another.
     var recent: [OrbiRecent] {
-        allCards.filter { $0.state == .done || $0.state == .working || $0.state == .asks }
+        // The ache form is nobody's to complete but the member's.
+        allCards.filter { $0.act.type != .discomfort && ($0.state == .done || $0.state == .working || $0.state == .asks) }
             .suffix(Self.recentActs)
             .map { OrbiRecent(ref: $0.ref, type: $0.act.type.rawValue, about: Self.about($0.act)) }
     }
 
     static func about(_ act: OrbiAct) -> String {
-        let parts: [String?] = [act.words, act.name, act.kind, act.id, act.slot, act.at, act.minutes.map { "\($0) min" }, act.effort, act.page]
+        let parts: [String?] = [act.words, act.name, act.kind, act.id, act.slot, act.at, act.minutes.map { "\($0) min" }, act.effort, act.page, act.query, act.of]
         return String(parts.compactMap { $0 }.joined(separator: ", ").prefix(120))
     }
 
@@ -157,7 +186,7 @@ struct OrbiConversation: Sendable, Equatable {
         for item in items {
             switch item {
             case .member(_, let text, false): turns.append(OrbiTurn(role: "member", text: String(text.prefix(600))))
-            case .orbi(_, let say, let ask, _): turns.append(OrbiTurn(role: "orbi", text: [say, ask].compactMap { $0 }.joined(separator: " ")))
+            case .orbi(_, let words): turns.append(OrbiTurn(role: "orbi", text: [words.say, words.ask].compactMap { $0 }.joined(separator: " ")))
             case .member, .fixed, .card: break
             }
         }

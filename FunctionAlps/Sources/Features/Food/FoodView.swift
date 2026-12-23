@@ -74,6 +74,9 @@ private struct FoodScreen: View {
     var body: some View {
         content
             .mealCaptureHost(capture) { model.captureFinished() }
+            .onChange(of: router.pendingGroceries, initial: true) { _, wanted in
+                if wanted { router.pendingGroceries = false; section = .groceries }
+            }
             .onAppear {
                 cameraOff = CameraAccess.current == .denied
                 guard router.pendingCapture else { return }

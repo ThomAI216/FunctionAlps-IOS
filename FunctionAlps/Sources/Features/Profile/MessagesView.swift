@@ -82,6 +82,11 @@ struct MessagesView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task {
             context = initialContext
+            // A message Orbi prepared: in the composer, to read and send.
+            if let draft = router.takeMessageDraft() {
+                text = draft
+                composerFocused = true
+            }
             member = try? await dependencies.members.currentMember()
             async let teamRead = dependencies.messaging.careTeam()
             await load()

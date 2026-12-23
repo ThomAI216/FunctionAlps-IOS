@@ -148,6 +148,8 @@ final class AppRouter {
 
     /// Push onto the selected tab's stack — the pages that can be reached from several tabs.
     func push(_ route: Route) {
+        // Leaving Orbi for a page: the conversation is kept, the middle button brings it back.
+        orbiShown = false
         switch tab {
         case .home: homePath.append(route)
         case .trends: trendsPath.append(route)
@@ -190,12 +192,23 @@ final class AppRouter {
     func takeOrbi() -> Bool { defer { pendingOrbi = false }; return pendingOrbi }
     /// Moves when Orbi is called while his page is already open.
     private(set) var orbiCalls = 0
+    /// The one conversation, over the app (docs/orbi.md). It stays with the router while the member is elsewhere.
+    var orbiShown = false
+    @ObservationIgnored var orbiModel: OrbiModel?
+    /// The server's name of the page Orbi was called from.
+    @ObservationIgnored var orbiFrom = "home"
+    /// Bumped at each call; `orbiWantsMic` says whether he listens at once. Consumed once.
+    var orbiOpenings = 0
+    @ObservationIgnored var orbiWantsMic = false
+    /// A message Orbi prepared: Messages opens with it in the composer. Consumed once; never sent by Orbi.
+    var pendingMessageDraft: String?
     /// The key a link must carry to open the microphone (`OrbiWidgetState.talkKey`).
     var talkKey: () -> String = { "" }
 
     nonisolated static func isTalkLink(_ url: URL) -> Bool { url.host == "orbi" && url.pathComponents.contains("talk") }
 
     private func callOrbi(listening: Bool) {
+        if talkToOrbi(listening: listening) { return }
         tab = .home
         pendingCheckinCard = nil
         pendingOrbi = true
@@ -239,6 +252,7 @@ final class AppRouter {
     }
     /// The page is still somewhere on a stack: covered by another one, or behind another tab.
     func holds(_ route: Route) -> Bool { [homePath, trendsPath, foodPath, libraryPath, profilePath].contains { $0.contains(route) } }
+    var topRoute: Route? { currentPath.last }
     private var currentPath: [Route] {
         switch tab {
         case .home: homePath
@@ -296,6 +310,7 @@ final class AppRouter {
         // locally to the existing route: no network, the token in `?t=` is for the web page only.
         if let mapped = Self.universalLinkRoute(url) { open(mapped); return }
         guard url.scheme == "functionalps" else { return }
+        if url.host != "orbi" { orbiShown = false }
         let parts = ([url.host].compactMap { $0 } + url.pathComponents.filter { $0 != "/" })
         let rate = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "rate" && $0.value == "1" } ?? false
         switch parts.first {
@@ -486,6 +501,8 @@ final class AppRouter {
     var pendingReportId: String?
     /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the camera and clears it.
     var pendingCapture = false
+    /// Orbi was asked for the grocery list: the Food tab opens on it; consumed once.
+    var pendingGroceries = false
 
     func pop() {
         switch tab {
@@ -551,7 +568,7 @@ struct MainTabView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 BottomBar(selection: $router.tab, atEnd: scroll.atEnd, badges: [.library: router.libraryBadge], locked: lockedTabs, dark: router.showsDarkHome) {
-                    router.openCheckin(listening: true)
+                    router.askOrbi { router.openCheckin(listening: true) }
                 }
             }
             .ignoresSafeArea(.all, edges: .bottom)
@@ -617,6 +634,10 @@ struct MainTabView: View {
         }
         .overlay(alignment: .topTrailing) { profileOrb }
         .animation(.easeOut(duration: 0.2), value: scroll.scrolled)
+        // Over the page, which stays as it is: closing Orbi returns exactly there.
+        .fullScreenCover(isPresented: $router.orbiShown) {
+            OrbiView().environment(router).environment(dependencies)
+        }
         .background { PageScrollFinger(scroll: scroll).frame(width: 0, height: 0) }
         .onChange(of: router.place, initial: true) { _, _ in scroll.turned(to: router.isAtRoot ? router.tab : nil) }
         .task {
