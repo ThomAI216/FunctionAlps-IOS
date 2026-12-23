@@ -17,16 +17,14 @@ struct SentTrackView: View {
     private var opened: Int { items.filter { $0.openedAt != nil }.count }
 
     var body: some View {
-        LibraryScene(look: .protein, backLabel: String(localized: "library.title", defaultValue: "Library"), heroHeight: 320) {
-            LibraryHeroArt(kind: .mind, width: 230, height: 230)
-        } head: {
-            LibraryHeroTitle(title: PathwayCopy.title)
+        CoverPage(cover: LibraryCovers.pathway, style: .sheet, backLabel: String(localized: "library.title", defaultValue: "Library"), height: 420) {
+            CoverPageTitle(title: PathwayCopy.title)
             if let intro, let sentence = PathwayLogic.sentence(intro.basis) {
                 Text(sentence).font(FATypography.sans(15, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(PathwayCopy.eyebrow).font(FATypography.sans(15, relativeTo: .subheadline))
             }
-        } sheet: {
+        } content: {
             content
         }
         .navigationTitle(PathwayCopy.title)
@@ -68,8 +66,8 @@ struct SentTrackView: View {
         VStack(alignment: .leading, spacing: 0) {
             LibrarySectionHead(title: String(localized: "pathway.items", defaultValue: "Chosen for you"),
                                note: PathwayCopy.count(items.count, opened: opened))
-            ForEach(items) { r in
-                SentResourceRow(resource: r) { open(r) }
+            ForEach(Array(zip(items, LibraryCovers.covers(named: items.map { (slug: $0.slug, title: $0.title) }))), id: \.0.id) { r, cover in
+                SentResourceRow(resource: r, cover: cover) { open(r) }
             }
         }
         .padding(.top, tracks.isEmpty ? 0 : 34)
@@ -113,31 +111,10 @@ struct SentTrackCard: View {
     var body: some View {
         let opened = items.filter { $0.openedAt != nil }.count
         let unopened = items.count - opened
-        let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        Button(action: onPress) {
-            VStack(alignment: .leading, spacing: 8) {
-                if unopened > 0 { LibraryPill(text: String(localized: "library.sent.newCount", defaultValue: "\(unopened) new")) }
-                Text(PathwayCopy.title).font(FATypography.display(22, relativeTo: .title3))
-                Text(PathwayCopy.count(items.count, opened: opened)).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(0.92)
-                LibraryHeroProgress(fraction: items.isEmpty ? 0 : Double(opened) / Double(items.count))
-                    .frame(maxWidth: 170).padding(.top, 4)
-            }
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(Color.white)
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack(alignment: .bottomTrailing) {
-                    FuelGround(.night)
-                    FineArt(.voice).frame(width: 170, height: 60)
-                }
-            }
-            .clipShape(shape)
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(PathwayCopy.title)
+        let line = PathwayCopy.count(items.count, opened: opened)
+        let new = unopened > 0 ? String(localized: "library.sent.newCount", defaultValue: "\(unopened) new") : nil
+        LibraryWideCover(cover: LibraryCovers.pathway, title: PathwayCopy.title, line: line, pill: new,
+                         progress: items.isEmpty ? nil : Double(opened) / Double(items.count), onPress: onPress)
     }
 }
 

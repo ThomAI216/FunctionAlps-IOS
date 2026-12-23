@@ -47,16 +47,25 @@ struct WorkoutBigCard: View {
 /// The first card of the library, on the page and in the Library tab: what the practice planned next, else a place to start.
 struct WorkoutLeadCard: View {
     let lead: WorkoutShelf.Lead
+    /// In the Library tab: on the cover of movement, as its other cards.
+    var onCover = false
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        WorkoutBigCard(item: lead.item, lead: line, height: 210) {
-            // Only today's entry travels along: finishing the workout ticks it off the calendar.
-            if lead.isToday, let entry = lead.entry {
-                router.libraryPath.append(.trainingEntry(sessionId: entry.sessionId.lowercased(), entryId: entry.id.lowercased()))
-            } else {
-                router.libraryPath.append(.training(lead.item.id.lowercased()))
-            }
+        if onCover {
+            LibraryWorkoutCover(title: WorkoutShelf.title(lead.item.title), line: WorkoutShelf.detail(lead.item),
+                                planned: lead.entry == nil ? nil : line, onOpen: start)
+        } else {
+            WorkoutBigCard(item: lead.item, lead: line, height: 210, onOpen: start)
+        }
+    }
+
+    private func start() {
+        // Only today's entry travels along: finishing the workout ticks it off the calendar.
+        if lead.isToday, let entry = lead.entry {
+            router.libraryPath.append(.trainingEntry(sessionId: entry.sessionId.lowercased(), entryId: entry.id.lowercased()))
+        } else {
+            router.libraryPath.append(.training(lead.item.id.lowercased()))
         }
     }
 

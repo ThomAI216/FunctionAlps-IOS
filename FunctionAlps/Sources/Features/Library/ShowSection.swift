@@ -4,7 +4,7 @@ import SwiftUI
 // under the title, "This week's episodes" (or, before any replay exists, the week as day tiles) as the first section,
 // and the experiments in progress at the top of Continue. Same card family as the rest of the Library.
 
-/// The show's cover: the topic's pillar gradient (topic photos are no longer drawn, owner 2026-10-12).
+/// The show's cover: its theme's drawing (topic photos are no longer drawn, owner 2026-10-12).
 struct ShowCover: View {
     let track: ShowTrack?
     let covers: [String: URL]
@@ -13,7 +13,14 @@ struct ShowCover: View {
 
     var body: some View {
         let topic = ShowLogic.trackTopic(track)
-        PillarCover(pillar: topic, height: height, badge: badge, badgeTone: .new, cover: covers[topic] ?? covers["foundations"])
+        CoverBack(cover: LibraryCovers.track(slug: topic, title: "", pillar: topic), place: CoverPlace(reach: Double(height) * 0.4))
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .overlay(alignment: .topLeading) {
+                if let badge { LibraryPill(text: badge).padding(8) }
+            }
+            .accessibilityHidden(true)
     }
 }
 

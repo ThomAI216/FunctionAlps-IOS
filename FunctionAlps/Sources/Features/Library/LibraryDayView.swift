@@ -21,17 +21,13 @@ struct LibraryDayView: View {
     private var opensOn: Int? { today.flatMap { day > $0 ? day : nil } }
 
     var body: some View {
-        let topic = reads.first?.topicKey
-        let art = LibraryTopicArt.art(for: topic)
-        LibraryScene(look: LibraryTopicArt.look(for: topic), backLabel: String(localized: "library.title", defaultValue: "Library")) {
-            LibraryHeroArt(kind: art.kind, alignment: .top)
-        } head: {
+        CoverPage(cover: reads.first.map { LibraryCovers.cover(for: $0) }, style: .sheet, backLabel: String(localized: "library.title", defaultValue: "Library"), height: 440) {
             if let title = dayTitle {
-                LibraryHeroTitle(eyebrow: eyebrow, title: title)
+                CoverPageTitle(eyebrow: eyebrow, title: title)
             } else {
-                LibraryHeroTitle(title: eyebrow)
+                CoverPageTitle(title: eyebrow)
             }
-        } sheet: {
+        } content: {
             content
         }
         .navigationTitle(String(localized: "library.title", defaultValue: "Library"))
@@ -55,7 +51,7 @@ struct LibraryDayView: View {
                              message: String(localized: "library.empty.message", defaultValue: "New reads appear here as they are published."))
             } else {
                 if let summary { Text(summary).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted) }
-                ForEach(reads) { read in row(read) }
+                ForEach(Array(zip(reads, LibraryCovers.covers(for: reads))), id: \.0.id) { read, cover in row(read, cover: cover) }
             }
         }
     }
@@ -75,32 +71,41 @@ struct LibraryDayView: View {
         dependencies.track.days.first { $0.day == day }.flatMap { TrackLogic.text($0.titleEn, $0.titleFr, locale: dependencies.track.locale) }
     }
 
-    private func row(_ read: LibraryArticle) -> some View {
-        Button { router.libraryPath.append(.read(read.slug)) } label: {
+    private func row(_ read: LibraryArticle, cover: LibraryCover) -> some View {
+        let done = readSlugs.contains(read.slug)
+        let spoken: [String?] = [kicker(read), read.title, read.summary, done ? LibraryDayCopy.status(.read) : nil]
+        return Button { router.libraryPath.append(.read(read.slug)) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(kicker(read)).font(FATypography.sans(15, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
-                    Text(read.title).font(FATypography.display(26, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
-                    if !read.summary.isEmpty {
-                        Text(read.summary).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
-                    }
-                    if readSlugs.contains(read.slug) {
-                        Label(LibraryDayCopy.status(.read), systemImage: "checkmark.circle.fill")
-                            .font(FATypography.sans(15, .medium, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.green)
-                    }
+                HStack(alignment: .top, spacing: 16) {
+                    CoverTile(cover: cover, side: 92)
+                    words(read, done: done)
                 }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 22)
+                .padding(.vertical, 20)
                 PlanRule()
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([kicker(read), read.title, read.summary, readSlugs.contains(read.slug) ? LibraryDayCopy.status(.read) : nil].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityLabel(spoken.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". "))
         .accessibilityAddTraits(.isButton)
+    }
+
+    private func words(_ read: LibraryArticle, done: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(kicker(read)).font(FATypography.sans(15, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+            Text(read.title).font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
+            if !read.summary.isEmpty {
+                Text(read.summary).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
+            }
+            if done {
+                Label(LibraryDayCopy.status(.read), systemImage: "checkmark.circle.fill")
+                    .font(FATypography.sans(15, .medium, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.green)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func kicker(_ read: LibraryArticle) -> String {
