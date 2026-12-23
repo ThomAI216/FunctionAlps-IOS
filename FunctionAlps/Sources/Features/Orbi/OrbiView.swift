@@ -1,0 +1,244 @@
+import SwiftUI
+
+/// Orbi everywhere (docs/orbi.md): the member talks or types, each thing they said becomes a large card. The same language as the
+/// check-in told to Orbi (`CheckinTalkView`): Home's day and night, serif titles, no bubbles.
+struct OrbiView: View {
+    @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var model: OrbiModel?
+    @State private var speech: LiveSpeech?
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    private var theme: HomeTheme { HomeClock.hour() >= HomeLayout.eveningHour ? .night : .day }
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [theme.sheetTop, theme.sheetBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            if let model, let speech { content(model, speech) }
+        }
+        .preferredColorScheme(theme.dark ? .dark : .light)
+        .onAppear { open() }
+        .onChange(of: router.orbiOpenings) { listenIfAsked() }
+        .onChange(of: scenePhase) { _, phase in
+            // The microphone never stays open behind another app.
+            if phase == .background { speech?.leave() }
+            if phase != .active, let model { Task { await model.flush() } }
+        }
+        .onDisappear {
+            // Closed: nothing more is listened to, and what was said but not finished is not sent.
+            speech?.onFinal = { _ in }
+            speech?.leave()
+            if let model {
+                model.lastUsed = Date()
+                Task { await model.flush() }
+            }
+        }
+    }
+
+    // MARK: Coming
+
+    private func open() {
+        guard model == nil else { return }
+        if let kept = router.orbiModel, Date().timeIntervalSince(kept.lastUsed) < OrbiModel.forget {
+            model = kept
+        } else {
+            let fresh = OrbiModel(dependencies: dependencies, router: router)
+            router.orbiModel = fresh
+            model = fresh
+        }
+        guard let model else { return }
+        model.page = router.orbiFrom
+        let ear = self.ear(for: model)
+        speech = ear
+        #if DEBUG
+        if Showcase.isOrbiShot {
+            router.orbiWantsMic = false
+            if Showcase.screen == .orbiEmpty { ear.showcase("", listening: true) }
+            Task { await model.showcase() }
+            return
+        }
+        #endif
+        Task { await model.prepare() }
+        listenIfAsked()
+    }
+
+    private func ear(for model: OrbiModel) -> LiveSpeech {
+        let meals = dependencies.meals
+        let recorder = SpeechDictation(purpose: .answer, maxSeconds: SpeechDictation.storySeconds) { audio, mime in try await meals.transcribe(audio: audio, mimeType: mime) }
+        let ear = LiveSpeech(recorder: recorder, silence: .seconds(8))
+        ear.onFinal = { words in Task { await model.say(words) } }
+        return ear
+    }
+
+    /// Called from the middle button: he listens at once, visibly.
+    private func listenIfAsked() {
+        guard router.orbiWantsMic, let speech, let model else { return }
+        router.orbiWantsMic = false
+        model.page = router.orbiFrom
+        if !speech.listening, !model.waiting { speech.toggle() }
+    }
+
+    // MARK: The page
+
+    private func content(_ model: OrbiModel, _ speech: LiveSpeech) -> some View {
+        VStack(spacing: 0) {
+            bar
+            head(model, speech)
+            thread(model)
+        }
+        .safeAreaInset(edge: .bottom) { composer(model, speech) }
+        .animation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.18), value: model.conversation.items.count)
+    }
+
+    private var bar: some View {
+        HStack {
+            Button { router.orbiShown = false } label: {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(theme.ink)
+                    .frame(width: 44, height: 44).background(theme.chip, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "action.close", defaultValue: "Close"))
+            Spacer()
+            Text(String(localized: "talk.isAI", defaultValue: "Orbi is an AI."))
+                .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(theme.muted)
+        }
+        .padding(.horizontal, 16).padding(.top, 8)
+    }
+
+    private func orbSize(_ model: OrbiModel) -> CGFloat {
+        if !model.conversation.isEmpty || focused { return 92 }
+        return typeSize >= .xxLarge ? 150 : 228
+    }
+
+    private func head(_ model: OrbiModel, _ speech: LiveSpeech) -> some View {
+        let working = speech.transcribing || speech.preparing || model.waiting
+        return VStack(spacing: 8) {
+            Button {
+                focused = false
+                speech.toggle()
+            } label: {
+                FAOrbMark(size: orbSize(model), tone: theme.dark ? .white : .brand)
+                    .background {
+                        if speech.listening { Circle().fill(Color(hex: 0x3B774D, opacity: theme.dark ? 0.5 : 0.28)).blur(radius: 18).padding(-14) }
+                    }
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(working)
+            .accessibilityLabel(speech.listening ? String(localized: "note.voice.stop", defaultValue: "Stop and write it down") : String(localized: "life.talk.talk", defaultValue: "Talk to Orbi"))
+            status(model, speech)
+            let words = speech.text.tail(typeSize >= .xxLarge ? 60 : 84)
+            if speech.listening, !words.isEmpty {
+                Text(String(localized: "talk.quote", defaultValue: "“\(words)”"))
+                    .font(FATypography.display(23, relativeTo: .title2)).foregroundStyle(theme.ink)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16).padding(.bottom, 8)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    @ViewBuilder
+    private func status(_ model: OrbiModel, _ speech: LiveSpeech) -> some View {
+        if speech.listening {
+            HStack(spacing: 8) {
+                Circle().fill(Color(hex: 0xC8372B)).frame(width: 9, height: 9).accessibilityHidden(true)
+                line(String(localized: "talk.listening", defaultValue: "I'm listening. Tap me when you're done."), strong: true)
+            }
+        } else if speech.transcribing {
+            line(String(localized: "note.voice.transcribing", defaultValue: "Writing it down…"), strong: true)
+        } else if model.waiting {
+            HStack(spacing: 8) {
+                ProgressView().tint(theme.ink)
+                line(String(localized: "story.extracting", defaultValue: "Reading what you said…"), strong: true)
+            }
+        } else if let error = speech.error {
+            line(error, strong: false)
+        } else {
+            line(String(localized: "orbi.tap", defaultValue: "Tap me and talk, or write below."), strong: false)
+        }
+    }
+
+    private func line(_ text: String, strong: Bool) -> some View {
+        Text(text).font(FATypography.sans(15, strong ? .semibold : .regular, relativeTo: .callout)).foregroundStyle(strong ? theme.ink : theme.muted)
+            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func thread(_ model: OrbiModel) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 16) {
+                    if model.conversation.isEmpty { examples }
+                    ForEach(model.conversation.items) { item in
+                        OrbiItemView(model: model, item: item, theme: theme)
+                            .id(item.id)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    }
+                    if let problem = model.problem {
+                        VStack(spacing: 8) {
+                            line(problem, strong: true)
+                            TalkLink(title: String(localized: "action.retry", defaultValue: "Try again"), theme: theme) { Task { await model.sendAgain() } }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: model.focus) { _, focus in
+                guard let focus else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { proxy.scrollTo(focus, anchor: .top) }
+            }
+        }
+    }
+
+    private var examples: some View {
+        VStack(spacing: 14) {
+            ForEach([
+                String(localized: "orbi.example.meal", defaultValue: "“I had porridge and a banana.”"),
+                String(localized: "orbi.example.coffee", defaultValue: "“Two coffees, and a short workout.”"),
+                String(localized: "orbi.example.plan", defaultValue: "“I'm working late tonight.”"),
+            ], id: \.self) { example in
+                Text(example).font(FATypography.display(21, relativeTo: .title3)).foregroundStyle(theme.muted)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 24)
+    }
+
+    private func composer(_ model: OrbiModel, _ speech: LiveSpeech) -> some View {
+        let ready = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.waiting
+        return HStack(alignment: .bottom, spacing: 8) {
+            TextField(String(localized: "orbi.write", defaultValue: "Write to Orbi…"), text: $text, axis: .vertical)
+                .focused($focused)
+                .lineLimit(1...4)
+                .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(theme.ink)
+                .padding(.horizontal, 18).padding(.vertical, 14)
+                .frame(minHeight: 52)
+                .background(theme.chip, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(theme.green.opacity(0.25), lineWidth: 1) }
+            Button {
+                let words = text
+                text = ""
+                focused = false
+                if speech.listening { speech.stop() }
+                Task { await model.say(words) }
+            } label: {
+                Image(systemName: "arrow.up").font(.system(size: 18, weight: .semibold)).foregroundStyle(ready ? Color.white : theme.muted)
+                    .frame(width: 52, height: 52)
+                    .background(ready ? theme.button : theme.chip, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!ready)
+            .accessibilityLabel(String(localized: "messages.send", defaultValue: "Send message"))
+        }
+        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
+        .background(theme.sheetBottom.opacity(0.94))
+    }
+}

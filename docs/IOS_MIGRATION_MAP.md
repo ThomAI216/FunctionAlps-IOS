@@ -359,3 +359,8 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **Language in the app** (`AppLanguage`): Settings writes the per-app `AppleLanguages` value and asks the member to close and reopen. Widgets and already scheduled reminders follow later.
 - **Documents open in the app when the app can read them** (`DocumentsLogic.linkDestination`): a library link opens the reader, a report with no frozen PDF opens the report page when `member_report_doc` has one, a bank resource's HTML is read from `clinic_resources` + bucket `member-resources` and shown with scripts off. Still on the members site: a lab report (`/dashboard/analyses`, no file on the release; `member_lab_reports()` has no page here), a report with neither PDF nor document, a resource with no grant in `patient_resources` or no object in the bucket.
 - **The redesigned frame** (`PaperScene` + `PaperArt` + `PaperBlock`) on Apple Health, a device, Patterns, Foundation actions, focus/action detail, a habit, Gut Intelligence and its check-in, an exercise, the track's day and week-one summary, the kickoff routine. The questionnaire and an episode of the show are on the cream sheet only (the episode keeps the standard navigation bar, owner 2026-10-12). Legal documents use `QuietPage`.
+
+## Orbi everywhere (2026-12-23, owner's account only)
+One conversation over the app: what the member says becomes a large card each (meal, drink, workout, check-in, supplements, actions, plan,
+question, offers, the ache form, photo). iOS only; no web or Expo counterpart. Detail and limits: `docs/orbi.md` → "The app". Written on
+Windows/Linux without a compiler: CI is its first build.

@@ -304,6 +304,16 @@ jobs:
           shootfr 00g6-talk-offer-fr talk-offer 12
           shootfr 00g7-talk-live-fr talk-live 12
           shootfr 00g8-talk-over-fr talk-over 12
+          shoot 00o1-orbi-empty orbi-empty 14
+          shootfr 00o1-orbi-empty-fr orbi-empty 14
+          shoot 00o2-orbi-cards orbi-cards 14
+          shootfr 00o2-orbi-cards-fr orbi-cards 14
+          shoot 00o3-orbi-plan orbi-plan 14
+          shootfr 00o3-orbi-plan-fr orbi-plan 14
+          shoot 00o4-orbi-ache orbi-ache 14
+          shootfr 00o4-orbi-ache-fr orbi-ache 14
+          shoot 00o5-orbi-offers orbi-offers 14
+          shootfr 00o5-orbi-offers-fr orbi-offers 14
           shoot 00g3-morning-rest morning-bottom 13
           shoot 00g4-after focus-page-p1 13
           shoot 00g5-mood-open checkin-mood 13

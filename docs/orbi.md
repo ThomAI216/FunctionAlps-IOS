@@ -56,3 +56,22 @@ FunctionAlps team, and sends them as an ordinary member message (`patient_messag
 notice about when to see a professional. General mobility from the published exercises is offered only when nothing on the form was ticked and
 there was no shock, as an exclusion rule, "for every day", never as a treatment.
 **Before any member gets this: a regulatory assessment** (symptom questions are on the list that needs one) and the clinical team's approval of the words.
+
+## The app (`FunctionAlps/Sources`)
+**Way in, one place** (`App/AppRouter+Orbi.swift`): the middle button, Orbi on Home and on the day page, and `functionalps://orbi` /
+`orbi/talk` (same key rule: only the key opens the microphone) open `OrbiView` over the app when `CoachFeature.isOpenForMember` (or the
+screenshots); closing returns to the page beneath. Otherwise, and inside the check-in page, everything is as before. The conversation
+lives with the router: opening a page keeps it, the middle button brings it back (30 minutes).
+
+- `Core/Orbi/`: `OrbiModels` (request, reply; unknown acts skipped), `OrbiConversation` (the thread, refs, `recent`, history, folding),
+  `OrbiDayEntry` (act → today's day), `OrbiTip` (the approved words), `OrbiAche` (the form, its message, the mobility rule).
+- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers) does each act through the existing services; the views draw the cards.
+- **Undo**: meal (deleted), drink (removed), workout/moment (today as before), check-in (the earlier answers), note, supplement,
+  action, an accepted plan, an added workout or routine. An answer moved by hand on a card is never overwritten.
+- **Plan and message wait**: nothing of a plan is saved before "Yes, change it"; a message only opens in the composer.
+- **Barriers on the phone**: emergency, self-harm, eating disorder → fixed answer, never sent. An ordinary ache is sent (the server
+  answers `discomfort`). The ache form's answers are in no history, no `recent`, no model; only "Send to my team" sends them.
+- Earlier cards fold to one line when the member speaks again.
+- Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
+  link opens Orbi over it.
+- Screenshots: `orbi-empty`, `orbi-cards`, `orbi-plan`, `orbi-ache`, `orbi-offers`. Tests: `Tests/Core/OrbiTests.swift`.

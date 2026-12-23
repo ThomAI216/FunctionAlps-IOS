@@ -8,6 +8,8 @@ struct MealCaptureInput: Sendable, Equatable {
     var statedItems: [StatedItem] = []
     let source: MealLog.Source
     var mealType: MealLog.MealType? = nil
+    /// When it was eaten, when the member said a time; nil = now.
+    var loggedAt: Date? = nil
 
     var trimmedDescription: String? {
         let words = description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -150,10 +152,10 @@ struct MealService: Sendable {
         let words = input.trimmedDescription
         let mealId = try await backend.createPendingMeal(PendingMealInput(
             patientId: patientId,
-            mealType: input.mealType ?? Self.mealType(at: now(), calendar: calendar),
+            mealType: input.mealType ?? Self.mealType(at: input.loggedAt ?? now(), calendar: calendar),
             source: input.source,
             description: words,
-            loggedAt: now()
+            loggedAt: input.loggedAt ?? now()
         ))
         freshness?.homeChanged()
         await onRowCreated(mealId)
