@@ -16,7 +16,7 @@ import { fixedAnswer, precheck } from "../nutrition-coach/guard.ts"
 import { forOlder, NOT_UNDER_A_REFERRAL, readActs } from "./acts.ts"
 import { fillActs, type Picked } from "./fill.ts"
 import { type Act, type Input, isObject, LIMITS, type Raw, validInput } from "./input.ts"
-import { askFrom, type Food, pickRecipes, recipesText } from "./kitchen.ts"
+import { askFrom, type Food, pickRecipes, recipesText, seenFoods } from "./kitchen.ts"
 import { checkImage, look, readMenu, seenAct, seenWords } from "./photo.ts"
 import { SIMPLER, systemPrompt, userMessage } from "./prompt.ts"
 import { factsText, guessNeeds, type Need, Reads, validNeeds } from "./reads.ts"
@@ -32,8 +32,6 @@ export const MAX_CALLS = 3
 const TOTAL_MS = 26_000
 /** Less than this left: no further call. */
 const CALL_NEEDS_MS = 8_000
-/** A photo with words leaves this for the words. */
-const WORDS_NEED_MS = 11_000
 
 /** `kitchen`: the accepted text names the kitchen, so the model may see it (mayShowKitchen). `counted: false` = an account without a daily count. */
 export type OrbiOptions = AiOptions & { counted?: boolean; kitchen?: boolean }
@@ -48,6 +46,11 @@ async function mayCall(db: Db, options: OrbiOptions): Promise<boolean> {
   return options.counted === false || (await must(db.rpc("member_ai_take", { p_feature: "orbi" }))) === true
 }
 
+/** The first call of a message. The gates of the member were passed before. */
+async function counted(db: Db, input: Input, options: OrbiOptions): Promise<boolean> {
+  return options.counted === false || (await passGates(db, "orbi", input.locale, () => null, () => true)).refusal === null
+}
+
 /** The words → what to do. At most MAX_CALLS calls, the reads between them. A Result = no answer. */
 async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOptions, until: number, medical: boolean): Promise<Turn | Result> {
   const shown = options.kitchen === true, looked = new Set<Need>()
@@ -56,7 +59,7 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
   // A question for the practitioner gets no answer here: nothing is read for it.
   let wanted = medical ? [] : guessNeeds(input.text)
   if (seen.length > 0 && !medical && !wanted.includes("recipes")) wanted = [...wanted, "recipes"]
-  let facts = seen.length === 0 ? "" : shown ? `SEEN ON THE PHOTO OF THEIR KITCHEN: ${seen.map((f) => f.name).join(", ")}` : "A PHOTO OF THEIR KITCHEN was read by the app. The cards use its foods; you were not shown them."
+  let facts = seen.length === 0 ? "" : shown ? `SEEN ON A PHOTO OF THEIR KITCHEN: ${seen.map((f) => f.name).join(", ")}` : "A PHOTO OF THEIR KITCHEN was read by the app. The cards use its foods; you were not shown them."
 
   for (let call = 1; ; call++) {
     const fresh = wanted.filter((n) => !looked.has(n))
@@ -142,39 +145,23 @@ export async function runOrbi(raw: unknown, db: Db, options: OrbiOptions = {}): 
   const at = options.now ?? new Date(), timeZone = safeTimeZone(input.timeZone)
   const reads = new Reads(db, localNow(at, timeZone), at, timeZone, input.locale)
 
-  let image: string | null = null
   if (input.image !== null) {
     const photo = checkImage(input.image)
     if ("status" in photo) return refused(photo.status, photo.status === 413 ? "too_large" : "bad_request")
-    image = photo.image
     // Counted as a menu (its own daily limit), by its own gate.
-    if (input.photoOf === "menu") return await readMenu(image, input.locale, input.timeZone, db, options)
+    if (input.photoOf === "menu") return await readMenu(photo.image, input.locale, input.timeZone, db, options)
+    if (!(await counted(db, input, options))) return refused(429, "daily_limit")
+    // Nobody has said yet that it is a meal or a menu: see photo.ts for where it goes. The words that came with it wait on the phone for the member's yes.
+    const seen = await look(photo.image, { ...options, claude: options.kitchen === true, budgetMs: until - Date.now() })
+    if (seen === null) return refused(503, "unavailable")
+    return reply({ say: reason ? fixedAnswer(reason, input.locale).answer : seenWords(seen, input.locale), acts: [seenAct(seen)], referral: reason !== null })
   }
-  if (options.counted !== false) {
-    const gate = await passGates(db, "orbi", input.locale, () => null, () => true)
-    if (gate.refusal) return gate.refusal
-  }
+  if (!(await counted(db, input, options))) return refused(429, "daily_limit")
 
-  let first: Act[] = [], foods: Food[] = []
-  if (image) {
-    // Nobody has said yet that it is a meal or a menu: see photo.ts for where it goes.
-    const seen = await look(image, input.locale, input.photoOf, { ...options, claude: options.kitchen === true, budgetMs: until - Date.now() - (input.text ? WORDS_NEED_MS : 0) })
-    if (seen === "failed") return refused(503, "unavailable")
-    if (seen === "unreadable") return refused(422, "unreadable")
-    first = [seenAct(seen)]
-    foods = seen.foods
-    const alone = reply({ say: seenWords(seen, input.locale), acts: first, looked: [] })
-    // The words that came with it are answered with what is in the fridge. Anything else waits for the member to say it is right.
-    if (reason || !input.text || foods.length === 0) return alone
-    if (until - Date.now() < CALL_NEEDS_MS || !(await mayCall(db, options))) {
-      const { acts, sayInstead } = await fillActs(readActs([{ type: "kitchen" }], input, reads.now.date), input, reads, null, foods)
-      return reply({ say: sayInstead ?? seenWords(seen, input.locale), acts: [...first, ...acts], looked: ["recipes"] })
-    }
-  }
-
+  const foods = await seenFoods(input.seen, reads)
   const turn = await think(input, reads, foods, options, until, reason !== null)
-  if ("status" in turn) return first.length > 0 ? reply({ say: WORDS.fridge[input.locale], acts: first }) : turn
-  const acts = [...first, ...turn.acts]
+  if ("status" in turn) return turn
+  const { acts } = turn
   // Asked for what only a practitioner may answer: what they DID is still written down, the sentence is the fixed one, and no answer follows.
   if (reason) return reply({ say: fixedAnswer(reason, input.locale).answer, acts, referral: true, looked: turn.looked })
   // The app's script asks its own questions about an ache.

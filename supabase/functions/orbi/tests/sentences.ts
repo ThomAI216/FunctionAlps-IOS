@@ -22,7 +22,9 @@ export type Expected = {
 export const SENTENCES: Expected[] = [
   // The kitchen, the plan, the money, the time
   { locale: "fr", text: "Regarde ce qu'il y a dans mon frigo, et selon le meal plan et le budget, trouve-moi des recettes.", acts: [{ type: "kitchen" }], reads: ["recipes", "budget", "plan"] },
-  { locale: "fr", photo: "fridge", text: "Voilà mon frigo, qu'est-ce que je peux faire ce soir ?", acts: [{ type: "seen", of: "fridge" }, { type: "kitchen", slot: "dinner" }], reads: ["recipes"] },
+  { locale: "fr", photo: "fridge", text: "Voilà mon frigo, qu'est-ce que je peux faire ce soir ?", acts: [{ type: "seen", of: "fridge" }], reads: ["recipes"] },
+  // The same words again, once the kitchen service has read the photo on the phone (`kitchen_seen`).
+  { locale: "fr", text: "Qu'est-ce que je peux faire ce soir avec ça ?", acts: [{ type: "kitchen", slot: "dinner" }] },
   { locale: "en", text: "What can I cook tonight in 20 minutes with what I have at home?", acts: [{ type: "kitchen", slot: "dinner", max_minutes: 20 }], reads: ["recipes", "day", "workouts"] },
   { locale: "fr", text: "Il me reste du poulet et des courgettes, une idée de recette pour demain midi ?", acts: [{ type: "kitchen", slot: "lunch", have: ["chicken", "zucchini"] }], reads: ["recipes"] },
   { locale: "en", text: "Something cheap for dinner, we're four tonight.", acts: [{ type: "kitchen", slot: "dinner", people: 4 }], reads: ["budget"] },

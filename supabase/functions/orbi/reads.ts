@@ -98,6 +98,8 @@ export class Reads {
   plan(): Promise<unknown> { return this.rpc("member_meal_plan", { p_from: null, p_to: null }) }
   recipes(args: Raw): Promise<unknown> { return this.rpc("member_recipes", args) }
   swaps(slot: string, date: string): Promise<unknown> { return this.rpc("member_swap_candidates", { p_slot: slot, p_plan_date: date, p_any_meal: false, p_limit: 200 }) }
+  /** Our foods, English name → id: what a food seen on a photo is called in the recipes. */
+  foodNames(): Promise<unknown> { return this.rpc("member_food_names") }
   ingredients(ids: string[]): Promise<Raw[] | null> {
     return this.once(`ingredients ${ids.join(",")}`, async () => rows(await must(this.db.from("recipe_ingredients").select("recipe_id,raw_text").in("recipe_id", ids))))
   }

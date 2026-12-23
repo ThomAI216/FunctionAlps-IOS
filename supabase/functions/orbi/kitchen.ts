@@ -5,7 +5,8 @@ import { type Amounts, mayInform, type Role } from "../food-day/rhythm.ts"
 import { recipe as readCard } from "../nutrition-coach/cards.ts"
 import { num } from "../nutrition-coach/food.ts"
 import { normalise } from "../nutrition-coach/guard.ts"
-import { isObject, type Raw } from "./input.ts"
+import { foodName } from "./acts.ts"
+import { isObject, type Named, type Raw } from "./input.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
 
 const MOST = 3
@@ -34,6 +35,13 @@ export function names(food: string, written: string): boolean {
   return a.length > 0 && a.every((w) => b.includes(w)) && !b.some((w) => OTHER.test(w) && !a.includes(w))
 }
 const sameFood = (a: string, b: string) => names(a, b) || names(b, a)
+
+/** What the phone sends of a kitchen photo, with the name our recipes use for each food it knows. */
+export async function seenFoods(seen: Named[], reads: Reads): Promise<Food[]> {
+  const known = seen.some((f) => f.id) ? await reads.foodNames() : null
+  const byId = new Map(isObject(known) ? Object.entries(known).map(([name, id]) => [id, label(name, 80)]) : [])
+  return seen.flatMap((f) => { const name = foodName(f.name); return name ? [{ name, en: byId.get(f.id) ?? name }] : [] })
+}
 
 // ---- which ones ------------------------------------------------------------------------------------------------------
 
