@@ -64,8 +64,12 @@ struct BottomBar: View {
 
     /// The page ends softly but soon: gone within thirty points.
     private var fade: some View {
-        Rectangle().fill(.ultraThinMaterial)
-            .overlay { (dark ? Color(hex: 0x181B1F) : Color(hex: 0xFBFAF6)).opacity(0.86) }
+        // The page's own ground, as large as the screen and cut to the bar: the page fades into itself, never into white
+        // (owner, 2026-12-23).
+        ground
+            .frame(height: UIScreen.main.bounds.height)
+            .frame(height: large ? 148 : 98, alignment: .bottom)
+            .clipped()
             .mask {
                 VStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 30)
@@ -74,6 +78,19 @@ struct BottomBar: View {
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var ground: some View {
+        if dark {
+            Color(hex: 0x181B1F)
+        } else {
+            switch selection {
+            case .trends: TrendsGround()
+            case .home: HomeTheme.day.sheetBottom
+            default: FloatGround()
+            }
+        }
     }
 
     private var orbi: some View {

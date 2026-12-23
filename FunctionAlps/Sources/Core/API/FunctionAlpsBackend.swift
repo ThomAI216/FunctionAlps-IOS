@@ -291,6 +291,9 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Sendable {
     /// for a member whose wearable syncs server-side rather than through Apple Health on this phone.
     func wearableSleepRows(patientId: String, since: String) async throws -> [WearableNightRow]
 
+    /// The activities a wearable filed server-side since this moment (ISO 8601).
+    func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow]
+
     /// Today's focus (`member-daily-focus`). The day is computed once and then read back; `recompute`
     /// (sent after the morning check-in is saved or edited) recomputes it and retires what changed.
     /// `locale` (`en` · `fr`) picks the language the practice's texts come back in — English where no French is written.
@@ -573,4 +576,9 @@ extension FunctionAlpsBackend {
     func nutrientDictionary() async throws -> [NutrientDefinition] { [] }
     func nutrientReferenceIntakes() async throws -> [NutrientReference] { [] }
     func setGroceryChecked(patientId: String, list: GroceryList, target: GroceryTarget, checked: Bool) async throws { throw AppError.unknown(detail: "meal plan not supported") }
+}
+
+extension FunctionAlpsBackend {
+    /// None, for the samples and the tests that do not speak of them.
+    func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow] { [] }
 }

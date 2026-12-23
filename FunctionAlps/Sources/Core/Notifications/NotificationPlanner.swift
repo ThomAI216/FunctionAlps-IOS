@@ -25,6 +25,8 @@ enum NotificationPlanner {
         case trackEvening = "track.evening"
         /// One grouped reminder per supplement moment (`SupplementReminders`), with a "Taken" button.
         case supplements = "supp"
+        /// A walk after a meal, counted by the phone or a watch: said once, right away; never planned ahead.
+        case walk = "walk"
     }
 
     struct Planned: Sendable, Equatable, Identifiable {

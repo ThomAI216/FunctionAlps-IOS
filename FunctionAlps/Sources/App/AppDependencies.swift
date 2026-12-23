@@ -28,6 +28,8 @@ final class AppDependencies {
     let coach: NutritionCoachService
     let account: AccountService
     let wearables: WearableService
+    /// Today's walks, counted by the phone or a watch.
+    let walks: WalkService
     let notifications: NotificationService
     /// The member's supplements: Home's card, the Plan's list, each supplement's page and the grouped reminders.
     let supplements: SupplementService
@@ -127,13 +129,16 @@ final class AppDependencies {
         self.backend = backend
         let widgets = OrbiWidgetSync(supplements: supplements, habits: habits, track: track, members: members, auth: auth)
         self.widgets = widgets
+        let walks = WalkService(wearables: wearables, members: members, habits: habits, notifications: notifications)
+        self.walks = walks
         // A session that ends (sign-out, dead token) drops everything cached for that member.
-        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, widgets] in
+        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, widgets, walks] in
             await members.invalidate()
             await unlocks.reset()
             await trends.reset()
             await foodLife.reset()
             await supplements.reset()
+            await walks.reset()
             await YourDayWriter.clear()
             await widgets.clear()
             await AppDelegate.sessionEnded()

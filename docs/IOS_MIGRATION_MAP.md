@@ -318,3 +318,10 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - Lab line: `FineArtKind.standing` shows the released status only (in the band, just outside, far from it). A true position needs ranges in the release contract (CLINICAL).
 - Library: the track's days are whole cards; energy has its own bright yellow (`FuelGround.Look.sun`).
 - "Your day" widget: nothing written in the circle, one small dot an hour.
+
+### Movement found without logging (owner, 2026-12-23)
+- `WalkFinder` (pure) turns today's five-minute step counts into walks; `WalkService` adds what a watch or an app recorded in Apple Health and what WHOOP, Oura, Withings… filed in `wearable_epoch` (type 1200, member's own rows). The same outing stands once; a recorded one wins and borrows the steps.
+- It shows in orange on the day's circle (Home, Trends, the hub, the widget) and as a line on Home; it ticks the bank's walking actions it answers, once (untick stays unticked).
+- A walk within 90 minutes of a main meal, one of an hour or more, or a hike is greeted once by a local notification that opens the quick check-in. Settings → Notifications → "Your walks".
+- Limits: Apple delivers steps in the background at most hourly; a ring's activity comes when its account syncs and the app is opened; Garmin and Suunto are not open yet. Nothing here changes an amount of food, and a walk found in the steps is not written to CM OS.
+- The bottom bar fades into the page's own ground (`BottomBar.ground`).

@@ -41,8 +41,9 @@ struct LifeHubView: View {
             let known = dependencies.foodLife.read.map(LifeTopic.known) ?? []
             return DialDay(life.day(weekday: weekday), known: Set(known.compactMap(\.dial)))
         }
-        if let today { return DialDay(today) }
-        return DialDay(life.day(weekday: weekday))
+        let walks = dependencies.walks.walks
+        if let today { return DialDay(today).adding(walks) }
+        return DialDay(life.day(weekday: weekday)).adding(walks)
     }
 
     private var hero: some View {

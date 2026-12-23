@@ -66,6 +66,8 @@ struct DialDay: Equatable, Sendable {
         /// The practice's workouts carry their own name.
         var title: String? = nil
         var small: LifeMoment.Kind? = nil
+        /// Counted by a watch or the phone: it happened.
+        var counted = false
 
         var light: Bool { small == .move || sport == .walk }
         /// Who wins a bar two things share.
@@ -79,7 +81,8 @@ struct DialDay: Equatable, Sendable {
             }
         }
 
-        init(kind: DialKind, start: Int, length: Int, minutes: Int? = nil, slot: LifeMeal.Slot? = nil, sport: LifeTraining.Kind? = nil, title: String? = nil, small: LifeMoment.Kind? = nil) {
+        init(kind: DialKind, start: Int, length: Int, minutes: Int? = nil, slot: LifeMeal.Slot? = nil, sport: LifeTraining.Kind? = nil, title: String? = nil, small: LifeMoment.Kind? = nil,
+             counted: Bool = false) {
             self.kind = kind
             self.start = start
             self.length = length
@@ -88,6 +91,7 @@ struct DialDay: Equatable, Sendable {
             self.sport = sport
             self.title = title
             self.small = small
+            self.counted = counted
         }
 
         init?(_ moment: LifeMoment) {
@@ -111,6 +115,17 @@ struct DialDay: Equatable, Sendable {
 
     init(_ day: FoodDay) {
         self.init(wake: day.wake, sleep: day.sleep, work: day.work, meals: day.meals.map { ($0.slot, $0.at) }, training: day.training, small: day.moments ?? [], known: nil)
+    }
+
+    /// The same day with more in it.
+    init(_ day: DialDay, adding new: [Moment]) {
+        let list = day.moments + new
+        wake = day.wake
+        bed = day.bed
+        workStart = day.workStart
+        workEnd = day.workEnd
+        moments = list.sorted { $0.start < $1.start }
+        bars = DialMath.bars(wake: day.wake, bed: day.bed, workStart: day.workStart, workEnd: day.workEnd, moments: list)
     }
 
     private init(wake: String, sleep: String, work: LifeWork?, meals: [(LifeMeal.Slot, String)], training: [LifeTraining], small: [LifeMoment], known: Set<DialKind>?) {

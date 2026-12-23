@@ -30,7 +30,7 @@ struct HomeDayCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today))
+        let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today)).adding(dependencies.walks.walks)
         let told = YourDay.told(life.read)
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
         VStack(spacing: 4) {
@@ -43,6 +43,7 @@ struct HomeDayCard: View {
                 }
                 // Whole: the order of the day, and nothing moves when it is ticked.
                 list(whole ? all : HomeDay.listed(HomeDay.shown(all, now: now, held: held, last: last), held: held))
+                walked
                 footer(left: HomeDay.left(all, now: now))
             }
             .padding(.horizontal, 20).padding(.top, 8)
@@ -154,6 +155,34 @@ struct HomeDayCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: What the watch counted
+
+    /// The day's latest walk or activity, already done: nothing to tick. A tap asks how they feel now.
+    @ViewBuilder
+    private var walked: some View {
+        if let walk = dependencies.walks.walks.last {
+            NavigationLink(value: Route.feel) {
+                HStack(spacing: HomeDayRow.gap) {
+                    Image(systemName: WalkWords.symbol(walk.kind)).font(.system(size: 16, weight: .semibold))
+                        .frame(width: HomeDayRow.mark, height: HomeDayRow.mark)
+                        .background(DialTint.color(.training).opacity(0.85), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(WalkWords.name(walk)).font(FATypography.sans(17, relativeTo: .body))
+                        Text(WalkWords.figures(walk)).font(FATypography.sans(14, relativeTo: .footnote)).opacity(0.85)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(String(localized: "feel.title", defaultValue: "How do you feel?"))
+        }
     }
 
     // MARK: The line at the bottom

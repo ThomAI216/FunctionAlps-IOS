@@ -656,10 +656,13 @@ struct MainTabView: View {
             // (idempotent server-side) and read where the member stands — once per foreground.
             let track = dependencies.track
             Task { await track.foreground() }
+            let walks = dependencies.walks
+            Task { await walks.refresh() }
             Task { await widgets.send() }   // what was ticked on a widget without a connection
         }
         // The widget's day: written when the app has read it, and again with the last ticks as the member leaves.
         .onChange(of: dependencies.foodLife.version) { _, _ in YourDayWriter.write(dependencies) }
+        .onChange(of: dependencies.walks.walks) { _, _ in YourDayWriter.write(dependencies) }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { YourDayWriter.write(dependencies) }
         }
@@ -667,8 +670,9 @@ struct MainTabView: View {
             guard phase == .active else { return }
             dependencies.notifications.clearBadge()
             Task { await dependencies.notifications.refreshAuthorization() }
-            let track = dependencies.track
+            let track = dependencies.track, walks = dependencies.walks
             Task { await track.foreground() }
+            Task { await walks.refresh() }
         }
     }
 

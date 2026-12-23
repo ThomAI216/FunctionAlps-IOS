@@ -20,7 +20,7 @@ struct YourDayCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: weekday)
+        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: weekday).adding(date == PlanLogic.dayKey(Date()) ? dependencies.walks.walks : [])
         // The next thing changes with the clock.
         return TimelineView(.everyMinute) { timeline in
             let next = told ? day.next(after: YourDay.minute(of: timeline.date)) : nil

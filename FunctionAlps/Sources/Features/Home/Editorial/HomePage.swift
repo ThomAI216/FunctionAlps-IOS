@@ -73,6 +73,7 @@ struct HomePage: View {
         .background { theme.sheetBottom.ignoresSafeArea() }
         .onChange(of: theme.dark, initial: true) { _, dark in router.homeIsDark = dark }
         .onChange(of: widgetDay(rows), initial: true) { _, day in dependencies.widgets.take(day) }
+        .onChange(of: content.today.meals.map(\.id), initial: true) { _, _ in dependencies.walks.setLogged(content.today.meals, day: content.today.day) }
         .task(id: rows.contains { $0.id == "kickoff" }) { await offerKickoff(rows) }
     }
 

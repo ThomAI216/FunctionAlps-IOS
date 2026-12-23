@@ -14,6 +14,8 @@ struct YourDaySnapshot: Codable, Equatable, Sendable {
         let name: String
         let minute: Int
         let length: Int
+        /// It happened (a walk the watch counted): it keeps its light once passed. Nil = planned.
+        var done: Bool? = nil
     }
 
     struct Action: Codable, Equatable, Sendable {
@@ -42,7 +44,7 @@ struct YourDaySnapshot: Codable, Equatable, Sendable {
 
     /// Another day than the one it was written on: the usual shape stays, yesterday's actions do not.
     func on(_ day: String) -> YourDaySnapshot {
-        day == date ? self : YourDaySnapshot(date: day, wake: wake, bed: bed, stops: stops, actions: [], plan: plan)
+        day == date ? self : YourDaySnapshot(date: day, wake: wake, bed: bed, stops: stops.filter { $0.done != true }, actions: [], plan: plan)
     }
 }
 
@@ -133,7 +135,7 @@ struct YourDayNow: Equatable, Sendable {
         part = Self.part(passed: passed, whole: whole)
 
         var found: [(at: Int, row: Row, timed: Bool)] = []
-        for stop in day.stops {
+        for stop in day.stops where stop.done != true {
             let at = Self.span(day.wake, stop.minute)
             guard at < whole, passed <= at + max(Self.grace, stop.length) else { continue }
             let row = Row(id: "\(stop.kind.rawValue)-\(stop.minute)", name: stop.name, minute: stop.minute, isMeal: stop.kind == .meal, art: Self.art(stop.kind))

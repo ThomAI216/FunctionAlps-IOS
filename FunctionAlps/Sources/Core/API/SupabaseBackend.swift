@@ -2301,6 +2301,14 @@ struct SupabaseBackend: FunctionAlpsBackend {
         ])
     }
 
+    func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow] {
+        try await rest.select("wearable_epoch", query: [
+            PG.select("start_ts,end_ts,value_text"), PG.eq("patient_id", patientId),
+            PG.eq("data_type_id", String(WearableActivityRow.typeId)), PG.gte("start_ts", since),
+            PG.order("start_ts"),
+        ])
+    }
+
     func wearableConnections(patientId: String) async throws -> [WearableConnectionRow] {
         try await rest.select("wearable_connections", query: [
             PG.select("data_source_id,data_source_name,status,connected_at"), PG.eq("patient_id", patientId),

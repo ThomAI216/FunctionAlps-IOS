@@ -65,7 +65,7 @@ struct YourDayDial: View {
         let stop = day.stops.first { YourDayNow.span($0.minute - 7, at) < max(30, $0.length) }
         if let stop {
             let light = asleep ? YourDayNow.Light.past : YourDayNow.light(minute: stop.minute, length: stop.length, now: minute, wake: day.wake)
-            if light == .past { return Look(color: tint(0xC9D1CC), length: 0.17, alpha: 0.5) }
+            if light == .past, stop.done != true { return Look(color: tint(0xC9D1CC), length: 0.17, alpha: 0.5) }
             return Look(color: tint(color(stop.kind)), length: 0.29, alpha: 1)
         }
         let past = asleep || place < passed
