@@ -90,7 +90,8 @@ enum Showcase {
         case nutritionPage = "nutrition-page"
         /// A film of the food pages, standing still on its middle beat, over its page: `-FAPage protein` (an `ExplainFilm`).
         case foodFilm = "food-film"
-        /// Trends at "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
+        /// The end of Trends, where its ground is at its lightest under the devices; "Your meals", then a score's page and its science over it; the score by `-FAPage plants|fat|carbs`, the page's end with `-FABottom 1`.
+        case trendsEnd = "trends-end"
         case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
         /// A meal logged with words, drawn; its "How did it go?" with its cards open; its digestion; its nutrients (2026-12-23).
         case mealDrawn = "meal-drawn", mealQuality = "meal-quality", mealFelt = "meal-felt", mealDigestion = "meal-digestion", mealNutrients = "meal-nutrients"
@@ -203,7 +204,7 @@ enum Showcase {
     /// The Trends screenshots: the sample member also has an Oura ring, 35 days of check-ins and two validated patterns.
     static var isTrends: Bool {
         switch screen {
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns,
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsStress, .trendsStressDays, .trendsSupplements, .trendsSleep, .trendsDigestion, .trendsDevice, .trendsPatterns, .trendsEnd,
              .trendsMeals, .scorePage, .scoreScience,
              .signalAboutEnergy, .signalAboutEnergyBottom, .signalAboutSleep, .signalAboutDigestion,
              .signalAboutEnergyMiddle, .signalAboutStress, .signalAboutStressMiddle, .signalAboutScore,
@@ -270,7 +271,7 @@ enum Showcase {
             case .today: "functionalps://nutrition/macros"
             default: "functionalps://nutrition/macro/protein"
             }
-        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .scorePage, .scoreScience: "functionalps://trends"
+        case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .trendsEnd, .scorePage, .scoreScience: "functionalps://trends"
         case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .movementLab, .movementReview: "functionalps://movement"
