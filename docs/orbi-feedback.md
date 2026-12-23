@@ -1,6 +1,6 @@
 # Orbi: the owner's test notes (round 1, build 87, 2026-12-23)
 
-Status: collected, **nothing built yet**. He is still testing and comes back with more; then one round for all of it.
+Status, 2026-12-23: 3, 4 and 5 are built on the server and in `OrbiModel` (see `docs/orbi.md`); their screens and 1 come next.
 
 | # | What he said | What it needs |
 |---|---|---|
@@ -15,5 +15,5 @@ own word check (`guard.ts`, `postcheckHit`) refuses the answer, whatever the que
 the member's day; the coach stays for food; a refused answer is asked once more in simpler words before anything fixed is said; the fixed
 referral only for a real medical question; emergencies unchanged.
 
-**To decide for 5.** Where the 24 hours live. Proposal: on the phone only, encrypted, gone after 24 hours and at sign-out, and the last turns go with
+**5, as built.** Where the 24 hours live: on the phone only, encrypted, gone after 24 hours and at sign-out, and the last turns go with
 the next question as they do now within one conversation. Across devices would need a table of health conversations on the server.

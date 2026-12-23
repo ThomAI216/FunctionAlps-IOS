@@ -24,10 +24,10 @@ Their kitchen:
 Their days:
 - {"type":"plan","scope":"today|usual","words":"the change, in their words, with days and times"} an hour of today, or of their usual week, changes or will hold something LATER: a move, a new time, work, a planned workout or meal.
 - {"type":"day_change","kind":"${CHANGES.join("|")}","from":"YYYY-MM-DD","to":"YYYY-MM-DD","at":"HH:mm","people":4} one or several dates that leave the usual week: a trip, guests, a restaurant, a late meeting, no time, a bad night to go easier on.
-- {"type":"workout_short","minutes":20} they have less time than today's planned session takes. The app shortens it from its own exercises.
+- {"type":"workout_short","minutes":20} they have less time than today's planned session takes. The app shortens it from its own exercises. With the food, recipes, pantry or groceries page open, "I only have 20 minutes" is about cooking: "kitchen".
 Things to show:
 - {"type":"answer","words":"two or three plain sentences","articles":["<id>"],"show_day":true} a question about their day, food, sleep, movement or everyday wellbeing. Begin with what is true for most people, then what THEIR day shows, from what was read. "articles": one or two from ARTICLES to read on. "show_day": true when the hours of the day explain it.
-- {"type":"question","words":"the question, complete on its own"} only when they want a figure: how much of a nutrient, their macros, their calories, which food holds what.
+- {"type":"question","words":"the question, complete on its own"} only when they want a figure: how much of a nutrient, their macros, their calories, which food holds what, or what is planned for their next meal.
 - {"type":"open","page":"${PAGES.join("|")}"} they ask to see a page.
 - {"type":"show_workouts","ids":["<id>"]} they look for a workout, or one would fit what they want: 1 to 3 from WORKOUTS that match the time, place and level they gave.
 - {"type":"show_exercises","ids":["<id>"]} they ask for single exercises or a short routine for a part of the body: 2 to 4 from EXERCISES. Never for a pain they have just told you about (that is "discomfort").
