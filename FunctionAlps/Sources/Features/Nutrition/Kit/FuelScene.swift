@@ -59,8 +59,9 @@ struct FuelGround: View {
         // The two films about fats fill the screen, where the deep gold of the page reads brown: saffron, melting into orange under the words.
         case .fatsFilm: return stops(0xA24E00, 0xB67A00, 0xB25A00, 0xB84A00, 0.36, 0.66)
         // The moments of the day (owner, 2026-12-23): after a meal, a walk, work, sport, a quiet moment, the night.
-        case .digest: return stops(0x6E160E, 0x99290F, 0xB84512, 0xA85A10, 0.4, 0.76)
-        case .walk: return stops(0x0E5238, 0x3C6E28, 0x9A6410, 0xB85310, 0.38, 0.74)
+        // The day as one long gradient (owner, 2026-12-23): green into orange while it digests, orange into blue on the walk, then blue.
+        case .digest: return stops(0x0E5238, 0x2F6B2E, 0x9A6410, 0xBC5010, 0.38, 0.74)
+        case .walk: return stops(0xB04410, 0x9A3A34, 0x4A3A78, 0x1C4E96, 0.34, 0.68)
         case .focus: return stops(0x102A6E, 0x1A429E, 0x2458B8, 0x2E68BE, 0.4, 0.76)
         case .sport: return stops(0x6E2A08, 0x97400A, 0xB45410, 0xB26410, 0.4, 0.76)
         case .indigo: return stops(0x1B1660, 0x2C2689, 0x4038A2, 0x3C52A6, 0.4, 0.76)
@@ -88,8 +89,8 @@ struct FuelGround: View {
         case .drinks: [Glow(color: 0x86F0E4, alpha: 0.34, x: 0.92, y: 0.66, w: 0.96, h: 0.8), Glow(color: 0x1FA0C8, alpha: 0.3, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .supplements: [Glow(color: 0x5FE0F0, alpha: 0.2, x: 0.9, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x1F7CCB, alpha: 0.42, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
         case .fatsFilm: [Glow(color: 0xFFD02A, alpha: 0.17, x: 0.94, y: 0.33, w: 0.86, h: 0.46), Glow(color: 0xF0401C, alpha: 0.2, x: 0.04, y: 1, w: 0.9, h: 0.44)]
-        case .digest: [Glow(color: 0xFF8A2E, alpha: 0.5, x: 0.9, y: 0.88, w: 0.96, h: 0.96), Glow(color: 0xD6301C, alpha: 0.45, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
-        case .walk: [Glow(color: 0xFF9030, alpha: 0.5, x: 0.92, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x2FAA6A, alpha: 0.42, x: 0.08, y: 0.1, w: 0.92, h: 0.88)]
+        case .digest: [Glow(color: 0xFF9030, alpha: 0.5, x: 0.92, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x2FAA6A, alpha: 0.42, x: 0.08, y: 0.1, w: 0.92, h: 0.88)]
+        case .walk: [Glow(color: 0x3C8CE6, alpha: 0.5, x: 0.9, y: 0.92, w: 0.96, h: 0.92), Glow(color: 0xFF7A2A, alpha: 0.5, x: 0.1, y: 0.06, w: 0.96, h: 0.84)]
         case .focus: [Glow(color: 0x62B4FF, alpha: 0.34, x: 0.9, y: 0.7, w: 1, h: 0.8), Glow(color: 0x3B3FD0, alpha: 0.42, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .sport: [Glow(color: 0xFF9A30, alpha: 0.46, x: 0.94, y: 0.88, w: 0.96, h: 0.96), Glow(color: 0x8A1E0A, alpha: 0.45, x: 0.08, y: 0.08, w: 0.92, h: 0.88)]
         case .indigo: [Glow(color: 0x5AD0E0, alpha: 0.28, x: 0.9, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x7A4CD8, alpha: 0.42, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]

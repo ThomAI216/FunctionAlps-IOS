@@ -247,7 +247,7 @@ struct YourDayWidgetView: View {
         let colors: [UInt32] = switch art {
         case .sun?: [0x7A5006, 0xB07A00, 0xE3B21E]
         case .food?: [0x0E3B39, 0x1F5A3C, 0x55874F]
-        case .walk?: [0x13493A, 0x3F6A35, 0xC96A18]
+        case .walk?: [0x1C4E96, 0x7A3A58, 0xB84A12]
         case .move?: [0x5A2408, 0xA24E16, 0xD47A24]
         case .breath?, .mind?: [0x141A45, 0x2B2F6E, 0x5A4C86]
         case .sleep?: [0x22135C, 0x45278A, 0x8C4FA8]
