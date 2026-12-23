@@ -22,6 +22,11 @@ protocol FunctionAlpsBackend: FoodLifeBackend, SupplementScanBackend, Supplement
     func nutrientReferenceIntakes() async throws -> [NutrientReference]
     /// How one meal is expected to move through digestion (`member_meal_digestion`). Nil = nothing to say about it.
     func mealDigestion(mealId: String) async throws -> MealDigestionProfile?
+    /// `member_nutrients(p_meal, p_day, p_locale)`: all 141 nutrients of one meal or one day, grouped, each with its
+    /// reference where a published one exists. Nil when the meal is not the member's own (docs/NUTRIENTS.md).
+    func nutrients(mealId: String?, day: String?, locale: String?) async throws -> NutrientPayload?
+    /// `member_nutrient_catalogue(p_locale)`: the names, the one plain sentence and the clinician text. Static per locale.
+    func nutrientText(locale: String?) async throws -> NutrientTextCatalogue?
     /// Inserts the minimal `queued` row and returns its id. The meal is real from this moment;
     /// nothing analysis-derived is written by the client (the server owns every later status).
     func createPendingMeal(_ input: PendingMealInput) async throws -> String
@@ -576,5 +581,7 @@ extension FunctionAlpsBackend {
     func nutrientReferenceIntakes() async throws -> [NutrientReference] { [] }
 
     func mealDigestion(mealId: String) async throws -> MealDigestionProfile? { nil }
+    func nutrients(mealId: String?, day: String?, locale: String?) async throws -> NutrientPayload? { nil }
+    func nutrientText(locale: String?) async throws -> NutrientTextCatalogue? { nil }
     func setGroceryChecked(patientId: String, list: GroceryList, target: GroceryTarget, checked: Bool) async throws { throw AppError.unknown(detail: "meal plan not supported") }
 }

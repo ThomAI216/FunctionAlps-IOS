@@ -1,28 +1,29 @@
 import SwiftUI
 
-/// Today across the 21 nutrients: all of them afloat, the average, the three groups with what is lowest in each, what is worth a look, then every nutrient.
+/// Today's nutrients: every family afloat, the score, the one big card with all of them, then what is worth a look.
 struct MicronutrientsView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @State private var model = NutritionScreenModel()
 
     private var ready: Bool { model.loaded && !(model.errorMessage != nil && model.meals.isEmpty) }
 
     var body: some View {
         let day = MicroDay(meals: model.todayMeals, sex: model.sex)
-        FuelScene(title: MicroWords.pageTitle, look: .micros) {
+        FuelScene(title: MicroWords.hubTitle, look: .micros) {
             hero(day)
         } sheet: {
             MicroGate(model: model, retry: { Task { await model.load(dependencies) } }) {
                 VStack(alignment: .leading, spacing: 28) {
                     ExplainSpot(.micros)
-                    groups(day)
+                    NutrientsPlace(load: model.dayNutrients, top: .omegas, retry: { await model.loadNutrients(dependencies) }) { router.push($0) }
                     MicroWorthALook(readings: day.worthALook)
                     CoachLink(topic: nil)
-                    everything
                 }
             }
         }
         .task { await model.load(dependencies) }
+        .task { await model.loadNutrients(dependencies) }
     }
 
     // MARK: Hero
@@ -30,7 +31,7 @@ struct MicronutrientsView: View {
     private func hero(_ day: MicroDay) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 14) {
-                MoleculeDrift(cast: .everything, zone: 264, titleLines: 2)
+                MoleculeDrift(cast: .everything, zone: 264)
                 if ready { number(day) }
             }
             // The number's room is kept while the meals are read, so the sheet does not jump.
@@ -56,116 +57,6 @@ struct MicronutrientsView: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    // MARK: Sheet
-
-    private func groups(_ day: MicroDay) -> some View {
-        VStack(spacing: 12) {
-            ForEach(NutrientCatalog.GroupKey.allCases, id: \.self) { MicroGroupCard(group: $0, day: day) }
-        }
-    }
-
-    /// Every nutrient of the food data, not only the 21 above: amounts, "No data", "Traces".
-    @ViewBuilder private var everything: some View {
-        if let breakdown = model.dayBreakdown {
-            VStack(alignment: .leading, spacing: 10) {
-                NutrientBreakdownCard(title: String(localized: "micros.catalogue.title", defaultValue: "All nutrients today"), breakdown: breakdown, collapsible: true)
-                if let summary = model.microSummary {
-                    MicroCaption(String(localized: "micros.hero.measured", defaultValue: "\(summary.measured) of \(summary.tracked) nutrients measured in today's meals"))
-                }
-            }
-        }
-    }
-}
-
-/// One group on its moving colour: the average, and a drawing of what is lowest in it today.
-private struct MicroGroupCard: View {
-    let group: NutrientCatalog.GroupKey
-    let day: MicroDay
-
-    private var readings: [MicroReading] { day.readings(in: group) }
-    private var lowest: [MicroReading] { MicroDay.lowFirst(readings).filter { $0.percent != nil } }
-
-    var body: some View {
-        NavigationLink(value: Route.microGroup(group.rawValue)) {
-            ZStack(alignment: .topTrailing) {
-                art
-                words
-            }
-            .foregroundStyle(Color.white)
-            .frame(maxWidth: .infinity, minHeight: 196, alignment: .topLeading)
-            .background { FuelGround(group.look) }
-            .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(group.title).font(FATypography.sans(17, relativeTo: .headline)).multilineTextAlignment(.leading)
-            Spacer(minLength: 24)
-            if let average = day.average(group) {
-                MicroNumber(value: "\(average)", unit: MicroWords.of100, size: 52, unitSize: 16)
-            } else {
-                Text(MicroWords.noData).font(.system(size: 34, weight: .light))
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(followed)
-                Spacer(minLength: 4)
-                if let first = lowest.first, let percent = first.percent {
-                    Text(verbatim: "\(first.nutrient.shortName) \(percent)%").multilineTextAlignment(.trailing)
-                }
-            }
-            .font(FATypography.sans(15, relativeTo: .subheadline))
-        }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 20)
-    }
-
-    /// The lowest first; the group's own drawing while nothing is measured.
-    @ViewBuilder private var art: some View {
-        switch group {
-        case .vitamins:
-            MicroMolecule(nutrientKey: lowest.first?.nutrient.key ?? "vitamin_a").frame(width: 184, height: 118).padding(.top, 26).padding(.trailing, 14)
-        case .minerals:
-            tiles.padding(.top, 16).padding(.trailing, 18)
-        case .fattyAcids:
-            MicroMolecule(nutrientKey: lowest.first?.nutrient.key ?? "epa").frame(width: 190, height: 108).padding(.top, 30).padding(.trailing, 14)
-        }
-    }
-
-    private var tiles: some View {
-        let shown: [MicroReading] = Array(MicroDay.lowFirst(readings).prefix(4))
-        return VStack(spacing: 7) {
-            tileRow(Array(shown.prefix(2)))
-            tileRow(Array(shown.dropFirst(2)))
-        }
-    }
-
-    private func tileRow(_ row: [MicroReading]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(row) { MicroElementTile(nutrientKey: $0.nutrient.key, percent: $0.percent).frame(width: 56) }
-        }
-    }
-
-    private var followed: String {
-        let count = readings.count, measured = day.measuredCount(group)
-        if measured == count || measured == 0 { return String(localized: "micros.followed", defaultValue: "\(count) followed") }
-        return String(localized: "micros.measuredOf", defaultValue: "\(measured) of \(count) measured")
-    }
-
-    private var spoken: String {
-        guard let average = day.average(group) else { return "\(group.title), \(MicroWords.noData)" }
-        var parts: [String] = [group.title, "\(average) \(MicroWords.of100)", followed]
-        let below = day.belowCount(group)
-        if below > 0 { parts.append(String(localized: "micros.belowTarget", defaultValue: "\(below) below target")) }
-        if let first = lowest.first { parts.append(first.spoken) }
-        return parts.joined(separator: ", ")
     }
 }
 

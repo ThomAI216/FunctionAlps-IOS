@@ -198,42 +198,28 @@ extension MealScoreKind {
     }
 }
 
-/// Coverage of the measured micronutrients, one line per group.
+/// The day's nutrients: the same big card as under a meal. The heading and the score open the micronutrients page (owner, 2026-12-23).
 struct TodayMicrosSection: View {
-    let meals: [MealLog]
-    let sex: MemberProfile.Sex?
+    let load: NutrientLoad
+    let retry: () async -> Void
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        let overall = MicroCoverage.overallDetail(meals: meals, sex: sex)
-        let consumed = MicroCoverage.consumed(from: meals)
-        let available = Set(MicroPresence.statuses(meals: meals).filter { $0.value.hasValue }.keys)
-        let below: Int = NutritionMath.gaps(threshold: 0.7, sex: sex, limit: 99, consumed: consumed, available: available).count
-        return VStack(alignment: .leading, spacing: 18) {
-            MacroSectionHead(title: String(localized: "micros.title", defaultValue: "Micronutrients")) { router.push(.micronutrients) }
-            if let overall { summary(overall, below: below) }
-            ForEach(NutrientCatalog.groups) { group in
-                MacroShareRow(name: group.name, value: NutritionMath.groupCoverage(group.key, sex: sex, consumed: consumed, available: available), tint: FuelTint(group: group.key))
-            }
-        }
-    }
-
-    private func summary(_ overall: MicroCoverage.Overall, below: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(overall.percent)%").font(.system(size: 42, weight: .light)).tracking(-1.5).monospacedDigit()
-                Text(String(localized: "micros.coverage", defaultValue: "coverage")).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.muted)
-            }
-            Text(String(localized: "micros.basedOn", defaultValue: "based on \(overall.included) of \(overall.total) nutrients"))
-                .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
-            if below > 0 {
-                HStack(spacing: 8) {
-                    Circle().fill(FAColor.warning).frame(width: 8, height: 8).accessibilityHidden(true)
-                    Text(String(localized: "micros.belowTarget", defaultValue: "\(below) below target")).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink2)
+        VStack(alignment: .leading, spacing: 14) {
+            Button { router.push(.micronutrients) } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(MicroWords.hubTitle).font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink).multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted).accessibilityHidden(true)
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            NutrientsPlace(load: load, scoreOpens: .micronutrients, retry: retry) { router.push($0) }
         }
-        .accessibilityElement(children: .combine)
+        .id("macros.nutrients")
     }
 }
 

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The moving colour. `FuelGround` fills whatever holds it; it rests with Reduce Motion, off screen and in the background.
 struct FuelGround: View {
-    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, sun, targets, foodDay, drinks, supplements, fatsFilm }
+    enum Look: Sendable, Equatable { case protein, carbs, fat, fibre, kcal, micros, vitamins, minerals, fattyAcids, green, night, energy, sun, targets, foodDay, drinks, supplements, fatsFilm, aminoAcids, carotenoids, compounds }
     let look: Look
     @State private var drift = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,6 +23,9 @@ struct FuelGround: View {
         case .vitamins: look = .vitamins
         case .minerals: look = .minerals
         case .fattyAcids: look = .fattyAcids
+        case .aminoAcids: look = .aminoAcids
+        case .carotenoids: look = .carotenoids
+        case .compounds: look = .compounds
         }
     }
 
@@ -30,7 +33,9 @@ struct FuelGround: View {
 
     /// Carbs are blue and fats yellow; energy is green melting into orange (owner, 2026-12-22). White text stands on all of them, so the
     /// yellow is a deep gold and the bright glows stay away from where words sit.
-    private var base: [Gradient.Stop] {
+    /// Not private: the nutrient card paints each group's band with its own ground, so the card and the group's page are
+    /// the same colour. Every one of them is dark enough for white words (checked, 2026-12-23).
+    var base: [Gradient.Stop] {
         func stops(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32, _ p: CGFloat, _ q: CGFloat) -> [Gradient.Stop] {
             [.init(color: Color(hex: a), location: 0), .init(color: Color(hex: b), location: p), .init(color: Color(hex: c), location: q), .init(color: Color(hex: d), location: 1)]
         }
@@ -44,6 +49,11 @@ struct FuelGround: View {
         case .vitamins: return stops(0x381787, 0x5B2BB0, 0x8648C8, 0xA45FCF, 0.4, 0.76)
         case .minerals: return stops(0x0E3F58, 0x15627A, 0x1F8088, 0x3A8F82, 0.42, 0.78)
         case .fattyAcids: return stops(0x6A2A0C, 0x8C3F10, 0xA65318, 0x984A12, 0.42, 0.78)
+        // The three groups the food pages gained on 2026-12-23: amino acids deep jade, carotenoids saffron, the other
+        // compounds indigo into plum. Each one holds white text at better than 4.5:1 along its whole run.
+        case .aminoAcids: return stops(0x06382A, 0x0C5338, 0x156B42, 0x24804C, 0.4, 0.76)
+        case .carotenoids: return stops(0x5E3204, 0x7C4508, 0x95560C, 0xA46412, 0.42, 0.78)
+        case .compounds: return stops(0x251866, 0x362489, 0x4C339C, 0x5F3F9E, 0.4, 0.76)
         case .green: return stops(0x173F3A, 0x1B4939, 0x1F5138, 0x37714A, 0.3, 0.55)
         case .night: return stops(0x16133F, 0x2A2266, 0x47358C, 0x5C4AA0, 0.4, 0.76)
         // The Library's energy: almost yellow at the top, where the drawing is; deeper where the words stand.
@@ -72,6 +82,9 @@ struct FuelGround: View {
         case .vitamins: [Glow(color: 0xF0A0F0, alpha: 0.5, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x5C4CF0, alpha: 0.55, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .minerals: [Glow(color: 0x96E2C4, alpha: 0.45, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x2C78BE, alpha: 0.5, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .fattyAcids: [Glow(color: 0xF0A05A, alpha: 0.34, x: 0.86, y: 0.86, w: 0.96, h: 0.96), Glow(color: 0xBE3414, alpha: 0.45, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .aminoAcids: [Glow(color: 0x7CD4A0, alpha: 0.34, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x16806C, alpha: 0.42, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .carotenoids: [Glow(color: 0xFFB43C, alpha: 0.3, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0xA8440A, alpha: 0.4, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .compounds: [Glow(color: 0xB48CF0, alpha: 0.34, x: 0.88, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x2E2AAE, alpha: 0.45, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
         case .green: [Glow(color: 0x96C478, alpha: 0.55, x: 0.88, y: 0.96, w: 0.92, h: 1.2), Glow(color: 0x3C8C8C, alpha: 0.45, x: 0.14, y: 0.08, w: 1, h: 1.2)]
         case .night: [Glow(color: 0x9C7BE8, alpha: 0.5, x: 0.88, y: 0.92, w: 0.96, h: 0.96), Glow(color: 0x3A4CC0, alpha: 0.5, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
         case .sun: [Glow(color: 0xFFDC32, alpha: 0.85, x: 0.98, y: 0.3, w: 1.05, h: 0.82), Glow(color: 0xF08A1C, alpha: 0.35, x: 0.06, y: 0.96, w: 0.9, h: 0.6)]
@@ -143,6 +156,7 @@ struct FuelScene<Hero: View, Sheet: View>: View {
                     .padding(.top, -36)
                 }
                 .steadyWidth()
+                .environment(\.pageScroll, proxy)
             }
             .scrollDismissesKeyboard(.interactively)
             .ignoresSafeArea(edges: .top)

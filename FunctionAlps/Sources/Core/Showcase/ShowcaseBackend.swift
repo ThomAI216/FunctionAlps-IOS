@@ -25,6 +25,8 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
 
     func meal(id: String) async throws -> MealLog? { ShowcaseData.meal(id: id) }
     func nutrientReferenceIntakes() async throws -> [NutrientReference] { ShowcaseData.nutrientReferences }
+    func nutrients(mealId: String?, day: String?, locale: String?) async throws -> NutrientPayload? { ShowcaseNutrients.payload(meal: mealId) }
+    func nutrientText(locale: String?) async throws -> NutrientTextCatalogue? { ShowcaseNutrients.catalogue }
     func createPendingMeal(_ input: PendingMealInput) async throws -> String { "stub" }
     func attachMealPhotos(mealId: String, paths: [String]) async throws {}
     func transcribeAudio(base64: String, mimeType: String) async throws -> String { "" }

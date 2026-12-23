@@ -86,6 +86,7 @@ struct MealDetailView: View {
                         .reportsUnderClock()
                         .padding(.top, -34)
                 }
+                .steadyWidth().environment(\.pageScroll, proxy)
             }
             .ignoresSafeArea(edges: .top)
             .refreshable { await model.load() }

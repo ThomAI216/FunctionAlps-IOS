@@ -7,7 +7,7 @@ import Testing
 struct MoleculeDriftTests {
     private typealias Layout = MoleculeDriftLayout
 
-    private static let casts: [MoleculeDriftCast] = [.everything, .group(.vitamins), .group(.minerals), .group(.fattyAcids)]
+    private static let casts: [MoleculeDriftCast] = [.everything, .group(.vitamins), .group(.minerals), .group(.fattyAcids), .family(.aminoAcids), .family(.carotenoids), .family(.compounds), .family(.carbs), .family(.fats)]
 
     private func field(_ width: Double) -> Layout.Field {
         let size = CGSize(width: width, height: 410)
@@ -58,8 +58,10 @@ struct MoleculeDriftTests {
 
     @Test("Each page floats all of its nutrients, and each drawing once")
     func casts() {
-        let all = Set(NutrientCatalog.nutrients.map(\.key)).subtracting(["omega3"])   // drawn as EPA
-        #expect(Set(MoleculeDriftCast.everything.items.map(\.key)) == all)
+        // The first page floats something of every family: vitamins, minerals, omegas, amino acids, carotenoids, the other compounds.
+        let every = MoleculeDriftCast.everything.items.map(\.key)
+        #expect(every.count == 22 && Set(every).count == every.count)
+        #expect(Set(every).isSuperset(of: ["folate", "iron", "epa", "tryptophan_g", "leucine_g", "beta_carotene_mcg", "lycopene_mcg", "caffeine_mg", "betaine_mg"]))
         for group in NutrientCatalog.GroupKey.allCases {
             let keys = MoleculeDriftCast.group(group).items.map(\.key)
             #expect(Set(keys) == Set(NutrientCatalog.nutrients(in: group).map(\.key)).subtracting(["omega3"]))
