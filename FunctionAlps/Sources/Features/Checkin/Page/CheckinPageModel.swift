@@ -45,6 +45,24 @@ final class CheckinPageModel {
     private(set) var filled: [String] = []
     private var lastRead = ""
 
+    // While the member talks to Orbi
+    /// The cards spoken of, in that order; they stay for the whole talk.
+    private(set) var talkCards: [SignalKind] = []
+    /// The answer written in advance for what no check-in may read (`SpokenGuard`).
+    private(set) var fixedReply: CoachReply?
+    /// True when it is not a matter for a check-in at all: Orbi stops listening.
+    private(set) var needsAPerson = false
+    private var talk: Talk?
+    private var talkRead: Task<Void, Never>?
+    private struct Talk {
+        /// The note as it was before the talk: the words are added to it once, however often they are read.
+        let before: String
+        var words = "", read = "", reads = 0
+    }
+    /// A talk is read at its pauses, at most this many times before its end.
+    private static let mostReads = 12
+    private static let shortest = 6
+
     /// The morning's answers, shown on the daily check-in until the member moves them or says Done.
     private var carried: [SignalKind: Int] = [:]
     /// How the day moved so far, and the moves not yet written, each at the time it was made.
@@ -253,6 +271,7 @@ final class CheckinPageModel {
     #if DEBUG
     /// The screenshots' answers, put in while the page is still loading; nothing is saved.
     func edit(force: Bool, _ change: (inout CheckinSheet) -> Void) { change(&sheet) }
+    func showcaseTalk(_ cards: [SignalKind], filled paths: [String]) { talkCards = cards; filled = paths }
     #endif
 
     /// The night on the slider: the member's own, else yesterday's as a proposal.
@@ -403,39 +422,107 @@ final class CheckinPageModel {
     /// The cards the words filled ("Heard you").
     var heard: Set<SignalKind> { Set(filled.filter { DayFeelingSchema.Ask(influencePath: $0) == nil }.map(CheckinSheet.card(of:))) }
 
-    func hear(_ words: String) async {
-        let more = words.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !more.isEmpty else { return }
-        edit { $0.note = $0.note.isEmpty ? more : $0.note + "\n\n" + more }
-        await readNote()
+    /// Orbi was tapped.
+    func beginTalk() {
+        readFailed = false
+        fixedReply = nil
+        needsAPerson = false
+        talk = Talk(before: sheet.note)
     }
 
-    /// Reads the member's words and fills what is still open. The words are kept for the care team whatever happens here.
+    /// At every word: the card it is about is there at once, before anything has been read.
+    func listen(to words: String) { show(SpokenCards.cards(in: words)) }
+
+    private func show(_ cards: [SignalKind]) {
+        let offered = Set(CheckinSheet.cards(kind) + CheckinSheet.hidden(kind))
+        talkCards += cards.filter { offered.contains($0) && !talkCards.contains($0) }
+    }
+
+    /// The member took a breath: the words so far go in the note and are read.
+    func pauseTalk(_ words: String) async {
+        keep(words)
+        guard let talk, talk.reads < Self.mostReads else { return }
+        await readTalk()
+    }
+
+    func endTalk(_ words: String) async {
+        if talk == nil { beginTalk() }
+        listen(to: words)
+        keep(words)
+        await readTalk()
+        talk = nil
+    }
+
+    private func keep(_ words: String) {
+        let words = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty, let talk, talk.words != words else { return }
+        self.talk?.words = words
+        edit { $0.note = talk.before.isEmpty ? words : talk.before + "\n\n" + words }
+    }
+
+    /// One reading at a time; the next one takes everything said meanwhile.
+    private func readTalk() async {
+        while let running = talkRead { await running.value }
+        guard let now = talk, now.words != now.read, now.words.count >= Self.shortest else { return }
+        let task = Task {
+            defer { talkRead = nil }
+            talk?.reads += 1
+            // A later sentence may correct what Orbi filled, never what the member moved.
+            guard let paths = await fillIn(from: now.words, mine: filled) else { return }
+            talk?.read = now.words
+            lastRead = sheet.note
+            show(paths.map(CheckinSheet.card(of:)))
+        }
+        talkRead = task
+        await task.value
+    }
+
+    /// Reads the note the member typed. The words are kept for the care team whatever happens here.
     func readNote() async {
         let note = sheet.note.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !reading, note.count >= 12 else { return }
-        reading = true
+        fixedReply = nil
+        needsAPerson = false
+        if await fillIn(from: note, mine: []) != nil { lastRead = note }
+    }
+
+    /// Fills what is still open, and again what words filled before (`mine`) when the member has not touched it since.
+    /// The paths filled, nil when the words could not be read.
+    private func fillIn(from words: String, mine: [String]) async -> [String]? {
+        let screened = SpokenGuard.screen(words)
+        if let reason = screened.reason {
+            fixedReply = CoachCopy.reply(for: reason)
+            needsAPerson = screened.stops
+        }
         readFailed = false
+        guard screened.words.count >= Self.shortest else { return [] }
+        reading = true
         defer { reading = false }
         do {
-            let proposal = try await checkins.extractFromNote(note, menu: CheckinSheet.menu(kind))
-            lastRead = note
+            let proposal = try await checkins.extractFromNote(screened.words, menu: CheckinSheet.menu(kind))
             var next = sheet
+            next.clear(mine.filter { isStillMine($0) && (proposal.sliders[$0] != nil || proposal.pills[$0]?.isEmpty == false) })
             let paths = next.fill(from: proposal)
-            guard !paths.isEmpty else { return }
-            edit { $0 = next }
+            guard !paths.isEmpty else { return [] }
+            if next != sheet { edit { $0 = next } }
             for path in paths { fills[path] = Fill(slider: next.slider(path), picked: next.picked(path)) }
-            filled += paths
+            filled += paths.filter { !filled.contains($0) }
+            return paths
         } catch {
             readFailed = true
             await report(error, context: "checkin.extract")
+            return nil
         }
     }
 
+    /// Filled from the words, and still that answer.
+    private func isStillMine(_ path: String) -> Bool { fills[path] == Fill(slider: sheet.slider(path), picked: sheet.picked(path)) }
+
     func undoFill() {
-        let paths = filled.filter { fills[$0] == Fill(slider: sheet.slider($0), picked: sheet.picked($0)) }
+        let paths = filled.filter(isStillMine)
         filled = []
         fills = [:]
+        talkCards = []
         guard !paths.isEmpty else { return }
         edit { $0.clear(paths) }
     }

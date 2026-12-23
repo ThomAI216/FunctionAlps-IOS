@@ -19,6 +19,8 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: state.phase)
+        // Here rather than on the tabs: a widget touched while the app is closed sends its link before they exist.
+        .onOpenURL { AppDelegate.open($0) }
         .task { await dependencies.auth.restore() }
     }
 }

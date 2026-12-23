@@ -18,9 +18,29 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     @MainActor private static var pendingSupplementActions: [(action: String, group: SupplementReminders.Group)] = []
     @MainActor static var router: AppRouter?
     /// A tap that arrived before the UI was ready (cold start from a notification).
-    @MainActor static var pendingRoute: URL?
+    @MainActor static var pendingRoute: URL? { didSet { pendingSince = Date() } }
+    @MainActor private static var pendingSince = Date()
     /// The same for a push with no route: the notification row is read once the app is signed in.
     @MainActor static var pendingNotificationId: String?
+
+    /// A link from outside (a widget, another app): opened now, or kept until the member's pages exist.
+    @MainActor static func open(_ url: URL) {
+        if let router { router.open(url) } else { pendingRoute = url }
+    }
+
+    /// The link kept at launch. One that waited (a sign-in in between) no longer opens the microphone.
+    @MainActor static func takePendingRoute(now: Date = Date()) -> URL? {
+        guard let url = pendingRoute else { return nil }
+        let late = now.timeIntervalSince(pendingSince) > 60
+        pendingRoute = nil
+        return late && AppRouter.isTalkLink(url) ? URL(string: "functionalps://orbi") : url
+    }
+
+    /// Signed out: the pages of this member are gone, a later link waits for the next ones.
+    @MainActor static func sessionEnded() {
+        router = nil
+        pendingRoute = nil
+    }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self

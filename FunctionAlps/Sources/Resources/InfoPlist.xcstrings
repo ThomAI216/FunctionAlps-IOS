@@ -1,0 +1,38 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FunctionAlps listens while you dictate a meal, your day or a message to your practitioner. Your iPhone writes your check-in down itself when it can. Otherwise the recording is sent to our Swiss transcription service, only to write your words down."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FunctionAlps vous écoute quand vous dictez un repas, votre journée ou un message à votre praticien. Votre iPhone écrit lui-même votre check-in quand il le peut. Sinon, l’enregistrement est envoyé à notre service de transcription suisse, uniquement pour écrire vos mots."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iPhone writes down what you say during your check-in, so its cards fill in while you talk. Your voice stays on your iPhone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre iPhone écrit ce que vous dites pendant votre check-in, pour que les cartes se remplissent pendant que vous parlez. Votre voix reste sur votre iPhone."
+          }
+        }
+      }
+    }
+  }
+}

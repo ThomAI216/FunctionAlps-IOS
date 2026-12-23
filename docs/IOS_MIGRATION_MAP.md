@@ -265,3 +265,48 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **The signs** (`BarSigns`): drawn, never SF Symbols. Home is the day as a ring of bars lit up to the current hour, Trends three lines that climb through each other, Food the website's first orb (scattered dots), Library the orb with its dots connected (the website's second state). Only the chosen one moves.
 - **`PageScroll`** knows where the page stands without a word from the page: a recogniser on the window, which takes no touch, finds the scroll under the finger and watches it. The rule for "at the end" is `PageScrollRule`, tested.
 - **`ProfileOrb`**: the profile left the bar. It opens from a scanning orb with the member's initials, top right on the four main pages, which leaves as soon as the page moves up.
+
+## The morning check-in, told to Orbi (2026-12-23, step 1 of `ORBI_AMBIENT_BRIEF.md`)
+
+- **The scene** (`CheckinTalkView`, over `CheckinPageView`): a morning with nothing answered yet opens on Orbi, who offers the check-in (Talk · Fill it in by hand · Not now). From Home's
+  question he listens at once. While the member talks he stays at the top, the last words run under him, and the card of each signal spoken of rises below, grey until its answer is
+  read. At the end: move a card, "Undo", "That's right" (= Done), "See every card". The same talk opens from Orbi on the page itself, at any hour.
+- **Three speeds.** (1) `SpokenCards`, French and English words on the phone, brings the card at the word. It never says HOW it was, so a denial cannot give a wrong answer.
+  (2) At a pause of 1.1 s, `checkin-extract` reads everything said so far and sets the values (at most 12 readings before the last one). (3) The end reads what is left.
+- **The voice stays on the phone** (`Core/Speech`): `SpeechAnalyzer` from iOS 26 (the system downloads the language once; that first talk uses the next choice), else
+  `SFSpeechRecognizer` with `requiresOnDeviceRecognition` and only where the phone supports the language. If neither can, `SpeechDictation` records and `transcribe-audio` writes the words at
+  the end, as before. A listener that would send sound to Apple must never be added.
+- **The microphone** is a capture session (`MicSource`), not an `AVAudioEngine` tap (the crash of build 22). It opens only on a tap, shows a red dot and a sentence, and closes on a tap, after
+  30 s of silence, after five minutes, on a call, when the page is left and when the app goes to the background.
+- **Nothing the member set is overwritten.** What Orbi filled can be corrected by a later sentence until the member moves it. Undo takes back only what is still Orbi's.
+  The words go in the note once, whatever the number of readings.
+- **Before any reading**, `SpokenGuard` uses the coach's lists (`CoachGuard`): emergency, distress, eating disorder = fixed answer, nothing sent, Orbi stops listening. Pregnancy, medicine,
+  lab result = fixed answer, and that sentence is left out of what is read. A note typed by hand goes through the same barrier.
+- **To check on a real iPhone:** French recognition (accents, Swiss words, noise), the time to the card (goal 0.3 s) and to the value (goal 1.5 s after the pause), a call during a talk, AirPods.
+- **Known limits:** Orbi writes, he does not speak. The language is the app's: a member who uses the app in English and speaks French is not understood live. `checkin-extract` does not check
+  the member's "AI off" switch (the coach and the food functions do).
+
+## Orbi's widgets (2026-12-23, the owner's approved mockup; branch `claude/eloquent-einstein-ip7l3p`, not shipped; new in iOS, no Expo counterpart)
+
+- **What there is:** Orbi small, wide and large on the Home Screen; one line, a rectangle and a circle on the Lock Screen; a second circle with the supplements left today; "Talk to Orbi" in
+  Control Center and on the Action button (iOS 18). Target `FunctionAlpsWidgets`.
+- **What he says** is `OrbiFace` (pure, tested): the workout's question from an hour before it until it is over; the supplements from 30 minutes before their time to two hours after, while one is
+  open; else Home's own questions by the hour and by what was told. The colour, the shape of Orbi and the lines follow. The phone gets two days of faces at once and turns from one to the next by itself.
+- **What he knows** is `OrbiWidgetState`, written by `OrbiWidgetSync` when Home or the supplements are read: no value of any answer, only that it was given. Kept in the Keychain, in a group the app
+  and its widgets share; deleted at sign-out. A widget never talks to the server. Supplements are known for a week ahead; the other lines only for the day Home was opened.
+- **Ticks** run in the app's process (`OrbiTickIntent`, a `LiveActivityIntent`): shown at once, written by the same services as in the app, kept and sent later without a connection.
+- **The microphone:** "Talk" opens the app, which listens in plain sight. Only a link with the key the app itself wrote can do that; any other `functionalps://orbi` link opens Orbi waiting for a tap.
+- **Links:** `functionalps://orbi`, `orbi/talk?k=…`, `orbi/supplements[/<moment>]` (`OrbiSupplementsView`).
+- **On the Lock Screen** a question or a number, never a name. On a locked phone the lines of the Home Screen widgets are hidden.
+- **To look at them:** a commit with `[widget-screens]`, which also puts them on the simulator's own Home Screen (`WidgetShots`).
+- **To check on a real iPhone:** a tick with the app closed, the tinted and clear looks, "Talk to Orbi" from the Lock Screen, the change of face at 10:00 and 18:00.
+
+## "Your day", the main widget (2026-12-23, owner's idea and mockup; new in iOS, no Expo counterpart)
+
+- **What it says** (`YourDayNow`, tested): the hours left until bed, and one thing: what has its hour now (20 minutes before to an hour after), bed when it is under 90 minutes away, what comes within 90 minutes, an action of this part of the day, the member's programme, else the next thing. Passed is pale, done keeps a pale dot, missed goes out without a word.
+- **How it looks** (`Widgets/YourDay`): always the day's circle (`YourDayDial`), and beside or under it the drawing of that thing, the same as in the app (`FineScene`, shared with the widget target): training, breath, sleep, plan, food. A meal that is due has a camera button instead, straight to the photo. A widget cannot play an animation: every quarter of an hour shows the drawing further on.
+- **The data** (`YourDayWriter` -> `YourDayStore`): only what the app already holds, written when the day is read and when the member leaves the app, in the keychain group shared with the widgets, cleared at sign-out. The lock screen never names the programme.
+
+## The moving drawings (`DesignSystem/FineArt`, 2026-12-23)
+
+`FineArt(.ridge)` and its kinds are the one place for the white drawings on the colour fields; `.linked` and `.cube` are the website's orbs 2 and 3. The drawings (`FineScene`) know nothing of the app.

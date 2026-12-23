@@ -2,6 +2,8 @@
 *.xcodeproj/
 *.xcworkspace/
 !*.xcworkspace/contents.xcworkspacedata
+FunctionAlps/Widgets/Info.plist
+FunctionAlps/Widgets/*.entitlements
 DerivedData/
 build/
 .build/

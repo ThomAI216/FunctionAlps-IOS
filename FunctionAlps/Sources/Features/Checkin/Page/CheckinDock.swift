@@ -1,19 +1,19 @@
 import SwiftUI
 
-/// The bottom of the check-in: Done, and Orbi. A tap on Orbi listens for up to five minutes while the sliders stay in reach;
-/// what was said is then read, and the strip shows what it filled.
+/// The bottom of the check-in: Done, and Orbi, who opens the talk (`CheckinTalkView`). The strip shows what the words filled.
 struct CheckinDock: View {
     let model: CheckinPageModel
-    let dictation: SpeechDictation?
+    let speech: LiveSpeech?
     let theme: HomeTheme
     let finishing: Bool
+    let onOrbi: () -> Void
     let onDone: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var began = Date()
 
-    private var listening: Bool { dictation?.listening == true }
-    private var working: Bool { dictation?.transcribing == true || model.reading }
+    private var listening: Bool { speech?.listening == true }
+    private var working: Bool { speech?.transcribing == true || model.reading }
     private var talks: Bool { listening || working }
 
     var body: some View {
@@ -51,7 +51,7 @@ struct CheckinDock: View {
     }
 
     private var orbi: some View {
-        Button { dictation?.toggle() } label: {
+        Button(action: onOrbi) {
             FAOrbMark(size: talks ? 84 : 74)
                 .background {
                     if talks { Circle().fill(Color(hex: 0x3B774D, opacity: 0.22)).blur(radius: 14).padding(-10) }
@@ -59,14 +59,14 @@ struct CheckinDock: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .disabled(dictation == nil || working || finishing)
+        .disabled(speech == nil || working || finishing)
         .accessibilityLabel(listening ? String(localized: "note.voice.stop", defaultValue: "Stop and write it down") : String(localized: "story.voice.start", defaultValue: "Tell us about your day by voice"))
     }
 
     private var listeningPill: some View {
         HStack(spacing: 10) {
             Text(listening ? String(localized: "checkin.talk.listening", defaultValue: "I'm listening. Talk and slide.")
-                 : dictation?.transcribing == true ? String(localized: "note.voice.transcribing", defaultValue: "Writing it down…") : String(localized: "story.extracting", defaultValue: "Reading what you said…"))
+                 : speech?.transcribing == true ? String(localized: "note.voice.transcribing", defaultValue: "Writing it down…") : String(localized: "story.extracting", defaultValue: "Reading what you said…"))
                 .font(FATypography.sans(15, .semibold, relativeTo: .callout)).foregroundStyle(theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -87,7 +87,7 @@ struct CheckinDock: View {
     private var strip: Strip? {
         if talks { return nil }
         if case .failed(let message) = model.saveState { return .problem(message) }
-        if let error = dictation?.error { return .problem(error) }
+        if let error = speech?.error { return .problem(error) }
         if model.readFailed { return .problem(String(localized: "checkin.talk.readFailed", defaultValue: "We couldn't read it just now. Your words are kept in your note.")) }
         let summary = model.sheet.summary(of: model.filled)
         return summary.isEmpty ? nil : .filled(summary)

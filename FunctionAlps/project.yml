@@ -64,8 +64,8 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "FunctionAlps uses the camera to photograph your meals and a restaurant menu so they can be analysed, to read the label of a supplement on your phone, and to follow your movement during an exercise. Images used to follow a movement stay on your iPhone and are never saved or sent."
-        NSMicrophoneUsageDescription: "FunctionAlps listens while you dictate a meal, your day or a message to your practitioner. The recording is sent to our Swiss transcription service only to write your words down."
-        NSSpeechRecognitionUsageDescription: FunctionAlps turns your spoken meal description into text so it can be analysed.
+        NSMicrophoneUsageDescription: "FunctionAlps listens while you dictate a meal, your day or a message to your practitioner. Your iPhone writes your check-in down itself when it can. Otherwise the recording is sent to our Swiss transcription service, only to write your words down."
+        NSSpeechRecognitionUsageDescription: "Your iPhone writes down what you say during your check-in, so its cards fill in while you talk. Your voice stays on your iPhone."
         NSHealthShareUsageDescription: FunctionAlps reads your steps, sleep, heart rate, heart-rate variability, breathing rate, blood oxygen, workouts and weight from Apple Health (including your Apple Watch) so your practitioner can see how your body responds alongside what you log. Nothing is written back to Health.
         NSHealthUpdateUsageDescription: FunctionAlps does not write to Apple Health.
         UIAppFonts:
@@ -77,6 +77,8 @@ targets:
           - DMSans_700Bold.ttf
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
+        # The Keychain group shared with the widgets (`OrbiShelf`).
+        FA_SHARED_KEYCHAIN_GROUP: $(AppIdentifierPrefix)$(FA_BUNDLE_ID).shared
         # Environment values injected from Config/*.xcconfig at build time.
         FA_ENVIRONMENT_NAME: $(FA_ENVIRONMENT_NAME)
         FA_API_BASE_URL: $(FA_API_BASE_URL)
@@ -101,6 +103,10 @@ targets:
         # the AASA is served by FunctionAlps-MEMBERS at /.well-known/apple-app-site-association.
         com.apple.developer.associated-domains:
           - applinks:members.functionalps.ch
+        # The app's own group stays FIRST: it is where the session has always been kept. The second is shared with the widgets.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(FA_BUNDLE_ID)
+          - $(AppIdentifierPrefix)$(FA_BUNDLE_ID).shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(FA_BUNDLE_ID)
@@ -114,11 +120,75 @@ targets:
           EXCLUDED_SOURCE_FILE_NAMES: ShowcaseSignalContent.json
         Release:
           EXCLUDED_SOURCE_FILE_NAMES: ShowcaseSignalContent.json
+    dependencies:
+      - target: FunctionAlpsWidgets
     scheme:
       testTargets:
         - FunctionAlpsTests
       gatherCoverageData: true
       configVariants: []
+
+  # Orbi on the Home Screen, the Lock Screen and in Control Center. It shares the few files listed here with the app: what a widget
+  # says (Core/Widget), how it looks (Features/Widgets), the orb, the type and the colours. It never talks to the server.
+  FunctionAlpsWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Sources/Core/Widget
+      - path: Sources/Core/Widgets
+      - path: Sources/DesignSystem/FineArt
+        excludes: [FineArt.swift]
+      - path: Sources/Features/Widgets
+        excludes: [OrbiSupplementsView.swift, OrbiWidgetsShowcase.swift]
+      - path: Sources/Core/Security/Keychain.swift
+      - path: Sources/DesignSystem/Components/FAOrbMark.swift
+      - path: Sources/DesignSystem/Tokens/FAColor.swift
+      - path: Sources/DesignSystem/Tokens/FATypography.swift
+      - path: Sources/Resources/Localizable.xcstrings
+      - path: Sources/Resources/Fonts/DMSerifDisplay_400Regular.ttf
+      - path: Sources/Resources/Fonts/DMSans_400Regular.ttf
+      - path: Sources/Resources/Fonts/DMSans_500Medium.ttf
+      - path: Sources/Resources/Fonts/DMSans_600SemiBold.ttf
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: FunctionAlps
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
+        FA_SHARED_KEYCHAIN_GROUP: $(AppIdentifierPrefix)$(FA_BUNDLE_ID).shared
+        UIAppFonts:
+          - DMSerifDisplay_400Regular.ttf
+          - DMSans_400Regular.ttf
+          - DMSans_500Medium.ttf
+          - DMSans_600SemiBold.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/FunctionAlpsWidgets.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(FA_BUNDLE_ID).shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FA_BUNDLE_ID).widgets
+        PRODUCT_NAME: FunctionAlpsWidgets
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+
+  # Puts the widgets on a simulator's Home Screen and photographs them (Screenshots workflow, "[widget-screens]"). Not part of the tests.
+  FunctionAlpsWidgetShots:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: WidgetShots
+    dependencies:
+      - target: FunctionAlps
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FA_BUNDLE_ID).widgetshots
+        GENERATE_INFOPLIST_FILE: YES
 
   FunctionAlpsTests:
     type: bundle.unit-test
@@ -131,3 +201,13 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(FA_BUNDLE_ID).tests
         GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  WidgetShots:
+    build:
+      targets:
+        FunctionAlps: [test, run]
+        FunctionAlpsWidgetShots: [test]
+    test:
+      config: Debug
+      targets: [FunctionAlpsWidgetShots]
