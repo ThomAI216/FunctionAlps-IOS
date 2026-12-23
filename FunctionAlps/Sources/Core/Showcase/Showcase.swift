@@ -115,7 +115,7 @@ enum Showcase {
 
     /// The family that opens by itself in the nutrients card (`-FAPage amino_acid`), on the pages whose scene does not name a page of its own.
     static var nutrientFamily: NutrientFamily? {
-        guard screen == .mealNutrients || screen == .macrosNutrients || screen == .micros else { return nil }
+        guard screen == .mealNutrients || screen == .macrosNutrients else { return nil }
         return nutritionPage.flatMap(NutrientFamily.init(pageKey:))
     }
 

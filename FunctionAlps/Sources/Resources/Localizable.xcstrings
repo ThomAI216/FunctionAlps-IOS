@@ -85521,6 +85521,230 @@
           }
         }
       }
+    },
+    "micros.intro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The small amounts in your meals, sorted by family."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les petites quantités de vos repas, rangées par famille."
+          }
+        }
+      }
+    },
+    "micros.family.vitamins.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essential for growth, energy and immune function."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indispensables à la croissance, à l’énergie et aux défenses."
+          }
+        }
+      }
+    },
+    "micros.family.minerals.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For bones, nerves, fluid balance and carrying oxygen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour les os, les nerfs, l’équilibre en eau et le transport de l’oxygène."
+          }
+        }
+      }
+    },
+    "micros.family.fattyAcids.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some fats the body does not make: they come from meals."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certaines graisses, le corps ne les fabrique pas : elles viennent des repas."
+          }
+        }
+      }
+    },
+    "micros.family.aminoAcids.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The building blocks of proteins, yours included."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les éléments dont sont faites les protéines, les vôtres comprises."
+          }
+        }
+      }
+    },
+    "micros.family.carotenoids.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow, orange and red pigments of plants."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des pigments jaunes, orange et rouges des végétaux."
+          }
+        }
+      }
+    },
+    "micros.family.compounds.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choline, caffeine, polyols and starch."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choline, caféine, polyols et amidon."
+          }
+        }
+      }
+    },
+    "micros.family.vitamins.about": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compounds essential for growth, energy and immune function. Most of them come from food."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des composés indispensables à la croissance, à l’énergie et aux défenses. La plupart viennent de l’alimentation."
+          }
+        }
+      }
+    },
+    "micros.card.onTarget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld on target"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur %lld à l’objectif"
+          }
+        }
+      }
+    },
+    "micros.card.measured": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld measured"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur %lld mesurés"
+          }
+        }
+      }
+    },
+    "micros.yourFamily": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %1$lld %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "micros.rows.reference": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of the official daily reference. Lowest first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part de la référence officielle du jour. Les plus basses d’abord."
+          }
+        }
+      }
+    },
+    "micros.rows.amounts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What today’s meals brought."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que les repas d’aujourd’hui ont apporté."
+          }
+        }
+      }
+    },
+    "micros.learnMore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learn more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En savoir plus"
+          }
+        }
+      }
     }
   }
 }

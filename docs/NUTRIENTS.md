@@ -326,3 +326,16 @@ answer.
    not added into it**. The note says so; the app should carry the note.
 6. **Caffeine and alcohol have no reference**, by the owner's rule. If a ceiling is ever wanted,
    it belongs in the table as its own `kind`, never in the app.
+
+## The micronutrients page and the family pages (2026-12-23)
+
+Both read `member_nutrients` for the day; the overall number on the page stays the app's own (`MicroCoverage`, the practice's targets).
+`Core/Nutrition/FamilyDigest.swift` (pure, tested) counts a family:
+
+- two or more nutrients with an official reference: "N of M on target" (100 % or more of the reference), M = the referenced ones; the
+  others of the family are listed apart, with amounts and no percentage;
+- otherwise (none, or choline alone): "N of M measured";
+- nothing measured: "No data", never "0 on target".
+
+Rows are sorted by share, lowest first, then measured without a share, then no data. The day's mean on a family page is
+`NutrientShelf.share` (each share capped at 100, no data left out). The omega-3 / omega-6 figures stand on the fatty acids page.

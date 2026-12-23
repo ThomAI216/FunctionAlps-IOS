@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Today's nutrients: every family afloat, the score, the one big card with all of them, then what is worth a look.
+/// Today's micronutrients: the overall number, then one large card for each family, which opens the family's page.
 struct MicronutrientsView: View {
     @Environment(AppDependencies.self) private var dependencies
-    @Environment(AppRouter.self) private var router
     @State private var model = NutritionScreenModel()
 
     private var ready: Bool { model.loaded && !(model.errorMessage != nil && model.meals.isEmpty) }
@@ -15,10 +14,8 @@ struct MicronutrientsView: View {
         } sheet: {
             MicroGate(model: model, retry: { Task { await model.load(dependencies) } }) {
                 VStack(alignment: .leading, spacing: 28) {
-                    ExplainSpot(.micros)
-                    NutrientsPlace(load: model.dayNutrients, top: .omegas, retry: { await model.loadNutrients(dependencies) }) { router.push($0) }
-                    MicroWorthALook(readings: day.worthALook)
-                    CoachLink(topic: nil)
+                    families
+                    ending(day)
                 }
             }
         }
@@ -29,25 +26,27 @@ struct MicronutrientsView: View {
     // MARK: Hero
 
     private func hero(_ day: MicroDay) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(String(localized: "micros.intro", defaultValue: "The small amounts in your meals, sorted by family."))
+                .font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 310, alignment: .leading)
             VStack(alignment: .leading, spacing: 14) {
-                MoleculeDrift(cast: .everything, zone: 264)
-                if ready { number(day) }
+                if ready {
+                    number(day)
+                    if let overall = day.overall { line(overall) }
+                }
             }
             // The number's room is kept while the meals are read, so the sheet does not jump.
-            .frame(minHeight: 380, alignment: .top)
-            if ready, let overall = day.overall {
-                FuelInstrument(kind: .dots, value: Double(overall.percent) / 100).frame(height: 48)
-                Text(String(localized: "micros.basedOn", defaultValue: "based on \(overall.included) of \(overall.total) nutrients"))
-                    .font(FATypography.sans(15, relativeTo: .subheadline))
-            }
+            .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
+            .padding(.top, 18)
         }
     }
 
     private func number(_ day: MicroDay) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             if let overall = day.overall {
-                MicroNumber(value: "\(overall.percent)", unit: MicroWords.of100, size: 88, unitSize: 20)
+                MicroNumber(value: "\(overall.percent)", unit: MicroWords.of100, size: 88, unitSize: 18)
             } else {
                 Text(MicroWords.noData).font(.system(size: 48, weight: .light))
             }
@@ -57,6 +56,69 @@ struct MicronutrientsView: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func line(_ overall: MicroCoverage.Overall) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WaveLine(fraction: Double(overall.percent) / 100)
+            Text(String(localized: "micros.basedOn", defaultValue: "based on \(overall.included) of \(overall.total) nutrients"))
+                .font(FATypography.sans(14.5, relativeTo: .subheadline))
+        }
+    }
+
+    // MARK: Families
+
+    @ViewBuilder private var families: some View {
+        let shelves = model.dayNutrients.payload.map { NutrientShelf.all($0) } ?? []
+        VStack(spacing: 14) {
+            if case .failed = model.dayNutrients {
+                NutrientsPlace(load: .failed, retry: { await model.loadNutrients(dependencies) }, open: { _ in })
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ForEach(FamilyDigest.pageFamilies, id: \.self) { family in
+                let shelf = shelves.first { $0.family == family }
+                FamilyCard(family: family, name: shelf?.name ?? family.title, digest: shelf.map { FamilyDigest($0.lines) })
+            }
+        }
+        // The cards stand nearer the screen's edges than the sheet's text.
+        .padding(.horizontal, -4)
+        .padding(.top, -12)
+    }
+
+    // MARK: The end of the page
+
+    @ViewBuilder private func ending(_ day: MicroDay) -> some View {
+        MicroWorthALook(readings: day.worthALook)
+        ExplainSpot(.micros)
+        also
+        CoachLink(topic: nil)
+    }
+
+    /// Carbohydrates, fats and fibre are no micronutrients; their pages stay within reach.
+    @ViewBuilder private var also: some View {
+        let shelves = model.dayNutrients.payload.map { NutrientShelf.all($0) } ?? []
+        let found = shelves.filter { FamilyDigest.alsoFamilies.contains($0.family) }
+        if !found.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(String(localized: "nutrients.others", defaultValue: "Also in your food"))
+                    .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
+                ForEach(found) { alsoRow($0) }
+            }
+        }
+    }
+
+    private func alsoRow(_ shelf: NutrientShelf) -> some View {
+        NavigationLink(value: Route.microGroup(shelf.family.pageKey)) {
+            HStack {
+                Text(shelf.name).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTheme.day.muted)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
