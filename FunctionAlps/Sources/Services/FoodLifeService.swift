@@ -18,6 +18,17 @@ final class FoodLifeService {
     /// The day the short night question was answered, yes or no: it is asked once a day.
     private(set) var shortNightAnswered: String?
 
+    /// The member's own recipes, newest first; nil until read.
+    private(set) var ownRecipes: [OwnRecipe]?
+    /// The words of the choice before a kitchen photo, and the member's answer. The yes is kept by the server, never by the phone.
+    private(set) var photoConsent: KitchenPhotoConsent?
+    var photoAgreed: Bool { photoConsent?.accepted == true }
+
+    /// The server reads kitchen photos and has a text to agree to; kept for the session, nil until it answered. Only a yes shows a photo button.
+    private(set) var photosOn: Bool?
+    private typealias PhotoWord = (on: Bool, consent: KitchenPhotoConsent?)
+    @ObservationIgnored private var askingPhotos: Task<PhotoWord?, Never>?
+
     let backend: any FunctionAlpsBackend
     @ObservationIgnored private let members: MemberService?
     @ObservationIgnored private let defaults: UserDefaults
@@ -36,6 +47,10 @@ final class FoodLifeService {
         read = nil; days = [:]; pantry = nil; amountsMove = false; reason = nil
         shortNightAnswered = nil
         defaults.removeObject(forKey: Self.shortNightKey)
+        photoConsent = nil
+        askingPhotos?.cancel()
+        askingPhotos = nil; photosOn = nil
+        ownRecipes = nil
     }
 
     @discardableResult
@@ -155,7 +170,7 @@ final class FoodLifeService {
     func update(_ id: String, grams: Double? = nil, portions: Double? = nil, place: PantryItem.Place? = nil, finished: Bool = false) async throws {
         try await keep(backend.updatePantryItem(id: id, grams: grams, portions: portions, place: place, finished: finished)); version += 1
     }
-    func stock(planId: String, periodStart: String) async throws { try await keep(backend.stockPantry(planId: planId, periodStart: periodStart)); version += 1 }
+    func stock(planId: String?, periodStart: String?) async throws { try await keep(backend.stockPantry(planId: planId, periodStart: periodStart)); version += 1 }
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws {
         try await keep(backend.cooked(recipeId: recipeId, portions: portions, kept: kept, place: place)); version += 1
     }
@@ -172,5 +187,77 @@ final class FoodLifeService {
     func prep() async throws -> PrepPlan { try await backend.prepPlan() }
     func scanMenu(_ jpeg: Data) async throws -> MenuScan {
         try await backend.scanMenu(imageBase64: jpeg.base64EncodedString(), locale: ConsentLogic.locale(), timeZone: TimeZone.current.identifier)
+    }
+
+    // MARK: Kitchen photos, own recipes, a recipe on this week's groceries
+
+    /// Asked once: pages that open together share the question. No answer is not a no, the next page asks again.
+    func learnPhotos() async {
+        guard photosOn == nil else { return }
+        let asking = askingPhotos ?? Task { [backend] in
+            guard let on = try? await backend.kitchenPhotosOn() else { return nil }
+            guard on else { return (false, nil) }
+            guard let consent = try? await backend.kitchenPhotoConsent(locale: ConsentLogic.locale()) else { return nil }
+            return (true, consent)
+        }
+        askingPhotos = asking
+        let answer = await asking.value
+        guard askingPhotos == asking else { return }
+        askingPhotos = nil
+        guard let answer else { return }
+        photoConsent = answer.consent
+        photosOn = answer.on && answer.consent != nil
+    }
+
+    /// The member's choice, written down by the server and read again: only what it says counts.
+    func choosePhotos(_ granted: Bool, channel: String = "app_kitchen") async throws {
+        guard let row = photoConsent else { throw KitchenPhotoError.closed }
+        let account = AccountService(backend: backend)
+        if !granted, row.accepted { try await account.withdraw(key: row.consentKey) } else { try await account.decide(row, granted: granted, channel: channel) }
+        try await loadPhotoConsent()
+    }
+
+    func loadPhotoConsent() async throws {
+        photoConsent = try await backend.kitchenPhotoConsent(locale: ConsentLogic.locale())
+    }
+
+    func readFridge(_ jpegs: [Data]) async throws -> FridgeRead {
+        guard photoAgreed else { throw KitchenPhotoError.choiceRequired }
+        return try await backend.readFridge(imagesBase64: jpegs.map { $0.base64EncodedString() }, locale: ConsentLogic.locale())
+    }
+
+    func readRecipe(_ jpegs: [Data]) async throws -> RecipeRead {
+        guard photoAgreed else { throw KitchenPhotoError.choiceRequired }
+        return try await backend.readRecipePhoto(imagesBase64: jpegs.map { $0.base64EncodedString() }, locale: ConsentLogic.locale())
+    }
+
+    @discardableResult
+    func loadOwnRecipes() async throws -> [OwnRecipe] {
+        let list = try await backend.ownRecipes()
+        ownRecipes = list
+        return list
+    }
+
+    func saveOwnRecipe(_ draft: OwnRecipeDraft) async throws -> String {
+        let id = try await backend.saveOwnRecipe(draft)
+        // The recipe is stored: a failed read of the list only means it is read again later.
+        ownRecipes = nil
+        _ = try? await loadOwnRecipes()
+        return id
+    }
+
+    func deleteOwnRecipe(_ id: String) async throws {
+        try await backend.deleteOwnRecipe(id: id)
+        ownRecipes?.removeAll { $0.id == id }
+        version += 1
+    }
+
+    func basket(_ recipeId: String) async throws -> RecipeBasket { try await backend.recipeBasket(id: recipeId, portions: nil) }
+
+    /// Puts the recipe on this week's list for so many portions; 0 takes it out.
+    func setBasket(_ recipeId: String, portions: Int) async throws -> RecipeBasket {
+        let basket = try await backend.recipeBasket(id: recipeId, portions: Double(portions))
+        version += 1
+        return basket
     }
 }

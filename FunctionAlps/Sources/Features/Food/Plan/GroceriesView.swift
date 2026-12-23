@@ -47,7 +47,7 @@ struct GroceriesHero: View {
     }
 }
 
-/// Food › Groceries: the plan week's shopping for this household, by aisle in store order. Ticks are saved to the member's
+/// Food › Groceries: the plan week's shopping for this household and the recipes the member added, by aisle in store order. Ticks are saved to the member's
 /// grocery state (the same as on the web); ticked lines sink to the end of their aisle, then go into the kitchen together.
 struct GroceriesView: View {
     @Bindable var plan: MealPlanViewModel
@@ -63,12 +63,11 @@ struct GroceriesView: View {
             }
             .frame(height: 280)
         case .empty:
-            FAEmptyState(
-                title: String(localized: "grocery.empty.title", defaultValue: "No grocery list yet"),
-                message: String(localized: "grocery.empty.message", defaultValue: "Your grocery list is built from your meal plan. It appears once your practitioner shares one."),
-                systemImage: "cart"
-            )
-            .padding(.vertical, 40)
+            VStack(alignment: .leading, spacing: 20) {
+                KitchenProblem(title: String(localized: "grocery.empty.title", defaultValue: "No grocery list yet"),
+                               message: String(localized: "grocery.empty.recipes", defaultValue: "It is made from your meal plan, and from the recipes you add to it with the cart."))
+                KitchenLink(title: String(localized: "recipes.title", defaultValue: "Recipes"), line: String(localized: "food.recipes.line", defaultValue: "Something good, with what you have"), route: .foodLife(.recipes))
+            }
         case .loaded(let list):
             content(list)
         }
@@ -76,11 +75,16 @@ struct GroceriesView: View {
 
     private func content(_ list: GroceryList) -> some View {
         VStack(alignment: .leading, spacing: 32) {
-            if let portions = plan.portions { cooksFor(portions) }
+            // The portions are the plan's; an added recipe has its own.
+            if list.planId != nil, let portions = plan.portions { cooksFor(portions) }
             if let message = plan.errorMessage {
                 PlanNotice(message: message) { plan.errorMessage = nil }
             }
+            if !list.extras.isEmpty {
+                GroceryExtrasList(extras: list.extras, leaving: plan.takingOut) { extra in Task { await plan.takeOut(extra) } }
+            }
             ForEach(list.aisles) { aisle in aisleSection(aisle) }
+            if !list.loose.isEmpty { looseSection(list.loose) }
             if !list.custom.isEmpty { customSection(list.custom) }
             putAway(list)
             KitchenLink(title: String(localized: "pantry.title", defaultValue: "At home"), line: String(localized: "food.pantry.line", defaultValue: "What is in your fridge, freezer and cupboard"), route: .foodLife(.pantry))
@@ -123,6 +127,19 @@ struct GroceriesView: View {
             ForEach(items) { item in
                 GroceryTickRow(state: item.checked ? .inBasket : .toBuy, name: item.label, details: [], quantity: item.qtyText?.nonBlank ?? "") {
                     tick(.custom(item.id), checked: !item.checked)
+                }
+                if item.id != items.last?.id { PlanHairline() }
+            }
+        }
+    }
+
+    private func looseSection(_ all: [GroceryLooseItem]) -> some View {
+        let items: [GroceryLooseItem] = all.filter { !$0.checked } + all.filter(\.checked)
+        return VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(String(localized: "grocery.loose", defaultValue: "Also for your recipes"))
+            ForEach(items) { item in
+                GroceryTickRow(state: item.checked ? .inBasket : .toBuy, name: item.label, details: [item.recipe].compactMap { $0?.nonBlank }, quantity: item.qtyText?.nonBlank ?? "") {
+                    tick(.loose(item.id), checked: !item.checked)
                 }
                 if item.id != items.last?.id { PlanHairline() }
             }

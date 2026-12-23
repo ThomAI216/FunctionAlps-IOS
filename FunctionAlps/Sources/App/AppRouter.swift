@@ -502,8 +502,14 @@ final class AppRouter {
     var pendingReportId: String?
     /// Set by `food?capture=1` (the onboarding's "Log my first meal"); the Food tab opens the camera and clears it.
     var pendingCapture = false
-    /// Orbi was asked for the grocery list: the Food tab opens on it; consumed once.
+    /// Orbi or a recipe's cart asked for the grocery list: the Food tab opens on it; consumed once.
     var pendingGroceries = false
+
+    func openGroceries() {
+        pendingGroceries = true
+        tab = .food
+        foodPath = []
+    }
 
     func pop() {
         switch tab {
