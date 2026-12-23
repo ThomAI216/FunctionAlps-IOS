@@ -44,14 +44,10 @@ extension LivingPage {
         return tone?.middle ?? SignalRGB(hex: 0x12387F)
     }
 
-    /// What the page fades into under the bottom bar.
+    /// What the page sinks into under the bottom bar.
     var bar: SignalRGB {
-        switch self {
-        case .home(let hour): dark ? SignalRGB(hex: 0x141434) : LivingSky.at(hour).low.lightened(0.45)
-        case .trends: SignalRGB(hex: 0x123478)
-        case .library: SignalRGB(hex: 0x0E422E)
-        case .food: SignalRGB(hex: 0x7A241E)
-        }
+        guard case .home(let hour) = self else { return SignalRGB(hex: barTone) }
+        return dark ? SignalRGB(hex: 0x141434) : LivingSky.at(hour).low.lightened(0.45)
     }
 }
 

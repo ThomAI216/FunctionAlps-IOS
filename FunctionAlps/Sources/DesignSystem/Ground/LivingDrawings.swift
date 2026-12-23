@@ -117,11 +117,14 @@ struct LivingSeaView: View {
         LivingClock { time in
             Canvas { context, size in
                 var context = context
-                context.scaleBy(x: size.width / CGFloat(LivingPlan.width), y: size.height / CGFloat(tall))
+                let unit: CGFloat = size.width / CGFloat(LivingPlan.width)
+                context.scaleBy(x: unit, y: unit)
+                // In a lower frame the sea lies flatter; its points stay round.
+                let flat: Double = Double(size.height / unit) / tall
                 var dots = LivingBins(most: strength)
                 for dot in LivingSea.dots(at: time, seed: seed, returning: returning, strength: strength) {
-                    dots.dot(dot.x, dot.y, dot.radius, dot.strength)
-                    if dot.halo > 0 { dots.dot(dot.x, dot.y, dot.radius * 3, dot.halo) }
+                    dots.dot(dot.x, dot.y * flat, dot.radius, dot.strength)
+                    if dot.halo > 0 { dots.dot(dot.x, dot.y * flat, dot.radius * 3, dot.halo) }
                 }
                 dots.fill(context, .white)
             }

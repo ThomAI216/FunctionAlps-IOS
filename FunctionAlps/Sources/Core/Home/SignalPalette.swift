@@ -36,6 +36,15 @@ struct SignalRGB: Sendable, Equatable {
 
     /// Moves towards white by `amount`.
     func lightened(_ amount: Double) -> SignalRGB { mixed(with: SignalRGB(r: 1, g: 1, b: 1), amount) }
+
+    /// Towards white in small steps, until it stands out from `ground` as much as asked, or is white.
+    func lifted(from ground: SignalRGB, contrast: Double) -> SignalRGB {
+        for step in 0..<20 {
+            let color = lightened(Double(step) * 0.05)
+            if MealInk.contrast(color, ground) >= contrast { return color }
+        }
+        return SignalRGB(r: 1, g: 1, b: 1)
+    }
 }
 
 /// Palettes and maths of the approved web mockup. Scores run from 1 to 10.
@@ -70,6 +79,12 @@ enum SignalPalette {
         let colors = mix(lineRows(kind), score: score)
         let lift: Double = light ? 0.24 : 0
         return (colors[0].lightened(lift), colors[1].lightened(lift))
+    }
+
+    /// The same on a coloured ground: each end keeps its colour and is lifted towards white only until it stands out from the ground.
+    static func line(_ kind: SignalKind, score: Double, standingOn ground: SignalRGB, contrast: Double = 3.6) -> (from: SignalRGB, to: SignalRGB) {
+        let colors = line(kind, score: score, light: false)
+        return (colors.from.lifted(from: ground, contrast: contrast), colors.to.lifted(from: ground, contrast: contrast))
     }
 
     /// The colour of a slider's orb and line: the card's own bright colour at that score, lifted towards white so it reads on the card.

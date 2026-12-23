@@ -125,7 +125,7 @@ enum LivingSea {
                 let second: Double = sin(z * 8.5 - t * 0.62 + u * 1.2) * 0.34
                 let third: Double = sin((u - z) * 5.4 + t * 0.3) * 0.2
                 let wave: Double = first + second + third
-                let light: Double = max(0, 0.5 + 0.5 * wave)
+                let light: Double = min(1, max(0, 0.5 + 0.5 * wave))
                 out.append(Dot(x: x, y: base - wave * 40 * (0.6 + near), radius: (0.65 + 1.5 * light) * near,
                                strength: shown * (0.16 + 0.84 * light * light), halo: light > 0.86 && z > 0.2 ? shown * 0.1 : 0))
             }

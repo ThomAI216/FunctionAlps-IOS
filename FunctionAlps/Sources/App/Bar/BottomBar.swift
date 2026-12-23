@@ -11,8 +11,8 @@ struct BottomBar: View {
     var badges: [AppRouter.Tab: Int] = [:]
     /// Tabs the Foundation Track keeps locked for now: a small lock on the sign (the tab still opens, on its lock).
     var locked: Set<AppRouter.Tab> = []
-    /// Over Home's evening look: charcoal, light signs.
-    var dark = false
+    /// What the page stands on: the bar sinks into it, and its signs are white on a dark one.
+    var ground: PageGround = .cream
     let onOrbi: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -20,7 +20,6 @@ struct BottomBar: View {
 
     /// Who cannot aim at small signs, or does not scroll with a finger, always has the large ones.
     private var large: Bool { atEnd || voiceOver || typeSize.isAccessibilitySize }
-    private var ink: Color { dark ? Color(hex: 0xF6F4EE) : HomeTheme.day.ink }
 
     private struct Item: Identifiable {
         let tab: AppRouter.Tab
@@ -66,7 +65,7 @@ struct BottomBar: View {
     private var fade: some View {
         // The page's own ground, as large as the screen and cut to the bar: the page fades into itself, never into white
         // (owner, 2026-12-23).
-        ground
+        floor
             .frame(height: UIScreen.main.bounds.height)
             .frame(height: large ? 148 : 98, alignment: .bottom)
             .clipped()
@@ -81,21 +80,17 @@ struct BottomBar: View {
     }
 
     @ViewBuilder
-    private var ground: some View {
-        if dark {
-            Color(hex: 0x181B1F)
-        } else {
-            switch selection {
-            case .trends: TrendsGround()
-            case .home: HomeTheme.day.sheetBottom
-            default: FloatGround()
-            }
+    private var floor: some View {
+        switch ground {
+        case .page(let page): Color(page.bar)
+        case .night: Color(hex: 0x181B1F)
+        case .cream: FloatGround()
         }
     }
 
     private var orbi: some View {
         Button(action: onOrbi) {
-            FAOrbMark(size: 86, tone: dark ? .white : .brand)
+            FAOrbMark(size: 86, tone: ground.dark ? .white : .brand)
                 .scaleEffect(large ? 1 : 46 / 86)
                 .frame(width: large ? 86 : 48, height: large ? 86 : 48)
                 .contentShape(Circle())
@@ -112,7 +107,7 @@ struct BottomBar: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
             VStack(spacing: 5) {
-                BarSignView(sign: item.sign, ink: ink, moves: true)
+                BarSignView(sign: item.sign, ink: ground.ink, moves: true)
                     .frame(width: 31, height: 31)
                     .scaleEffect(large ? 1 : 21 / 31)
                     .overlay(alignment: .topTrailing) { mark(item.tab) }
@@ -124,7 +119,7 @@ struct BottomBar: View {
                         .transition(.opacity)
                 }
             }
-            .foregroundStyle(ink)
+            .foregroundStyle(ground.ink)
             .opacity(chosen ? 1 : 0.62)
             .frame(width: large ? 66 : 46, height: large ? 72 : 52)
             .contentShape(Rectangle())
