@@ -53,11 +53,13 @@ struct LifeTopicRows: View {
 struct LifeDifferentAsk: View {
     /// What was already said about today.
     var change: DayChange? = nil
+    /// Off where the page already has an Orbi.
+    var showsOrbi = true
 
     var body: some View {
         NavigationLink(value: Route.foodLife(.different)) {
             HStack(spacing: 14) {
-                FAOrbMark(size: 84).accessibilityHidden(true)
+                if showsOrbi { FAOrbMark(size: 84).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title).font(FATypography.display(23, relativeTo: .title3)).foregroundStyle(HomeTheme.day.ink)
                     Text(line).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)

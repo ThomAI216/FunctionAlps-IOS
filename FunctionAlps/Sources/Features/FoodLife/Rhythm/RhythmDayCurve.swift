@@ -7,12 +7,15 @@ struct RhythmDayCurve: View {
         let hour: Double
         let carbs: Double
         let protein: Double
+        var name = ""
     }
 
     struct Picture: Equatable, Sendable {
         var meals: [Meal] = []
         /// Start and end of each training, in hours.
         var training: [ClosedRange<Double>] = []
+        /// The name of each training, in the same order.
+        var trainingNames: [String] = []
         var hasAmounts = false
 
         init(_ day: FoodDay) {
@@ -21,24 +24,30 @@ struct RhythmDayCurve: View {
             func along(_ at: String) -> Double? { RhythmClock.hour(at).map { $0 < wake ? $0 + 24 : $0 } }
             meals = day.meals.compactMap { meal in
                 guard let hour = along(meal.at) else { return nil }
-                return Meal(hour: hour, carbs: Double(meal.amounts?.carbsG ?? 0), protein: Double(meal.amounts?.proteinG ?? 0))
+                return Meal(hour: hour, carbs: Double(meal.amounts?.carbsG ?? 0), protein: Double(meal.amounts?.proteinG ?? 0), name: DayWords.meal(meal.slot))
             }
             training = day.training.compactMap { session in
                 guard let start = along(session.at) else { return nil }
                 return start...(start + Double(max(5, session.minutes)) / 60)
             }
+            trainingNames = day.training.filter { along($0.at) != nil }.map(DayWords.training)
             hasAmounts = !day.meals.isEmpty && day.meals.allSatisfy { $0.amounts != nil }
         }
     }
 
     let picture: Picture
+    /// Meals named above their hills, movement as orange bands with their names, a few hours underneath.
+    var labelled = false
     @State private var before: Picture?
     @State private var changedAt = Date.distantPast
     @State private var onScreen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    init(day: FoodDay) { picture = Picture(day) }
+    init(day: FoodDay, labelled: Bool = false) {
+        picture = Picture(day)
+        self.labelled = labelled
+    }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
@@ -46,7 +55,7 @@ struct RhythmDayCurve: View {
             let time: Double = reduceMotion ? 1 : now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             let share: Double = reduceMotion ? 1 : min(1, max(0, now.timeIntervalSince(changedAt) / 0.6))
             Canvas { context, size in
-                RhythmDayPainter(size: size, time: time).draw(picture, from: before, share: share, in: &context)
+                RhythmDayPainter(size: size, time: time, labelled: labelled).draw(picture, from: before, share: share, in: &context)
             }
         }
         .modifier(OnScreenModifier(visible: $onScreen))
@@ -64,12 +73,18 @@ private struct RhythmDayPainter {
     let width: Double
     let height: Double
     let time: Double
+    let labelled: Bool
 
-    init(size: CGSize, time: Double) {
+    init(size: CGSize, time: Double, labelled: Bool) {
         width = Double(size.width)
         height = Double(size.height)
         self.time = time
+        self.labelled = labelled
     }
+
+    /// Room kept above for the names and below for the hours.
+    private var head: Double { labelled ? 30 : 0 }
+    private var foot: Double { labelled ? 18 : 0 }
 
     private func ink(_ alpha: Double) -> GraphicsContext.Shading { .color(Color.white.opacity(min(1, max(0, alpha)))) }
 
@@ -82,23 +97,48 @@ private struct RhythmDayPainter {
         let x: (Double) -> Double = { hour in left + (hour - first) / (last - first) * room }
         let line: Double = goal.hasAmounts ? height * 0.66 : height * 0.5
 
-        for band in goal.training {
+        for (i, band) in goal.training.enumerated() {
             let from: Double = x(band.lowerBound) - 5, to: Double = min(width - 2, x(band.upperBound) + 5)
-            let rect = CGRect(x: from, y: 2, width: max(10, to - from), height: height - 4)
-            context.fill(Path(roundedRect: rect, cornerRadius: 12), with: ink(0.2))
+            let top: Double = labelled ? 22 : 2
+            let rect = CGRect(x: from, y: top, width: max(10, to - from), height: height - top - (labelled ? foot : 2))
+            let tint: GraphicsContext.Shading = labelled ? .color(Color(hex: 0xFF8E46, opacity: 0.6)) : ink(0.2)
+            context.fill(Path(roundedRect: rect, cornerRadius: 12), with: tint)
+            if labelled, goal.trainingNames.indices.contains(i) {
+                name(goal.trainingNames[i], at: CGPoint(x: rect.midX, y: 14), bold: true, in: &context)
+            }
+        }
+        if labelled {
+            for hour in stride(from: 6, through: 24, by: 6) where Double(hour) >= first && Double(hour) <= last {
+                name("\(hour % 24):00", at: CGPoint(x: x(Double(hour)), y: height - 6), bold: false, in: &context)
+            }
         }
         if goal.hasAmounts {
             hills(meals, line: line, left: left, room: room, first: first, last: last, in: &context)
         } else {
             hours(meals, line: line, x: x, in: &context)
         }
+        if labelled { mealNames(meals, amounts: goal.hasAmounts, line: line, x: x, in: &context) }
+    }
+
+    private func mealNames(_ meals: [RhythmDayCurve.Meal], amounts: Bool, line: Double, x: (Double) -> Double, in context: inout GraphicsContext) {
+        let top: Double = max(100, meals.map(\.carbs).max() ?? 100)
+        for meal in meals {
+            let rise: Double = amounts ? min(line - 6 - head, max(2, meal.carbs / top * (line - 10))) : 8
+            name(meal.name, at: CGPoint(x: x(meal.hour + (amounts ? 0.2 : 0)), y: line - rise - 13), bold: false, in: &context)
+        }
+    }
+
+    private func name(_ text: String, at point: CGPoint, bold: Bool, in context: inout GraphicsContext) {
+        let px: Double = min(width - 28, max(28, Double(point.x)))
+        let words = Text(verbatim: text).font(.system(size: 12, weight: bold ? .semibold : .regular)).foregroundStyle(Color.white)
+        context.draw(words, at: CGPoint(x: px, y: Double(point.y)))
     }
 
     private func glide(_ goal: [RhythmDayCurve.Meal], from old: [RhythmDayCurve.Meal]?, share: Double) -> [RhythmDayCurve.Meal] {
         guard let old, old.count == goal.count, share < 1 else { return goal }
         let eased: Double = 1 - pow(1 - share, 3)
         return zip(old, goal).map { a, b in
-            RhythmDayCurve.Meal(hour: a.hour + (b.hour - a.hour) * eased, carbs: a.carbs + (b.carbs - a.carbs) * eased, protein: a.protein + (b.protein - a.protein) * eased)
+            RhythmDayCurve.Meal(hour: a.hour + (b.hour - a.hour) * eased, carbs: a.carbs + (b.carbs - a.carbs) * eased, protein: a.protein + (b.protein - a.protein) * eased, name: b.name)
         }
     }
 
@@ -106,7 +146,7 @@ private struct RhythmDayPainter {
         let count = max(8, Int((room / 5).rounded()))
         // One meal of 100 g fills the height; a bigger one sets the scale.
         let top: Double = max(100, meals.map(\.carbs).max() ?? 100)
-        let most = max(0, Int((height - line - 8) / 6.2))
+        let most = max(0, Int((height - line - 8 - foot) / 6.2))
         var bright = Path(), faint = Path(), drops = Path()
         for i in 0...count {
             let q: Double = Double(i) / Double(count)
@@ -120,7 +160,7 @@ private struct RhythmDayPainter {
             }
             let px: Double = left + q * room
             let breath: Double = 1 + 0.05 * sin(time * 1.6 + Double(i) * 0.7)
-            let rise: Double = min(line - 6, max(2, carbs / top * (line - 10) * breath))
+            let rise: Double = min(line - 6 - head, max(2, carbs / top * (line - 10) * breath))
             let foot = CGPoint(x: px, y: line - 3), tip = CGPoint(x: px, y: line - 3 - rise)
             if carbs > 3 { bright.move(to: foot); bright.addLine(to: tip) } else { faint.move(to: foot); faint.addLine(to: tip) }
             let beads = min(most, Int((protein / 9).rounded()))
