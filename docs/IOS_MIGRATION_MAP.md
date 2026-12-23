@@ -250,3 +250,23 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **Behaviour kept:** the whole row ticks, a long press (or the VoiceOver action) opens the how-to, the check-in and the kickoff routine open their page, days in a row beside the time, retry, "Choose an action" for who has none. Day 1 of the track shows `YourDayCard` alone. A day nobody described yet: the quiet circle, the actions, one line of invitation. From extra extra large text on, the circle goes above the actions.
 - **The next planned meal** (`HomeRecipeBlock`, `HomePlanModel`; the choice is `HomeFood.pick`, tested): with a meal of the plan left today, the food block is one wide card: its photo melting into warm brown, its time, name and grams, a round tick ("I ate this", with the Food tab's toast and Undo), a small camera, and under it "So far today" with the bars two by two. Without a plan, or with everything eaten, the scan and its bars stay as they were. Home uses the Food tab's own `MealPlanViewModel` and service; it never waits for the plan. The next meal is `PlanLogic.nextMeal`, the first one not eaten: a breakfast never ticked is still "next" in the evening, here as on the Food tab.
 - **Moved:** the feeling ring stands beside "How you feel", over the signals; the three pills stand just above it; "Tell us about your day" is one quiet line after the food. Notices (doctor signpost, the track when it asks) still come before everything on the sheet.
+
+## The morning check-in, told to Orbi (2026-12-23, step 1 of `ORBI_AMBIENT_BRIEF.md`; branch `claude/eloquent-einstein-ip7l3p`, not shipped)
+
+- **The scene** (`CheckinTalkView`, over `CheckinPageView`): a morning with nothing answered yet opens on Orbi, who offers the check-in (Talk · Fill it in by hand · Not now). From Home's
+  question he listens at once. While the member talks he stays at the top, the last words run under him, and the card of each signal spoken of rises below, grey until its answer is
+  read. At the end: move a card, "Undo", "That's right" (= Done), "See every card". The same talk opens from Orbi on the page itself, at any hour.
+- **Three speeds.** (1) `SpokenCards`, French and English words on the phone, brings the card at the word. It never says HOW it was, so a denial cannot give a wrong answer.
+  (2) At a pause of 1.1 s, `checkin-extract` reads everything said so far and sets the values (at most 12 readings before the last one). (3) The end reads what is left.
+- **The voice stays on the phone** (`Core/Speech`): `SpeechAnalyzer` from iOS 26 (the system downloads the language once; that first talk uses the next choice), else
+  `SFSpeechRecognizer` with `requiresOnDeviceRecognition` and only where the phone supports the language. If neither can, `SpeechDictation` records and `transcribe-audio` writes the words at
+  the end, as before. A listener that would send sound to Apple must never be added.
+- **The microphone** is a capture session (`MicSource`), not an `AVAudioEngine` tap (the crash of build 22). It opens only on a tap, shows a red dot and a sentence, and closes on a tap, after
+  30 s of silence, after five minutes, on a call, when the page is left and when the app goes to the background.
+- **Nothing the member set is overwritten.** What Orbi filled can be corrected by a later sentence until the member moves it. Undo takes back only what is still Orbi's.
+  The words go in the note once, whatever the number of readings.
+- **Before any reading**, `SpokenGuard` uses the coach's lists (`CoachGuard`): emergency, distress, eating disorder = fixed answer, nothing sent, Orbi stops listening. Pregnancy, medicine,
+  lab result = fixed answer, and that sentence is left out of what is read. A note typed by hand goes through the same barrier.
+- **To check on a real iPhone:** French recognition (accents, Swiss words, noise), the time to the card (goal 0.3 s) and to the value (goal 1.5 s after the pause), a call during a talk, AirPods.
+- **Known limits:** Orbi writes, he does not speak. The language is the app's: a member who uses the app in English and speaks French is not understood live. `checkin-extract` does not check
+  the member's "AI off" switch (the coach and the food functions do).
