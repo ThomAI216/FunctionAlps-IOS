@@ -64,6 +64,18 @@ struct OrbiInsideTests {
         #expect(usual.settled(OrbiAct(type: .workout, minutes: 30)).minutes == 30)
     }
 
+    @Test("A step moved with a finger is read back as the nearest word of the check-in, in both directions of the scale")
+    func signalRead() {
+        #expect(OrbiSignalRead.index(1) == 0 && OrbiSignalRead.index(10) == 4)
+        for step in 1...10 {
+            var act = OrbiAct(type: .checkin)
+            act.answers.sliders[CheckinSheet.path(.sleep, .morning)] = OrbiSignalRead.index(step)
+            let read = OrbiSignalRead.sheet(act, kind: .morning).step(.sleep) ?? 0
+            #expect(abs(read - step) <= 2, "step \(step) came back as \(read)")
+        }
+        #expect(OrbiSignalRead.sheet(OrbiAct(type: .checkin), kind: .morning).step(.sleep) == nil)
+    }
+
     @Test("While they talk a card stands apart from the turns; it is no card of the conversation yet")
     func live() {
         var conversation = OrbiConversation()

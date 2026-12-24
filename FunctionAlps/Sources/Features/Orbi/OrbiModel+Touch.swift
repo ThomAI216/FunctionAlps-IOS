@@ -127,17 +127,3 @@ extension OrbiModel {
 
     func tickName(_ id: String) -> String? { dependencies.supplements.supplement(id: id)?.name ?? dependencies.habits.actions(band: nil).first { $0.id == id }?.title }
 }
-
-/// A signal's card before anything is saved: read as the check-in would read it.
-enum OrbiSignalRead {
-    static func sheet(_ act: OrbiAct, kind: CheckinSheet.Kind) -> CheckinSheet {
-        var sheet = CheckinSheet(kind: kind)
-        _ = sheet.fill(from: act.answers)
-        return sheet
-    }
-
-    /// The word of the scale a step stands nearest to: 0…4, as he answers them.
-    static func index(_ step: Int) -> Int {
-        (0...4).compactMap { index in NoteExtraction.value(forWordIndex: index).map { (index, abs((FeelingValues.step(Int($0.rounded())) ?? 1) - step)) } }.min { $0.1 < $1.1 }?.0 ?? 0
-    }
-}
