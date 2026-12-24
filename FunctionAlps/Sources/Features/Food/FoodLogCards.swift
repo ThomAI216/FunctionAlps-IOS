@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The words at the top of the Food tab, on the page's own dark red: its name, the day, then Today · Plan · Groceries. Under them the page
-/// stays free for a while: that is where the molecules float (owner, 2026-12-23).
+/// The top of the Food tab, on the page's own dark red: its name and the day, then free ground where the molecules float (owner,
+/// 2026-12-23), then Today · Plan · Groceries just above the first card, at the same place in all three (owner, 2026-12-24).
 struct FoodPageTop: View {
     let selection: FoodSection
     let onSelect: (FoodSection) -> Void
@@ -21,11 +21,11 @@ struct FoodPageTop: View {
                 .padding(.trailing, 56)   // the profile orb
                 .accessibilityAddTraits(.isHeader)
             Text(today).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(LivingPage.food.muted)
-            FoodTabs(selection: selection, onSelect: onSelect).padding(.top, 12)
+            FoodTabs(selection: selection, onSelect: onSelect).padding(.top, Self.free)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 8)
-        .padding(.bottom, Self.free)
+        .padding(.bottom, 12)
     }
 }
 
@@ -54,7 +54,6 @@ struct FoodTabs: View {
         HStack(spacing: 4) {
             ForEach(FoodSection.allCases) { section in tab(section) }
         }
-        .padding(.leading, selection == FoodSection.allCases.first ? 0 : -14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }

@@ -1,23 +1,20 @@
 import SwiftUI
 
-/// Where things stand at the top of Trends, in points: the tide rises from under the ring and only just reaches its foot, so that the
-/// score stays free (owner, 2026-12-23).
+/// How high things stand at the top of Trends, in points: the ring, the days and the curve close under it, then the tide.
 enum TrendsTop {
     /// The ring's own room, its middle at half of it.
     static let room: CGFloat = 310
     static let ring: CGFloat = 224
-    /// The lowest point of the ring: the outer edge of the arcs lies 4 of `FeelingRing`'s 112 points inside its frame.
-    static var foot: CGFloat { room / 2 + ring / 2 - ring / 112 * 4 }
-    /// Between the ring and the curve's pane.
-    static let strip: CGFloat = 136
-    /// From the ring's foot down to the highest crest.
-    static let gap: CGFloat = 16
-    static var tide: CGFloat { room + strip - foot - gap }
+    static let curve: CGFloat = 186
+    /// The tide starts under the curve (owner, 2026-12-24).
+    static let tide: CGFloat = 170
+    /// Its last points have faded out: the way to the explanation already stands there.
+    static let faded: CGFloat = 20
 }
 
-/// The top of Trends: Home's ring, large, with the number alone in it, each signal named around it, the tide under it; then the days to
-/// look at and the curve in one glass pane, and a long thin card to the explanation. A tap on a name puts that signal in the ring, in the
-/// curve and in the page's title; a tap in the middle brings the score back.
+/// The top of Trends, all of it straight on the page's ground: Home's ring, large, with the number alone in it, each signal named around
+/// it; right under it the days to look at and the curve; then the tide, and a thin line to the explanation. A tap on a name puts that
+/// signal in the ring, in the curve and in the page's title; a tap in the middle brings the score back.
 struct TrendsRing: View {
     let page: TrendsEngine.Page
     let window: TrendWindow
@@ -31,38 +28,27 @@ struct TrendsRing: View {
     var body: some View {
         let line = page.line(signal)
         VStack(alignment: .leading, spacing: 0) {
-            above
-            curve(line)
-            let key: SignalAboutKey = signal.flatMap { SignalAboutKey(rawValue: $0.rawValue) } ?? .score
-            if let learn = onLearn(key) {
-                TrendsLearnCard(title: key.linkTitle, kind: picked, action: learn)
-                    .padding(.horizontal, 12).padding(.top, 12)
-            }
-        }
-        // As wide as the page: the pane and the card bring their own margin.
-        .padding(.horizontal, -12)
-    }
-
-    private var above: some View {
-        VStack(spacing: 0) {
             GeometryReader { geo in ring(width: geo.size.width) }
                 .frame(height: TrendsTop.room)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            Color.clear.frame(height: TrendsTop.strip)
+            curve(line)
+            LivingTide(height: TrendsTop.tide)
+            let key: SignalAboutKey = signal.flatMap { SignalAboutKey(rawValue: $0.rawValue) } ?? .score
+            if let learn = onLearn(key) {
+                TrendsLearnCard(title: key.linkTitle, action: learn)
+                    .padding(.horizontal, 12).padding(.top, -TrendsTop.faded)
+            }
         }
-        .background(alignment: .bottom) {
-            LivingTide(height: TrendsTop.tide).frame(height: TrendsTop.tide).allowsHitTesting(false)
-        }
+        // As wide as the page: the card brings its own margin.
+        .padding(.horizontal, -12)
     }
 
+    /// The days are 44 points high to the finger and look half of that: the curve comes up under them.
     private func curve(_ line: TrendLine) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            TrendWindowPicker(selection: window, onSelect: onWindow).padding(.leading, 28)
-            TrendLineChart(line: line, kind: picked, height: 190, top: 34)
+        VStack(alignment: .leading, spacing: -8) {
+            TrendWindowPicker(selection: window, onSelect: onWindow).padding(.leading, 26)
+            TrendLineChart(line: line, kind: picked, height: TrendsTop.curve, top: 30).allowsHitTesting(false)
         }
-        .padding(.top, 12).padding(.bottom, 10)
-        .groundPane(depth: PaneDepth.clear)
-        .padding(.horizontal, 12)
     }
 
     // MARK: The ring
@@ -162,34 +148,28 @@ struct TrendsRing: View {
     }
 }
 
-/// "Learn about your functional score": long and thin, in the colours of the page it opens.
+/// "Learn about your functional score": one thin line on the glass that Food's "Describe" stands on (owner, 2026-12-24).
 private struct TrendsLearnCard: View {
     let title: String
-    /// The signal in the ring; nil = the functional score.
-    let kind: SignalKind?
     let action: () -> Void
+    @Environment(\.groundInk) private var ground
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
         Button(action: action) {
-            HStack(spacing: 12) {
-                Text(title).font(FATypography.display(20, relativeTo: .title3)).multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
+            HStack(spacing: 8) {
+                Text(title).font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
             }
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 20).padding(.vertical, 14)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background { ground }
-            .clipShape(shape)
-            .contentShape(shape)
+            .foregroundStyle(ground.ink)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .groundPane(radius: 20)
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
-    private var ground: some View {
-        if let kind { AboutSignalGround(kind: kind, score: 7) } else { AboutGround(theme: .other) }
     }
 }

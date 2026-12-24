@@ -74642,38 +74642,6 @@
         }
       }
     },
-    "trends.meals.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your meals"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos repas"
-          }
-        }
-      }
-    },
-    "trends.meals.note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your average over %lld days, out of 100."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre moyenne sur %lld jours, sur 100."
-          }
-        }
-      }
-    },
     "trends.meals.a11y": {
       "localizations": {
         "en": {
@@ -81118,22 +81086,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compléments du jour : %lld pris sur %lld."
-          }
-        }
-      }
-    },
-    "life.dial.supplements": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supplements, %lld of %lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compléments, %lld sur %lld"
           }
         }
       }

@@ -242,7 +242,7 @@ enum Showcase {
     /// Scrolls a screen to the part the screenshot frames (there is no finger in the simulator): only for `on`.
     @MainActor
     static func scroll(_ proxy: ScrollViewProxy, to id: String, on target: Screen, anchor: UnitPoint = .top) async {
-        // "Your meals" stands just above the plates, so it borrows their scroll.
+        // Today's meals and the food scores stand just above the plates, so they borrow their scroll.
         let toMeals = screen == .trendsMeals && target == .trendsBottom
         guard screen == target || toMeals else { return }
         try? await Task.sleep(for: .seconds(1.5))
