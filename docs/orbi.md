@@ -18,14 +18,19 @@ What he can do, section by section, and how acts go together: **`docs/orbi-capab
 (completes an act from the member's data) · `photo` · `say` (what a sentence must pass) · `orbi` (the turn).
 
 **Request** (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}], actions, supplements, workouts, exercises,
-articles, bank (same shape, at most 120 each), recent: [{ref, type, about}], acts_version: 2, image?, photo_of?, kitchen_seen?, proposal?, recount?}`.
+articles, bank (same shape, at most 120 each), recent: [{ref, type, about}], acts_version: 3, image?, photo_of?, kitchen_seen?, proposal?, recount?, play?, thread?, day_said?}`.
 - `menu` = the check-in's (`checkin-extract`). `recent` = the acts already done in this conversation, under the phone's own refs.
-- `acts_version` 2 = this build knows the acts marked ★. Without it the nearest older act comes instead (`kitchen` → `recipes`), and an answer inside `say`.
+- `acts_version` 2 = this build knows the acts marked ★ (3: also ◆). Without it the nearest older act comes instead (`kitchen` → `recipes`), and an answer inside `say`.
+- `acts_version` 3 = this build also knows `ask` as an object and the act `play` (◆). A build before it gets `ask` as plain text and the nearest act it has.
+- `play: [{id, name, kind, minutes?}]` (60 at most) = what can start inside the conversation: `kind` is breath, nsdr or video. Workouts and articles are in their own lists.
+- `thread: {topic, step, asking, said: [their words since the wish], shown: [ids already offered], key?}` = the exploration under way (see "Curious first"); `key` = the answer they tapped.
+- `day_said: [their sentences of the last 24 hours]` (20 at most, 160 characters each): what they said they do not like holds for that time.
 - `image` = a JPEG in base64, 6 MB at most; `text` may then be empty. `photo_of: "menu"` = the member said it is a menu: it is read. Else Orbi only says what it is.
 - `proposal: {ref, ask, picks: [{id, date, slot}]}` = the shopping list that waits for a yes. `recount: true` = it was changed by touch: `text` is empty, no model is asked, the reply holds the new list.
 - `kitchen_seen: [{name, food_item_id?}]` = foods the kitchen's service read on a photo: they count as being at home for this question.
 
-**Reply**: `{say, ask, acts, fixed, referral, looked}`. `referral` true = they asked for a diagnosis, a dose, a treatment or a reading: `say` is the fixed
+**Reply**: `{say, ask, acts, fixed, referral, looked, topic}`. ◆ `ask` = `null` or `{text, choices: [{key, label}], step, of}`: see "Curious first". `topic` = the exploration goes on (the phone keeps
+its `thread`); `null` = it is over, or there was none. `referral` true = they asked for a diagnosis, a dose, a treatment or a reading: `say` is the fixed
 sentence, the phone adds "Write to your practitioner", and no answer, recipe or exercise comes with it. `fixed` = `{kind: "emergency"|"referral", answer}` and nothing
 else (words that need a person; no model). `looked` = what was read for it (names of the reads).
 400 `bad_request`, 403 `consent_required`/`choice_required`/`ai_off`, 413 `too_large`, 422 `unreadable`, 429 `daily_limit`, 503 `unavailable`.
@@ -57,6 +62,7 @@ else (words that need a person; no model). `looked` = what was read for it (name
 | ★ `shopping` `do: "read"` | `left`, `done`, `names: {food id: name}` | the live list, ticked here |
 | ★ `shopping` `do: "tick"`, `"untick"`, `"bought"` | `items: [{target (food, custom, loose), id, name}]`, `not_found?` | does it, Undo |
 | ★ `shopping` `do: "remove"` | `items: [{how (custom, line, recipe, tick), id, name, and what the way back needs}]`, `not_found?` | does it, Undo |
+| ◆ `play` | `kind` (breath, nsdr, video, workout, article, recipe), `id`, `title`, `minutes?`, `start` (true = they asked for it by name: it may begin at once; false = it stands ready, their tap starts it) | the thing itself, inside the conversation |
 | ★ `cook` | `recipe_id`, `title`, `portions` | the recipe step by step, on his page |
 | ★ `household` | `adults?`, `children?`, `cook_weekday?`, `cook_weekend?`, `budget_chf?` (for the week) | kept at once, Undo |
 | ★ `meal_fix` | `meal_id`, `name`, `at`, `slot`, `words` | a meal of today logged before, analysed again with the correction; Undo = as it was, never deleted |
@@ -75,6 +81,23 @@ There is no act for a dose, a treatment, a diagnosis, the practitioner's plan or
 `open` is for "show me", "open", "where is" and nothing else: never a page in the place of an act, never "open the page to do it" in a sentence. The model is told; `inside.ts` makes sure: an `open` nobody
 asked for is dropped when Orbi has an act for that page, the groceries are always shown here, an action of the bank comes only to somebody who wants a habit, "faire les courses demain" becomes the list, and a
 sentence that sends them to a page is not shown. What stays a page, and why: `docs/orbi-capabilities.md`.
+
+### Curious first, then one thing
+Owner, 2026-12-24, in bed, after asking for a wind-down routine: "he is just shoving things in my face … that he engages in a curious exploration and asks me … and from what I answer he picks some things."
+- **An open wish** (wind down, sleep, stress, tired, energy, eat better, move, bored, "what can I do") gets a question, not a list. One at a time, three at most, about habits, place, time and wishes, **never about
+  a symptom**. What is known is not asked again: the hour, the place, the minutes, their actions, the check-ins, the last 24 hours.
+- **`ask`**: `text`, two to four `choices`, and for an exploration one more, always last: `pick` ("Just pick for me"). `step` of `of` (3 at most; it may end earlier). The member taps, or answers in their
+  own words: both are answers. A tap sends the `label` as `text` and the `key` in `thread.key`. A question that belongs to no exploration ("how hard was it?") has `step` 1 of 1, no `pick`, and may have no `choices`.
+- **Then one thing**, two at most, with one sentence why this one now. "Something else" gives another, never one of `shown`. More only when they ask for several.
+- **A clear wish is done at once** ("NSDR 10 minutes" → `play`, `start: true`), without a question.
+- **Code holds it** (`explore.ts`), whatever the model says: no offer beside a question; no fourth question; two things at most in all the offers of a reply (recipes stay one to three); nothing that contradicts
+  what they said (in bed: no book, walk, workout or article; at work: nothing lying down; no equipment; five minutes) or what they do not like; and when the model neither asks nor picks, a fixed question or a pick.
+- **Afterwards** the phone asks "How was it?" by itself (no model): good, so-so, not for me. "Not for me" is kept with the last 24 hours and respected for that time.
+
+**On the phone** (names for the screens): `OrbiWords.asks: OrbiAsk?` (`text`, `choices: [OrbiAsk.Choice]` with `key`, `label`; `step`, `of`; `OrbiAsk.pick` is the way-out key; `OrbiWords.ask` stays its text).
+`model.answer(choice)` sends a tap, the microphone and the field answer in words. `OrbiResult.play(OrbiPlay, OrbiPlayable)`: `OrbiPlay` = `kind`, `id`, `title`, `minutes`, `start`; `OrbiPlayable` =
+`.breath(minutes: Int, card: ActionCardRow?)`, `.video(URL, title: String)` (NSDR and other videos), `.workout(WorkoutLibraryItem, TrainingSession?)`, `.article(LibraryArticle)`. A recipe comes as `.cook`.
+`model.playDone(ref)` when it ended (or was stopped after a while) → `model.rating == ref`: show the three answers, `model.rate(ref, .good | .soso | .notForMe)`. `model.somethingElse()` = another one.
 
 ### Reading, then answering
 The model may answer `{"needs": [names]}`: code reads them **as the member** (row level security, never the service role) and asks again, twice at most. Obvious requests
