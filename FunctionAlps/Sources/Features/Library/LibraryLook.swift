@@ -1,91 +1,6 @@
 import SwiftUI
 
-// What the Library's pages share: the hairline rows, the pills, the progress line; and the colour-field page of an action card.
-
-extension LibraryTopicArt {
-    /// The colour field of a topic (Orbi's cards; the Library itself draws covers, `LibraryCovers`).
-    static func look(for topic: String?) -> FuelGround.Look {
-        switch LibraryLogic.topicKey(topic) {
-        case "sommeil": .vitamins
-        case "nutrition": .fattyAcids
-        case "stress": .minerals
-        case "mouvement": .energy
-        case "energie": .sun
-        case "hormones": .protein
-        case "inflammation": .night
-        default: .green
-        }
-    }
-}
-
-/// A pushed Library page: back, the drawing and the words on a colour field, then `sheet` on cream.
-struct LibraryScene<Art: View, Head: View, Sheet: View>: View {
-    let look: FuelGround.Look
-    var backLabel: String? = nil
-    var heroHeight: CGFloat = 380
-    var bottom: CGFloat = FASpacing.navBarClearance
-    @ViewBuilder let art: Art
-    @ViewBuilder let head: Head
-    @ViewBuilder let sheet: Sheet
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    top
-                    VStack(alignment: .leading, spacing: 0) {
-                        sheet
-                        #if DEBUG
-                        Color.clear.frame(height: 0).id("showcase.end")
-                        #endif
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 26)
-                    .padding(.bottom, bottom)
-                    .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
-                    .background { FloatGround().clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)) }
-                    .reportsUnderClock()
-                    .padding(.top, -30)
-                }
-                .steadyWidth()
-            }
-            .ignoresSafeArea(edges: .top)
-            #if DEBUG
-            .task { await Showcase.scroll(proxy, to: "showcase.steps", on: .cardMiddle) }
-            .task { await Showcase.scroll(proxy, to: "showcase.end", on: .cardBottom, anchor: UnitPoint(x: 0.5, y: 0.88)) }
-            .task { await Showcase.scroll(proxy, to: "showcase.end", on: .focusAction, anchor: UnitPoint(x: 0.5, y: 0.88)) }
-            #endif
-        }
-        .clockVeil()
-        .background(HomeTheme.day.sheetTop.ignoresSafeArea())
-        .foregroundStyle(HomeTheme.day.ink)
-        .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var top: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            LibraryBackButton(label: backLabel) { dismiss() }
-            Spacer(minLength: 16)
-            VStack(alignment: .leading, spacing: 6) { head }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .foregroundStyle(Color.white)
-        .padding(.horizontal, 20)
-        .padding(.top, 56)
-        .padding(.bottom, 56)
-        .frame(maxWidth: .infinity, minHeight: heroHeight, alignment: .topLeading)
-        .background {
-            ZStack {
-                FuelGround(look)
-                art
-            }
-            .clipped()
-            .allowsHitTesting(false)
-            .stretchesOnPull()
-        }
-    }
-}
+// What the Library's pages share: the way back, the hairline rows, the pills, the progress line.
 
 struct LibraryBackButton: View {
     var label: String? = nil
@@ -102,38 +17,6 @@ struct LibraryBackButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
-    }
-}
-
-/// A topic's drawing placed in a hero, faded where the words stand under it.
-struct LibraryHeroArt: View {
-    let kind: FineArt.Kind
-    var alignment: Alignment = .topTrailing
-    var width: CGFloat = 260
-    var height: CGFloat = 240
-
-    var body: some View {
-        FineArt(kind)
-            .frame(width: width, height: height)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-            .padding(.top, 64)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
-    }
-}
-
-/// The eyebrow and serif title of a hero.
-struct LibraryHeroTitle: View {
-    var eyebrow: String? = nil
-    let title: String
-
-    var body: some View {
-        if let eyebrow, !eyebrow.isEmpty {
-            Text(eyebrow).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(Color.white.opacity(0.92))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        Text(title).font(FATypography.display(36, relativeTo: .largeTitle))
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
     }
 }
 

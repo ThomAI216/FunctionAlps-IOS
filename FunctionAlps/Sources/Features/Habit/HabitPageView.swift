@@ -13,12 +13,12 @@ struct HabitPageView: View {
     @State private var softLock: LibrarySoftLock?
 
     var body: some View {
-        PaperScene(backLabel: String(localized: "plan.today.title", defaultValue: "Today's actions"), look: .green, minHeight: 320, wordsAtFoot: true) {
-            PaperArt(.bloom)
-        } words: {
+        ActionPage(theme: look?.theme ?? .foundations, backLabel: String(localized: "habit.card.title", defaultValue: "Your actions")) {
             words
         } sheet: {
-            if let model { page(model) } else { FALoadingState().frame(minHeight: 240) }
+            VStack(alignment: .leading, spacing: 28) {
+                if let model { page(model) } else { FALoadingState().frame(minHeight: 240) }
+            }
         }
         .task {
             if model == nil {
@@ -31,16 +31,19 @@ struct HabitPageView: View {
         }
     }
 
-    /// On the colour: when in the day, then the habit's name.
+    /// Its drawing and its colour, from its name and from what the practice says it moves.
+    private var look: ActionLook? {
+        model?.content.map { ActionLook.of(titles: [$0.title], kind: nil, pillar: nil, moves: $0.moves.map(\.label)) }
+    }
+
+    /// On the colour: when in the day and since when, then the habit's name.
     @ViewBuilder
     private var words: some View {
-        if let c = model?.content {
-            Text(c.moment.label).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
-            Text((String(localized: "habit.eyebrow", defaultValue: "Your habit") + " · " + c.whenText).uppercased())
-                .font(FATypography.sans(11, .bold, relativeTo: .caption)).tracking(1.1)
-            PaperTitle(c.title)
+        if let c = model?.content, let look {
+            ActionHeading(line: c.moment.label + " · " + c.whenText, title: c.title, look: look, size: 31, drawing: 76)
         } else {
-            PaperTitle(String(localized: "habit.eyebrow", defaultValue: "Your habit"))
+            Text(String(localized: "habit.eyebrow", defaultValue: "Your habit")).font(FATypography.display(31, relativeTo: .largeTitle))
+                .accessibilityAddTraits(.isHeader)
         }
     }
 

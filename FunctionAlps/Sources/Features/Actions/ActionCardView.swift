@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// One action, opened from "Today's actions", the plan page or the action bank: what to do, how, a demonstration,
-/// why, and what to read — the practice's action card (CLINICAL → Action cards), around the clinician's habit when
-/// there is one. Laid out exactly as CLINICAL's preview draws it. Every word is the practice's (rule 6); the app
-/// adds the controls only.
+/// One action's own page (approved picture, 2026-12-24), opened from "Your actions", the plan page or the action bank: its levels on its
+/// signal's colour, the last four weeks, then what to do, how, a demonstration, why, and what to read: the practice's action card
+/// (CLINICAL → Action cards), around the clinician's habit when there is one. Every word is the practice's (rule 6); the app adds the
+/// controls only.
 ///
 /// From a habit: "Done" is today's check-off (the same completion the Home row writes); "Not today" records
 /// nothing — the action comes back at its next moment, which is what the line says; a member's OWN action can be
@@ -32,8 +32,7 @@ struct ActionCardView: View {
     @State var writeFailed = false
     /// The published-cards read has finished (success or not): until then a card missing from the bank may still turn up.
     @State private var laddersTried = false
-    /// "Towards next level" opened: the next level's card shows under it.
-    @State var showNext = false
+    @State var doing: ActionDoing?
     /// The server's answer to a level-up it refused, in words.
     @State var levelNote: String?
 
@@ -49,20 +48,30 @@ struct ActionCardView: View {
         let content: ActionCardContent
         let slot: HabitSlot?
         let face: HabitFace
+        let look: ActionLook
         var habit: HabitRow? = nil
         var card: ActionCardRow? = nil
         var plan: HabitPlan? = nil
+
+        var title: String {
+            switch face {
+            case .easy: content.easyTitle ?? content.title
+            case .progression: content.furtherTitle ?? content.title
+            case .standard: content.title
+            }
+        }
     }
 
     var body: some View {
         let page = resolved
-        let kind: ActionCardKind? = shownKind(page)
-        LibraryScene(look: Self.look(kind), backLabel: backText, heroHeight: kind == .breath ? 520 : 340) {
-            if case .card = page, kind != .breath { LibraryHeroArt(kind: Self.art(kind).kind) }
-        } head: {
-            if case .card(let shown) = page { heading(shown) }
+        let look: ActionLook? = shownLook(page)
+        ActionPage(theme: look?.theme ?? .foundations, backLabel: backText) {
+            if case .card(let shown) = page { head(shown) }
         } sheet: {
             sheet(page)
+        }
+        .fullScreenCover(item: $doing) { task in
+            ActionDoingView(doing: task) { finished() }
         }
         .task {
             if source.isBank || source.isFocus { await dependencies.habits.loadBank() }
@@ -83,7 +92,8 @@ struct ActionCardView: View {
         if case .trackCard(let cardId, let trackFace) = source {
             guard let card = dependencies.track.cards[cardId] else { return .missing }
             let content = ActionCardLogic.content(card: card, habit: nil, locale: TodayFocus.locale())
-            return .card(Shown(content: content, slot: card.defaultSlot.flatMap(HabitSlot.init(rawValue:)), face: face ?? TrackLogic.habitFace(trackFace)))
+            return .card(Shown(content: content, slot: card.defaultSlot.flatMap(HabitSlot.init(rawValue:)), face: face ?? TrackLogic.habitFace(trackFace),
+                               look: ActionLook.of(card)))
         }
         switch habits.phase {
         case .idle, .loading:
@@ -99,7 +109,7 @@ struct ActionCardView: View {
                 if let card = bankCard(cardId, plan: plan) {
                     let content = ActionCardLogic.content(card: card, habit: nil, locale: TodayFocus.locale())
                     return .card(Shown(content: content, slot: card.defaultSlot.flatMap(HabitSlot.init(rawValue:)), face: face ?? .standard,
-                                       card: card, plan: plan))
+                                       look: ActionLook.of(card), card: card, plan: plan))
                 }
                 if case .loading = habits.bank { return .loading }
                 return laddersTried ? .missing : .loading
@@ -110,10 +120,11 @@ struct ActionCardView: View {
     }
 
     private func habitShown(plan: HabitPlan, habit: HabitRow) -> Shown {
-        let content = ActionCardLogic.content(card: habit.habitBankId.flatMap { plan.cards[$0] }, habit: habit, locale: TodayFocus.locale())
-        let todayFace = HabitEngine.face(HabitEngine.words(habit, card: habit.habitBankId.flatMap { plan.cards[$0] }, locale: TodayFocus.locale()),
-                                         band: dependencies.focus.focus?.readiness?.bandValue).face
-        return Shown(content: content, slot: habit.slotValue, face: face ?? todayFace, habit: habit, plan: plan)
+        let locale = TodayFocus.locale()
+        let card = habit.habitBankId.flatMap { plan.cards[$0] }
+        let content = ActionCardLogic.content(card: card, habit: habit, locale: locale)
+        let todayFace = HabitEngine.face(HabitEngine.words(habit, card: card, locale: locale), band: dependencies.focus.focus?.readiness?.bandValue).face
+        return Shown(content: content, slot: habit.slotValue, face: face ?? todayFace, look: ActionLook.of(habit, card: card), habit: habit, plan: plan)
     }
 
     private func bankCard(_ id: String, plan: HabitPlan) -> ActionCardRow? {
@@ -124,30 +135,9 @@ struct ActionCardView: View {
         return dependencies.habits.ladderCards?.first { $0.id == id }
     }
 
-    private func shownKind(_ page: Page) -> ActionCardKind? {
-        if case .card(let shown) = page { return shown.content.kind }
+    private func shownLook(_ page: Page) -> ActionLook? {
+        if case .card(let shown) = page { return shown.look }
         return nil
-    }
-
-    private static func look(_ kind: ActionCardKind?) -> FuelGround.Look {
-        switch kind {
-        case .breath, .mind: .minerals
-        case .movement: .energy
-        case .routine: .vitamins
-        case .nutrition: .fattyAcids
-        case .learn, nil: .green
-        }
-    }
-
-    private static func art(_ kind: ActionCardKind?) -> LibraryTopicArt {
-        switch kind {
-        case .breath: .breath
-        case .movement: .move
-        case .routine: .sun
-        case .nutrition: .molecule
-        case .mind: .mind
-        case .learn, nil: .voice
-        }
     }
 
     private var backText: String {
@@ -156,25 +146,27 @@ struct ActionCardView: View {
             : source.isFocus
             ? String(localized: "focus.title", defaultValue: "Today's focus")
             : source.isBank
-            ? String(localized: "bank.title", defaultValue: "Foundation actions")
-            : String(localized: "plan.today.title", defaultValue: "Today's actions")
+            ? String(localized: "bank.open", defaultValue: "Choose an action")
+            : String(localized: "habit.card.title", defaultValue: "Your actions")
     }
 
-    // MARK: Hero
+    // MARK: Head
 
     @ViewBuilder
-    private func heading(_ shown: Shown) -> some View {
-        let content = shown.content
-        let title = shown.face == .easy ? (content.easyTitle ?? content.title)
-            : shown.face == .progression ? (content.furtherTitle ?? content.title) : content.title
-        LibraryHeroTitle(eyebrow: metaLine(content, slot: shown.slot), title: title)
-        if content.kind == .breath { BreathPacer(minutes: content.durationMin) }
+    private func head(_ shown: Shown) -> some View {
+        ActionHeading(line: metaLine(shown), title: shown.title, look: shown.look, size: 31, drawing: 76)
+        if let habit = shown.habit, let plan = shown.plan, let ladder = dependencies.habits.ladder(for: habit) {
+            ActionLadderPath(ladder: ladder, habit: habit, plan: plan, busy: busy, note: levelNote) { tryNext(habit) }
+                .padding(.top, 26)
+        }
     }
 
-    private func metaLine(_ content: ActionCardContent, slot: HabitSlot?) -> String {
-        let moment = slot?.label ?? String(localized: "plan.slot.anytime", defaultValue: "Anytime")
-        let parts = [content.kind?.label, moment, content.durationMin.map { String(localized: "action.minutes", defaultValue: "\($0) min") }]
-        return parts.compactMap { $0 }.joined(separator: " · ")
+    /// "Stress · 5 min"; a card of the bank also says when it is for. A habit says that below.
+    private func metaLine(_ shown: Shown) -> String {
+        let anytime = String(localized: "plan.slot.anytime", defaultValue: "Anytime")
+        let moment: String? = shown.habit == nil ? (shown.slot?.label ?? anytime) : nil
+        let minutes: String? = shown.content.durationMin.map { String(localized: "action.minutes", defaultValue: "\($0) min") }
+        return [shown.look.signal.label, moment, minutes].compactMap { $0 }.joined(separator: " · ")
     }
 
     // MARK: Sheet
@@ -192,7 +184,11 @@ struct ActionCardView: View {
             FAEmptyState(title: String(localized: "action.missing.title", defaultValue: "This action is no longer in your plan"),
                          message: String(localized: "action.missing.message", defaultValue: "Your practitioner may have changed it."))
         case .card(let shown):
-            cardBody(shown.content, face: shown.face)
+            if let habit = shown.habit, let plan = shown.plan {
+                ActionWeeksView(weeks: ActionWeeks.make(habit, completions: plan.completions, today: plan.day), ink: shown.look.theme.ink)
+                settings(habit).padding(.top, 24).padding(.bottom, 34)
+            }
+            cardBody(shown.content, face: shown.face, look: shown.look, session: shown.habit?.linkedTrainingSessionId != nil)
             if let habit = shown.habit, let plan = shown.plan { habitFoot(plan: plan, habit: habit) }
             if let card = shown.card, let plan = shown.plan { bankFoot(plan: plan, card: card) }
         }
@@ -203,9 +199,43 @@ struct ActionCardView: View {
         let dueToday = habit.isActive && HabitEngine.isDue(habit.frequencyRule, on: plan.day, start: habit.createdDay)
         let completionId = HabitEngine.completionId(plan.completions, habit: habit.id, on: plan.day)
         if let sessionId = habit.linkedTrainingSessionId { trainingEntry(sessionId) }
-        if let ladder = dependencies.habits.ladder(for: habit) { evolution(ladder, habit: habit, plan: plan) }
         if dueToday { actions(habit: habit, completionId: completionId, plan: plan) }
-        if habit.isSelfInitiated { removeButton(habit) }
+    }
+
+    /// Its moment of the day, and the way to another action. Only the member's own can be exchanged or removed: a prescribed one is the
+    /// clinician's.
+    private func settings(_ habit: HabitRow) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "actions.moment", defaultValue: "Moment")).font(FATypography.sans(16, relativeTo: .body))
+                Text(habit.slotValue.map { $0 == .midday ? $0.routineTitle : $0.label } ?? String(localized: "plan.slot.anytime", defaultValue: "Anytime"))
+                    .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.muted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            PlanRule()
+            if habit.isSelfInitiated {
+                NavigationLink(value: Route.actionBank) { row(String(localized: "actions.change", defaultValue: "Choose another action"), chevron: true) }
+                    .buttonStyle(.plain)
+                PlanRule()
+                Button { remove(habit) } label: { row(String(localized: "bank.remove", defaultValue: "Remove from my plan"), chevron: false) }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
+                PlanRule()
+            }
+        }
+    }
+
+    private func row(_ title: String, chevron: Bool) -> some View {
+        HStack(spacing: 14) {
+            Text(title).font(FATypography.sans(16, relativeTo: .body)).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if chevron { PlanChevron() }
+        }
+        .foregroundStyle(HomeTheme.day.ink)
+        .frame(minHeight: 64)
+        .contentShape(Rectangle())
     }
 
     /// A prescribed training session: the habit opens it (overview, exercises, guided player).
@@ -261,26 +291,10 @@ struct ActionCardView: View {
         }
     }
 
-    /// "Add to my plan" at a moment of the member's choosing — the card's own suggestion listed first. A routine
-    /// that is full (3 · 6 · 3, or 2 each for a new member) is listed but cannot be picked: a full routine is
-    /// the point where adding more burns people out (owner, 2026-10-06).
     @ViewBuilder
     private func addMenu(_ card: ActionCardRow, plan: HabitPlan) -> some View {
-        let suggested = card.defaultSlot.flatMap(HabitSlot.init(rawValue:))
-        let choices: [HabitSlot?] = [suggested] + (HabitSlot.order.map { Optional($0) } + [nil]).filter { $0 != suggested }
-        let open = choices.filter { RoutineRules.canAdd(to: $0 ?? .midday, plan: plan) }
-        Menu {
-            ForEach(Array(choices.enumerated()), id: \.offset) { _, slot in
-                let routine = slot ?? .midday
-                let label = slot?.label ?? String(localized: "plan.slot.anytime", defaultValue: "Anytime")
-                if RoutineRules.canAdd(to: routine, plan: plan) {
-                    Button(label) { add(card, slot: slot) }
-                } else {
-                    Button(String(localized: "routine.full.option", defaultValue: "\(label) · full (\(RoutineRules.count(routine, plan: plan))/\(RoutineRules.cap(routine, plan: plan)))")) {}
-                        .disabled(true)
-                }
-            }
-        } label: {
+        let full = ActionAddMenu<EmptyView>.isFull(plan)
+        ActionAddMenu(card: card, plan: plan) { add(card, slot: $0) } mark: {
             HStack(spacing: 8) {
                 if busy { ProgressView().tint(.white) }
                 Text(String(localized: "bank.add", defaultValue: "Add to my plan")).font(FATypography.headline)
@@ -289,10 +303,9 @@ struct ActionCardView: View {
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(HomeTheme.day.button, in: Capsule())
         }
-        .disabled(busy || open.isEmpty)
-        .accessibilityHint(String(localized: "bank.add.hint", defaultValue: "Choose the moment of the day"))
+        .disabled(busy)
         .padding(.top, 24)
-        if open.isEmpty {
+        if full {
             Text(String(localized: "routine.full.all", defaultValue: "Your routines are full for now. Move an action up a level or remove one to make room."))
                 .font(FATypography.sans(15, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
                 .padding(.top, 8)
@@ -309,15 +322,17 @@ struct ActionCardView: View {
         }
     }
 
+    private func remove(_ habit: HabitRow) {
+        busy = true
+        Task {
+            let ok = await dependencies.habits.remove(ownHabitId: habit.id)
+            busy = false
+            if ok { if case .habit = source { dismiss() } } else { writeFailed = true }
+        }
+    }
+
     private func removeButton(_ habit: HabitRow) -> some View {
-        Button {
-            busy = true
-            Task {
-                let ok = await dependencies.habits.remove(ownHabitId: habit.id)
-                busy = false
-                if ok { if case .habit = source { dismiss() } } else { writeFailed = true }
-            }
-        } label: {
+        Button { remove(habit) } label: {
             Text(String(localized: "bank.remove", defaultValue: "Remove from my plan"))
                 .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.ink)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -326,6 +341,15 @@ struct ActionCardView: View {
         .buttonStyle(.plain)
         .disabled(busy)
         .padding(.top, 6)
+    }
+
+    /// The time ran to its end: a habit due today is done, unless it already was. A card that is not in the plan has nothing to tick.
+    private func finished() {
+        guard case .habit(let id) = source, let plan = dependencies.habits.plan, let habit = plan.habits.first(where: { $0.id == id }),
+              habit.isActive, HabitEngine.isDue(habit.frequencyRule, on: plan.day, start: habit.createdDay) else { return }
+        Task {
+            if await !dependencies.habits.markDoneToday(habitId: id) { writeFailed = true }
+        }
     }
 
     @ViewBuilder

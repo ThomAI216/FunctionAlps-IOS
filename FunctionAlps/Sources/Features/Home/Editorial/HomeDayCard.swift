@@ -13,10 +13,6 @@ struct HomeDayCard: View {
     let waiting: Bool
     /// The day's actions could not be read: the card says so instead of "all done".
     let failed: Bool
-    /// The page behind Home's card: every action of the day, each name opening how to do it.
-    var whole = false
-    /// A sentence above the actions, when the day has one.
-    var note: String?
     let onRetry: () -> Void
     let onToggle: (HomeActionRow) -> Void
 
@@ -35,16 +31,12 @@ struct HomeDayCard: View {
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
         let moment = DayNow.pick(day: day, minute: minuteOfDay, rows: all)
         VStack(spacing: 4) {
-            if !whole { title.padding(.horizontal, 20) }
+            title.padding(.horizontal, 20)
             circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed), art: moment.art)
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
-                if let note {
-                    Text(note).font(FATypography.sans(15, relativeTo: .callout)).fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
-                }
                 if !noneYet, !failed { tally(HomeDay.counts(all)) }
-                // Whole: the order of the day, and nothing moves when it is ticked.
-                list(whole ? all : HomeDay.shown(all, now: now, held: held))
+                list(HomeDay.shown(all, now: now, held: held))
                 walked
                 footer(left: HomeDay.left(all, now: now))
             }
@@ -159,7 +151,7 @@ struct HomeDayCard: View {
     private func list(_ shown: [HomeActionRow]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(shown) { row in
-                HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id), opensDetail: whole) { tap(row) }
+                HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id)) { tap(row) }
                     .overlay(alignment: .top) {
                         if row.id != shown.first?.id {
                             Rectangle().fill(Color.white.opacity(0.16)).frame(height: 0.7).padding(.leading, HomeDayRow.mark + HomeDayRow.gap)
@@ -234,18 +226,11 @@ struct HomeDayCard: View {
                 .font(FATypography.sans(15, relativeTo: .callout))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 8)
-        } else if whole {
-            if !waiting { bank }
         } else if !waiting {
             NavigationLink(value: Route.todayActions(supplementsFirst: false)) { line(sentence(left), symbol: "chevron.right") }
                 .buttonStyle(.plain)
                 .accessibilityHint(String(localized: "home.day.all", defaultValue: "Opens all of today's actions"))
         }
-    }
-
-    private var bank: some View {
-        NavigationLink(value: Route.actionBank) { line(String(localized: "bank.open", defaultValue: "Choose an action"), symbol: "chevron.right") }
-            .buttonStyle(.plain)
     }
 
     private func line(_ text: String, symbol: String) -> some View {
@@ -300,8 +285,6 @@ struct HomeDayRow: View {
     let done: Bool
     /// Ticked a moment ago: its days in a row light up.
     let justDone: Bool
-    /// On the day's own page the icon ticks and the name opens how to do it; on Home the whole row ticks.
-    var opensDetail = false
     let onTap: () -> Void
 
     @Environment(AppRouter.self) private var router
@@ -315,9 +298,9 @@ struct HomeDayRow: View {
         case .kickoff:
             page(.kickoff)
         case .habit(let action):
-            self.action(detail: .action(action.id))
+            tickable(detail: .action(action.id))
         case .track(let action):
-            self.action(detail: .habit(action.key))
+            tickable(detail: .habit(action.key))
         }
     }
 
@@ -328,38 +311,6 @@ struct HomeDayRow: View {
             .accessibilityLabel(done ? doneLabel : row.title)
             .accessibilityValue(done ? "" : when)
             .accessibilityAddTraits(.isButton)
-    }
-
-    @ViewBuilder
-    private func action(detail: Route) -> some View {
-        if opensDetail { split(detail: detail) } else { tickable(detail: detail) }
-    }
-
-    private func split(detail: Route) -> some View {
-        HStack(spacing: 0) {
-            Button(action: onTap) {
-                icon.padding(.trailing, Self.gap).frame(minHeight: 58).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(done ? doneLabel : String(localized: "plan.a11y.markDone", defaultValue: "Mark as done: \(row.title)"))
-            .accessibilityAddTraits(done ? .isSelected : [])
-            NavigationLink(value: detail) {
-                HStack(spacing: 10) {
-                    words
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
-                }
-                .padding(.vertical, 8)
-                .frame(minHeight: 58)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(row.title)
-            .accessibilityValue(Text(verbatim: "\(when), \(streak)"))
-            .accessibilityHint(String(localized: "action.a11y.open", defaultValue: "Opens how to do it"))
-            .accessibilityAddTraits(.isButton)
-        }
-        .foregroundStyle(Color.white)
     }
 
     private func tickable(detail: Route) -> some View {
