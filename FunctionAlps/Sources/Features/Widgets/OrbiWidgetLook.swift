@@ -14,18 +14,6 @@ extension OrbiScene {
         case .done: (0xCFE8BE, 0x5E9476, 0x33604A, 0x183226)
         }
     }
-
-    /// The moment of his wave Orbi is held at: a widget cannot move, so each part of the day has its own shape.
-    var wave: Double {
-        switch self {
-        case .wake: 2.2
-        case .pills: 3.4
-        case .day: 4.7
-        case .workout: 5.9
-        case .evening: 7.3
-        case .done: 8.8
-        }
-    }
 }
 
 /// The coloured ground of a widget.
@@ -45,13 +33,21 @@ struct OrbiSky: View {
     }
 }
 
-/// Orbi, still, in white. Small, his dots are drawn fuller so he stays readable.
+/// Orbi, still: the app icon's drawing, dot for dot (the wave's first frame, fuller dots). In the icon's greens, or in one colour.
 struct OrbiStill: View {
     let size: CGFloat
-    let wave: Double
-    var color = Color.white
+    /// Nil: the icon's greens. White then, where the phone tints its widgets.
+    var color: Color?
+    @Environment(\.widgetRenderingMode) private var mode
 
-    private var fat: Double { size < 70 ? 2.3 : size < 100 ? 1.6 : size < 140 ? 1.3 : 1 }
+    /// The icon's ground.
+    static let ground = Color(hex: 0xF5F0E8)
+    /// How much of a square tile the drawing takes on the icon.
+    static let tile: CGFloat = 0.718
+    /// How much fuller than the app's orb the icon's dots are, and how much of their fading toward white it keeps.
+    private static let fat = 1.85, fade = 0.2
+
+    private var one: Color? { color ?? (mode == .fullColor ? nil : .white) }
 
     var body: some View {
         KeptColours(size: CGSize(width: size, height: size)) { orb }
@@ -59,12 +55,16 @@ struct OrbiStill: View {
     }
 
     private var orb: some View {
-        Canvas { ctx, canvas in
-            let k = min(canvas.width, canvas.height) / FAOrbMath.box, bright = size < 140 ? 1.25 : 1
-            for p in FAOrbMath.wave(t: wave) {
-                let r = p.r * k * fat
-                let dot = CGRect(x: canvas.width / 2 + p.x * k - r, y: canvas.height / 2 + p.y * k - r, width: r * 2, height: r * 2)
-                ctx.fill(Path(ellipseIn: dot), with: .color(color.opacity(min(1, p.a * (1 - 0.5 * min(1, max(0, p.w))) * bright))))
+        let one = self.one
+        // On the Lock Screen he is a finger wide: his dots are drawn fuller still.
+        let fat: Double = size < 80 && one != nil ? 2.3 : Self.fat
+        return Canvas { ctx, canvas in
+            let k: Double = Double(min(canvas.width, canvas.height)) / FAOrbMath.box
+            for p in FAOrbMath.wave(t: FAOrbMath.t0) {
+                let r: Double = p.r * k * fat
+                let dot = CGRect(x: Double(canvas.width) / 2 + p.x * k - r, y: Double(canvas.height) / 2 + p.y * k - r, width: r * 2, height: r * 2)
+                let shade: Color = one.map { $0.opacity(p.a) } ?? FAOrbMark.Tone.brand.shade(w: p.w * Self.fade / 0.8, a: p.a)
+                ctx.fill(Path(ellipseIn: dot), with: .color(shade))
             }
         }
         .frame(width: size, height: size)
@@ -128,9 +128,4 @@ struct OrbiTitle: View {
         .accessibilityLabel(text)
         .accessibilityAddTraits(.isHeader)
     }
-}
-
-extension OrbiSky {
-    /// The wide widget holds Orbi on the left at supplement time.
-    static func light(_ wide: Bool, _ face: OrbiFace) -> UnitPoint { UnitPoint(x: wide && face.scene == .pills ? 0.12 : 0.82, y: 0.08) }
 }

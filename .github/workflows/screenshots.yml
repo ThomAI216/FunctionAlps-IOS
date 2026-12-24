@@ -145,7 +145,7 @@ jobs:
             shootfr 55b-about-score-six-fr signal-about-score-six 13
           }
           if [ "$ONLY_WIDGETS" = "1" ]; then
-            for page in small medium medium-2 large large-2 large-3 lock; do PAGE=$page shootfr "w-$page-fr" widgets 9; done
+            for page in small medium large lock; do PAGE=$page shootfr "w-$page-fr" widgets 9; done
             for page in small medium large; do PAGE=$page shoot "w-$page" widgets 9; done
             shootfr w-app-orbi-fr orbi-ask 12
             shootfr w-app-supplements-fr orbi-supplements 12
