@@ -16,7 +16,7 @@ The four main pages stand on one ground each, from edge to edge, with no sheet o
 - Light patches that breathe: none at dawn, full (1.25) from 10:30, 0.35 in the dark.
 - Clouds: 1 at dawn, gone at 8:00; 0.24 in the early evening, up to 0.62 at 21:00. Stars: 0.15 until about 19:10, 0.5 from 20:36; each keeps its place among the others.
 - The stars live (owner, 2026-12-24; `LivingStars`, tested): the small ones drift 7 points a minute, the large ones 9; each breathes at its own pace (5 to 9 seconds); a tile of the sky may let one large star glint for under three seconds, every twelve. All of it comes back to its start with the drawings' clock (one hour), so nothing jumps.
-- Inks: `page.ink` and `page.muted` keep 4.5 to 1 on every part of Home's ground (tested in `LivingGroundTests`). On Trends and Food the lightest patches leave white about 3 to 1: large words only, or small ones on `groundPane()`.
+- Inks: `page.ink` and `page.muted` keep 4.5 to 1 on every part of Home's ground (tested in `LivingGroundTests`). On Trends and Food the lightest patches leave white about 3 to 1: large words only, or small ones on `groundPane()`. The curve's days stand straight on Trends' ground because it is still dark that high up (`PageGroundTests`).
 
 ## The foot of the screen, under the bottom bar (owner, 2026-12-24)
 Nothing stands behind the bar: no band, blur or gradient. Two things happen instead, both in the ground (`LivingFoot`, one set of numbers, tested in `LivingFootTests`; the shader's `groundFoot` has the same curve, change both).
@@ -30,7 +30,7 @@ Nothing stands behind the bar: no band, blur or gradient. Two things happen inst
 - A page that does not scroll: the same, on a view that fills the screen. Home's ground without the mountain is the default; only `HomePage` passes `mountain: true`.
 - Home's ground now: `HomeClock.page()` (it keeps the showcase's hour), or `LivingPage.home(at:)`.
 - `LivingTide(height:)` runs past both edges of the screen by itself (`LivingSea.spill`: every row has as many points as it takes, at the same spacing); its highest crest is at its upper edge.
-- `.groundGlass(page)` is a pane; `.groundPane()` and `.stands(on:)` (`GroundInk.swift`) are for small words and shared pieces.
+- `.groundGlass(page)` is a pane; `.groundPane(grey: true)` is the same glass over a neutral grey, for things in several colours (`FoodDayCard`); `.groundPane()` and `.stands(on:)` (`GroundInk.swift`) are for small words and shared pieces.
 
 ## How it is drawn, and how it rests
 - `LivingGroundModifier` reads where the content stands and pushes the colours back by as much, so they are as large as the screen and stand still; the scroll and the page's length go into the shader. One picture dot per point, scaled up.

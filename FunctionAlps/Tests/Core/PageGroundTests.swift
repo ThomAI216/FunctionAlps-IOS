@@ -18,16 +18,29 @@ struct PageGroundTests {
     func panes() {
         for (page, colours) in Self.places {
             for hex in colours {
-                let seen = PaneDepth.seen(over: SignalRGB(hex: hex), page: page, depth: PaneDepth.deep)
+                let seen = PaneDepth.seen(over: SignalRGB(hex: hex), page: page)
                 #expect(MealInk.contrast(Self.muted(on: seen), seen) >= 4.5)
             }
         }
     }
 
-    @Test("The curve's pane, clearer, reads where it stands: at the top of Trends")
+    @Test("On the day's card, on Food and on Trends, small words read and the five drawings stand out in their own colours")
+    func greyPane() {
+        for (page, colours) in Self.places where page != .library {
+            for hex in colours {
+                let seen = PaneDepth.seen(over: SignalRGB(hex: hex), page: page, grey: true)
+                #expect(MealInk.contrast(Self.muted(on: seen), seen) >= 4.5)
+                for kind in FuelShare.Kind.allCases { #expect(MealInk.contrast(kind.line(on: nil), seen) >= 3) }
+            }
+        }
+    }
+
+    @Test("The curve stands straight on the ground at the top of Trends: its days read, the choice above it is faded but seen")
     func curve() {
-        let seen = PaneDepth.seen(over: SignalRGB(hex: 0x3C6BA9), page: .trends, depth: PaneDepth.clear)
-        #expect(MealInk.contrast(Self.muted(on: seen), seen) >= 4.5)
+        let ground = SignalRGB(hex: 0x3C6BA9), white = SignalRGB(r: 1, g: 1, b: 1)
+        #expect(MealInk.contrast(ground.mixed(with: white, LivingPage.mutedShare), ground) >= 4.5)
+        #expect(MealInk.contrast(ground.mixed(with: white, TrendWindowPicker.chosen), ground) >= 4.5)
+        #expect(MealInk.contrast(ground.mixed(with: white, TrendWindowPicker.faded), ground) >= 3)
     }
 
     @Test("The bar is white wherever the page has its own ground, Home by day too, and dark on cream")
@@ -71,12 +84,5 @@ struct PageGroundTests {
             }
         }
         #expect(SignalPalette.line(.energy, score: 9, standingOn: navy).to == SignalPalette.line(.energy, score: 9, light: false).to)
-    }
-
-    @Test("The tide starts under the ring's foot, so the score stays free")
-    func tide() {
-        let top: CGFloat = TrendsTop.room + TrendsTop.strip - TrendsTop.tide
-        #expect(top > TrendsTop.foot)
-        #expect(TrendsTop.foot < TrendsTop.room)
     }
 }

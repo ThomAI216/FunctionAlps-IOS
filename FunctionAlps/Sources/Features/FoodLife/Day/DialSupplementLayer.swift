@@ -177,21 +177,6 @@ extension SupplementSign {
     }
 }
 
-/// What the signs outside a dial are, under or beside it: "3 of 5 taken", with the supplements' word.
-struct DialSupplementLine: View {
-    let supplements: DialSupplements
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 6) {
-            DialSupplementKey()
-            Text(String(localized: "life.dial.supplements", defaultValue: "Supplements, \(supplements.tickedCount) of \(supplements.items.count)"))
-                .font(FATypography.sans(14, .medium, relativeTo: .subheadline)).monospacedDigit()
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(DialWords.supplements(supplements))
-    }
-}
-
 extension SupplementService {
     /// Today's supplements for a dial; nil when there are none, or nothing is known yet.
     func dialLayer(at date: Date) -> DialSupplements? {
