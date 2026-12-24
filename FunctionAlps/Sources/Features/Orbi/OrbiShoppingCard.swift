@@ -1,11 +1,36 @@
 import SwiftUI
 
+/// What the member may do on a shopping list, whoever keeps it. What is nil is not offered.
+@MainActor
+struct OrbiShoppingTouch {
+    var busy = false
+    var error: String?
+    let people: (Int) -> Void
+    let tick: (OrbiShopping.Line) -> Void
+    let add: (String) -> Void
+    let remove: (OrbiShopping.Line) -> Void
+    /// The one yes.
+    let put: () -> Void
+    var undo: (() -> Void)?
+    /// Another dish in place of this one; no dish there at all.
+    var another: ((OrbiShopping.Dish) -> Void)?
+    var skip: ((OrbiShopping.Dish) -> Void)?
+    var cheaper: (() -> Void)?
+
+    /// The list Orbi keeps on the phone (`OrbiModel+Shopping`).
+    static func own(_ model: OrbiModel, _ ref: String) -> OrbiShoppingTouch {
+        OrbiShoppingTouch(
+            busy: model.shoppingBusy(ref), error: model.shoppingError(ref),
+            people: { count in model.shop(ref) { $0.setPeople(count) } }, tick: { model.tickShopping(ref, $0) }, add: { model.addShopping(ref, $0) },
+            remove: { model.removeShopping(ref, $0) }, put: { model.putShopping(ref) }, undo: model.canTakeOffShopping(ref) ? { model.takeOffShopping(ref) } : nil)
+    }
+}
+
 /// The shopping list on Orbi's page, on Food's red and orange. A proposal: the dishes it comes from, the lines to look over, for how many, one yes. Then the
 /// list itself: what is left to buy, ticked here.
 struct OrbiShoppingCard: View {
-    let model: OrbiModel
-    let card: OrbiCard
     let list: OrbiShopping
+    let touch: OrbiShoppingTouch
     @State private var basket = false
     @Environment(AppRouter.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,19 +41,22 @@ struct OrbiShoppingCard: View {
     var body: some View {
         OrbiDeepCard(tone: .kitchen) {
             VStack(alignment: .leading, spacing: 0) {
-                if !list.dishes.isEmpty { OrbiDishes(dishes: list.dishes).padding(.bottom, 18) }
+                if !list.dishes.isEmpty { OrbiDishes(dishes: list.dishes, another: proposed ? touch.another : nil, skip: proposed ? touch.skip : nil).padding(.bottom, 18) }
                 head
-                if proposed, list.lines.contains(where: \.scales) {
+                if proposed, !list.dishes.isEmpty || list.lines.contains(where: \.scales) {
                     OrbiStepper(label: String(localized: "orbi.shop.people", defaultValue: "For how many"), value: String(list.people), canLess: list.people > 1, canMore: list.people < 12,
-                                less: { model.shop(card.ref) { $0.setPeople(list.people - 1) } }, more: { model.shop(card.ref) { $0.setPeople(list.people + 1) } })
+                                less: { touch.people(list.people - 1) }, more: { touch.people(list.people + 1) })
                         .padding(.top, 10)
                 }
                 ForEach(proposed ? list.aisles : list.left) { aisle in section(aisle) }
                 if !proposed, !list.basket.isEmpty { inBasket }
                 OrbiLineField(prompt: String(localized: "orbi.shop.add", defaultValue: "Add something"), label: String(localized: "orbi.shop.add.a11y", defaultValue: "Add to the list")) {
-                    model.addShopping(card.ref, $0)
+                    touch.add($0)
                 }
                 .padding(.top, 16)
+                if proposed, let cheaper = touch.cheaper {
+                    OrbiLink(title: String(localized: "orbi.shop.cheaper", defaultValue: "Make it cheaper"), wide: true, action: cheaper).disabled(touch.busy)
+                }
                 foot
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -72,8 +100,8 @@ struct OrbiShoppingCard: View {
     private func rows(_ lines: [OrbiShopping.Line]) -> some View {
         ForEach(lines) { line in
             OrbiRule()
-            OrbiShoppingRow(line: line, amount: list.amount(line), price: list.price(line), onTick: { model.tickShopping(card.ref, line) },
-                            onRemove: line.removable ? { model.removeShopping(card.ref, line) } : nil)
+            OrbiShoppingRow(line: line, amount: list.amount(line), price: list.price(line), onTick: { touch.tick(line) },
+                            onRemove: line.removable ? { touch.remove(line) } : nil)
         }
     }
 
@@ -99,20 +127,18 @@ struct OrbiShoppingCard: View {
     @ViewBuilder
     private var foot: some View {
         if proposed {
-            FuelButton(title: String(localized: "orbi.shop.put", defaultValue: "Put it on my list"), busy: model.shoppingBusy(card.ref)) { model.putShopping(card.ref) }
+            FuelButton(title: String(localized: "orbi.shop.put", defaultValue: "Put it on my list"), busy: touch.busy, action: touch.put)
                 .disabled(left == 0).opacity(left == 0 ? 0.5 : 1)
                 .padding(.top, 16)
         } else {
             HStack {
                 OrbiLink(title: String(localized: "orbi.shop.see", defaultValue: "See the whole page")) { router.openOrbiPage("groceries") }
                 Spacer()
-                if model.canTakeOffShopping(card.ref) {
-                    OrbiLink(title: String(localized: "story.undo", defaultValue: "Undo")) { model.takeOffShopping(card.ref) }
-                }
+                if let undo = touch.undo { OrbiLink(title: String(localized: "story.undo", defaultValue: "Undo"), action: undo) }
             }
             .padding(.top, 8)
         }
-        if let error = model.shoppingError(card.ref) {
+        if let error = touch.error {
             Text(error).font(FATypography.sans(14.5, relativeTo: .footnote)).padding(.vertical, 6)
         }
     }
@@ -121,21 +147,37 @@ struct OrbiShoppingCard: View {
 /// The dishes a list comes from, as small covers.
 private struct OrbiDishes: View {
     let dishes: [OrbiShopping.Dish]
+    let another: ((OrbiShopping.Dish) -> Void)?
+    let skip: ((OrbiShopping.Dish) -> Void)?
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(dishes) { dish in
-                    VStack(alignment: .leading, spacing: 6) {
-                        cover(dish).frame(width: 104, height: 78).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1) }
-                        Text(dish.title).font(FATypography.sans(13, relativeTo: .footnote)).lineLimit(2).frame(width: 104, alignment: .leading)
-                    }
-                    .accessibilityElement(children: .combine)
+                    if another == nil, skip == nil { small(dish) } else { changeable(dish) }
                 }
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func small(_ dish: OrbiShopping.Dish) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            cover(dish).frame(width: 104, height: 78).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1) }
+            Text(dish.title).font(FATypography.sans(13, relativeTo: .footnote)).multilineTextAlignment(.leading).lineLimit(2).frame(width: 104, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A tap on a dish: another one, or none.
+    private func changeable(_ dish: OrbiShopping.Dish) -> some View {
+        Menu {
+            if let another { Button(String(localized: "orbi.shop.another", defaultValue: "Another dish")) { another(dish) } }
+            if let skip { Button(String(localized: "orbi.shop.skip", defaultValue: "Take it off")) { skip(dish) } }
+        } label: {
+            small(dish).foregroundStyle(Color.white)
+        }
     }
 
     @ViewBuilder

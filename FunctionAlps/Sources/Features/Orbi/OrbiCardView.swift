@@ -31,7 +31,7 @@ struct OrbiCardView: View {
         case .ache(let form): OrbiAcheView(model: model, ref: card.ref, form: form)
         case .plan(let plan): OrbiPlanCard(model: model, card: card, plan: plan)
         case .workouts, .exercises, .articles, .bank, .recipes, .tips: OrbiOfferCards(model: model, card: card)
-        case .shopping(let list): OrbiShoppingCard(model: model, card: card, list: list)
+        case .shopping(let list): OrbiShoppingCard(list: list, touch: .own(model, card.ref))
         case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days: OrbiWrittenCard(model: model, card: card, slim: slim)
         case .nothing: bare
         }

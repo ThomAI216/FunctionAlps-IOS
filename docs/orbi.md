@@ -211,9 +211,22 @@ func takeOffList(_ key: String) async -> Bool {
     do { _ = try await dependencies.foodLife.setBasket(String(parts[2]), portions: 0); return true } catch { offerErrors[key] = await words(error); return false }
 }
 ```
-**The act `shopping`** (being written on the server): decode it into an `OrbiShopping` (`stage: .proposed`; a line that scales with the people carries its amount and price for one: `qty` for one
-person, `chf` for `people`), add its kind to `OrbiAct.Kind`, `OrbiTone.init`, `OrbiTitles.kind` and `OrbiCardWords.figure`, and in `perform` call `ready(ref, .shopping(list))`. The card, its yes and
-its Undo are there. With `setBasket` on `main`, `putShopping` may put the recipes on the list as such instead of their foods as own lines.
+**The act `shopping`** (`OrbiShopList`, `OrbiModel+ShopList`, being written with the brain). The card needs a value and its touches, no model of its own: in `OrbiCardView`
+```swift
+case .shopList(let shop):   // proposed (.asks), then on the groceries (.done)
+    OrbiShoppingCard(list: OrbiShopping(shop), touch: OrbiShoppingTouch(
+        busy: card.state == .working, error: model.offerErrors[card.ref],
+        people: { model.changeList(card.ref, .people($0)) }, tick: { line in model.changeList(card.ref, line.state == .toBuy ? .drop(line.id) : .keep(line.id)) },
+        add: { model.changeList(card.ref, .add(name: $0, qty: nil)) }, remove: { model.changeList(card.ref, .removeOwn($0.name)) },
+        put: { model.yes(card.ref) }, undo: card.state == .done ? { model.undo(card.ref) } : nil,
+        another: { dish in shop.recipes.first { $0.id == dish.id }.map { model.changeList(card.ref, .another($0)) } },
+        skip: { dish in shop.recipes.first { $0.id == dish.id }.map { model.changeList(card.ref, .skip($0)) } }, cheaper: { model.changeList(card.ref, .cheaper) }))
+case .shopLive(let list, _): // tick: { line in line.target.map { model.tickLine(card.ref, $0, on: line.state == .toBuy) } }
+```
+`OrbiShopping(shop)` = `stage: .proposed`, `people: shop.ask.people ?? 1`, one line per `aisles[].items` (`words: amount`, `chf`, `aisle: label`), per `own` (`OrbiShopping.ownAisle`), per `atHome` and
+`dropped` (`state: .atHome`); the server counts, so no line `scales`.
+`GroceryTarget.loose` counts as `removable`. Once it is there, `OrbiModel+Shopping`, `OrbiResult.shopping` and `OrbiMemory.shopping` go, `showList()` runs the act `read`, "Make a shopping list" sends the
+words. Its other results (`household`, `cook`, `written`) have no card here yet: `OrbiSlimCard` for the first, `OrbiRecipeDetail` inside an `OrbiDeepCard` for the second, `OrbiAskCard` for the third.
 
 Then, on Orbi's page: when `kitchenChoice` is set, that branch's consent sheet (`photoConsent`, `choosePhotos(true, channel: "orbi")`), and after the yes `confirmPhoto(ref, as: .fridge)`.
 The server needs nothing: `kitchen_seen` is read already (`member_food_names` gives the recipes' name for a food; without it the member's word is compared).
