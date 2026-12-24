@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The curve of the approved mockup (2026-12-22): one soft line that takes each day's own colour, its average as dots behind it,
 /// today's figure over the last day. Seven days carry all their figures. A day not logged leaves the line faint.
-/// On a page's own ground the line is white over a soft light, and only the figures' dots keep the day's colour.
+/// On a page's own ground the line is white over a soft light, and only the figures' dots keep the day's colour; `toned`, all of it is in
+/// the signal's colours: the line, the light under it and the days, each as good as its day was, without a rim.
 struct TrendLineChart: View {
     let line: TrendLine
     /// Whose colours; nil = the functional score's green.
@@ -12,6 +13,8 @@ struct TrendLineChart: View {
     var top: CGFloat = 34
     /// The days written under the curve.
     var dated = true
+    /// Only on a page's own ground.
+    var toned = false
 
     @Environment(\.groundInk) private var ground
 
@@ -60,10 +63,16 @@ struct TrendLineChart: View {
         return n < 28 ? Array(line.days.indices) : line.days.indices.filter { (n - 1 - $0) % 7 == 0 }
     }
 
-    private func tint(_ i: Int) -> Color { ground.onDark ? Color.white : Self.tint(kind, score: line.scores[i]) }
+    /// A day's own tone, where the whole curve is in them.
+    private func own(_ i: Int) -> Color? {
+        guard toned, ground.onDark, let kind, let score = line.scores[i] else { return nil }
+        return Color(TrendLine.tone(kind, score: score))
+    }
+
+    private func tint(_ i: Int) -> Color { own(i) ?? (ground.onDark ? Color.white : Self.tint(kind, score: line.scores[i])) }
 
     /// The dot of a day with its figure; the functional score has one colour, white on a ground.
-    private func dot(_ i: Int) -> Color { ground.onDark && kind == nil ? Color.white : Self.tint(kind, score: line.scores[i]) }
+    private func dot(_ i: Int) -> Color { own(i) ?? (ground.onDark && kind == nil ? Color.white : Self.tint(kind, score: line.scores[i])) }
 
     static func tint(_ kind: SignalKind?, score: Double?) -> Color {
         guard let kind, let score else { return HomeTheme.day.green }
@@ -84,7 +93,8 @@ struct TrendLineChart: View {
         let floor: CGFloat = height - foot + 8
         let onDark = ground.onDark
         // With one figure alone, every other day keeps a small dot.
-        let days: [CGPoint] = onDark && marked.count < 2 ? points.compactMap { $0 } : []
+        let days: [TonedDay] = onDark && marked.count < 2 ? points.indices.compactMap { i in points[i].map { TonedDay(at: $0, color: tint(i)) } } : []
+        let toned = self.toned && onDark
         return Canvas { context, size in
             let left = CGPoint(x: inset, y: 0), right = CGPoint(x: size.width - inset, y: 0)
             let shading = GraphicsContext.Shading.linearGradient(Gradient(stops: stops), startPoint: left, endPoint: right)
@@ -102,7 +112,8 @@ struct TrendLineChart: View {
             }
             var curve = Path()
             for run in runs { curve.addPath(TrendCurveShape.path(run)) }
-            if onDark { Self.light(under: runs, floor: floor, in: &context) }
+            if toned { Self.glow(under: runs, floor: floor, shading: shading, width: size.width, in: context) }
+            else if onDark { Self.light(under: runs, floor: floor, in: &context) }
             context.drawLayer { layer in
                 layer.opacity = 0.16
                 layer.addFilter(.blur(radius: 6))
@@ -114,7 +125,35 @@ struct TrendLineChart: View {
                 layer.stroke(bridge, with: shading, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 6]))
             }
             context.stroke(curve, with: shading, style: StrokeStyle(lineWidth: onDark ? 2.4 : 3, lineCap: .round, lineJoin: .round))
-            for day in days { context.fill(Path(ellipseIn: CGRect(x: day.x - 2.2, y: day.y - 2.2, width: 4.4, height: 4.4)), with: .color(.white)) }
+            for day in days { context.fill(Path(ellipseIn: CGRect(x: day.at.x - 2.2, y: day.at.y - 2.2, width: 4.4, height: 4.4)), with: .color(day.color)) }
+        }
+    }
+
+    private struct TonedDay {
+        let at: CGPoint
+        let color: Color
+    }
+
+    /// The space between a run of days and the floor; nil for a day alone.
+    private static func region(under run: [CGPoint], floor: CGFloat) -> Path? {
+        guard let first = run.first, let last = run.last, run.count > 1 else { return nil }
+        var area = TrendCurveShape.path(run)
+        area.addLine(to: CGPoint(x: last.x, y: floor))
+        area.addLine(to: CGPoint(x: first.x, y: floor))
+        area.closeSubpath()
+        return area
+    }
+
+    /// The same light in the colours of the line, going out downwards.
+    private static func glow(under runs: [[CGPoint]], floor: CGFloat, shading: GraphicsContext.Shading, width: CGFloat, in context: GraphicsContext) {
+        let top: CGFloat = runs.joined().map(\.y).min() ?? 0
+        let fade = GraphicsContext.Shading.linearGradient(Gradient(colors: [Color.black.opacity(0.42), Color.black.opacity(0)]),
+                                                          startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: floor))
+        context.drawLayer { layer in
+            for run in runs { if let area = region(under: run, floor: floor) { layer.fill(area, with: shading) } }
+            // What is already in the layer keeps only as much as the fade has.
+            layer.blendMode = .destinationIn
+            layer.fill(Path(CGRect(x: 0, y: 0, width: width, height: floor + 1)), with: fade)
         }
     }
 
@@ -123,20 +162,16 @@ struct TrendLineChart: View {
         let top: CGFloat = runs.joined().map(\.y).min() ?? 0
         let shading = GraphicsContext.Shading.linearGradient(Gradient(colors: [Color.white.opacity(0.26), Color.white.opacity(0)]),
                                                              startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: floor))
-        for run in runs {
-            guard let first = run.first, let last = run.last, run.count > 1 else { continue }
-            var area = TrendCurveShape.path(run)
-            area.addLine(to: CGPoint(x: last.x, y: floor))
-            area.addLine(to: CGPoint(x: first.x, y: floor))
-            area.closeSubpath()
-            context.fill(area, with: shading)
-        }
+        for run in runs { if let area = region(under: run, floor: floor) { context.fill(area, with: shading) } }
     }
 
     private func mark(_ value: Double, at point: CGPoint, last: Bool, tint: Color) -> some View {
-        let size: CGFloat = last ? 14 : 9
+        let bare = toned && ground.onDark
+        let size: CGFloat = bare ? (last ? 11 : 7) : (last ? 14 : 9)
         return ZStack {
-            Circle().fill(ground.onDark ? Color.white : HomeTheme.day.sheetTop).frame(width: size + (last ? 5 : 3), height: size + (last ? 5 : 3)).position(point)
+            if !bare {
+                Circle().fill(ground.onDark ? Color.white : HomeTheme.day.sheetTop).frame(width: size + (last ? 5 : 3), height: size + (last ? 5 : 3)).position(point)
+            }
             Circle().fill(tint).frame(width: size, height: size).position(point)
             Text(line.dayText(value))
                 .font(FATypography.sans(13, last ? .semibold : .regular, relativeTo: .footnote))

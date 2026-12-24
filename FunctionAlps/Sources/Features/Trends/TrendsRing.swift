@@ -34,7 +34,7 @@ struct TrendsRing: View {
             GeometryReader { geo in ring(width: geo.size.width) }
                 .frame(height: TrendsTop.room)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            curve(line)
+            TrendBand(line: line, kind: picked, window: window, onWindow: onWindow)
             let key: SignalAboutKey = signal.flatMap { SignalAboutKey(rawValue: $0.rawValue) } ?? .score
             if let learn = onLearn(key) {
                 TrendsLearnCard(title: key.linkTitle, action: learn)
@@ -43,26 +43,6 @@ struct TrendsRing: View {
         }
         // As wide as the page: the card brings its own margin.
         .padding(.horizontal, -12)
-    }
-
-    /// The days are 44 points high to the finger and look half of that: the curve comes up under them.
-    private func curve(_ line: TrendLine) -> some View {
-        VStack(alignment: .leading, spacing: -8) {
-            TrendWindowPicker(selection: window, onSelect: onWindow).padding(.leading, 26)
-            TrendLineChart(line: line, kind: picked, height: TrendsTop.curve, top: 30, dated: false)
-                .background(alignment: .top) { LivingTide(height: TrendsTop.tide).opacity(TrendsTop.behind).offset(y: -TrendsTop.shore) }
-                .allowsHitTesting(false)
-                .overlay { spoken(line) }
-        }
-    }
-
-    /// No day is written under the curve: VoiceOver still reads them, each with its figure.
-    private func spoken(_ line: TrendLine) -> some View {
-        Color.clear
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(picked.map(SignalText.title) ?? Self.scoreName)
-            .accessibilityValue(line.spoken)
     }
 
     private static var scoreName: String { String(localized: "trends.score.name", defaultValue: "Functional Score") }
@@ -85,7 +65,7 @@ struct TrendsRing: View {
     }
 
     /// The ground at the ring's foot, the lightest place an arc stands on.
-    private static let navy = SignalRGB(hex: 0x26457A)
+    private static let navy = TrendLine.navy
 
     /// The number alone: its name is the page's title, the words stand around the ring (owner, 2026-12-23).
     private var middle: some View {

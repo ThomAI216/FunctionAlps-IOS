@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// Home's own signal cards, each with its little line and average. A tap opens the signal in place, under its row:
-/// the practice's fixed sentence, the curve, the way to its days and to its explanation.
+/// Home's own signal cards, each with its little line and average. A tap opens the signal in place, under its row and
+/// straight on the page's ground: the same band as the functional score's in the signal's colours, the practice's fixed sentence, the way
+/// to its days and to its explanation.
 struct TrendsSignalsBlock: View {
     let page: TrendsEngine.Page
+    let window: TrendWindow
     @Binding var open: TrendSignal?
+    let onWindow: (TrendWindow) -> Void
     let onDays: (TrendSignal) -> Void
     let onLearn: (SignalAboutKey) -> (() -> Void)?
     /// A signal nobody answered in this window: its card asks, and opens the check-in.
@@ -23,6 +26,8 @@ struct TrendsSignalsBlock: View {
                 if let open, row.contains(open) {
                     panel(open)
                         .id(open)
+                        // Its dusk goes under the cards above and below it.
+                        .zIndex(-1)
                         .transition(.opacity.combined(with: .offset(y: 10)))
                 }
             }
@@ -83,26 +88,34 @@ struct TrendsSignalsBlock: View {
     // MARK: Opened in place
 
     private func panel(_ signal: TrendSignal) -> some View {
-        let line = page.line(signal)
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(page.sentence(signal))
-                .font(FATypography.display(21, relativeTo: .title3))
-                .foregroundStyle(ground.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 6)
-            if line.logged > 0 { TrendLineChart(line: line, kind: signal.kind).padding(.horizontal, -20) }
-            Text(line.averageLine)
-                .font(FATypography.sans(14, relativeTo: .callout)).foregroundStyle(ground.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
-            FuelFlow(spacing: 22) {
-                TrendTextLink(title: String(localized: "trends.detail.byDay", defaultValue: "Day by day")) { onDays(signal) }
-                if let key = SignalAboutKey(rawValue: signal.rawValue), let learn = onLearn(key) { TrendTextLink(title: key.linkTitle, action: learn) }
+        VStack(alignment: .leading, spacing: 0) {
+            TrendBand(line: page.line(signal), kind: signal.kind, window: window, onWindow: onWindow, opened: true)
+            VStack(alignment: .leading, spacing: 0) {
+                said(page.sentenceLines(signal)).padding(.top, 6)
+                ways(signal)
             }
-            .padding(.top, 4)
+            .padding(.horizontal, 26)
         }
-        .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .groundPane()
+        .background { TrendDusk() }
+        // As wide as the page, like the functional score's.
+        .padding(.horizontal, -12)
+    }
+
+    /// Small and quiet, each sentence on a line of its own.
+    private func said(_ lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            ForEach(lines, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
+        }
+        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(ground.muted)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 44 points each to the finger, a little less to the eye.
+    private func ways(_ signal: TrendSignal) -> some View {
+        VStack(alignment: .leading, spacing: -8) {
+            TrendTextLink(title: String(localized: "trends.detail.byDay", defaultValue: "Day by day"), thin: true) { onDays(signal) }
+            if let key = SignalAboutKey(rawValue: signal.rawValue), let learn = onLearn(key) { TrendTextLink(title: key.linkTitle, thin: true, action: learn) }
+        }
     }
 }

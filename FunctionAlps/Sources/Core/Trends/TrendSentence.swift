@@ -43,10 +43,22 @@ enum TrendSentence {
         text(for: signal, kind: classify(goodness))
     }
 
+    /// Too few days to read a trend: the owner's two sentences (2026-12-24), each on a line of its own where there is room.
+    static var waiting: [String] {
+        [String(localized: "trends.sentence.none.now", defaultValue: "Not enough check-ins to see a trend yet."),
+         String(localized: "trends.sentence.none.soon", defaultValue: "A few more days and it will show here.")]
+    }
+
+    /// The same as `sentence`, line by line.
+    static func lines(for signal: TrendSignal, goodness: [Double?]) -> [String] {
+        let kind = classify(goodness)
+        return kind == .notEnoughData ? waiting : [text(for: signal, kind: kind)]
+    }
+
     static func text(for signal: TrendSignal, kind: TrendKind) -> String {
         switch (signal, kind) {
         case (_, .notEnoughData):
-            return String(localized: "trends.sentence.none", defaultValue: "Not enough check-ins yet to see a trend. A few more days and it will show here.")
+            return waiting.joined(separator: " ")
         case (.sleep, .steady):
             return String(localized: "trends.sentence.sleep.steady", defaultValue: "Your sleep has been steady this week, keep it up.")
         case (.sleep, .rising):

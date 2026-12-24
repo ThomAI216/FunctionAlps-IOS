@@ -43,6 +43,19 @@ struct PageGroundTests {
         #expect(MealInk.contrast(ground.mixed(with: white, TrendWindowPicker.faded), ground) >= 3)
     }
 
+    @Test("An opened signal has no pane: on the dusk behind it small words read and a day of any score stands out, wherever the page is")
+    func openedSignal() {
+        let white = SignalRGB(r: 1, g: 1, b: 1), deep = SignalRGB(hex: LivingPage.trends.deepTone)
+        for hex in Self.places.filter({ $0.page == .trends }).flatMap(\.colours) {
+            let seen = SignalRGB(hex: hex).mixed(with: deep, TrendDusk.share)
+            #expect(MealInk.contrast(seen.mixed(with: white, LivingPage.mutedShare), seen) >= 4.5)
+            #expect(MealInk.contrast(seen.mixed(with: white, TrendWindowPicker.faded), seen) >= 4.5)
+            for signal in TrendSignal.allCases {
+                for score in 1...10 { #expect(MealInk.contrast(TrendLine.tone(signal.kind, score: Double(score)), seen) >= 3, "\(signal) \(score)") }
+            }
+        }
+    }
+
     @Test("The bar is white wherever the page has its own ground, Home by day too, and dark on cream")
     func bar() {
         let grounds: [PageGround] = [.night, .page(.trends), .page(.food), .page(.library), .page(.home(hour: 12)), .page(.home(hour: 21))]

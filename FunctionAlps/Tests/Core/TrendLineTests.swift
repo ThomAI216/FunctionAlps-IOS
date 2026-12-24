@@ -68,6 +68,44 @@ struct TrendLineTests {
         #expect(line([nil, nil]).spoken == line([nil, nil]).averageLine)
     }
 
+    @Test("The average beside the days follows the days chosen, seven until another is picked")
+    func averagePerWindow() {
+        #expect(TrendWindow.usual == .week)
+        // Ten days: the last seven at 80, the three before them at 30.
+        let logged = (1...10).map { checkin($0, energy: $0 > 3 ? 80 : 30) }
+        let week = page(logged).line(.energy), fortnight = page(logged, window: .fortnight).line(.energy)
+        #expect(week.average == 8 && week.previousAverage == 3)
+        #expect(fortnight.average == 6.5)
+        #expect(week.average.map(week.averageText) != fortnight.average.map(fortnight.averageText))
+    }
+
+    @Test("A day's colour says how good it was, in its card's own tones: the lower the redder")
+    func tones() {
+        /// How far from red on the colour circle, in degrees: 0 to 180.
+        func fromRed(_ c: SignalRGB) -> Double {
+            abs(atan2(3.0.squareRoot() * (c.g - c.b), 2 * c.r - c.g - c.b)) * 180 / Double.pi
+        }
+        for signal in TrendSignal.allCases {
+            let low = TrendLine.tone(signal.kind, score: 2), okay = TrendLine.tone(signal.kind, score: 5), good = TrendLine.tone(signal.kind, score: 9)
+            #expect(low != okay && okay != good, "\(signal)")
+            #expect(fromRed(low) < fromRed(good) - 10, "\(signal)")
+            #expect(low.r > low.g && low.r > low.b, "\(signal)")
+        }
+        // Bright enough already: exactly the colour of the ring and of the card's line.
+        #expect(TrendLine.tone(.energy, score: 9) == SignalPalette.line(.energy, score: 9, light: false).to)
+        #expect(TrendLine.tone(.energy, score: 5) == SignalPalette.line(.energy, score: 5, light: false).to)
+    }
+
+    @Test("A tense day is drawn high and red, a calm one low and blue")
+    func stressTones() {
+        let stress = page([checkin(9, calm: 90), checkin(10, calm: 20)]).line(.stress)
+        #expect(stress.values.suffix(2) == [2, 9])
+        let tones = stress.scores.suffix(2).compactMap { $0 }.map { TrendLine.tone(.stress, score: $0) }
+        #expect(tones.count == 2)
+        #expect(tones[0].b > tones[0].r)
+        #expect(tones[1].r > tones[1].b)
+    }
+
     @Test("Out of 10 always draws on 1 to 10; the others sit a little inside their own days")
     func ranges() {
         #expect(line([5, 5]).range == 1...10)
