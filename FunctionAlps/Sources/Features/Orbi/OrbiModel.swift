@@ -33,9 +33,6 @@ final class OrbiModel {
     @ObservationIgnored var openings = 0
     /// Where they are in a recipe they cook, by its id.
     var steps: [String: Int] = [:]
-    /// The card that asks how it was, and what they said (TO JOIN: the brain's).
-    var rating: String?
-    var rated: [String: OrbiRating] = [:]
     /// The camera is asked for, and what for.
     var aim: OrbiAim?
     /// The photo that waits for his answer, to show it meanwhile. In memory only.
@@ -348,8 +345,6 @@ final class OrbiModel {
         case .mealFix: Task { await self.fixMeal(work) }
         case .household: await household(work)
         case .cook: await cook(work)
-        // TO JOIN: the brain finds the thing itself.
-        case .play: fail(work.ref, Self.couldNot)
         }
     }
 

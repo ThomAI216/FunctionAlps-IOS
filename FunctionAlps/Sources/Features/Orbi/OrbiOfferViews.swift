@@ -176,7 +176,7 @@ struct OrbiArticles: View {
     var body: some View {
         let covers = LibraryCovers.covers(for: items)
         ForEach(Array(items.enumerated()), id: \.offset) { index, article in
-            OrbiBigCard(line: line(article), title: article.title, action: String(localized: "orbi.play.read", defaultValue: "Read it here"), symbol: "book",
+            OrbiBigCard(line: line(article), title: article.title, action: String(localized: "orbi.play.read", defaultValue: "Read it"), symbol: "book",
                         start: { model.open(.read(slug: article.slug, title: article.title)) }) {
                 CoverBack(cover: covers[index], place: CoverPlace(x: 0.7, y: alone ? 0.32 : 0.36, reach: alone ? 104 : 70), fade: .card)
             }

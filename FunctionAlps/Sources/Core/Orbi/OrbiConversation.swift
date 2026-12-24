@@ -62,16 +62,12 @@ enum OrbiResult: Sendable, Equatable {
     case cook(OrbiCook, RecipeCard)
     /// A recipe read on a photo: kept as their own after a yes.
     case written(RecipeRead)
-    /// The thing itself, to use inside the conversation.
-    case play(OrbiPlay, OrbiPlayable)
 }
 
 /// Orbi's own words of one turn.
 struct OrbiWords: Sendable, Equatable {
     var say: String?
     var ask: String?
-    /// The same question with its answers to tap.
-    var asks: OrbiAsk?
     /// Easy · Medium · Hard under the question.
     var effort = false
     /// "Write to your practitioner" under the sentence.

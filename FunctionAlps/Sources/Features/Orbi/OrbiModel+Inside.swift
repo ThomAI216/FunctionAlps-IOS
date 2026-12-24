@@ -29,7 +29,7 @@ extension OrbiModel {
 
     /// "How was it?" once it was used. Never of a read, and a workout has asked it itself.
     private func asksHow(_ gone: OrbiOpened, _ ref: String) -> Bool {
-        guard case .play(let play, _) = conversation.card(ref)?.result, [.breath, .nsdr, .video].contains(play.kind), rated[ref] == nil else { return false }
+        guard case .play(let play, _) = conversation.card(ref)?.result, [.breath, .nsdr, .video].contains(play.kind)  else { return false }
         return ended.contains(gone.id) || gone.lasted(now: Date())
     }
 

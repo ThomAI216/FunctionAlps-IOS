@@ -33,7 +33,6 @@ struct OrbiCardView: View {
         case .ache(let form): OrbiAcheView(model: model, ref: card.ref, form: form)
         case .plan(let plan): OrbiPlanCard(model: model, card: card, plan: plan)
         case .workouts, .exercises, .articles, .bank, .recipes, .tips: OrbiOfferCards(model: model, card: card, most: most)
-        case .play(let play, let thing): OrbiPlayCard(model: model, card: card, play: play, thing: thing)
         case .shopList(let list): OrbiShoppingCard(list: OrbiShopping(list, proposed: card.state != .done), touch: .proposal(model, card, list))
         case .shopLive(let list, let names): OrbiShoppingCard(list: OrbiShopping(list: list, names: names), touch: .live(model, card, list))
         case .cook(let cook, let recipe): OrbiCookCard(model: model, card: card, cook: cook, recipe: recipe)

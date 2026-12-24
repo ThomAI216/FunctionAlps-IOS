@@ -45,7 +45,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         case recipes, tips, photo, discomfort
         case kitchen, pantry, groceries, spent, answer, seen, menu
         case dayChange = "day_change", workoutShort = "workout_short"
-        case shopping, household, cook, play, mealFix = "meal_fix"
+        case shopping, household, cook, mealFix = "meal_fix"
     }
 
     let type: Kind

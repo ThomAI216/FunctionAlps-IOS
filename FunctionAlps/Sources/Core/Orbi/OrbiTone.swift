@@ -22,7 +22,7 @@ enum OrbiTone: String, CaseIterable, Sendable {
         case .meal, .mealFix, .menu, .seen, .photo: .meal
         case .drink: .drink
         case .workout, .workoutShort, .showWorkouts: .move
-        case .moment, .play: .quiet
+        case .moment: .quiet
         case .checkin: .sleep
         case .supplement: .pills
         case .action, .suggestActions: .action

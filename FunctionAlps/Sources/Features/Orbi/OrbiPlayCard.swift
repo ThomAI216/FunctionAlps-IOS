@@ -13,8 +13,8 @@ struct OrbiPlayCard: View {
             OrbiOfferError(model: model, key: card.ref)
             if model.rating == card.ref {
                 OrbiHowWasIt(model: model, ref: card.ref)
-            } else if model.rated[card.ref] == nil {
-                OrbiLink(title: String(localized: "orbi.play.else", defaultValue: "Something else"), wide: true) { model.somethingElse() }.disabled(model.waiting)
+            } else if !model.added.contains(card.ref + "|rated") {
+                OrbiLink(title: String(localized: "orbi.else", defaultValue: "Something else?"), wide: true) { Task { await model.somethingElse() } }.disabled(model.waiting)
             }
         }
     }

@@ -35,11 +35,11 @@ struct OrbiAsks: View {
             text(asks.text, 34)
             FuelFlow(spacing: 10) {
                 ForEach(asks.choices.filter { $0.key != OrbiAsk.pick }) { choice in
-                    OrbiPill(title: choice.label, on: false, large: true) { model.answer(choice) }
+                    OrbiPill(title: choice.label, on: false, large: true) { Task { await model.answer(choice) } }
                 }
             }
             // The way out: he chooses.
-            if let pick = asks.choices.first(where: { $0.key == OrbiAsk.pick }) { OrbiLink(title: pick.label) { model.answer(pick) } }
+            if let pick = asks.choices.first(where: { $0.key == OrbiAsk.pick }) { OrbiLink(title: pick.label) { Task { await model.answer(pick) } } }
         }
         .disabled(model.waiting)
         .padding(.top, 4)
@@ -81,21 +81,13 @@ struct OrbiHowWasIt: View {
     var body: some View {
         if model.rating == ref {
             VStack(alignment: .leading, spacing: 14) {
-                Text(String(localized: "orbi.rate.title", defaultValue: "How was it?")).font(FATypography.display(28, relativeTo: .title)).foregroundStyle(inks.ink)
+                Text(OrbiRating.question).font(FATypography.display(28, relativeTo: .title)).foregroundStyle(inks.ink)
                     .modifier(CheckinHush(paint: paint)).accessibilityAddTraits(.isHeader)
                 FuelFlow(spacing: 10) {
-                    ForEach(OrbiRating.allCases, id: \.self) { how in OrbiPill(title: words(how), on: false, large: true) { model.rate(ref, how) } }
+                    ForEach(OrbiRating.allCases) { how in OrbiPill(title: how.label, on: false, large: true) { model.rate(ref, how) } }
                 }
             }
             .padding(.top, 4)
-        }
-    }
-
-    private func words(_ how: OrbiRating) -> String {
-        switch how {
-        case .good: String(localized: "orbi.rate.good", defaultValue: "Good")
-        case .soso: String(localized: "orbi.rate.soso", defaultValue: "So-so")
-        case .notForMe: String(localized: "orbi.rate.no", defaultValue: "Not for me")
         }
     }
 }
