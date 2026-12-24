@@ -385,7 +385,8 @@ private struct BaselineSlider: View {
                     .offset(x: x)
             }
             .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.75), value: held)
-            .frame(maxHeight: .infinity)
+            // The whole bar, not only as wide as its longest piece: the finger's area below takes this size.
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
             .overlay {
                 SliderTouch(handles: [x + Self.knob / 2], margin: Self.margin) { held = $0 != nil } onMove: { _, at in
                     set(at - Self.knob / 2, width: width, from: x)

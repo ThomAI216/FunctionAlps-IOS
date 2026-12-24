@@ -194,7 +194,7 @@ private struct MealFeltDrawing: View {
 }
 
 /// Five steps under the finger, on the check-in's line and orb. Any touch is an answer.
-private struct MealFeltSlider: View {
+struct MealFeltSlider: View {
     let label: String
     let words: [String]
     @Binding var read: MealFeedback.Read?
@@ -223,7 +223,8 @@ private struct MealFeltSlider: View {
             }
             .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: held)
             .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: index)
-            .frame(maxHeight: .infinity)
+            // The whole bar, not only as wide as its longest piece: the finger's area below takes this size.
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
             .overlay {
                 SliderTouch(handles: [middle], margin: Self.margin) { held = $0 != nil } onMove: { _, x in move(x, run) }
                     .padding(.horizontal, -Self.margin).padding(.top, -12)
