@@ -38,7 +38,7 @@ struct DrinksCard: View {
                 Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
             }
             DrinkTotals(day: service.today, size: 48)
-            DrinkStream(points: DrinkLogic.points(service.today?.drinks ?? []), now: DrinkLogic.minute(of: service.now()))
+            DrinkStreamToday(points: DrinkLogic.points(service.today?.drinks ?? []), service: service)
                 .frame(height: 132)
         }
         .contentShape(Rectangle())

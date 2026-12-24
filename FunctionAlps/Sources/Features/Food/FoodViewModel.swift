@@ -56,6 +56,9 @@ final class FoodViewModel {
     private let auth: AuthService
     private let calendar: Calendar
     private var toastTask: Task<Void, Never>?
+    /// Reads can overlap (a write tells the page, and the page asks by itself too): an older answer never covers a newer one.
+    @ObservationIgnored private var started = 0
+    @ObservationIgnored private var shown = 0
 
     init(members: MemberService, meals: MealService, auth: AuthService, calendar: Calendar = .current) {
         self.members = members
@@ -68,14 +71,21 @@ final class FoodViewModel {
     func load(refresh: Bool = false) async {
         if refresh { isRefreshing = true } else if state.value == nil { state = .loading }
         defer { isRefreshing = false }
+        started += 1
+        let mine = started
         do {
             let member = try await members.currentMember()
             async let recent = meals.recentMeals(patientId: member.patientId)
             async let favs = meals.favorites(patientId: member.patientId)
             async let felt = meals.reactions(patientId: member.patientId)
-            state = .loaded(Content(member: member, meals: try await recent))
-            favorites = await favs
-            reactions = await felt
+            let read = Content(member: member, meals: try await recent)
+            guard mine > shown else { return }
+            shown = mine
+            state = .loaded(read)
+            let usual = await favs, answers = await felt
+            guard mine == shown else { return }
+            favorites = usual
+            reactions = answers
             mealsVersion += 1
         } catch MemberService.MemberError.notRegistered {
             state = .empty
@@ -177,6 +187,22 @@ final class FoodViewModel {
 
     func todayMeals(_ content: Content) -> [MealLog] {
         content.meals.filter { calendar.isDateInToday($0.loggedAt) }
+    }
+
+    /// Today's meals the server is still reading.
+    var workingToday: [String] {
+        guard let content = state.value else { return [] }
+        return todayMeals(content).filter(\.status.isWorking).map(\.id)
+    }
+
+    /// A meal handed to the server's worker is watched by nobody: the page looks again until it has its numbers, three minutes at most.
+    func followWorking(pause: Duration = .seconds(15)) async {
+        for _ in 0..<12 where !workingToday.isEmpty {
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled else { return }
+            // Apart from the page's task: the answer itself ends that one, and must still be read to its last line.
+            await Task { await load(refresh: true) }.value
+        }
     }
 
     /// Newest first — the Food tab's single list (no day labels, the Expo card carries the date).

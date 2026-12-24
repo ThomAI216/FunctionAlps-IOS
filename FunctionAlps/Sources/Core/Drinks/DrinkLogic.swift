@@ -40,7 +40,8 @@ enum DrinkLogic {
         return min(1, max(0, Double(minute - firstMinute) / span))
     }
 
-    /// How high the level stands at a place of the day, 0 to 1: each drink lifts it over about half an hour.
+    /// How high the level stands at a place of the day, 0 to 1: it climbs over the half hour before each drink and is whole at its minute,
+    /// so one noted now is seen now.
     static func level(_ points: [DrinkPoint], at place: Double) -> Double {
         let total = Double(points.reduce(0) { $0 + $1.ml })
         guard total > 0 else { return 0 }
@@ -48,7 +49,7 @@ enum DrinkLogic {
         var sum = 0.0
         for point in points {
             let start = self.place(point.minute)
-            let part = min(1, max(0, (place - start) / rise + 0.5))
+            let part = min(1, max(0, (place - start) / rise + 1))
             sum += Double(point.ml) * part * part * (3 - 2 * part)
         }
         return sum / max(scaleMl, total * 1.12)
