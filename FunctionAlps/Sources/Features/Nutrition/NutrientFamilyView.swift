@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A family's page: its drawing and name on its colour with what it is and the day's figure, then each nutrient on a row with its
-/// ticked line, lowest first. A row opens the nutrient's own page.
+/// A family's page: its name on its colour, all of its members afloat, what it is and the day's figure; then each nutrient on a row with
+/// its own model and its ticked line, lowest first. A row opens the nutrient's own page.
 struct NutrientFamilyView: View {
     let pageKey: String
     @Environment(AppDependencies.self) private var dependencies
@@ -22,8 +22,8 @@ struct NutrientFamilyView: View {
     private func page(_ family: NutrientFamily) -> some View {
         let shelf = model.dayNutrients.payload.flatMap { payload in NutrientShelf.all(payload, leaving: []).first { $0.family == family } }
         let name = shelf?.name ?? family.title
-        return FuelScene(title: name, look: family.look, backLabel: MicroWords.hubTitle, titleInHero: true) {
-            FamilyHero(family: family, name: name, shelf: shelf)
+        return FuelScene(title: name, look: family.look, backLabel: MicroWords.hubTitle) {
+            FamilyHero(family: family, shelf: shelf)
         } sheet: {
             content(family, name: name, shelf: shelf)
         }
@@ -51,18 +51,23 @@ struct NutrientFamilyView: View {
     }
 }
 
-/// The top: the drawing, the serif name, what it is, and the day's mean where the family is read against references.
+/// The top: every member afloat, what the family is, and the day's mean where the family is read against references.
 private struct FamilyHero: View {
     let family: NutrientFamily
-    let name: String
     let shelf: NutrientShelf?
+
+    /// A family of six needs less room than one of twenty-eight. One without a drawing has none at all.
+    private var zone: CGFloat {
+        switch NutrientFieldCast.members(family).count {
+        case 0: 0
+        case ..<9: 236
+        default: 316
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            FamilyArt(family: family).frame(maxWidth: .infinity).frame(height: 140)
-            Text(name).font(FATypography.display(48, relativeTo: .largeTitle))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            if zone > 0 { NutrientFieldTop(cast: .family(family), look: family.look, zone: zone) }
             if let about = FamilyWords.about(family) {
                 Text(about).font(FATypography.sans(17, relativeTo: .body)).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -134,26 +139,22 @@ private struct FamilyRows: View {
     }
 }
 
-/// One nutrient: name and share, the ticked line where there is a reference, the amount against it.
+/// One nutrient: its own model, its name and share, the ticked line where there is a reference, the amount against it.
 private struct FamilyRow: View {
     let family: NutrientFamily
     let line: NutrientPayload.Line
     let phase: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var share: Int? { line.amount == nil ? nil : line.percent }
 
     var body: some View {
         NavigationLink(value: Route.microNutrient(NutrientFamily.nutrientPage(line.key))) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(line.name).font(FATypography.sans(18, relativeTo: .headline)).multilineTextAlignment(.leading)
-                    Spacer(minLength: 8)
-                    if let share {
-                        Text(verbatim: "\(share)%").font(.system(size: 25, weight: .light)).monospacedDigit().lineLimit(1).fixedSize()
-                    }
-                }
-                if line.reference != nil { TickLine(fraction: Double(share ?? 0) / 100, colors: colors, phase: phase) }
-                Text(amounts).font(FATypography.sans(13.5, relativeTo: .footnote)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
+            // Very large words take the whole width, with the model above them.
+            let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+            row {
+                NutrientModelView(nutrientKey: line.key, ink: .family(family)).frame(width: 64, height: 56)
+                words
             }
             .foregroundStyle(HomeTheme.day.ink)
             .padding(.vertical, 14)
@@ -164,6 +165,20 @@ private struct FamilyRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(NutrientWords.spoken(line))
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(line.name).font(FATypography.sans(17, relativeTo: .headline)).multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if let share {
+                    Text(verbatim: "\(share)%").font(.system(size: 24, weight: .light)).monospacedDigit().lineLimit(1).fixedSize()
+                }
+            }
+            if line.reference != nil { TickLine(fraction: Double(share ?? 0) / 100, colors: colors, phase: phase) }
+            Text(amounts).font(FATypography.sans(13.5, relativeTo: .footnote)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
+        }
     }
 
     private var colors: [Color] { Array(NutrientBandColours.stops(family.tint).map(\.color).suffix(2)) }

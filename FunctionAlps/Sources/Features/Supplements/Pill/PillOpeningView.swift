@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The top of a supplement page: the pill comes in, tilted up to the right, opens, and lets its molecules out; they settle and
-/// float as on a micronutrient page while the two halves rest dimly at the edges. It takes the room a `MoleculeDrift` takes.
+/// float as on a micronutrient page while the two halves rest dimly at the edges. It takes the room of the page's top.
 /// Decorative: hidden from VoiceOver, never in the way of a touch, open and still with Reduce Motion.
 struct PillOpeningView: View {
     /// `.supplements` for all of them, `.inside` for one.
@@ -21,7 +21,7 @@ struct PillOpeningView: View {
             .overlay {
                 GeometryReader { geo in
                     PillOpeningField(cast: cast,
-                                     field: MoleculeDrift.field(geo.size, above: above, below: below, titleLines: titleLines, large: large))
+                                     field: .top(geo.size, above: above, below: below, titleLines: titleLines, large: large))
                 }
                 .padding(.horizontal, -20)
                 .padding(.top, -above)
@@ -37,12 +37,11 @@ private struct PillOpeningField: View {
     let field: MoleculeDriftLayout.Field
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @State private var appeared = false
     @State private var onScreen = false
     @State private var stage = MoleculeStage()
     @State private var pill = PillStage()
 
-    private var rests: Bool { reduceMotion || !appeared || !onScreen || scenePhase != .active }
+    private var rests: Bool { reduceMotion || !onScreen || scenePhase == .background }
 
     var body: some View {
         let figures = stage.figures(cast, in: field)
@@ -63,11 +62,7 @@ private struct PillOpeningField: View {
             stage.scrolled(to: top)
         }
         .modifier(OnScreenModifier(visible: $onScreen))
-        .onAppear {
-            appeared = true
-            pill.plays()
-        }
-        .onDisappear { appeared = false }
+        .onAppear { pill.plays() }
     }
 }
 
@@ -205,7 +200,7 @@ struct PillBackdrop: View {
     var body: some View {
         GeometryReader { geo in
             let drawing = PillDrawing(PillOpening(center: CGPoint(x: geo.size.width * 0.8, y: geo.size.height * 0.41), length: Double(geo.size.width) * 1.02))
-            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase == .background)) { timeline in
                 let time: Double = reduceMotion ? 1 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
                 Canvas { context, _ in drawing.draw(PillOpening.closed, time: time, in: context) }
             }
@@ -216,7 +211,6 @@ struct PillBackdrop: View {
         }
         .opacity(strength)
         .modifier(OnScreenModifier(visible: $onScreen))
-        .onDisappear { onScreen = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -232,14 +226,13 @@ struct PillSearching: View {
         GeometryReader { geo in
             let length: Double = min(Double(geo.size.width) * 0.86, Double(geo.size.height) * 1.5)
             let drawing = PillDrawing(PillOpening(center: CGPoint(x: geo.size.width / 2, y: geo.size.height / 2), length: length))
-            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduceMotion || !onScreen || scenePhase == .background)) { timeline in
                 let time: Double = reduceMotion ? 1.9 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
                 let light: Double = (time * 0.3).truncatingRemainder(dividingBy: 1.5) - 0.25
                 Canvas { context, _ in drawing.draw(PillOpening.closed, time: time, light: light, in: context) }
             }
         }
         .modifier(OnScreenModifier(visible: $onScreen))
-        .onDisappear { onScreen = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

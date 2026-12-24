@@ -2,12 +2,10 @@ import Foundation
 import Testing
 @testable import FunctionAlps
 
-/// The floating molecules: all of them there, inside the field, clear of each other and of the words, and the same each time.
+/// The floating molecules of the supplement pages: all of them there, inside the field, clear of each other and of the words, and the same each time.
 @Suite("Molecule drift")
 struct MoleculeDriftTests {
     private typealias Layout = MoleculeDriftLayout
-
-    private static let casts: [MoleculeDriftCast] = [.everything, .group(.vitamins), .group(.minerals), .group(.fattyAcids), .family(.aminoAcids), .family(.carotenoids), .family(.compounds), .family(.carbs), .family(.fats)]
 
     private func field(_ width: Double) -> Layout.Field {
         let size = CGSize(width: width, height: 410)
@@ -56,22 +54,6 @@ struct MoleculeDriftTests {
         #expect(Layout.arrange(mixed, in: Layout.Field(size: .zero, clear: .zero)).isEmpty)
     }
 
-    @Test("Each page floats all of its nutrients, and each drawing once")
-    func casts() {
-        // The first page floats something of every family: vitamins, minerals, omegas, amino acids, carotenoids, the other compounds.
-        let every = MoleculeDriftCast.everything.items.map(\.key)
-        #expect(every.count == 22 && Set(every).count == every.count)
-        #expect(Set(every).isSuperset(of: ["folate", "iron", "epa", "tryptophan_g", "leucine_g", "beta_carotene_mcg", "lycopene_mcg", "caffeine_mg", "betaine_mg"]))
-        for group in NutrientCatalog.GroupKey.allCases {
-            let keys = MoleculeDriftCast.group(group).items.map(\.key)
-            #expect(Set(keys) == Set(NutrientCatalog.nutrients(in: group).map(\.key)).subtracting(["omega3"]))
-            #expect(Set(keys).count == keys.count)
-        }
-        for cast in Self.casts {
-            #expect(Layout.arrange(cast.items, in: field(320)).count == cast.items.count)
-        }
-    }
-
     @Test("A supplement's pill lets out many: small ones in the room that is left, none on another, only what is in it")
     func crowd() {
         for cast in [MoleculeDriftCast.supplements(["magnesium", "omega3", "vitamin_d3"]), .inside(["magnesium", "vitamin_c"])] {
@@ -84,7 +66,6 @@ struct MoleculeDriftTests {
             }
         }
         #expect(Set(MoleculeDriftCast.inside(["magnesium", "vitamin_c"]).crowd.map(\.key)) == ["magnesium", "vitamin_c"])
-        #expect(MoleculeDriftCast.everything.crowd.isEmpty)
     }
 
     private func gap(_ a: [(center: CGPoint, radius: Double)], _ b: [(center: CGPoint, radius: Double)]) -> Double {

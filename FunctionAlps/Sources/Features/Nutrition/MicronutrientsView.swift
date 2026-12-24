@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Today's micronutrients: the overall number, then one large card for each family, which opens the family's page.
+/// Today's micronutrients: all of them afloat, the overall number, then a card for each family, which opens the family's page.
 struct MicronutrientsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @State private var model = NutritionScreenModel()
@@ -26,20 +26,16 @@ struct MicronutrientsView: View {
     // MARK: Hero
 
     private func hero(_ day: MicroDay) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(String(localized: "micros.intro", defaultValue: "The small amounts in your meals, sorted by family."))
-                .font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 310, alignment: .leading)
-            VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
+            NutrientFieldTop(cast: .everything, look: .micros, zone: 344)
+            VStack(alignment: .leading, spacing: 10) {
                 if ready {
                     number(day)
                     if let overall = day.overall { line(overall) }
                 }
             }
             // The number's room is kept while the meals are read, so the sheet does not jump.
-            .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
-            .padding(.top, 18)
+            .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
         }
     }
 
@@ -70,7 +66,7 @@ struct MicronutrientsView: View {
 
     @ViewBuilder private var families: some View {
         let shelves = model.dayNutrients.payload.map { NutrientShelf.all($0) } ?? []
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
             if case .failed = model.dayNutrients {
                 NutrientsPlace(load: .failed, retry: { await model.loadNutrients(dependencies) }, open: { _ in })
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,7 +137,7 @@ private struct MicroWorthALook: View {
     private func row(_ reading: MicroReading) -> some View {
         NavigationLink(value: Route.microNutrient(reading.nutrient.key)) {
             HStack(spacing: 14) {
-                MicroMark(reading: reading).frame(width: 72, height: 60)
+                MicroMark(reading: reading).frame(width: 64, height: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(reading.nutrient.shortName).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(HomeTheme.day.ink)
                     Text(soFar(reading)).font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)

@@ -1,79 +1,12 @@
 import SwiftUI
 
-// The one drawing every nutrient has, in the same thin white hand as the molecule pages: its structure, its element, or an
-// honest mark when the number is not one molecule. It fits whatever frame it is given and is decoration: the line beside it
-// says the name and the amount out loud.
-
+/// The one drawing every nutrient has, in one colour: its structure, its element, or an honest mark when the number is no substance. It
+/// fits whatever frame it is given and is decoration: the line beside it says the name and the amount out loud.
 struct NutrientGlyph: View {
     let nutrientKey: String
     var color: Color = .white
-    var lineScale: CGFloat = 1
-    /// 0…1, so the bonds can draw themselves in.
-    var drawn: CGFloat = 1
 
-    var body: some View {
-        Group {
-            switch NutrientStructures.drawing(for: nutrientKey) {
-            case .molecule(let name):
-                MoleculeView(nutrientKey: name, color: color, lineScale: lineScale, drawn: drawn)
-            case .skeleton(let skeleton):
-                NutrientSkeletonView(skeleton: skeleton, color: color, lineScale: lineScale, drawn: drawn)
-            case .element(let symbol, let number):
-                NutrientElementMark(symbol: symbol, number: number, color: color)
-            case .mark(let mark):
-                NutrientMarkView(mark: mark, color: color, drawn: drawn)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The same drawing, drawing itself in once when it appears.
-struct NutrientGlyphDrawn: View {
-    let nutrientKey: String
-    var color: Color = .white
-    var lineScale: CGFloat = 1
-    var delay: Double = 0.1
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drawn: CGFloat = 0
-
-    var body: some View {
-        NutrientGlyph(nutrientKey: nutrientKey, color: color, lineScale: lineScale, drawn: reduceMotion ? 1 : drawn)
-            .task {
-                guard drawn == 0 else { return }
-                try? await Task.sleep(for: .milliseconds(Int(delay * 1000)))
-                withAnimation(.easeInOut(duration: 1.1)) { drawn = 1 }
-            }
-    }
-}
-
-/// A skeletal structure in its frame: bonds that can draw themselves in, then the wedges and the letters. Too small for its letters, it is
-/// the bare bones.
-struct NutrientSkeletonView: View {
-    let skeleton: NutrientSkeleton
-    var color: Color = .white
-    var lineScale: CGFloat = 1
-    var drawn: CGFloat = 1
-
-    var body: some View {
-        GeometryReader { geo in
-            let fit = NutrientSkeletonFit(skeleton, in: CGRect(origin: .zero, size: geo.size))
-            let late = Double(max(0, drawn * 2 - 1))
-            ZStack {
-                fit.lines.trimmedPath(from: 0, to: drawn)
-                    .stroke(color, style: StrokeStyle(lineWidth: fit.lineWidth * lineScale, lineCap: .round, lineJoin: .round))
-                fit.wedges.fill(color).opacity(late)
-                if fit.letters {
-                    ForEach(Array(skeleton.signs.enumerated()), id: \.offset) { _, sign in
-                        Text(verbatim: sign.text).font(.system(size: fit.letterSize)).foregroundStyle(color).fixedSize()
-                            .position(fit.at(sign.point))
-                    }
-                    .opacity(late)
-                }
-            }
-        }
-    }
+    var body: some View { NutrientModelView(nutrientKey: nutrientKey, ink: .plain(color)) }
 }
 
 /// A structure fitted and centred in a frame.
@@ -111,61 +44,13 @@ struct NutrientSkeletonFit {
     func at(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x * scale + shift.x, y: point.y * scale + shift.y) }
 }
 
-/// A mineral is an element, not a molecule: its symbol in a thin rounded square, with its atomic number when there is room.
-struct NutrientElementMark: View {
-    let symbol: String
-    let number: Int
-    var color: Color = .white
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height)
-            let shape = RoundedRectangle(cornerRadius: side * 0.26, style: .continuous)
-            ZStack {
-                shape.stroke(color.opacity(0.65), lineWidth: max(0.8, side * 0.045))
-                Text(symbol)
-                    .font(.custom("DMSerifDisplay-Regular", fixedSize: side * 0.46))
-                    .foregroundStyle(color)
-                if side >= 34 {
-                    Text(verbatim: "\(number)")
-                        .font(.system(size: side * 0.17, weight: .semibold))
-                        .foregroundStyle(color.opacity(0.7))
-                        .frame(width: side * 0.84, height: side * 0.84, alignment: .topTrailing)
-                }
-            }
-            .frame(width: side, height: side)
-            .position(x: geo.size.width / 2, y: geo.size.height / 2)
-        }
-    }
-}
-
-/// What we draw when the number is not one molecule. Each mark says what the thing is, and none of them pretends to be a
-/// structure: a family of molecules is three chains, a ratio is one amount against another, energy is what food gives off,
-/// and a molecule we have not drawn yet is left plainly unfinished.
-struct NutrientMarkView: View {
-    let mark: NutrientMark
-    var color: Color = .white
-    var drawn: CGFloat = 1
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height)
-            let line = max(0.8, side * 0.055)
-            ZStack {
-                MarkShape(mark: mark)
-                    .trim(from: 0, to: drawn)
-                    .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
-            }
-            .frame(width: side, height: side)
-            .position(x: geo.size.width / 2, y: geo.size.height / 2)
-        }
-    }
-}
-
+/// What we draw when the number is no substance. Each mark says what the thing is, and none of them pretends to be a structure: a whole
+/// macro is three chains, a ratio is one amount against another, energy is what food gives off, and a molecule we have not drawn yet is
+/// left plainly unfinished.
 struct MarkShape: Shape {
     let mark: NutrientMark
 
-    func path(in rect: CGRect) -> Path {
+    nonisolated func path(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height
         var path = Path()
         switch mark {

@@ -25,7 +25,8 @@ struct NutrientSkeletonTests {
     /// Rings and double bonds follow from the formula: (2C + 2 + N − H + charge) / 2.
     @Test("Bonds: rings and double bonds are as many as the formula asks for, and the drawing is in one piece")
     func bonds() {
-        for (key, skeleton) in NutrientStructures.skeletons {
+        // B12's cobalt has no fixed number of bonds, so this count says nothing about it.
+        for (key, skeleton) in NutrientStructures.skeletons where key != "b12_mcg" {
             let count = NutrientSkeleton.atoms(in: skeleton.formula)
             let ends = skeleton.atoms.filter { $0.element == "*" }.count
             let charge = skeleton.atoms.map(\.charge).reduce(0, +)
@@ -49,6 +50,8 @@ struct NutrientSkeletonTests {
             "glycine_g": "C2H5NO2", "tryptophan_g": "C11H12N2O2", "arginine_g": "C6H14N4O2", "cystine_g": "C6H12N2O4S2", "beta_carotene_mcg": "C40H56", "lycopene_mcg": "C40H56",
             "lutein_mcg": "C40H56O2", "beta_cryptoxanthin_mcg": "C40H56O", "caffeine_mg": "C8H10N4O2", "theobromine_mg": "C7H8N4O2", "betaine_mg": "C5H11NO2", "cholesterol_mg": "C27H46O",
             "riboflavin_mg": "C17H20N4O6", "vitamin_k_mcg": "C31H46O2", "vitamin_d2_mcg": "C28H44O", "dha_g": "C22H32O2", "la_g": "C18H32O2", "sucrose_g": "C12H22O11", "retinol_mcg": "C20H30O",
+            "vitamin_c_mg": "C6H8O6", "vitamin_d3_mcg": "C27H44O", "vitamin_e_mg": "C29H50O2", "vitamin_k2_mcg": "C31H40O2", "biotin_mcg": "C10H16N2O3S", "folic_acid_mcg": "C19H19N7O6",
+            "b12_mcg": "C63H88CoN14O14P", "choline_mg": "C5H14NO", "sorbitol": "C6H14O6", "sitosterol": "C29H50O", "citric_acid": "C6H8O7", "elaidic_acid": "C18H34O2", "rumenic_acid": "C18H32O2",
         ]
         for (key, formula) in known { #expect(NutrientStructures.skeletons[key]?.formula == formula, "\(key)") }
     }
@@ -61,14 +64,13 @@ struct NutrientSkeletonTests {
         }
     }
 
-    @Test("A sum, a family or a ratio is never drawn as one molecule")
+    @Test("Energy, a ratio or a whole macro is never drawn as a molecule")
     func marks() {
         for key in NutrientStructures.marks.keys {
             #expect(NutrientStructures.skeletons[key] == nil, "\(key)")
-            #expect(NutrientStructures.bundled[key] == nil, "\(key)")
+            #expect(NutrientStructures.standsFor[key] == nil, "\(key)")
             #expect(!NutrientStructures.elements.keys.contains(key), "\(key)")
         }
-        for name in NutrientStructures.bundled.values { #expect(MoleculeData.of(name) != nil, "\(name)") }
         #expect(NutrientStructures.drawing(for: "not_a_nutrient") == .mark(.notDrawn))
     }
 

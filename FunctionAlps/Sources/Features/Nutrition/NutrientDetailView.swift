@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One nutrient outside the catalogue of vitamins, minerals and omegas: leucine, lycopene, caffeine, copper. Its structure, today's amount,
-/// the week, what brought it, what it is.
+/// One nutrient outside the catalogue of vitamins, minerals and omegas: leucine, lycopene, caffeine, copper. In the order of the vitamins'
+/// pages: its structure, alive, today's amount against its reference, the days before, what brought it, what it is.
 struct NutrientDetailView: View {
     /// The database's own key: "leucine_g".
     let nutrientKey: String
@@ -14,7 +14,7 @@ struct NutrientDetailView: View {
 
     private var family: NutrientFamily? {
         if let entry { return NutrientFamily.of(nutrientKey, group: entry.group) }
-        guard let group = model.dayNutrients.payload?.groups.first(where: { $0.nutrients.contains { $0.key == nutrientKey } }) else { return nil }
+        guard let group = model.dayNutrients.payload?.groups.first(where: { $0.nutrients.contains { $0.key == nutrientKey } }) else { return NutrientFieldCast.family(of: nutrientKey) }
         return NutrientFamily.of(nutrientKey, group: group.code)
     }
 
@@ -44,16 +44,8 @@ struct NutrientDetailView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Group {
-                if let element = NutrientStructures.elements[nutrientKey] {
-                    NutrientGlyph(nutrientKey: nutrientKey).frame(width: 132, height: 132)
-                        .accessibilityElement(children: .ignore).accessibilityLabel("\(element.symbol), \(element.number)")
-                } else {
-                    NutrientGlyphDrawn(nutrientKey: nutrientKey).frame(height: 176)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 14).padding(.bottom, 16)
+            LivingNutrient(nutrientKey: nutrientKey, look: family?.look ?? .micros).frame(height: 250).padding(.top, 10).padding(.bottom, 8)
+            NutrientDrawnAs(nutrientKey: nutrientKey).padding(.bottom, 8)
             if let line { today(line) } else { Color.clear.frame(height: 96) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,11 +83,11 @@ struct NutrientDetailView: View {
         let unit = line?.unit ?? entry?.unit ?? ""
         let week = model.dailySeries(nutrientKey: nutrientKey, days: 7)
         return VStack(alignment: .leading, spacing: 32) {
-            NutrientAbout(entry: entry)
             if week.contains(where: { $0.value != nil }) {
                 MicroWeek(tint: family?.tint ?? .micros, unit: unit, target: line?.reference.flatMap { $0.unit == unit ? $0.amount : nil }, isReference: true, series: week)
             }
             MicroBroughtBy(unit: unit, today: MicroContribution.list(nutrientKey: nutrientKey, meals: model.todayMeals), week: MicroContribution.list(nutrientKey: nutrientKey, meals: lastWeek))
+            NutrientAbout(entry: entry)
             siblings
             CoachLink(topic: nil)
         }
@@ -114,7 +106,7 @@ struct NutrientDetailView: View {
                 FuelHeading(String(localized: "nutrient.siblings", defaultValue: "In the same family"))
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 18) {
-                        ForEach(shelf.lines.filter { $0.key != nutrientKey }) { sibling($0, ink: family.tint.deep) }
+                        ForEach(shelf.lines.filter { $0.key != nutrientKey }) { sibling($0, family: family) }
                     }
                     .padding(.horizontal, 20)
                 }
@@ -123,10 +115,10 @@ struct NutrientDetailView: View {
         }
     }
 
-    private func sibling(_ line: NutrientPayload.Line, ink: Color) -> some View {
+    private func sibling(_ line: NutrientPayload.Line, family: NutrientFamily) -> some View {
         NavigationLink(value: Route.microNutrient(NutrientFamily.nutrientPage(line.key))) {
             VStack(spacing: 5) {
-                NutrientGlyph(nutrientKey: line.key, color: ink).frame(width: 76, height: 48)
+                NutrientModelView(nutrientKey: line.key, ink: .family(family)).frame(width: 64, height: 56)
                 Text(line.name).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(HomeTheme.day.ink).lineLimit(2)
                 Text(NutrientWords.amount(line)).font(FATypography.sans(12, relativeTo: .caption)).foregroundStyle(HomeTheme.day.muted).lineLimit(1)
             }
