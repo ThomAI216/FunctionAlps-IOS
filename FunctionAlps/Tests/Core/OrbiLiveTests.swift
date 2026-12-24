@@ -41,7 +41,9 @@ struct OrbiLiveTests {
         let slider = try #require((act["sliders"] as? [[String: Any]])?.first)
         #expect(slider["path"] as? String == "sleep.refreshed" && slider["score"] as? Int == 7 && (act["pills"] as? [[String: Any]])?.count == 1 && act["about"] as? String == "sleep")
         #expect((wire[1]["act"] as? [String: Any])?["as_usual"] as? [String] == ["id", "ml"] && (wire[1]["act"] as? [String: Any])?["sliders"] == nil)
-        let work = talk.received(OrbiReply(say: "Good."))
+        // Something else done meanwhile, a tap on an earlier card, writes nothing of them.
+        #expect(talk.received(OrbiReply(acts: [OrbiAct(type: .note, words: "x")])).count == 1 && talk.live.count == 2)
+        let work = talk.received(try reply(#"{"mode":"end","say":"Good."}"#))
         #expect(work.map(\.ref) == ["c1", "c2"] && talk.live.isEmpty && talk.dropped.isEmpty)
     }
 
@@ -50,7 +52,7 @@ struct OrbiLiveTests {
         var talk = try morning()
         talk.asksLive()
         talk.change(live: "c2", preview: preview) { $0.count = 3 }
-        let late = try reply(#"{"acts":[{"type":"drink","ref":"c2","id":"espresso","ml":40,"count":1}],"gone":["c2"]}"#)
+        let late = try reply(#"{"mode":"end","acts":[{"type":"drink","ref":"c2","id":"espresso","ml":40,"count":1}],"gone":["c2"]}"#)
         talk.heard(late, preview: preview)
         #expect(talk.live[1].act.count == 3 && talk.cardsSoFar[1].touched)
         var over = talk

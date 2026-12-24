@@ -192,6 +192,8 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     let looked: [String]
     /// The exploration goes on (`OrbiThread`); nil = over, or none.
     let topic: String?
+    /// "end" = the answer to a whole paragraph: the cards made on the way are written now, and by nothing else.
+    var mode: String?
     /// "end": the cards made on the way that were a mistake.
     var gone: [String] = []
     /// He looks further before he answers: the words to show, and what to send back.
@@ -202,7 +204,7 @@ struct OrbiReply: Decodable, Sendable, Equatable {
         self.say = say; self.asks = asks ?? ask.map { OrbiAsk($0) }; self.acts = acts; self.fixed = fixed; self.referral = referral; self.looked = looked
     }
 
-    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic, gone, looking }
+    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic, mode, gone, looking }
     /// An act this build does not know is skipped, never a failed reply.
     private struct Lossy: Decodable {
         let act: OrbiAct?
@@ -219,6 +221,7 @@ struct OrbiReply: Decodable, Sendable, Equatable {
         referral = try c.decodeIfPresent(Bool.self, forKey: .referral) ?? false
         looked = (try? c.decodeIfPresent([String].self, forKey: .looked)) ?? []
         gone = ((try? c.decodeIfPresent([String].self, forKey: .gone)) ?? nil) ?? []
+        mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? nil
         looking = try c.decodeIfPresent(OrbiLooking.self, forKey: .looking)
     }
 }

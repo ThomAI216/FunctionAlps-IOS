@@ -221,10 +221,12 @@ struct OrbiConversation: Sendable, Equatable {
             fixed(CoachReply(answer: fixedReply.answer, suggestions: [], kind: fixedReply.kind == "emergency" ? .emergency : .referral))
             return []
         }
-        var work: [OrbiWork] = settle(reply)
+        // A tap on an earlier card comes through here too, and leaves the paragraph under way alone.
+        let over = reply.mode == "end"
+        var work: [OrbiWork] = over ? settle(reply) : []
         var new: [OrbiItem] = work.compactMap { item in live.first { $0.ref == item.ref }.map(OrbiItem.card) }
-        let told = Set(work.map(\.ref) + dropped.map(\.ref) + reply.gone)
-        endLive()
+        let told = over ? Set(work.map(\.ref) + dropped.map(\.ref) + reply.gone) : []
+        if over { endLive() }
         var refs: [String?] = []
         var workout = false
         for act in reply.acts {
