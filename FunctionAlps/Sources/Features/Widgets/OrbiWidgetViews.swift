@@ -208,6 +208,24 @@ struct OrbiCircularView: View {
     }
 }
 
+/// The wide place on the Lock Screen: Orbi, and the words beside him.
+struct OrbiRectangularView: View {
+    let face: OrbiFace
+
+    var body: some View {
+        GeometryReader { g in
+            let orb: CGFloat = min(g.size.height, 68)
+            HStack(spacing: 9) {
+                OrbiStill(size: orb).widgetAccentable()
+                OrbiTitle(text: tellWords, width: max(40, g.size.width - orb - 11), size: 22, maxLines: 2)
+                Spacer(minLength: 0)
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .tells(face)
+    }
+}
+
 private extension View {
     /// The whole widget is one touch: Orbi opens and listens.
     func tells(_ face: OrbiFace) -> some View {
