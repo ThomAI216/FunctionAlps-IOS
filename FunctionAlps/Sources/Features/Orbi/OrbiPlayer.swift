@@ -26,7 +26,7 @@ final class OrbiPlayer {
     @ObservationIgnored private var held = false
 
     /// Heard under his ear, not gone.
-    static let low: Float = 0.12
+    static let low: Float = 0.08
     static let jump: Double = 15
 
     init(_ media: OrbiMedia) {

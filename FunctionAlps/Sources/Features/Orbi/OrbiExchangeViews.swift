@@ -25,6 +25,8 @@ struct OrbiNowView: View {
                 if let words = turn.words { OrbiAsks(model: model, words: words) }
                 if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
                 cards
+                // Used while they went on talking: its card is further up.
+                if let ref = model.rating, !turn.cards.contains(where: { $0.ref == ref }) { OrbiHowWasIt(model: model, ref: ref) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

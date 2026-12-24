@@ -20,6 +20,7 @@ struct OrbiInsideStack: View {
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
             }
         }
+        .accessibilityAction(.escape) { model.close() }
         // It is watched or followed, not touched.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -39,17 +40,13 @@ private struct OrbiInsideCard: View {
         switch opened.resource {
         case .training(let session, let entryId):
             // Its own controls stand at the foot: the card ends over him.
-            card { OrbiTrainingPage(model: model, opened: opened, session: session, entryId: entryId, lowered: lowered, front: front) }
-                .background { shaped(OrbiToneGround(tone: .move)) }
+            card(OrbiToneGround(tone: .move)) { OrbiTrainingPage(model: model, opened: opened, session: session, entryId: entryId, lowered: lowered, front: front) }
                 .padding(.bottom, 98)
         case .read(let slug, let title):
-            card { OrbiReadPage(model: model, slug: slug, title: title) }
-                .background { shaped(HomeTheme.day.sheetTop) }
+            card(HomeTheme.day.sheetTop) { OrbiReadPage(model: model, slug: slug, title: title) }
                 .offGround()
         default:
-            card { scrolls(page) }
-                .foregroundStyle(Color.white)
-                .background { shaped(OrbiToneGround(tone: tone)) }
+            card(OrbiToneGround(tone: tone)) { scrolls(page).foregroundStyle(Color.white) }
                 .stands(on: .food)
         }
     }
@@ -89,11 +86,10 @@ private struct OrbiInsideCard: View {
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 34, style: .continuous) }
 
-    private func shaped(_ ground: some View) -> some View { ground.clipShape(shape) }
-
-    private func card(@ViewBuilder _ content: () -> some View) -> some View {
+    private func card(_ ground: some View, @ViewBuilder _ content: () -> some View) -> some View {
         content()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background { ground }
             .clipShape(shape)
             .modifier(DeepCardRim(radius: 34))
             .shadow(color: .black.opacity(0.28), radius: 24, y: 12)

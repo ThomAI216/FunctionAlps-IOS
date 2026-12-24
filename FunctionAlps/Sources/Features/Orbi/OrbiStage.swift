@@ -15,6 +15,8 @@ struct OrbiStage: View {
     @FocusState private var focused: Bool
     /// They read further down, or back up: he makes room.
     @State private var away = false
+    /// When the page last moved by itself: what passes meanwhile is not their finger.
+    @State private var moved = Date.distantPast
     @Environment(\.orbiPaint) private var paint
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -65,6 +67,8 @@ struct OrbiStage: View {
     var body: some View {
         GeometryReader { geo in page(room(geo)) }
             .safeAreaInset(edge: .bottom, spacing: 0) { if !inside { foot.disabled(!open) } }
+            .onChange(of: stand) { _, _ in moved = Date() }
+            .onChange(of: model.conversation.items.count) { _, _ in moved = Date(); away = false }
             .onChange(of: model.conversation.toStart(model.started)?.ref) { _, ref in begin(ref) }
             .onChange(of: model.conversation.exchanges.last?.fixed) { _, reply in if reply != nil { model.closeAll() } }
             .onChange(of: inside) { _, on in if on { unfolded() } }
@@ -82,8 +86,9 @@ struct OrbiStage: View {
                     .transition(.opacity)
                 aside(room)
             }
-            bar
             OrbiStanding(spot: now.spot(in: room), mood: mood, tone: paint.orb, level: { speech.level }, ring: now == .ring ? ring : nil, aside: inside, onTap: talk)
+            // Over him: a button is never his.
+            bar
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .coordinateSpace(name: OrbiTurnPlace.space)
@@ -151,7 +156,10 @@ struct OrbiStage: View {
             // What scrolls under him is gone before it reaches him.
             .mask { OrbiUnderHim(from: CGFloat((inside ? stand : now).below(in: room))) }
             .onPreferenceChange(OrbiTurnPlace.self) { place in
-                Task { @MainActor in if let place { away = place } }
+                Task { @MainActor in
+                    guard let place, !place || Date().timeIntervalSince(moved) > 0.9 else { return }
+                    away = place
+                }
             }
             .onChange(of: model.focus) { _, focus in
                 if let focus, !inside { go(to: focus, proxy) }

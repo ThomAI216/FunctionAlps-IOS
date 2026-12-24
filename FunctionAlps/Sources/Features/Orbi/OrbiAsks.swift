@@ -8,9 +8,9 @@ struct OrbiAsks: View {
     @Environment(\.groundInk) private var inks
 
     var body: some View {
-        if let asks = words.asks { question(asks) } else if words.ask != nil || words.referral {
+        if let asks = words.asks, !asks.choices.isEmpty { question(asks) } else if words.ask != nil || words.referral {
             VStack(alignment: .leading, spacing: 12) {
-                if let ask = words.ask { text(ask, 26) }
+                if let ask = words.ask { text(ask, 30) }
                 if words.effort { effort }
                 if words.referral {
                     FuelButton(title: String(localized: "coach.toMessages", defaultValue: "Write to your practitioner")) { model.writeLetter() }
@@ -79,15 +79,13 @@ struct OrbiHowWasIt: View {
     @Environment(\.groundInk) private var inks
 
     var body: some View {
-        if model.rating == ref {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(OrbiRating.question).font(FATypography.display(28, relativeTo: .title)).foregroundStyle(inks.ink)
-                    .modifier(CheckinHush(paint: paint)).accessibilityAddTraits(.isHeader)
-                FuelFlow(spacing: 10) {
-                    ForEach(OrbiRating.allCases) { how in OrbiPill(title: how.label, on: false, large: true) { model.rate(ref, how) } }
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            Text(OrbiRating.question).font(FATypography.display(32, relativeTo: .largeTitle)).foregroundStyle(inks.ink)
+                .modifier(CheckinHush(paint: paint)).accessibilityAddTraits(.isHeader)
+            FuelFlow(spacing: 10) {
+                ForEach(OrbiRating.allCases) { how in OrbiPill(title: how.label, on: false, large: true) { model.rate(ref, how) } }
             }
-            .padding(.top, 4)
         }
+        .padding(.vertical, 4)
     }
 }

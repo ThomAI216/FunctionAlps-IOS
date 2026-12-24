@@ -74,7 +74,7 @@ struct OrbiBigGround: View {
             if let picture {
                 CachedCoverImage(url: picture)
                 // The words stand on the kind's own dark, whatever the picture.
-                LinearGradient(stops: [.init(color: Color(tone.ground.from).opacity(0.1), location: 0), .init(color: Color(tone.ground.from).opacity(0.9), location: 0.55), .init(color: Color(tone.ground.from), location: 1)],
+                LinearGradient(stops: [.init(color: Color(tone.ground.from).opacity(0.1), location: 0), .init(color: Color(tone.ground.from).opacity(0.9), location: 0.4), .init(color: Color(tone.ground.from), location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
         }

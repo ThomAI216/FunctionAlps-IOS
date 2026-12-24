@@ -42,9 +42,9 @@ enum OrbiStand: Equatable, Sendable {
     /// How far he goes over the upper edge.
     static let beyond = 8.0
     /// The buttons: round, their size, from the side, from the top of the safe area.
-    static let button = 44.0, side = 8.0, under = 4.0
-    /// Between him and a button.
-    static let air = 3.0
+    static let button = 44.0, side = 4.0, under = 4.0
+    /// Between him and a button's 44 points; its sign keeps a margin of its own inside them.
+    static let air = 0.0
     static let corner = 84.0
 
     /// The largest sphere that begins at the upper edge and touches neither button.

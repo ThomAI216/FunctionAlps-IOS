@@ -157,7 +157,7 @@ Deno.test("THE RULE: 'faire des courses demain' becomes the list, whatever page 
   assert.deepEqual(hungry.body.acts.map((a: { type: string }) => a.type), ["kitchen"])
   // What only a page can do stays one.
   assert.deepEqual((await ask("Change la langue de l'app", say([{ type: "open", page: "settings" }]))).body.acts, [{ type: "open", page: "settings" }])
-  const calm = await ask("J'aimerais être plus calme le soir", say([{ type: "suggest_actions", ids: ["b1"] }]))
+  const calm = await ask("J'aimerais une petite habitude pour le soir", say([{ type: "suggest_actions", ids: ["b1"] }]))
   assert.deepEqual(calm.body.acts, [{ type: "suggest_actions", ids: ["b1"] }])
   assert.deepEqual([wantsAHabit("Prendre rendez-vous chez le coiffeur demain"), asksToSee("Où sont mes documents ?")], [false, true])
   for (const s of ["Vous pouvez l'ajouter sur la page des courses.", "Open the groceries page to add it.", "Allez dans l'onglet Repas."]) assert.ok(sendsAway(s), s)

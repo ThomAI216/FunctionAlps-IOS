@@ -9,11 +9,11 @@ struct OrbiPlayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // Just used: that is what waits, where the eye is.
+            if model.rating == card.ref { OrbiHowWasIt(model: model, ref: card.ref) }
             face
             OrbiOfferError(model: model, key: card.ref)
-            if model.rating == card.ref {
-                OrbiHowWasIt(model: model, ref: card.ref)
-            } else if !model.added.contains(card.ref + "|rated") {
+            if model.rating != card.ref, !model.added.contains(card.ref + "|rated") {
                 OrbiLink(title: String(localized: "orbi.else", defaultValue: "Something else?"), wide: true) { Task { await model.somethingElse() } }.disabled(model.waiting)
             }
         }
