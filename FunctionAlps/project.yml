@@ -146,6 +146,7 @@ targets:
       - path: Sources/DesignSystem/Tokens/FAColor.swift
       - path: Sources/DesignSystem/Tokens/FATypography.swift
       - path: Sources/Resources/Localizable.xcstrings
+      - path: Sources/Resources/WidgetArt.xcassets
       - path: Sources/Resources/Fonts/DMSerifDisplay_400Regular.ttf
       - path: Sources/Resources/Fonts/DMSans_400Regular.ttf
       - path: Sources/Resources/Fonts/DMSans_500Medium.ttf

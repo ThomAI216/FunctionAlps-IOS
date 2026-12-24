@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One vitamin, mineral or fatty acid: its structure or its tile filling up, the week, what brought it, where to find it, what it does.
+/// One vitamin, mineral or fatty acid: its structure or its element, alive, today, the week, what brought it, where to find it, what it does.
 struct MicroNutrientView: View {
     let nutrientKey: String
     @Environment(AppDependencies.self) private var dependencies
@@ -77,26 +77,12 @@ private struct MicroNutrientHero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(nutrient.tagline).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
-            art.padding(.top, 22).padding(.bottom, 18)
+            LivingNutrient(nutrientKey: nutrient.key, look: nutrient.groupKey.look).frame(height: 250).padding(.top, 14).padding(.bottom, 8)
+            NutrientDrawnAs(nutrientKey: nutrient.key).padding(.bottom, 8)
             if let reading { today(reading) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    @ViewBuilder private var art: some View {
-        if let element = NutrientCatalog.elements[nutrient.key] {
-            MicroElementTile(nutrientKey: nutrient.key, percent: reading?.percent, showsPercent: false)
-                .frame(width: 180)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(element.symbol), \(element.number)")
-                .frame(maxWidth: .infinity)
-        } else {
-            MicroMolecule(nutrientKey: nutrient.key, lineScale: lineScale).frame(maxWidth: .infinity).frame(height: 222)
-        }
-    }
-
-    /// B12 is many times the size of the others, so its lines are thinner.
-    private var lineScale: CGFloat { nutrient.key == "vitamin_b12" ? 0.75 : 1 }
 
     private func today(_ reading: MicroReading) -> some View {
         VStack(alignment: .leading, spacing: 8) {

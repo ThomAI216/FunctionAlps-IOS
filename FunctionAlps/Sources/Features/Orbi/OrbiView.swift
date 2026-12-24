@@ -1,4 +1,6 @@
+import Combine
 import SwiftUI
+import UIKit
 
 /// Orbi everywhere (docs/orbi.md): the member talks, writes or shows; each thing becomes a card on the ground of its kind, on Home's living
 /// ground of the hour. This is the door: the choice about Claude, the microphone's life, and which of his three pages shows.
@@ -7,7 +9,7 @@ struct OrbiView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: OrbiModel?
-    @State private var speech: LiveSpeech?
+    @State private var talk: OrbiTalk?
     @State private var text = ""
     /// The last 24 hours are open.
     @State private var history = false
@@ -21,11 +23,22 @@ struct OrbiView: View {
     /// `unreachable`: they have not said yes and the words could not be read.
     private enum Gate: Equatable { case checking, asking(OrbiConsent), unreachable, open }
 
-    var body: some View {
+    /// Writing, wherever on the page: the talk by voice is over.
+    private static let keyboard = NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)
+
+    /// What rests the conversation by voice, and what lets it go on.
+    private var watched: some View {
         stage
+            .onChange(of: covered) { _, on in talk?.hold(.page, on) }
+            .onChange(of: model?.sounding.isEmpty) { _, quiet in talk?.hold(.sound, quiet == false) }
+            .onReceive(Self.keyboard) { _ in talk?.off() }
+            .onChange(of: OrbiCall(count: router.orbiOpenings, active: scenePhase == .active, open: gate == .open && talk != nil), initial: true) { _, call in listen(call) }
+    }
+
+    var body: some View {
+        watched
             .preferredColorScheme(asking || !paint.dark ? .light : .dark)
             .onAppear { open() }
-            .onChange(of: router.orbiOpenings) { listenIfAsked() }
             .onChange(of: model?.choiceAsked) { old, new in choiceAsked(old, new) }
             .onChange(of: scenePhase) { _, phase in left(for: phase) }
             .onDisappear { gone() }
@@ -44,28 +57,23 @@ struct OrbiView: View {
     @ViewBuilder
     private func cover(_ cover: OrbiCover) -> some View {
         switch cover {
-        case .read(let slug): ReaderView(slug: slug)
         case .scan: SupplementScanView()
         case .prep: LifePrepView()
-        case .training(let session, let entryId): TrainingRunFlow(session: session, entryId: entryId) {
-            model?.cover = nil
-            model?.changed()
-        }
         }
     }
 
     private var stage: some View {
         ZStack {
             Color.clear
-            if let model, let speech {
+            if let model, let talk {
                 if case .asking(let row) = gate {
                     OrbiConsentView(row: row, busy: saving, problem: saveProblem, onClose: { router.orbiShown = false }) { granted in
-                        choose(row, granted: granted, model, speech)
+                        choose(row, granted: granted, model, talk)
                     }
                 } else if gate == .unreachable {
                     unreachable(model)
                 } else {
-                    page(model, speech)
+                    page(model, talk)
                 }
             }
         }
@@ -76,22 +84,22 @@ struct OrbiView: View {
     }
 
     @ViewBuilder
-    private func page(_ model: OrbiModel, _ speech: LiveSpeech) -> some View {
+    private func page(_ model: OrbiModel, _ talk: OrbiTalk) -> some View {
         if let aim = model.aim {
             OrbiCameraView(aim: aim, onPhoto: { photographed($0, aim, model) }, onClose: { model.aim = nil }).transition(.opacity)
         } else if history {
             OrbiHistoryView(model: model) { history = false }.transition(.opacity)
         } else {
-            OrbiStage(model: model, speech: speech, open: gate == .open, text: $text, onClose: { router.orbiShown = false }, onHistory: { openHistory(speech) },
+            OrbiStage(model: model, talk: talk, open: gate == .open, text: $text, onClose: { router.orbiShown = false }, onHistory: { openHistory() },
                       onHand: { model.checkinByHand() })
         }
     }
 
-    private func openHistory(_ speech: LiveSpeech) {
-        // Said words go on their way; an open microphone that heard nothing closes.
-        if speech.live, speech.text.all.isEmpty { speech.drop() } else { speech.leave() }
-        history = true
-    }
+    /// Said words go on their way; he listens again when they come back (`covered`).
+    private func openHistory() { history = true }
+
+    /// Another page than the conversation: he does not listen behind it.
+    private var covered: Bool { model?.aim != nil || model?.cover != nil || model?.kitchenConsent != nil || history || gate != .open }
 
     /// Words written before the camera was opened go with the photo.
     private func photographed(_ image: UIImage, _ aim: OrbiAim, _ model: OrbiModel) {
@@ -104,21 +112,26 @@ struct OrbiView: View {
     /// The server wants the choice first: the microphone closes and the page shows.
     private func choiceAsked(_ old: Int?, _ new: Int?) {
         guard old != nil, let model, let new, new > 0 else { return }
-        speech?.leave()
         gate = .checking
         Task { await settle(model, required: true) }
     }
 
     /// The microphone never stays open behind another app.
     private func left(for phase: ScenePhase) {
-        if phase == .background { speech?.leave() }
+        if phase == .background { talk?.off() }
         if phase != .active, let model { Task { await model.flush() } }
     }
 
     /// Closed: nothing more is listened to, and what was said but not finished is not sent. Under the camera he is only covered.
     private func gone() {
-        if !router.orbiShown { speech?.onFinal = { _ in } }
-        speech?.leave()
+        if !router.orbiShown {
+            talk?.speech.onFinal = { _ in }
+            talk?.onTurn = { _, _ in }
+            // What was open does not begin again by itself when he comes back.
+            model?.inside = []
+            model?.sounding = []
+            talk?.off()
+        }
         if let model {
             model.lastUsed = Date()
             Task { await model.flush() }
@@ -138,8 +151,8 @@ struct OrbiView: View {
         }
         guard let model else { return }
         model.page = router.orbiFrom
-        let ear = self.ear(for: model)
-        speech = ear
+        let talk = self.talk(with: model)
+        self.talk = talk
         #if DEBUG
         if Showcase.isOrbiShot {
             router.orbiWantsMic = false
@@ -149,7 +162,7 @@ struct OrbiView: View {
             }
             gate = .open
             history = Showcase.screen == .orbiHistory
-            Task { await model.showcase(ear) }
+            Task { await model.showcase(talk) }
             return
         }
         #endif
@@ -197,11 +210,10 @@ struct OrbiView: View {
             }
         }
         gate = .open
-        listenIfAsked()
     }
 
     /// A yes is saved before Orbi opens. "Not now" closes him, and the middle button keeps the check-in talk.
-    private func choose(_ row: OrbiConsent, granted: Bool, _ model: OrbiModel, _ speech: LiveSpeech) {
+    private func choose(_ row: OrbiConsent, granted: Bool, _ model: OrbiModel, _ talk: OrbiTalk) {
         guard !saving else { return }
         saving = true
         saveProblem = nil
@@ -224,28 +236,36 @@ struct OrbiView: View {
             gate = .open
             // Words that waited for the yes go now.
             await model.sendAgain()
-            if !speech.listening { listenIfAsked() }
         }
     }
 
-    private func ear(for model: OrbiModel) -> LiveSpeech {
+    private func talk(with model: OrbiModel) -> OrbiTalk {
         let meals = dependencies.meals
         let recorder = SpeechDictation(purpose: .answer, maxSeconds: SpeechDictation.storySeconds) { audio, mime in try await meals.transcribe(audio: audio, mimeType: mime) }
-        let ear = LiveSpeech(recorder: recorder, silence: .seconds(8))
+        let ear = LiveSpeech(recorder: recorder, silence: .seconds(OrbiVoiceMode.patience), turns: true)
         ear.onStart = { model.startHearing() }
         ear.onPause = { words in Task { await model.hear(words) } }
+        // Where the words come at the end, one talk is one turn.
         ear.onFinal = { words in Task { await model.say(words) } }
-        return ear
+        let talk = OrbiTalk(ear)
+        talk.onTurn = { [weak talk] words, began in
+            guard model.heard(words, began: began) else { return }
+            if model.sounding.isEmpty { talk?.pause() } else { model.halts += 1 }
+        }
+        return talk
     }
 
-    /// Called from the middle button: he listens at once, visibly. Never once he is closed: an answer may arrive after that.
-    private func listenIfAsked() {
-        guard gate == .open, router.orbiShown, router.orbiWantsMic, let speech, let model else { return }
+    /// Called from the middle button or a widget: the conversation by voice begins, or goes on where it is. Too early, the call waits; never once he is closed.
+    private func listen(_ call: OrbiCall) {
+        guard call.listens(wanted: router.orbiWantsMic, shown: router.orbiShown), let talk, let model else { return }
         router.orbiWantsMic = false
+        // The keyboard would end it.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         model.page = router.orbiFrom
         history = false
         model.aim = nil
-        if !speech.listening, !model.waiting { speech.toggle() }
+        model.cover = nil
+        talk.start()
     }
 }
 

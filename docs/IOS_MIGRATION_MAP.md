@@ -320,6 +320,8 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 
 ## Orbi's widgets (2026-12-23, the owner's approved mockup; branch `claude/eloquent-einstein-ip7l3p`, not shipped; new in iOS, no Expo counterpart)
 
+**Changed 2026-12-24 (owner):** every Orbi widget shows the logo's own shape in white (`OrbiStill`, the wave's first frame, fine dots) on the left, on Home's sky of the hour (`OrbiGround`, nine still pictures: clouds and a few stars at dawn, more stars as the night comes), and says only "Talk with Orbi"; a touch opens him listening (`face.talk`). "Talk" carries the website's second orb (`OrbiListening`) instead of a microphone. The large one keeps the next actions, ticked in place. On a clear or tinted Home Screen the ground keeps its colours: iOS removes a widget's background there but leaves full-colour pictures (`OrbiGroundView`, `KeptColours`). The wide Lock Screen shape is gone, the small one stays. The questions and second buttons described below are history.
+
 - **What there is:** Orbi small, wide and large on the Home Screen; one line, a rectangle and a circle on the Lock Screen; a second circle with the supplements left today; "Talk to Orbi" in
   Control Center and on the Action button (iOS 18). Target `FunctionAlpsWidgets`.
 - **What he says** is `OrbiFace` (pure, tested): the workout's question from an hour before it until it is over; the supplements from 30 minutes before their time to two hours after, while one is
@@ -367,6 +369,7 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **"How did it go?"** (`MealFeltSection`, replaces `MealReactionSheet`): four thin cards in the check-in's look, saved in place. Same row in `nb_meal_reactions`; focus has no column and stays in `responses`. The notification `meal/<id>?rate=1` scrolls to it.
 - **Every nutrient** (23 December): one card (`NutrientsCard`) under a meal, on Today and at the top of the micronutrients page, fed by `member_nutrients` (docs/NUTRIENTS.md): the score, the omegas, then a thin coloured row per family that opens in place, one at a time. A row's bar is the mean share of the official references over what was measured; a family without references shows one tick per nutrient. Polyols and starch stand with the other compounds (`NutrientFamily`). New pages: `NutrientFamilyView`, `NutrientDetailView`. The structures are drawn from their atoms and bonds (`NutrientSkeletonData`), so `NutrientSkeletonTests` counts each against its formula.
 - **Micronutrients, families first** (23 December, approved mockups MicrosHome / MicrosVitamins): the page is the overall number and its line, then one large card per family (vitamins, minerals, fatty acids, amino acids, carotenoids, other compounds) on its colour with a moving drawing and "N of M on target / measured"; the card opens the family's page. `NutrientsCard` stays on a meal's page and on Today only. Every family has ONE page (`NutrientFamilyView`; `MicroGroupView` passes to it): drawing, name, text, the day's mean, one row per nutrient, lowest first, then "Why it matters". Carbohydrates, fats and fibre are linked at the end of the page.
+- **Every nutrient afloat, every nutrient drawn** (24 December, the owner on build 92): the micronutrients page opens on a field of 73 nutrients at different depths, each family page on all of its members, each card (104 points, no explaining sentence) has several of them faint behind its words. Each row carries the nutrient's own model in balls and bars, each nutrient page opens on it, large and alive; minerals are their element with its electron shells. Structures from published SMILES, checked by `tools/molecules/build.py`. New: `NutrientFieldCast`, `NutrientFieldLayout`, `NutrientFieldView`, `NutrientModel`, `NutrientModelView`; gone: `FamilyArt`, the lattice, the filling element tile. `MoleculeDrift` serves the supplement pages only. Details: docs/NUTRIENTS.md, last chapter.
 
 ## Settings, documents and the last old pages (2026-12-23, the owner's words; new in iOS, no Expo counterpart)
 
@@ -385,6 +388,11 @@ On Home's living ground of the hour, one globe that goes from place to place; th
 colour, cards on the deep ground of their kind worked by touch, a camera inside, a shopping list, the last 24 hours. Nothing is done on another page:
 what needs a screen opens over him. iOS only, no Expo counterpart. Detail: `docs/orbi.md` → "The page". Written without a Mac: checked against stubs of
 SwiftUI and AVFoundation, the pure parts run; the camera, the microphone and the look wait for a phone.
+
+### Things used inside Orbi (2026-12-24, after build 93)
+Breathing, guided rests, videos, articles, workouts, exercises, recipes and the bank's cards unfold inside the conversation; the globe waits in the lower right corner
+meanwhile. iOS only, no Expo counterpart. Detail: `docs/orbi.md` → "The page". Written without a Mac: checked against stubs of the frameworks. **To try on a phone:** the microphone opening while a video
+plays (ours, then YouTube's), the sound coming back after, a call meanwhile, the globe's way to the corner; the voice mode: where turns are cut, words said across a cut, a noisy room, the battery.
 
 ### Orbi's globe (2026-12-23)
 While he listens and thinks, Orbi's globe takes the states of the website's orb (connected dots, Rubik's cube, wave) in place of the halo and

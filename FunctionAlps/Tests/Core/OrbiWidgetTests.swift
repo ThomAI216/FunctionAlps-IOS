@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import FunctionAlps
 
 /// What the widgets say, by the clock and by what the app last wrote.
@@ -123,10 +124,25 @@ struct OrbiWidgetTests {
     func timeline() {
         let faces = OrbiFace.timeline(member, from: at("06:15"), calendar: zurich)
         #expect(faces.first?.date == at("06:15"))
-        #expect(faces.prefix(5).map(\.face.line) == [.sleep, .pills(.morning), .day, .evening, .pills(.bedtime)])
-        #expect(faces.prefix(5).map(\.date) == [at("06:15"), at("07:30"), at("10:00"), at("18:00"), at("21:30")])
+        // The words change at their moments, whatever the sky does in between.
+        let words = faces.enumerated().filter { $0.offset == 0 || faces[$0.offset - 1].face.line != $0.element.face.line }.map(\.element)
+        #expect(words.prefix(5).map(\.face.line) == [.sleep, .pills(.morning), .day, .evening, .pills(.bedtime)])
+        #expect(words.prefix(5).map(\.date) == [at("06:15"), at("07:30"), at("10:00"), at("18:00"), at("21:30")])
+        // And the sky at its own.
+        #expect(faces.contains { $0.date == at("11:30") && $0.face.ground == .noon })
+        #expect(faces.contains { $0.date == at("22:30") && $0.face.ground == .night })
         #expect(zip(faces, faces.dropFirst()).allSatisfy { $0.face != $1.face && $0.date < $1.date })
         #expect(faces.contains { $0.date == at("07:30", day: "2026-12-24") && $0.face.line == .pills(.morning) })
+    }
+
+    @Test("The sky follows Home's hours: light from half past five, dark from 17:24, night until dawn")
+    func skies() {
+        #expect(face(member, "05:29").ground == .night && face(member, "05:30").ground == .dawn)
+        #expect(!face(member, "17:23").ground.dark && face(member, "17:24").ground.dark)
+        #expect(face(nil, "02:00").ground == .night)
+        #expect(zip(OrbiGround.allCases, OrbiGround.allCases.dropFirst()).allSatisfy { $0.start < $1.start })
+        #expect(stride(from: 0, to: 1440, by: 6).allSatisfy { OrbiGround.at($0).dark == LivingHour.isDark(Double($0) / 60) })
+        #expect(OrbiGround.allCases.allSatisfy { UIImage(named: $0.picture) != nil } && UIImage(named: "orbi-connected") != nil)
     }
 
     @Test("A sentence breaks into the fewest, most even lines, and shrinks before it breaks a word")

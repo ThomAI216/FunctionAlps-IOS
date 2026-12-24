@@ -28,7 +28,7 @@ struct FuelInstrument: View {
     }
 
     var body: some View {
-        FuelFrames(moving: !reduceMotion && onScreen && scenePhase == .active) { date in
+        FuelFrames(moving: !reduceMotion && onScreen && scenePhase != .background) { date in
             let time: Double = reduceMotion ? 1 : date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             Canvas { context, size in
                 FuelInstrumentPainter(size: size, value: shown(at: date), time: time, tint: tint, small: small).draw(kind, in: &context)
@@ -36,7 +36,6 @@ struct FuelInstrument: View {
         }
         .modifier(OnScreenModifier(visible: $onScreen))
         .onChange(of: onScreen) { _, now in if now, seenAt == nil { seenAt = Date() } }
-        .onDisappear { onScreen = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

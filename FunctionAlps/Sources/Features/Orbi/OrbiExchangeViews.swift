@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The turn that has the stage: the member's words, Orbi beside his sentence, then the cards.
+/// The turn that has the stage: the member's words, Orbi beside his sentence or his question, then the cards.
 struct OrbiNowView: View {
     let model: OrbiModel
     let turn: OrbiExchange
+    /// He is here; else his place is kept while he listens at the end.
+    var seated = true
     /// What the photo of this turn is, once the member changed it.
     @State private var subject: OrbiSeen.Subject?
     @Environment(AppRouter.self) private var router
@@ -31,17 +33,44 @@ struct OrbiNowView: View {
                 if let words = turn.words { OrbiAsks(model: model, words: words) }
             } else {
                 says
-                if let words = turn.words { OrbiAsks(model: model, words: words) }
+                if let words = turn.words { OrbiAsks(model: model, words: words, beside: question != nil) }
                 if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
-                ForEach(turn.cards) { card in
-                    OrbiCardView(model: model, card: card, slim: slim, subject: $subject).id(card.ref)
-                }
+                cards
+                // Used while they went on talking: its card is further up.
+                if let ref = model.rating, !turn.cards.contains(where: { $0.ref == ref }) { OrbiHowWasIt(model: model, ref: ref) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: The cards
+
+    private var all: String { "all|" + turn.id }
+
+    /// One proposal is one large card, two are two; what is beyond waits behind a line.
+    @ViewBuilder
+    private var cards: some View {
+        let open = model.unfolded.contains(all)
+        let shown = OrbiPile.shown(turn.cards, most: open ? .max : OrbiPile.most)
+        let hidden = OrbiPile.proposed(turn.cards) - shown.values.reduce(0, +)
+        ForEach(turn.cards) { card in
+            if shown[card.ref] != 0 {
+                OrbiCardView(model: model, card: card, slim: slim, most: shown[card.ref] ?? .max, subject: $subject).id(card.ref)
+                    .environment(\.orbiAlone, shown.values.reduce(0, +) == 1)
+            }
+        }
+        if hidden > 0 {
+            OrbiLink(title: String(localized: "orbi.pile.more", defaultValue: "See \(hidden) more"), wide: true) { model.unfolded.insert(all) }
+        }
+    }
+
     // MARK: His sentence
+
+    /// His question has the place of his line: with answers to tap, or when he says nothing else.
+    private var question: OrbiAsk? {
+        guard !model.waiting, turn.seen == nil, let asks = turn.words?.asks, !asks.choices.isEmpty || turn.words?.say == nil else { return nil }
+        return asks
+    }
 
     private var sentence: String {
         if model.waiting {
@@ -67,12 +96,14 @@ struct OrbiNowView: View {
     }
 
     private var says: some View {
-        let words = sentence
+        let words = question?.text ?? sentence
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
         return layout {
-            OrbiSeat(size: globe(words))
+            OrbiSeat(size: globe(words), taken: seated)
             VStack(alignment: .leading, spacing: 5) {
-                if !words.isEmpty {
+                if let question {
+                    OrbiQuestion(asks: question, before: turn.words?.say)
+                } else if !words.isEmpty {
                     Text(words).font(FATypography.display(words.count > 90 ? 20 : 23, relativeTo: .title2)).lineSpacing(2)
                         .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(words)"))
                 }
@@ -101,41 +132,6 @@ struct OrbiSaidLine: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(String(localized: "coach.a11y.you", defaultValue: "You: \(words)"))
-    }
-}
-
-/// What he asks back, with the quick answers, and the way to a person.
-private struct OrbiAsks: View {
-    let model: OrbiModel
-    let words: OrbiWords
-    @Environment(\.groundInk) private var inks
-
-    var body: some View {
-        if words.ask != nil || words.referral {
-            VStack(alignment: .leading, spacing: 12) {
-                if let ask = words.ask {
-                    Text(ask).font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(inks.ink).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(ask)"))
-                }
-                if words.effort { effort }
-                if words.referral {
-                    FuelButton(title: String(localized: "coach.toMessages", defaultValue: "Write to your practitioner")) { model.writeLetter() }
-                }
-            }
-        }
-    }
-
-    /// The answer goes through the server like any other, which completes the workout just noted.
-    private var effort: some View {
-        FuelFlow(spacing: 8) {
-            answer(String(localized: "orbi.effort.easy", defaultValue: "Easy"), String(localized: "orbi.effort.easy.say", defaultValue: "It was easy."))
-            answer(String(localized: "orbi.effort.medium", defaultValue: "Medium"), String(localized: "orbi.effort.medium.say", defaultValue: "It was medium."))
-            answer(String(localized: "orbi.effort.hard", defaultValue: "Hard"), String(localized: "orbi.effort.hard.say", defaultValue: "It was hard."))
-        }
-    }
-
-    private func answer(_ title: String, _ said: String) -> some View {
-        OrbiPill(title: title, on: false) { Task { await model.say(said) } }
     }
 }
 

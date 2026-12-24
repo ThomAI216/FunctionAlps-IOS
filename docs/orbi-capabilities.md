@@ -1,7 +1,7 @@
 # What Orbi can do, section by section
 
 Owner, 2026-12-23: "look at what is in my fridge, and according to the meal plan and the budget find me recipes … he just has to be able to use them intelligently."
-This is the map the brain is built on. The contract of each act is in `docs/orbi.md`; the 60 sentences it is measured with are in
+This is the map the brain is built on. The contract of each act is in `docs/orbi.md`; the 89 sentences it is measured with, and the small dialogues in `explore.test.ts` are in
 `supabase/functions/orbi/tests/sentences.ts`. **Yes** = done inside Orbi. **Page** = it stays a page, with why. **No** = missing, with why.
 The rule (owner, 2026-12-24): everything a member may do alone happens inside him; a page opens only for somebody who asks to see it.
 
@@ -113,7 +113,12 @@ What is said → what is read (by code, before the first call when it is obvious
 | "The milk is finished" | pantry | `pantry`, `groceries` | taken off · on the list |
 | "Out with friends tonight" | | `tips`, maybe `day_change` (eating out) | a few ideas · tonight, yes or no |
 
+**An open wish** ("wind down", "sleep better", "stressed", "bored", "help me eat better") is no line of this table: he asks first, one question at a time with answers to tap, three at most, then offers one thing
+that fits what they said, inside the conversation (`play`). `docs/orbi.md`, "Curious first, then one thing".
+
 ## What he never does
+- **Throw everything that matches at them.** Two things at most, one when it can be one; nothing against what they said (in bed, at work, five minutes, "I don't like breathing").
+- **Ask about a symptom.** His questions are about habits, place, time and wishes.
 - **Diagnosis, the cause of a symptom, a treatment, a dose, a medicine, "it's nothing serious".** The fixed referral, or the emergency words, before any model.
 - **Read or explain a lab result, a document or an invoice.** There is no read for them.
 - **Change the practitioner's plan, a target, an exclusion, a prescription or their calendar.** A swap goes through the plan's own list; a shorter session leaves the written one as it is.

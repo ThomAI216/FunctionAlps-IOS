@@ -14,18 +14,6 @@ extension OrbiScene {
         case .done: (0xCFE8BE, 0x5E9476, 0x33604A, 0x183226)
         }
     }
-
-    /// The moment of his wave Orbi is held at: a widget cannot move, so each part of the day has its own shape.
-    var wave: Double {
-        switch self {
-        case .wake: 2.2
-        case .pills: 3.4
-        case .day: 4.7
-        case .workout: 5.9
-        case .evening: 7.3
-        case .done: 8.8
-        }
-    }
 }
 
 /// The coloured ground of a widget.
@@ -45,13 +33,39 @@ struct OrbiSky: View {
     }
 }
 
-/// Orbi, still, in white. Small, his dots are drawn fuller so he stays readable.
+/// The hour's sky, over the whole widget. A picture keeps its colours even where the phone takes a widget's background away (its clear and tinted looks).
+struct OrbiGroundView: View {
+    let ground: OrbiGround
+
+    var body: some View {
+        GeometryReader { g in
+            picture.scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if #available(iOS 18.0, *) {
+            Image(ground.picture).resizable().widgetAccentedRenderingMode(.fullColor)
+        } else {
+            Image(ground.picture).resizable()
+        }
+    }
+}
+
+extension OrbiGround {
+    var ink: Color { dark ? .white : Color(hex: 0x14231F) }
+    var orbColor: Color { Color(hex: orb) }
+}
+
+/// Orbi, still, in one colour: the logo's own shape (the wave's first frame), whatever the hour. Its dots are a little fuller than in the app, where he moves; on the
+/// Lock Screen, a finger wide, a little more.
 struct OrbiStill: View {
     let size: CGFloat
-    let wave: Double
     var color = Color.white
 
-    private var fat: Double { size < 70 ? 2.3 : size < 100 ? 1.6 : size < 140 ? 1.3 : 1 }
+    private var fat: Double { size < 80 ? 1.6 : 1.3 }
 
     var body: some View {
         KeptColours(size: CGSize(width: size, height: size)) { orb }
@@ -60,14 +74,40 @@ struct OrbiStill: View {
 
     private var orb: some View {
         Canvas { ctx, canvas in
-            let k = min(canvas.width, canvas.height) / FAOrbMath.box, bright = size < 140 ? 1.25 : 1
-            for p in FAOrbMath.wave(t: wave) {
-                let r = p.r * k * fat
-                let dot = CGRect(x: canvas.width / 2 + p.x * k - r, y: canvas.height / 2 + p.y * k - r, width: r * 2, height: r * 2)
-                ctx.fill(Path(ellipseIn: dot), with: .color(color.opacity(min(1, p.a * (1 - 0.5 * min(1, max(0, p.w))) * bright))))
+            let k: Double = Double(min(canvas.width, canvas.height)) / FAOrbMath.box
+            for p in FAOrbMath.wave(t: FAOrbMath.t0) {
+                let r: Double = p.r * k * fat
+                let dot = CGRect(x: Double(canvas.width) / 2 + p.x * k - r, y: Double(canvas.height) / 2 + p.y * k - r, width: r * 2, height: r * 2)
+                let light: Double = min(1, p.a * (1 - 0.4 * min(1, max(0, p.w))) * 1.2)
+                ctx.fill(Path(ellipseIn: dot), with: .color(color.opacity(light)))
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// Orbi listening, on the button: the website's own second orb, its points joined by threads (stage 1 of `heroOrb`, photographed from the site's code).
+/// In one colour, the logo's of that hour: it stands on glass.
+struct OrbiListening: View {
+    let size: CGFloat
+    let color: Color
+
+    var body: some View {
+        Image("orbi-connected").renderingMode(.template).resizable().foregroundStyle(color).frame(width: size, height: size).accessibilityHidden(true)
+    }
+}
+
+/// Clear glass, drawn: a widget has no live glass of its own. The sky shows through, brighter at the top, with a lit rim.
+struct OrbiGlass: View {
+    let dark: Bool
+
+    var body: some View {
+        Capsule()
+            .fill(LinearGradient(colors: [Color.white.opacity(dark ? 0.26 : 0.5), Color.white.opacity(dark ? 0.1 : 0.2)], startPoint: .top, endPoint: .bottom))
+            .overlay {
+                Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(dark ? 0.7 : 1), Color.white.opacity(dark ? 0.16 : 0.4), Color.white.opacity(dark ? 0.4 : 0.8)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            }
     }
 }
 
@@ -128,9 +168,4 @@ struct OrbiTitle: View {
         .accessibilityLabel(text)
         .accessibilityAddTraits(.isHeader)
     }
-}
-
-extension OrbiSky {
-    /// The wide widget holds Orbi on the left at supplement time.
-    static func light(_ wide: Bool, _ face: OrbiFace) -> UnitPoint { UnitPoint(x: wide && face.scene == .pills ? 0.12 : 0.82, y: 0.08) }
 }

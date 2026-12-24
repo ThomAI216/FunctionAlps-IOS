@@ -2,23 +2,28 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// A widget's content at one moment. The same views stand on the Home Screen and in the Debug showcase. Drawn on the mockup's sizes and
-/// scaled to the phone's: `k` is 1 on the mockup.
+// Orbi's widgets say one thing: tell me (owner, 2026-12-24). The logo's own still on the left, on Home's sky of the hour, and one touch opens him listening. The
+// large one also holds what comes next, ticked there. The same views stand on the Home Screen, the Lock Screen and in the Debug showcase. Drawn on the mockup's
+// sizes and scaled to the phone's: `k` is 1 on the mockup.
+
+private var tellWords: String { String(localized: "orbi.widget.tell", defaultValue: "Talk with Orbi") }
+
 struct OrbiSmallView: View {
     let face: OrbiFace
 
     var body: some View {
         GeometryReader { g in
-            let k = min(g.size.width, g.size.height) / 158
-            ZStack(alignment: .topTrailing) {
-                OrbiStill(size: 74 * k, wave: face.scene.wave).padding(.trailing, 7 * k).padding(.top, 4 * k)
-                OrbiTitle(text: face.line.text, width: g.size.width - 24 * k, size: 19.5 * k)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                    .padding(.leading, 14 * k).padding(.bottom, 13 * k)
+            let k: CGFloat = min(g.size.width, g.size.height) / 158
+            VStack(alignment: .leading, spacing: 0) {
+                OrbiStill(size: 88 * k, color: face.ground.orbColor).padding(.leading, -3 * k)
+                Spacer(minLength: 0)
+                OrbiWords(text: tellWords, width: 132 * k, height: 28 * k, size: 22 * k, lines: 1, color: face.ground.ink)
             }
+            .padding(.top, 10 * k).padding(.leading, 14 * k).padding(.bottom, 13 * k)
+            .frame(width: g.size.width, height: g.size.height, alignment: .leading)
+            .background { OrbiGroundView(ground: face.ground) }
         }
-        .foregroundStyle(Color.white)
-        .widgetURL(face.link)
+        .tells(face)
     }
 }
 
@@ -27,39 +32,20 @@ struct OrbiMediumView: View {
 
     var body: some View {
         GeometryReader { g in
-            let k = min(g.size.width / 338, g.size.height / 158)
-            if face.scene == .pills { supplements(g.size, k) } else { question(g.size, k) }
-        }
-        .foregroundStyle(Color.white)
-        .widgetURL(face.link)
-    }
-
-    private func question(_ size: CGSize, _ k: CGFloat) -> some View {
-        ZStack(alignment: .topTrailing) {
-            OrbiStill(size: 106 * k, wave: face.scene.wave).padding(.trailing, 10 * k).padding(.top, 2 * k)
-            VStack(alignment: .leading, spacing: 0) {
-                OrbiTitle(text: face.line.text, width: 196 * k, size: 22.5 * k, maxLines: 3)
+            let k: CGFloat = min(g.size.width / 338, g.size.height / 158)
+            HStack(spacing: 18 * k) {
+                OrbiStill(size: 126 * k, color: face.ground.orbColor)
+                VStack(alignment: .leading, spacing: 14 * k) {
+                    OrbiWords(text: tellWords, width: 166 * k, height: 34 * k, size: 27 * k, lines: 1, color: face.ground.ink)
+                    OrbiTalkLabel(ground: face.ground, k: k)
+                }
                 Spacer(minLength: 0)
-                OrbiButtons(face: face, k: k)
             }
-            .padding(.top, 13 * k).padding(.leading, 18 * k).padding(.bottom, 14 * k)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.leading, 14 * k)
+            .frame(width: g.size.width, height: g.size.height)
+            .background { OrbiGroundView(ground: face.ground) }
         }
-    }
-
-    private func supplements(_ size: CGSize, _ k: CGFloat) -> some View {
-        HStack(spacing: 14 * k) {
-            VStack(alignment: .leading, spacing: 0) {
-                OrbiStill(size: 68 * k, wave: face.scene.wave).padding(.leading, -5 * k)
-                Spacer(minLength: 0)
-                OrbiTitle(text: face.line.text, width: 128 * k, size: 20 * k)
-            }
-            .frame(width: 130 * k, alignment: .leading)
-            .padding(.top, 10 * k).padding(.bottom, 13 * k)
-            OrbiRows(face: face, k: k)
-        }
-        .padding(.leading, 16 * k).padding(.trailing, 14 * k)
-        .frame(width: size.width, height: size.height)
+        .tells(face)
     }
 }
 
@@ -68,82 +54,82 @@ struct OrbiLargeView: View {
 
     var body: some View {
         GeometryReader { g in
-            let k = min(g.size.width / 338, g.size.height / 354)
+            let k: CGFloat = min(g.size.width / 338, g.size.height / 354)
             VStack(spacing: 0) {
-                if face.rows.isEmpty {
-                    // Nothing to tick (the app was not opened today): Orbi takes the room.
-                    OrbiStill(size: 176 * k, wave: face.scene.wave)
-                    OrbiTitle(text: face.line.text, width: 270 * k, size: 29 * k, maxLines: 2, alignment: .center).padding(.top, 6 * k)
+                HStack(spacing: 14 * k) {
+                    OrbiStill(size: (face.rows.isEmpty ? 150 : 118) * k, color: face.ground.orbColor)
+                    OrbiWords(text: tellWords, width: 164 * k, height: 72 * k, size: 31 * k, lines: 2, color: face.ground.ink)
                     Spacer(minLength: 0)
-                } else {
-                    ZStack(alignment: .topTrailing) {
-                        OrbiStill(size: 114 * k, wave: face.scene.wave).padding(.top, 4 * k)
-                        OrbiTitle(text: face.line.text, width: 190 * k, size: 27 * k, maxLines: 4)
-                            .padding(.top, 14 * k).padding(.leading, 4 * k)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(height: 130 * k, alignment: .top)
-                    OrbiRows(face: face, k: k).padding(.leading, 4 * k).frame(maxHeight: .infinity)
                 }
-                OrbiButtons(face: face, k: k, wide: true)
+                .frame(maxHeight: face.rows.isEmpty ? .infinity : nil)
+                if !face.rows.isEmpty { OrbiRows(face: face, k: k, width: g.size.width - 40 * k).padding(.leading, 6 * k).frame(maxHeight: .infinity) }
+                Link(destination: face.talk) { OrbiTalkLabel(ground: face.ground, k: k, width: g.size.width - 28 * k) }
             }
-            .padding(.top, 6 * k).padding(.horizontal, 14 * k).padding(.bottom, 14 * k)
+            .padding(.top, 10 * k).padding(.horizontal, 14 * k).padding(.bottom, 14 * k)
             .frame(width: g.size.width, height: g.size.height)
+            .background { OrbiGroundView(ground: face.ground) }
         }
-        .foregroundStyle(Color.white)
-        .widgetURL(face.link)
+        .widgetURL(face.talk)
     }
 }
 
 // MARK: Pieces
 
-/// "Talk", and what belongs to the moment beside it.
-private struct OrbiButtons: View {
-    let face: OrbiFace
-    let k: CGFloat
-    var wide = false
-    @Environment(\.widgetRenderingMode) private var mode
+/// The words, as a picture where the phone would turn them white: by day they stand dark on a light sky.
+private struct OrbiWords: View {
+    let text: String
+    let width: CGFloat
+    let height: CGFloat
+    let size: CGFloat
+    let lines: Int
+    let color: Color
 
     var body: some View {
-        HStack(spacing: 8 * k) {
-            pill(String(localized: "talk.speak", defaultValue: "Talk"), symbol: "mic", main: true, to: face.talk)
-            switch face.second {
-            case .meal: pill(String(localized: "orbi.meal", defaultValue: "Meal photo"), symbol: "camera", main: false, to: URL(string: "functionalps://food?capture=1")!)
-            case .workout(let page): pill(String(localized: "orbi.workout", defaultValue: "My workout"), symbol: nil, main: false, to: page)
-            case nil: EmptyView()
-            }
+        KeptColours(size: CGSize(width: width, height: height)) {
+            OrbiTitle(text: text, width: width, size: size, maxLines: lines).foregroundStyle(color).frame(width: width, height: height, alignment: .leading)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
+}
 
-    private func pill(_ title: String, symbol: String?, main: Bool, to url: URL) -> some View {
-        // In the phone's tinted and clear looks every colour turns white: the words must stay readable on their button.
-        let solid = main && mode == .fullColor
-        return Link(destination: url) {
-            HStack(spacing: 7 * k) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 14.5 * k, weight: .semibold)).accessibilityHidden(true) }
-                Text(title).font(.custom(FATypography.sansSemiboldFace, fixedSize: (wide && face.second == nil ? 16 : 14.5) * k)).lineLimit(1).minimumScaleFactor(0.7)
+/// "Talk", on glass, with Orbi listening in the place of a microphone.
+private struct OrbiTalkLabel: View {
+    let ground: OrbiGround
+    let k: CGFloat
+    /// Nil: as wide as its words need.
+    var width: CGFloat?
+
+    var body: some View {
+        let size = CGSize(width: width ?? 122 * k, height: (width == nil ? 46 : 50) * k)
+        KeptColours(size: size) {
+            HStack(spacing: 8 * k) {
+                OrbiListening(size: (width == nil ? 37 : 41) * k, color: ground.orbColor)
+                Text(String(localized: "talk.speak", defaultValue: "Talk")).font(.custom(FATypography.sansSemiboldFace, fixedSize: 17 * k)).lineLimit(1).minimumScaleFactor(0.7)
+                    .foregroundStyle(ground.ink)
             }
-            .foregroundStyle(solid ? Color(hex: 0x1A1A16) : Color.white)
-            .padding(.horizontal, 15 * k)
-            .frame(maxWidth: wide ? .infinity : nil)
-            .frame(height: (wide ? 46 : 40) * k)
-            .background(Color.white.opacity(solid ? 1 : 0.22), in: Capsule())
+            .padding(.trailing, 8 * k)
+            .frame(width: size.width, height: size.height)
+            .background { OrbiGlass(dark: ground.dark) }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "talk.speak", defaultValue: "Talk"))
     }
 }
 
 private struct OrbiRows: View {
     let face: OrbiFace
     let k: CGFloat
+    let width: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(face.rows) { row in
                 if let link = row.link {
-                    Link(destination: link) { OrbiRowLabel(row: row, k: k) }
+                    Link(destination: link) { OrbiRowView(row: row, done: row.done, symbol: "arrow.right", ground: face.ground, k: k, width: width) }
                 } else {
-                    Toggle(isOn: row.done, intent: OrbiTickIntent(row: row.id, done: !row.done, day: face.day)) { OrbiRowTitle(text: row.text, k: k) }
-                        .toggleStyle(OrbiCheckStyle(k: k))
+                    Toggle(isOn: row.done, intent: OrbiTickIntent(row: row.id, done: !row.done, day: face.day)) { Text(verbatim: row.text) }
+                        .toggleStyle(OrbiCheckStyle(row: row, ground: face.ground, k: k, width: width))
                 }
             }
         }
@@ -151,107 +137,99 @@ private struct OrbiRows: View {
     }
 }
 
-private struct OrbiRowTitle: View {
-    let text: String
-    let k: CGFloat
-
-    var body: some View {
-        // Names of supplements and habits: hidden while the phone is locked.
-        Text(text).font(.custom(FATypography.sansMediumFace, fixedSize: 16 * k)).lineLimit(1).minimumScaleFactor(0.8).privacySensitive()
-    }
-}
-
-/// A line that opens a page.
-private struct OrbiRowLabel: View {
-    let row: OrbiRow
-    let k: CGFloat
-
-    var body: some View {
-        HStack(spacing: 11 * k) {
-            OrbiCheck(done: row.done, symbol: "arrow.right", k: k)
-            OrbiRowTitle(text: row.text, k: k)
-            Spacer(minLength: 0)
-        }
-        .frame(height: 44 * k)
-        .contentShape(Rectangle())
-    }
-}
-
 private struct OrbiCheckStyle: ToggleStyle {
+    let row: OrbiRow
+    let ground: OrbiGround
     let k: CGFloat
+    let width: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 11 * k) {
-            OrbiCheck(done: configuration.isOn, k: k)
-            configuration.label
-            Spacer(minLength: 0)
-        }
-        .frame(height: 44 * k)
-        .contentShape(Rectangle())
+        OrbiRowView(row: row, done: configuration.isOn, symbol: nil, ground: ground, k: k, width: width)
     }
 }
 
-/// The circle of a line: empty, or full with its mark cut in the ground's colour.
-private struct OrbiCheck: View {
+/// A line: its circle, empty or full, and its name. `symbol`: drawn while it is open, for a line that opens a page.
+private struct OrbiRowView: View {
+    let row: OrbiRow
     let done: Bool
-    /// Drawn while it is still open, for a line that opens a page.
-    var symbol: String?
+    let symbol: String?
+    let ground: OrbiGround
     let k: CGFloat
-    @Environment(\.widgetRenderingMode) private var mode
+    let width: CGFloat
 
     var body: some View {
-        let solid = done && mode == .fullColor
+        KeptColours(size: CGSize(width: width, height: 44 * k)) {
+            HStack(spacing: 11 * k) {
+                check
+                Text(verbatim: row.text).font(.custom(FATypography.sansMediumFace, fixedSize: 16 * k)).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(ground.ink)
+            .frame(width: width, height: 44 * k)
+        }
+        // Names of supplements and habits: hidden while the phone is locked.
+        .privacySensitive()
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.text)
+    }
+
+    private var check: some View {
         ZStack {
-            if done { Circle().fill(Color.white.opacity(solid ? 1 : 0.25)) }
-            Circle().strokeBorder(Color.white.opacity(done ? 1 : 0.75), lineWidth: 2 * k)
+            if done { Circle().fill(ground.ink) }
+            Circle().strokeBorder(ground.ink.opacity(done ? 1 : 0.75), lineWidth: 2 * k)
             if let name = done ? "checkmark" : symbol {
-                Image(systemName: name).font(.system(size: (done ? 13 : 11) * k, weight: .bold)).foregroundStyle(solid ? Color(hex: 0x1F2A25) : Color.white)
+                Image(systemName: name).font(.system(size: (done ? 13 : 11) * k, weight: .bold)).foregroundStyle(done ? (ground.dark ? Color(hex: 0x14231F) : Color.white) : ground.ink)
             }
         }
         .frame(width: 26 * k, height: 26 * k)
     }
 }
 
-// MARK: The Lock Screen: a question or a number, never a name
+// MARK: The Lock Screen
 
 struct OrbiInlineView: View {
     let face: OrbiFace
 
     var body: some View {
-        Text(face.lockText).widgetURL(face.link)
+        Text(verbatim: tellWords).widgetURL(face.talk)
     }
 }
 
-struct OrbiRectangularView: View {
-    let face: OrbiFace
-
-    var body: some View {
-        GeometryReader { g in
-            HStack(spacing: 8) {
-                OrbiStill(size: min(50, g.size.height - 8), wave: face.scene.wave).widgetAccentable()
-                OrbiTitle(text: face.lockText, width: g.size.width - min(50, g.size.height - 8) - 10, size: 18, maxLines: 3)
-                Spacer(minLength: 0)
-            }
-            .frame(width: g.size.width, height: g.size.height)
-        }
-        .widgetURL(face.link)
-    }
-}
-
+/// The smallest place the Lock Screen has: Orbi fills it, with nothing behind him.
 struct OrbiCircularView: View {
     let face: OrbiFace
 
     var body: some View {
         GeometryReader { g in
-            ZStack {
-                AccessoryWidgetBackground()
-                OrbiStill(size: min(g.size.width, g.size.height) * 0.86, wave: face.scene.wave).widgetAccentable()
+            OrbiStill(size: min(g.size.width, g.size.height)).widgetAccentable().frame(width: g.size.width, height: g.size.height)
+        }
+        .tells(face)
+    }
+}
+
+/// The wide place on the Lock Screen: Orbi, and the words beside him.
+struct OrbiRectangularView: View {
+    let face: OrbiFace
+
+    var body: some View {
+        GeometryReader { g in
+            let orb: CGFloat = min(g.size.height, 68)
+            HStack(spacing: 9) {
+                OrbiStill(size: orb).widgetAccentable()
+                OrbiTitle(text: tellWords, width: max(40, g.size.width - orb - 11), size: 22, maxLines: 2)
+                Spacer(minLength: 0)
             }
             .frame(width: g.size.width, height: g.size.height)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(face.lockText)
-        .widgetURL(face.link)
+        .tells(face)
+    }
+}
+
+private extension View {
+    /// The whole widget is one touch: Orbi opens and listens.
+    func tells(_ face: OrbiFace) -> some View {
+        accessibilityElement(children: .ignore).accessibilityLabel(tellWords).accessibilityAddTraits(.isButton).widgetURL(face.talk)
     }
 }
 
@@ -279,9 +257,6 @@ struct OrbiPillsView: View {
 }
 
 extension OrbiFace {
-    /// The Lock Screen says how many supplements wait, never which.
-    var lockText: String { scene == .pills ? Self.countText(left) : line.text }
-
     static func countText(_ left: Int) -> String {
         switch left {
         case 0: String(localized: "orbi.pills.none", defaultValue: "All taken")

@@ -47,12 +47,10 @@ struct FamilyDigestTests {
         #expect(!FamilyDigest([line("a", amount: 0, reference: 10), line("b", amount: nil, reference: 10)]).isEmpty)
     }
 
-    @Test("Every family of the page has a line and a drawing")
+    @Test("Every family of the page has its words")
     func words() {
         for family in FamilyDigest.pageFamilies {
             #expect(FamilyWords.line(family) != nil && FamilyWords.about(family) != nil)
-            #expect(family == .minerals || !FamilyArt.keys(family).isEmpty)
-            for key in FamilyArt.keys(family) { #expect(NutrientStructures.isDrawn(key), "\(key)") }
         }
     }
 }

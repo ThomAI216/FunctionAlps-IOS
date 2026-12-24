@@ -14,18 +14,23 @@ per member (`member_ai_take('orbi')`; most messages take one, see "Calls"), 1000
 What he can do, section by section, and how acts go together: **`docs/orbi-capabilities.md`**.
 
 ## `supabase/functions/orbi`
-`input` (bounds, closed lists) · `inside` (the rule below) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
+`input` (bounds, closed lists) · `inside` (the rule below) · `explore` (curious first, then one thing) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
 (completes an act from the member's data) · `photo` · `say` (what a sentence must pass) · `orbi` (the turn).
 
 **Request** (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}], actions, supplements, workouts, exercises,
-articles, bank (same shape, at most 120 each), recent: [{ref, type, about}], acts_version: 2, image?, photo_of?, kitchen_seen?, proposal?, recount?}`.
+articles, bank (same shape, at most 120 each), recent: [{ref, type, about}], acts_version: 3, image?, photo_of?, kitchen_seen?, proposal?, recount?, play?, thread?, day_said?}`.
 - `menu` = the check-in's (`checkin-extract`). `recent` = the acts already done in this conversation, under the phone's own refs.
-- `acts_version` 2 = this build knows the acts marked ★. Without it the nearest older act comes instead (`kitchen` → `recipes`), and an answer inside `say`.
+- `acts_version` 2 = this build knows the acts marked ★ (3: also ◆). Without it the nearest older act comes instead (`kitchen` → `recipes`), and an answer inside `say`.
+- `acts_version` 3 = this build also knows `ask` as an object and the act `play` (◆). A build before it gets `ask` as plain text and the nearest act it has.
+- `play: [{id, name, kind, minutes?}]` (60 at most) = what can start inside the conversation: `kind` is breath, nsdr or video. Workouts and articles are in their own lists.
+- `thread: {topic, step, asking, said: [their words since the wish], shown: [ids already offered], key?}` = the exploration under way (see "Curious first"); `key` = the answer they tapped.
+- `day_said: [their sentences of the last 24 hours]` (20 at most, 160 characters each): what they said they do not like holds for that time.
 - `image` = a JPEG in base64, 6 MB at most; `text` may then be empty. `photo_of: "menu"` = the member said it is a menu: it is read. Else Orbi only says what it is.
 - `proposal: {ref, ask, picks: [{id, date, slot}]}` = the shopping list that waits for a yes. `recount: true` = it was changed by touch: `text` is empty, no model is asked, the reply holds the new list.
 - `kitchen_seen: [{name, food_item_id?}]` = foods the kitchen's service read on a photo: they count as being at home for this question.
 
-**Reply**: `{say, ask, acts, fixed, referral, looked}`. `referral` true = they asked for a diagnosis, a dose, a treatment or a reading: `say` is the fixed
+**Reply**: `{say, ask, acts, fixed, referral, looked, topic}`. ◆ `ask` = `null` or `{text, choices: [{key, label}], step, of}`: see "Curious first". `topic` = the exploration goes on (the phone keeps
+its `thread`); `null` = it is over, or there was none. `referral` true = they asked for a diagnosis, a dose, a treatment or a reading: `say` is the fixed
 sentence, the phone adds "Write to your practitioner", and no answer, recipe or exercise comes with it. `fixed` = `{kind: "emergency"|"referral", answer}` and nothing
 else (words that need a person; no model). `looked` = what was read for it (names of the reads).
 400 `bad_request`, 403 `consent_required`/`choice_required`/`ai_off`, 413 `too_large`, 422 `unreadable`, 429 `daily_limit`, 503 `unavailable`.
@@ -57,6 +62,7 @@ else (words that need a person; no model). `looked` = what was read for it (name
 | ★ `shopping` `do: "read"` | `left`, `done`, `names: {food id: name}` | the live list, ticked here |
 | ★ `shopping` `do: "tick"`, `"untick"`, `"bought"` | `items: [{target (food, custom, loose), id, name}]`, `not_found?` | does it, Undo |
 | ★ `shopping` `do: "remove"` | `items: [{how (custom, line, recipe, tick), id, name, and what the way back needs}]`, `not_found?` | does it, Undo |
+| ◆ `play` | `kind` (breath, nsdr, video, workout, article, recipe), `id`, `title`, `minutes?`, `start` (true = they asked for it by name: it may begin at once; false = it stands ready, their tap starts it) | the thing itself, inside the conversation |
 | ★ `cook` | `recipe_id`, `title`, `portions` | the recipe step by step, on his page |
 | ★ `household` | `adults?`, `children?`, `cook_weekday?`, `cook_weekend?`, `budget_chf?` (for the week) | kept at once, Undo |
 | ★ `meal_fix` | `meal_id`, `name`, `at`, `slot`, `words` | a meal of today logged before, analysed again with the correction; Undo = as it was, never deleted |
@@ -75,6 +81,25 @@ There is no act for a dose, a treatment, a diagnosis, the practitioner's plan or
 `open` is for "show me", "open", "where is" and nothing else: never a page in the place of an act, never "open the page to do it" in a sentence. The model is told; `inside.ts` makes sure: an `open` nobody
 asked for is dropped when Orbi has an act for that page, the groceries are always shown here, an action of the bank comes only to somebody who wants a habit, "faire les courses demain" becomes the list, and a
 sentence that sends them to a page is not shown. What stays a page, and why: `docs/orbi-capabilities.md`.
+
+### Curious first, then one thing
+Owner, 2026-12-24, in bed, after asking for a wind-down routine: "he is just shoving things in my face … that he engages in a curious exploration and asks me … and from what I answer he picks some things."
+- **An open wish** (wind down, sleep, stress, tired, energy, eat better, move, bored, "what can I do") gets a question, not a list. One at a time, three at most, about habits, place, time and wishes, **never about
+  a symptom**. What is known is not asked again: the hour, the place, the minutes, their actions, the check-ins, the last 24 hours.
+- **`ask`**: `text`, two to four `choices`, and for an exploration one more, always last: `pick` ("Just pick for me"). `step` of `of` (3 at most; it may end earlier). The member taps, or answers in their
+  own words: both are answers. A tap sends the `label` as `text` and the `key` in `thread.key`. A question that belongs to no exploration ("how hard was it?") has `step` 1 of 1, no `pick`, and may have no `choices`.
+- **Then one thing**, two at most, with one sentence why this one now. "Something else" gives another, never one of `shown`. More only when they ask for several.
+- **A clear wish is done at once** ("NSDR 10 minutes" → `play`, `start: true`), without a question.
+- **Code holds it** (`explore.ts`), whatever the model says: no offer beside a question; no fourth question; two things at most in all the offers of a reply (recipes stay one to three); nothing that contradicts
+  what they said (in bed: no book, walk, workout or article; at work: nothing lying down; no equipment; five minutes) or what they do not like; and when the model neither asks nor picks, a fixed question or a pick.
+- **Afterwards** the phone asks "How was it?" by itself (no model): good, so-so, not for me. "Not for me" is kept with the last 24 hours and respected for that time.
+
+**On the phone** (names for the screens): `OrbiWords.asks: OrbiAsk?` (`text`, `choices: [OrbiAsk.Choice]` with `key`, `label`; `step`, `of`; `OrbiAsk.pick` is the way-out key; `OrbiWords.ask` stays its text).
+`model.answer(choice)` sends a tap, the microphone and the field answer in words. `OrbiResult.play(OrbiPlay, OrbiPlayable)`: `OrbiPlay` = `kind`, `id`, `title`, `minutes`, `start`; `OrbiPlayable` =
+`.breath(minutes: Int, card: ActionCardRow?)`, `.video(URL, title: String)` (NSDR and other videos), `.workout(WorkoutLibraryItem, TrainingSession?)`, `.article(LibraryArticle)`. A recipe comes as `.cook`.
+`model.playDone(ref)` when it ended (or was stopped after a while) → `model.rating == ref`: show the three answers, `model.rate(ref, .good | .soso | .notForMe)`. `model.somethingElse()` = another one.
+On the page: `OrbiAsks` and `OrbiPlayCard`; `playDone` is called when a breathing, a guided rest or a video is closed after a minute, or after its end (`OrbiModel+Inside`), never for a workout or an article. "Not for me" is a sentence of the member's in the thread and in the history ("I didn't like the breathing"), which is how the server knows.
+A build that knows only `acts_version` 2 gets the same measure: the question as text, how many were asked read from the turns, and the bank's card in the place of `play`.
 
 ### Reading, then answering
 The model may answer `{"needs": [names]}`: code reads them **as the member** (row level security, never the service role) and asks again, twice at most. Obvious requests
@@ -148,7 +173,7 @@ lives with the router: opening a page keeps it, the middle button brings it back
 
 - `Core/Orbi/`: `OrbiModels` (request, reply; unknown acts skipped), `OrbiPayload` (what the ★ acts carry), `OrbiLog` (the last 24 hours), `OrbiConversation` (the thread, refs, `recent`, history, folding),
   `OrbiDayEntry` (act → today's day), `OrbiTip` (the approved words), `OrbiAche` (the form, its message, the mobility rule).
-- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers, +Kitchen, +Answers, +KitchenPhoto, +Hearing, +Inside, +ShopList, +Home) does each act through the existing services; the
+- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers, +Kitchen, +Answers, +KitchenPhoto, +Hearing, +Inside, +ShopList, +Home, +Explore) does each act through the existing services; the
   views only show it (see "The page").
 - **Undo**: meal (deleted), drink (removed), workout/moment (today as before), check-in (the earlier answers), note, supplement,
   action, an accepted plan, an added workout or routine, a shopping list put on the week's. An answer moved by hand on a card is never overwritten.
@@ -156,15 +181,17 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - **Barriers on the phone**: emergency, self-harm, eating disorder → fixed answer, never sent. An ordinary ache is sent (the server
   answers `discomfort`). The ache form's answers are in no history, no `recent`, no model; only "Send to my team" sends them.
 - **Everything happens inside him** (owner, 2026-12-24: "tout doit pouvoir se passer à l'intérieur de lui"). No card sends the member to a page to do something. A page opens when they ask to
-  see one (`open`), or by a quiet "see the page" once it is done. What needs a screen of its own opens **over** Orbi and closes back on him: `model.cover` (`OrbiCover`: an article, a
-  supplement's label, cooking ahead, a workout). "Show me my shopping list" shows it here (`readList`).
+  see one (`open`), or by a quiet "see the page" once it is done. What is used unfolds **inside** the conversation ("What is open inside him"). Two screens still open **over** him and close back on him: `model.cover`
+  (`OrbiCover`: a supplement's label, cooking ahead). "Show me my shopping list" shows it here (`readList`).
 - Under a card a key says how an offer stands: `added`, `busy`, `offerErrors`, taken back with `takeOff(key)` (`ref|list|<recipe>`, `ref|plan|<recipe>`, `ref|pantry`, `ref|sent`).
 
 ### The page (owner, 2026-12-23 and 24; pictures approved, then two corrections)
 - **Ground**: Home's living ground of the moment he was opened, kept until he closes: light by day, in the evening the night with its stars (`CheckinPaint`, `.livingGround(paint.page)`, as the
   check-in). Never his own black. Inks come from the ground a piece stands on (`groundInk`): the page's outside a card, white inside one (`OrbiDeepCard` says `.stands(on: .food)`).
   What opens over him takes `.offGround()`.
-- **One globe** for the whole page (`OrbiSeat`): each part leaves a seat, the globe goes from one to the next. He is large at the opening and while he listens, beside his sentence afterwards.
+- **One globe** for the whole page (`OrbiSeat`): each part leaves a seat, the globe goes from one to the next. He is large at the opening and while he listens, under the member's words and beside his
+  sentence afterwards. The owner asked for it larger and at the upper edge, then took that back on build 93: "How it is under my text. Way, way better than before." So the sizes and seats are those of
+  build 93. One place more: the lower right corner while something is open (`OrbiCorner`), from his seat and back to it.
 - **Opening** (`OrbiOpening`, pure): the greeting of the hour, four things to try (those of the page he was called from first). A tap says it, opens the microphone, or the camera.
   The microphone may be open already: the opening stays until the first word.
 - **Listening** (`OrbiEar`, pure, on the phone): the words large, those he knows in the colour of their kind, the kind named under them. It says what they speak of, never how it was. Two signals
@@ -176,17 +203,44 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - **Camera** (`OrbiLens`, `OrbiCameraView`): inside the page, one shutter, the photo library second; no permission = said, with Settings, the library still there. Then what he sees, already chosen.
 - **The shopping list** (`OrbiShopping`, a value; `OrbiModel+ShopList`; `OrbiShoppingCard`): a proposal (dishes, lines by aisle, for how many, about what it costs; tick = "I have it", another dish, cheaper,
   add, remove, one yes "Put it on my list", Undo), then the week's list: what is left to buy, ticked here, and "Put what I bought in my kitchen". See "The shopping list".
-- **Cooking** (`OrbiCookCard`): the foods for so many, then one step at a time. **The home** (`OrbiHouseholdTools`): how many, how much, up and down.
+- **Cooking** (`OrbiCookCard`): the foods for so many, then one step at a time, large, inside him. **The home** (`OrbiHouseholdTools`): how many, how much, up and down.
+- **What is open inside him** (`OrbiResource`, `model.open(_:from:starts:)`, `close()`; `OrbiInsideStack`): "when I click on a resource … it is like I don't go out of the conversation and he stays there on the
+  bottom right". One large card over the conversation, which stays behind it and is where it was afterwards. The breathing circle and the bank's cards (`OrbiPractice`), a guided rest, a video or a sound
+  (`OrbiMediaView`: play, pause, fifteen seconds back and on, the line of time; the whole screen only when asked), an article (`OrbiReadPage`, counted as read as in the Library), an exercise, a workout with its
+  questions at the end (`OrbiTrainingPage`), a recipe step by step (`OrbiCookPage`; the step is kept). Something opened from it lies over it. None of them can push a page of the app.
+- **He waits in the lower right corner** over it. A tap: he listens, nothing closes or stops. What he answers is one line beside him (a tap goes to it) and his card is the next thing when the resource is closed.
+  Words that need a person close it at once. A `play` with `start` begins by itself, once; while something is open it waits as a card.
+- **Its sound** (`OrbiPlayer`, `SharedSound`): while something plays the microphone opens beside it (`playAndRecord`, mixed) and the sound goes down to 8 %; a YouTube page has no volume on a phone, it is muted and
+  goes on. Alone, the microphone takes the sound for itself as before. A call pauses it and it comes back after. Locked, it stops as the app's other players do (no background audio is declared).
+- **His question** (`OrbiQuestion`, `OrbiAsks`) has the place of his sentence, beside the globe, in large serif words; small strokes for "1 of 3"; under it the answers as pills and the way out. Said or written words answer too. **"How was it?"** stands over the card of what was just
+  used (a minute at least, or to its end): breathing, guided rest, video. A workout has asked it itself, a read is not asked.
+- **One thing is one large card** (`OrbiBigCard`), two are two; more wait behind "See n more" (`OrbiPile`), whatever acts they came with. What was written is never held back.
+- **The conversation by voice** (owner, 2026-12-24: "an ambient voice mode … I don't want to click again and again on talking"). One tap, or opening him by voice, starts it; then it goes on by itself.
+  - **Where he is**: large in the middle only before the first message. Later the conversation keeps its place, its cards stay usable, and their words grow at its end (`OrbiLiveTurn`) with him under them. Once
+    they scrolled away nothing pulls them back: he waits in the lower right corner with what he hears or answered beside him; a tap goes to the end.
+  - **Turns** (`SpokenTurns`, `LiveSpeech(turns: true)`; the check-in's own ear is unchanged): the microphone stays open; 1.4 s of rest ends a turn, 2.5 s after "and", a comma, a number, "I want". An "um" is
+    no turn. Each turn settles the recogniser and begins the five minutes again; a word begun at that moment is kept, one handed over never comes twice.
+  - **Joined**: said while he still thinks, it belongs to the same sentence (`model.add`): the question is asked again with all of it, the first answer is dropped before anything of it is done. Each time
+    counts one of the 60. Said after his answer, it is the next turn. With no network the words wait for "Try again" or for the next words; nothing is sent by itself.
+  - **Settled on the phone** (`OrbiSpoken`, `OrbiInView`), only when it is all they said: yes, no, the nth (an answer to tap, else a workout, a read, an action or the one thing), close, next, back (a recipe's
+    steps), pause. The rest goes to him; `recent` names what he offered, in its order. A spoken yes needs exactly one thing that waits, standing there as it is before they began to speak. What was paid takes a
+    finger (no way back), and so do a letter and every consent.
+  - **When he does not listen** (`OrbiVoiceMode`, `OrbiTalk`): a tap pauses, another resumes; 60 s without a word and he rests; over something that sounds he rests by himself (a tap: one turn over it) and goes on
+    when it is closed; the same behind the camera, the last 24 hours, a consent. Over at once when he closes, the app is left, a call takes the microphone, the keyboard opens. With VoiceOver one tap is one turn.
+    A small line says "Listening", "Paused", or what a tap does. The screen stays lit while he listens.
+  - **Called from a widget** (`OrbiCall`): the call may come before the app is in front (a cold start, the locked screen, Face ID). It is kept until the app is active and the choice about Claude is settled, then
+    he listens, in the conversation under way when there is one. A microphone that does not open the first time is tried once more after half a second.
+  - The sound stays on the phone, as before; only the words go to him. A phone without live words keeps tap to talk and says so. He answers in writing.
 - **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.
 - Screenshots: `orbi-empty` (the opening), `-listening`, `-cards`, `-many`, `-photo`, `-menu`, `-kitchen`, `-shopping`, `-shopping-left`, `-workout`, `-answer`, `-offers`, `-plan`, `-days`, `-message`,
-  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`. Tests: `Tests/Core/OrbiLookTests.swift`.
+  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`, `-question`, `-play`, `-inside`, `-voice`, `-away`; by hand only (the workflow's list is at its length limit): `-cooking`, `-reading`. Tests: `Tests/Core/OrbiLookTests.swift`, `OrbiInsideTests.swift`, `OrbiVoiceTests.swift`, `SpokenCheckinTests.swift` (the ear), `Tests/Services/OrbiJoinTests.swift`.
 
 - **The last 24 hours** (`OrbiModel.log`, `clearLog()`): on this phone only, in a file unreadable while it is locked and in no backup; an entry goes after 24 hours (when Orbi or the app
   opens) and all of it at sign-out. Newest first: `log.shown(now:)`. `done[].kind` is the act's name, for the colour. Never in it: a photo, words a barrier stopped, anything of the ache form but
   "Something in your body". The end of it goes with the first words of a new conversation, eight turns in all.
 - Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
   link opens Orbi over it.
-- Tests of the acts: `Tests/Core/OrbiTests.swift`, `OrbiBrainTests.swift`, `OrbiShopTests.swift`.
+- Tests of the acts: `Tests/Core/OrbiTests.swift`, `OrbiBrainTests.swift`, `OrbiShopTests.swift`, `OrbiExploreTests.swift`.
 - **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): Orbi runs on Claude; without a yes there is no Orbi. The probe
   answers `{open, choice}`; the middle button opens Orbi when `open`, or when `choice` and the member has not answered. The page comes
   before the microphone: "I agree, let's start" or "Not now" (recorded as no; Orbi closes, the check-in talk stays). A yes that cannot be

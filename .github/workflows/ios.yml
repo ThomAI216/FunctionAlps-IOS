@@ -79,7 +79,7 @@ jobs:
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: bash Scripts/install_xcodegen.sh
 
       - name: Generate project
         run: |
@@ -252,7 +252,7 @@ jobs:
       - name: Install tools
         if: steps.claim.outcome == 'success'
         run: |
-          brew install xcodegen
+          bash Scripts/install_xcodegen.sh
           gem install bundler
           bundle install
 

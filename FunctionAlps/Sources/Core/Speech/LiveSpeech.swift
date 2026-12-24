@@ -5,6 +5,7 @@ import Observation
 /// Orbi's ear for the check-in: the words arrive while the member talks, written down by the phone itself.
 /// On a phone that cannot, `SpeechDictation` records as before and the words arrive once, at the end.
 /// It listens only after a tap, and stops by itself after a long silence, after five minutes, and when the app is left.
+/// In a conversation (`turns`) the microphone stays open instead: each rest in the talk hands a turn over (`onTurn`), and the five minutes begin again.
 @MainActor
 @Observable
 final class LiveSpeech {
@@ -25,15 +26,30 @@ final class LiveSpeech {
     /// The talk is over. Empty when nothing was heard.
     var onFinal: (String) -> Void = { _ in }
 
+    /// In a conversation: a turn, and when its first word was heard.
+    var onTurn: (String, Date) -> Void = { _, _ in }
+    /// In a conversation: no word for `silence`.
+    var onSilence: () -> Void = {}
+    /// The microphone is closed: asked to, taken by a call or another app, or it could not open. `recorder`: this phone cannot write live words down.
+    enum End: Sendable { case asked, cut, refused, recorder }
+    var onEnd: (End) -> Void = { _ in }
+
     /// How long the talk rests before it counts as a pause, and before the microphone closes by itself.
     static let breath: Duration = .milliseconds(1100)
     static let silence: Duration = .seconds(30)
+    static let secondTry: Double = 0.5
 
     private let recorder: SpeechDictation
     private let askMicrophone: @Sendable () async -> Bool
     private let findListener: @Sendable () async -> (any SpeechListener)?
     private let breath: Duration
     private let silence: Duration
+    private let turns: Bool
+    /// For the tests: a rest of the talk, times this.
+    private let pace: Double
+    private var talk = SpokenTurns()
+    /// The first word of what is being said.
+    private var since: Date?
     private var listener: (any SpeechListener)?
     private var resting: Task<Void, Never>?
     private var limit: Task<Void, Never>?
@@ -42,12 +58,14 @@ final class LiveSpeech {
     /// What is still being heard goes nowhere (`drop`).
     private var dropped = false
 
-    init(recorder: SpeechDictation, breath: Duration = LiveSpeech.breath, silence: Duration = LiveSpeech.silence,
+    init(recorder: SpeechDictation, breath: Duration = LiveSpeech.breath, silence: Duration = LiveSpeech.silence, turns: Bool = false, pace: Double = 1,
          askMicrophone: @escaping @Sendable () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
          findListener: @escaping @Sendable () async -> (any SpeechListener)? = { await SpeechListeners.best(ConsentLogic.locale()) }) {
         self.recorder = recorder
         self.breath = breath
         self.silence = silence
+        self.turns = turns
+        self.pace = pace
         self.askMicrophone = askMicrophone
         self.findListener = findListener
         recorder.onFinal = { [weak self] words in
@@ -69,6 +87,22 @@ final class LiveSpeech {
         if preparing || transcribing { return }
         if listening { stop() } else { Task { await start() } }
     }
+
+    /// The microphone is open, or opening, or closing.
+    var busy: Bool { preparing || listening || transcribing }
+
+    /// "Done": the turn ends now, and he goes on listening.
+    func finishTurn() { if turns, live { cut() } else { stop() } }
+
+    /// What was said since the last turn is forgotten; he goes on listening.
+    func forget() {
+        guard turns, live else { drop(); return }
+        _ = talk.cut()
+        settle()
+    }
+
+    /// Something happened that is worth their time: the silence is counted anew.
+    func stir() { if turns, live, text.all.isEmpty { rest(true) } }
 
     /// Ends the talk; what was said is kept.
     func stop() {
@@ -110,24 +144,33 @@ final class LiveSpeech {
             guard mine == token else { return }
             preparing = false
             problem = String(localized: "track.voice.micDenied", defaultValue: "The microphone isn't allowed. You can enable it in Settings, or type your answer.")
+            onEnd(.refused)
             return
         }
         let found = await findListener()
         guard mine == token else { return }
         text = SpokenText()
+        talk = SpokenTurns()
+        since = nil
         onStart()
-        guard let found else { preparing = false; record(); return }
+        guard var found else { preparing = false; record(); return }
         do {
-            let words = try await found.listen()
+            let words: AsyncThrowingStream<Heard, any Error>
+            do { words = try await found.listen() } catch where turns {
+                // Just called from the locked screen, the phone may not give the microphone yet: once more, a moment later.
+                Log.data.error("speech.early: \(String(describing: error), privacy: .public)")
+                try? await Task.sleep(for: .seconds(Self.secondTry * pace))
+                let next = await findListener()
+                guard mine == token else { return }
+                if let next { found = next }
+                words = try await found.listen()
+            }
             guard mine == token else { await found.stop(); return }
             preparing = false
             listener = found
             live = true
             rest(true)
-            limit = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(SpeechDictation.storySeconds))
-                if !Task.isCancelled { self?.stop() }
-            }
+            startLimit()
             Task { await follow(words) }
         } catch {
             Log.data.error("speech.start: \(String(describing: error), privacy: .public)")
@@ -137,14 +180,51 @@ final class LiveSpeech {
         }
     }
 
-    private func record() { if !recorder.listening { recorder.toggle() } }
+    private func record() {
+        if turns { onEnd(.recorder) }
+        if !recorder.listening { recorder.toggle() }
+    }
+
+    private func startLimit() {
+        limit?.cancel()
+        limit = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(SpeechDictation.storySeconds))
+            guard !Task.isCancelled, let self else { return }
+            if turns { cut() } else { stop() }
+        }
+    }
+
+    // MARK: Turns
+
+    /// Hands over what was said since the last turn; the microphone stays open.
+    private func cut() {
+        let words = talk.cut(), began = since ?? Date()
+        settle()
+        if SpokenTurns.isTurn(words) { onTurn(words, began) }
+    }
+
+    private func settle() {
+        text = SpokenText()
+        since = nil
+        startLimit()
+        rest(true)
+        let listener = self.listener
+        Task { await listener?.turn() }
+    }
+
+    private func take(_ heard: Heard) {
+        guard turns else { text.take(heard); return }
+        talk.take(heard)
+        if text.all.isEmpty, !talk.text.all.isEmpty { since = Date() }
+        text = talk.text
+    }
 
     private func follow(_ words: AsyncThrowingStream<Heard, any Error>) async {
         var failed = false
         do {
             for try await heard in words where !dropped {
                 let before = text.all
-                text.take(heard)
+                take(heard)
                 guard text.all != before else { continue }
                 onWords(text.all)
                 if live { rest(true) }
@@ -161,9 +241,16 @@ final class LiveSpeech {
         live = false
         finishing = false
         listener = nil
-        if dropped { dropped = false; text = SpokenText(); return }
+        if dropped { dropped = false; text = SpokenText(); onEnd(.asked); return }
         // The phone could not after all, and nothing was lost yet: the recording takes over.
         if failed, cutShort, text.all.isEmpty { record(); return }
+        if turns {
+            let words = text.all, began = since ?? Date()
+            text = SpokenText()
+            if SpokenTurns.isTurn(words) { onTurn(words, began) }
+            onEnd(cutShort ? .cut : .asked)
+            return
+        }
         if text.all.isEmpty { problem = String(localized: "food.voice.empty", defaultValue: "No speech detected · try again.") }
         onFinal(text.all)
     }
@@ -173,6 +260,7 @@ final class LiveSpeech {
         resting?.cancel()
         guard on else { resting = nil; return }
         let breath = self.breath, silence = self.silence
+        if turns { restInConversation(); return }
         resting = Task { [weak self] in
             try? await Task.sleep(for: breath)
             guard !Task.isCancelled, let self else { return }
@@ -180,6 +268,23 @@ final class LiveSpeech {
             try? await Task.sleep(for: silence)
             guard !Task.isCancelled else { return }
             stop()
+        }
+    }
+
+    /// First the end of a turn, then, with no word at all, the end of his patience.
+    private func restInConversation() {
+        let said = text.all, silence = self.silence
+        let wait: Duration = .seconds(SpokenTurns.rest(after: said) * pace), goesOn = SpokenTurns.goesOn(said), breath = self.breath
+        resting = Task { [weak self] in
+            // They are not done: what they said so far may show already.
+            if goesOn {
+                try? await Task.sleep(for: breath)
+                guard !Task.isCancelled else { return }
+                self?.onPause(said)
+            }
+            try? await Task.sleep(for: SpokenTurns.isTurn(said) ? (goesOn ? max(.zero, wait - breath) : wait) : silence)
+            guard !Task.isCancelled, let self else { return }
+            if SpokenTurns.isTurn(said) { cut() } else { onSilence() }
         }
     }
 

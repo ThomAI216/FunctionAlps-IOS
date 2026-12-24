@@ -62,12 +62,16 @@ enum OrbiResult: Sendable, Equatable {
     case cook(OrbiCook, RecipeCard)
     /// A recipe read on a photo: kept as their own after a yes.
     case written(RecipeRead)
+    /// One thing, done here.
+    case play(OrbiPlay, OrbiPlayable)
 }
 
 /// Orbi's own words of one turn.
 struct OrbiWords: Sendable, Equatable {
     var say: String?
-    var ask: String?
+    /// His question, with its answers to tap.
+    var asks: OrbiAsk?
+    var ask: String? { asks?.text }
     /// Easy · Medium · Hard under the question.
     var effort = false
     /// "Write to your practitioner" under the sentence.
@@ -116,6 +120,10 @@ struct OrbiWork: Sendable, Equatable {
 /// The thread, apart from the microphone, the network and the services.
 struct OrbiConversation: Sendable, Equatable {
     private(set) var items: [OrbiItem] = []
+    /// Since when a card waits for its yes, as it stands now.
+    private var asked: [String: Date] = [:]
+    /// The exploration under way.
+    private(set) var thread: OrbiThread?
     private var number = 0
     private var cards = 0
 
@@ -129,13 +137,20 @@ struct OrbiConversation: Sendable, Equatable {
     mutating func said(_ text: String, stopped: Bool = false) {
         // Once the member speaks again, the quick answers of the last question are gone.
         for i in items.indices {
-            if case .orbi(let n, var words) = items[i], words.effort {
+            if case .orbi(let n, var words) = items[i], words.effort || words.asks?.choices.isEmpty == false {
                 words.effort = false
+                words.asks?.choices = []
                 items[i] = .orbi(number: n, words: words)
             }
         }
         items.append(.member(number: next(), text: text, stopped: stopped))
     }
+
+    /// A sentence of the phone's own, without the server.
+    mutating func says(_ words: String) { items.append(.orbi(number: next(), words: OrbiWords(say: words))) }
+
+    /// What the server's reply makes of the exploration.
+    mutating func explored(_ reply: OrbiReply, said: String) { thread = OrbiThread.next(thread, said: said, reply: reply) }
 
     mutating func fixed(_ reply: CoachReply) { items.append(.fixed(number: next(), reply: reply)) }
 
@@ -165,7 +180,7 @@ struct OrbiConversation: Sendable, Equatable {
         }
         items += new
         if reply.say != nil || reply.ask != nil || reply.referral {
-            let words = OrbiWords(say: reply.say, ask: reply.ask, effort: workout && reply.ask != nil, referral: reply.referral)
+            let words = OrbiWords(say: reply.say, asks: reply.asks, effort: workout && reply.asks?.choices.isEmpty == true, referral: reply.referral)
             items.append(.orbi(number: next(), words: words))
         }
         return work
@@ -188,8 +203,19 @@ struct OrbiConversation: Sendable, Equatable {
 
     var allCards: [OrbiCard] { items.compactMap { if case .card(let card) = $0 { card } else { nil } } }
 
-    mutating func set(_ ref: String, state: OrbiCard.State? = nil, result: OrbiResult? = nil) {
+    /// What waits for a yes, and since when it stands there as it is.
+    var waiting: [(card: OrbiCard, since: Date)] { allCards.filter { $0.state == .asks }.map { ($0, asked[$0.ref] ?? .distantPast) } }
+
+    /// They went on talking before he answered: it is one sentence.
+    mutating func reword(said text: String, stopped: Bool = false) {
+        guard case .member(let n, _, _) = items.last else { return }
+        items[items.count - 1] = .member(number: n, text: text, stopped: stopped)
+    }
+
+    mutating func set(_ ref: String, state: OrbiCard.State? = nil, result: OrbiResult? = nil, now: Date = Date()) {
         guard let i = index(ref), case .card(var card) = items[i] else { return }
+        // Asked anew, or what it asks has changed.
+        if state == .asks || (card.state == .asks && result != nil && result != card.result) { asked[ref] = now }
         if let state { card.state = state }
         if let result { card.result = result }
         items[i] = .card(card)
@@ -215,9 +241,22 @@ struct OrbiConversation: Sendable, Equatable {
         var list: OrbiShopList?
         if case .shopping(let shop) = card.act.payload { list = shop.list }
         if case .shopList(let now) = card.result { list = now }
-        guard let list else { return about(card.act) }
+        guard let list else { return shown(card.result) ?? about(card.act) }
         let people = list.ask.people.map { ", \($0) people" } ?? ""
         return (card.state == .asks ? "list proposed, waits for a yes" : "list put on the groceries") + ": from \(list.ask.from), \(list.ask.days) days" + people
+    }
+
+    /// What he offered, by name, so that "the breathing one" can be found again.
+    private static func shown(_ result: OrbiResult) -> String? {
+        let names: [String]
+        switch result {
+        case .workouts(let list): names = list.map(\.title)
+        case .articles(let list): names = list.map(\.title)
+        case .bank(let list): names = list.map(\.title)
+        case .recipes(let list): names = list.map(\.title)
+        default: return nil
+        }
+        return "shown: " + String(names.enumerated().map { "\($0.offset + 1) \($0.element)" }.joined(separator: "; ").prefix(110))
     }
 
     static func about(_ act: OrbiAct) -> String {
@@ -235,6 +274,7 @@ struct OrbiConversation: Sendable, Equatable {
         case .shopping(let shop): shop.step.rawValue
         case .cook(let cook): cook.title
         case .mealFix(let fix): fix.name
+        case .play(let play): play.title
         default: nil
         }
     }

@@ -51,7 +51,7 @@ jobs:
 
       - name: Generate project
         run: |
-          brew install xcodegen
+          . Scripts/install_xcodegen.sh
           printf 'DEVELOPMENT_TEAM = \n' > Config/Local.xcconfig
           xcodegen generate
 
@@ -88,22 +88,16 @@ jobs:
 
       - name: Shoot
         env:
-          # "[checkin-screens]" in the message (or set = checkin by hand): only the daily check-in set, a few minutes.
           # "[food-screens]": only the food pages and Trends.
           ONLY_FOOD: ${{ (contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]')) && '1' || '0' }}
-          # "[home-screens]": only Home, Trends and the signals (the food set alone takes most of the 45 minutes).
           ONLY_HOME: ${{ contains(github.event.head_commit.message, '[home-screens]') && '1' || '0' }}
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
-          # "[widget-screens]": only the Home Screen widgets, and the pages they open.
           ONLY_WIDGETS: ${{ contains(github.event.head_commit.message, '[widget-screens]') && '1' || '0' }}
-          # "[kitchen-screens]": the plan, the groceries, the kitchen and the recipes.
           ONLY_KITCHEN: ${{ contains(github.event.head_commit.message, '[kitchen-screens]') && '1' || '0' }}
-          # "[workout-screens]": only the workout pages, the shortest set.
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
           BUNDLE=com.functionalps.patient
-          # The screens are "in the morning": pick the whole-hour zone where it is 9 o'clock now.
           H=$(date -u +%H); N=$(( (9 - 10#$H + 24) % 24 ))
           if [ "$N" -le 14 ]; then TZONE="Etc/GMT-$N"; else TZONE="Etc/GMT+$(( 24 - N ))"; fi
           echo "Time zone for the app: $TZONE"
@@ -151,7 +145,7 @@ jobs:
             shootfr 55b-about-score-six-fr signal-about-score-six 13
           }
           if [ "$ONLY_WIDGETS" = "1" ]; then
-            for page in small medium medium-2 large large-2 large-3 lock; do PAGE=$page shootfr "w-$page-fr" widgets 9; done
+            for page in small medium large lock; do PAGE=$page shootfr "w-$page-fr" widgets 9; done
             for page in small medium large; do PAGE=$page shoot "w-$page" widgets 9; done
             shootfr w-app-orbi-fr orbi-ask 12
             shootfr w-app-supplements-fr orbi-supplements 12
@@ -338,7 +332,6 @@ jobs:
             about
             ls -la shots; exit 0
           fi
-          # The editorial Home at its four moments, the quick check-in (light, dark) and the two workout pages (2026-12-22). First in the list, so
           # they are there even when a later scene fails.
           shoot 00a-home-morning today 13
           shootfr 00a-home-morning-fr today 13
@@ -359,7 +352,6 @@ jobs:
           shoot 00g9-dawn checkin-dawn 13
           shoot 00g9-noon checkin-noon 13
           shoot 00g9-night checkin-night 13
-          # The morning told to Orbi: he offers it, the cards arrive while the member talks, the end.
           shoot 00g6-talk-offer talk-offer 12
           shoot 00g7-talk-live talk-live 12
           shoot 00g8-talk-over talk-over 12
@@ -391,6 +383,11 @@ jobs:
           shootfr 00o7l-orbi-message-fr orbi-message 14
           shootfr 00o7m-orbi-days-fr orbi-days 14
           shootfr 00o7n-orbi-history-fr orbi-history 14
+          shootfr 00o8a-orbi-question-fr orbi-question 14
+          shootfr 00o8b-orbi-play-fr orbi-play 14
+          shootfr 00o8c-orbi-inside-fr orbi-inside 14
+          shootfr 00o8d-orbi-voice-fr orbi-voice 14
+          shootfr 00o8e-orbi-away-fr orbi-away 14
           shoot 00o6-orbi-choice orbi-choice 14
           shootfr 00o6-orbi-choice-fr orbi-choice 14
           shoot 00g3-morning-rest morning-bottom 13
@@ -411,7 +408,6 @@ jobs:
           shoot 00k6-movement-review movement-review 12
           shootfr 00l-home-midday-fr home-midday 13
           shootfr 00m-feel-fr feel 12
-          # The daily functional check-in (2026-11-10): Home's glass, last night on the dial and from a ring, the
           # sliders, the stool card, the Bristol chart, the red-flag card with the voice note.
           shoot 01-today today 12
           shoot 30-checkin-sleep checkin-sleep 10
@@ -588,7 +584,7 @@ jobs:
 
       - name: Generate project
         run: |
-          brew install xcodegen
+          . Scripts/install_xcodegen.sh
           printf 'DEVELOPMENT_TEAM = \n' > Config/Local.xcconfig
           xcodegen generate
 

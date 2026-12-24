@@ -29,14 +29,13 @@ private struct FuelClockModifier: ViewModifier {
             content
                 .environment(clock)
                 .background {
-                    TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase != .active)) { timeline in
+                    TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion || !onScreen || scenePhase == .background)) { timeline in
                         Color.clear.onChange(of: timeline.date) { _, now in clock.now = now }
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
                 .modifier(OnScreenModifier(visible: $onScreen))
-                .onDisappear { onScreen = false }
         }
     }
 }

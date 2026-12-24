@@ -60,7 +60,7 @@ final class SpeechDictation: NSObject {
         listening = false
         recorder?.delegate = nil
         recorder?.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        SharedSound.closeMicrophone()
         cleanUp()
     }
 
@@ -76,9 +76,7 @@ final class SpeechDictation: NSObject {
             return
         }
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .default)
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            try SharedSound.openMicrophone()
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("meal-\(UUID().uuidString).m4a")
             // AAC mono at 16 kHz: what Whisper wants, and ~200 KB per minute in the JSON body.
             let settings: [String: Any] = [
@@ -108,7 +106,7 @@ final class SpeechDictation: NSObject {
         guard listening, let rec = recorder, let url = fileURL else { return }
         rec.stop()
         listening = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        SharedSound.closeMicrophone()
         defer { cleanUp() }
         guard let data = try? Data(contentsOf: url), data.count > 2_000 else {
             error = String(localized: "food.voice.empty", defaultValue: "No speech detected · try again.")

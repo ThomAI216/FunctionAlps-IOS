@@ -11,53 +11,39 @@ struct OrbiWidgetsShowcase: View {
             LinearGradient(colors: [Color(hex: 0xC9D8CF), Color(hex: 0x8FA9A0), Color(hex: 0x51706A)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             Group {
                 switch page {
-                case "medium": column(["07:00", "08:05", "13:00", "17:30"], medium)
-                case "medium-2": column(["20:00", "21:30"], medium)
-                case "large": column(["07:00", "08:05"], large)
-                case "large-2": column(["13:00", "17:30"], large)
-                case "large-3": column(["20:00", "closed"], large)
+                case "medium": column(["07:00", "13:00", "20:00"], medium)
+                case "large": column(["13:00", "20:00"], large)
                 case "lock": lock
-                default: small
+                default: LazyVGrid(columns: [GridItem(.fixed(158), spacing: 22), GridItem(.fixed(158))], spacing: 22) {
+                    ForEach(["07:00", "08:05", "13:00", "16:00", "18:00", "23:00"], id: \.self) { small(Self.face($0)) }
+                }
                 }
             }
-            .padding(.top, 20)
         }
     }
 
-    private var small: some View {
-        LazyVGrid(columns: [GridItem(.fixed(158), spacing: 22), GridItem(.fixed(158))], spacing: 22) {
-            ForEach(["07:00", "08:05", "13:00", "17:30", "20:00", "21:30"], id: \.self) { clock in
-                let face = Self.face(clock)
-                card(face, width: 158, height: 158) { OrbiSmallView(face: face) }
-            }
-        }
-    }
-
-    private func medium(_ face: OrbiFace) -> some View { card(face, width: 338, height: 158, wide: true) { OrbiMediumView(face: face) } }
+    private func small(_ face: OrbiFace) -> some View { card(face, width: 158, height: 158) { OrbiSmallView(face: face) } }
+    private func medium(_ face: OrbiFace) -> some View { card(face, width: 338, height: 158) { OrbiMediumView(face: face) } }
     private func large(_ face: OrbiFace) -> some View { card(face, width: 338, height: 354) { OrbiLargeView(face: face) } }
 
     private func column(_ clocks: [String], _ view: @escaping (OrbiFace) -> some View) -> some View {
         VStack(spacing: 20) { ForEach(clocks, id: \.self) { view(Self.face($0)) } }
     }
 
-    private func card(_ face: OrbiFace, width: CGFloat, height: CGFloat, wide: Bool = false, @ViewBuilder content: () -> some View) -> some View {
+    private func card(_ face: OrbiFace, width: CGFloat, height: CGFloat, @ViewBuilder content: () -> some View) -> some View {
         content().frame(width: width, height: height)
-            .background { OrbiSky(scene: face.scene, light: OrbiSky.light(wide, face)) }
+            .background { OrbiGroundView(ground: face.ground) }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
     private var lock: some View {
-        VStack(spacing: 40) {
-            ForEach(["07:00", "08:05", "20:00"], id: \.self) { clock in
-                let face = Self.face(clock)
-                VStack(spacing: 14) {
-                    OrbiInlineView(face: face).font(.system(size: 17, weight: .semibold))
-                    HStack(spacing: 14) {
-                        OrbiRectangularView(face: face).frame(width: 172, height: 76)
-                        OrbiCircularView(face: face).frame(width: 76, height: 76).background(Color.white.opacity(0.18), in: Circle())
-                        OrbiPillsView(face: face).frame(width: 76, height: 76).background(Color.white.opacity(0.18), in: Circle())
-                    }
-                }
+        let face = Self.face("08:05")
+        return VStack(spacing: 14) {
+            OrbiInlineView(face: face).font(.system(size: 17, weight: .semibold))
+            HStack(spacing: 14) {
+                OrbiCircularView(face: face).frame(width: 76, height: 76)
+                OrbiRectangularView(face: face).frame(width: 172, height: 76)
+                OrbiPillsView(face: face).frame(width: 76, height: 76).background(Color.white.opacity(0.18), in: Circle())
             }
         }
         .foregroundStyle(Color.white)
