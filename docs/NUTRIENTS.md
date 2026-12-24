@@ -339,3 +339,32 @@ Both read `member_nutrients` for the day; the overall number on the page stays t
 
 Rows are sorted by share, lowest first, then measured without a share, then no data. The day's mean on a family page is
 `NutrientShelf.share` (each share capped at 100, no data left out). The omega-3 / omega-6 figures stand on the fatty acids page.
+
+## Every nutrient drawn, and the fields they float in (2026-12-24, after build 92)
+
+**One drawing for every nutrient**, balls and bars (`NutrientModel`): each atom but hydrogen a ball (carbon small, the others large, with their
+letter where there is room), each bond a bar. `NutrientStructures.drawing(for:)` takes the database's key or the catalogue's.
+
+| Drawn as | How many | Where |
+|---|---|---|
+| Its own structure | 96 molecules (89 nutrients under their own key, 7 that only stand for a sum) | `NutrientSkeletonData`, source in `tools/molecules/structures.tsv` |
+| Its element with its electron shells | 19 minerals | `NutrientStructures.elements` |
+| One molecule standing for several counted together | 25 sums, forms and totals (saturated fat → palmitic acid, polyols → sorbitol, 18:1 trans → elaidic acid…) | `NutrientStructures.standsFor`; the page says "Drawn here: …" |
+| A mark | 8: energy twice, two ratios, protein, fat, carbohydrate, ash | `NutrientStructures.marks` |
+
+`tools/molecules/build.py` checks each drawing against its SMILES (stereochemistry included) and its formula, and lays out a new one
+(`--write`, needs `pip install rdkit`). ChEBI writes some aromatic nitrogens without their hydrogen; the two concerned (tryptophan, theobromine)
+carry it in the table. Vitamin K2 is MK-4, folate is folic acid, B12 is cyanocobalamin (its layout is our own: RDKit tangles it).
+
+**The fields** (`NutrientFieldCast` who, `NutrientFieldLayout` where, `NutrientFieldView` the one canvas):
+
+- the micronutrients page floats 73: all vitamins, 19 minerals, 8 fatty acids, 20 amino acids, 6 carotenoids, 7 compounds. Not there, but on
+  their family's page: the finer forms of a nutrient that floats already (tocotrienols, D2, single saturated acids… `finerForms`);
+- a family's page floats all of its members (23, 19, 28, 20, 6, 7); a card floats 6 to 9 of its own behind its words;
+- nobody is dropped, cut or laid on another: the whole field is made smaller until the last one has its room; the title is kept clear. On a card
+  what comes under the words is at 8 % white, so that they keep 4.5 to 1.
+- 24 pictures a second (15 on a card), half of it in Low Power Mode, at rest off screen, in the background and with Reduce Motion
+  (`LivingClock`). Laid out once a size and kept.
+
+Each row of a family's page carries the nutrient's own model (64 by 56 points, a long chain lying from corner to corner). Every nutrient's page
+has the same order: its model, large and alive; today against the reference; the days before; what brought it; what it is.
