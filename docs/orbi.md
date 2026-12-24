@@ -134,31 +134,44 @@ lives with the router: opening a page keeps it, the middle button brings it back
 
 - `Core/Orbi/`: `OrbiModels` (request, reply; unknown acts skipped), `OrbiPayload` (what the ★ acts carry), `OrbiLog` (the last 24 hours), `OrbiConversation` (the thread, refs, `recent`, history, folding),
   `OrbiDayEntry` (act → today's day), `OrbiTip` (the approved words), `OrbiAche` (the form, its message, the mobility rule).
-- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers, +Kitchen, +Answers, +KitchenPhoto) does each act through the existing services; the views draw the cards.
+- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers, +Kitchen, +Answers, +KitchenPhoto, +Hearing, +Inside, +Shopping) does each act through the existing services; the
+  views only show it (see "The page").
 - **Undo**: meal (deleted), drink (removed), workout/moment (today as before), check-in (the earlier answers), note, supplement,
-  action, an accepted plan, an added workout or routine. An answer moved by hand on a card is never overwritten.
-- **Plan and message wait**: nothing of a plan is saved before "Yes, change it"; a message only opens in the composer.
+  action, an accepted plan, an added workout or routine, a shopping list put on the week's. An answer moved by hand on a card is never overwritten.
+- **Plan, days, money, a shopping list and a letter wait**: nothing is saved before the yes, and the letter leaves only by its own "Send".
 - **Barriers on the phone**: emergency, self-harm, eating disorder → fixed answer, never sent. An ordinary ache is sent (the server
   answers `discomfort`). The ache form's answers are in no history, no `recent`, no model; only "Send to my team" sends them.
-- Earlier cards fold to one line when the member speaks again.
-- **The ★ cards have no design yet**: `OrbiFallbackCard` shows them plainly and calls everything the model can do. For the real ones: `card.result` (`OrbiResult`)
-  holds the content, `card.state` how it stands; buttons under a card use a key and read `added`, `busy`, `offerErrors` with it, `takeOff(key)` takes them back:
-  `ref|list|<recipe>`, `ref|plan|<recipe>`, `ref|pantry`, `ref|sent`.
+- **Everything happens inside him** (owner, 2026-12-24: "tout doit pouvoir se passer à l'intérieur de lui"). No card sends the member to a page to do something. A page opens when they ask to
+  see one (`open`), or by a quiet "see the page" once it is done. What needs a screen of its own opens **over** Orbi and closes back on him: `model.cover` (`OrbiCover`: an article, a
+  supplement's label, cooking ahead, a workout). "Show me my shopping list" shows it here (`openList`).
+- Under a card a key says how an offer stands: `added`, `busy`, `offerErrors`, taken back with `takeOff(key)` (`ref|list|<recipe>`, `ref|plan|<recipe>`, `ref|pantry`, `ref|sent`, `ref|shop`).
 
-  | Card | Calls |
-  |---|---|
-  | recipes | `addMissing(recipe, ref:)`, `putInPlan(recipe, ref:)`, `takeOff(key)` |
-  | a photo | `show(jpeg, words:)` from the camera, then `confirmPhoto(ref, as:)`; for a kitchen `kitchenChoice` = the card that waits for that consent, `.fridge(foods)` = the foods, `keepFoods(ref, names:)`; `sure == false` = ask |
-  | a menu | `take(dish, ref:)` |
-  | a shorter session | `await shortened(short)` → `TrainingRunFlow(session:entryId:)`; nil = open the whole one |
-  | a day, money | `yes(ref)`, `leaveIt(ref)` |
-  | the letter | `reword(ref, words)`, `await letter(ref)` (signed), `sendLetter(ref)`, `leaveIt(ref)` |
+### The page (owner, 2026-12-23 and 24; pictures approved, then two corrections)
+- **Ground**: Home's living ground of the moment he was opened, kept until he closes: light by day, in the evening the night with its stars (`CheckinPaint`, `.livingGround(paint.page)`, as the
+  check-in). Never his own black. Inks come from the ground a piece stands on (`groundInk`): the page's outside a card, white inside one (`OrbiDeepCard` says `.stands(on: .food)`).
+  What opens over him takes `.offGround()`.
+- **One globe** for the whole page (`OrbiSeat`): each part leaves a seat, the globe goes from one to the next. He is large at the opening and while he listens, beside his sentence afterwards.
+- **Opening** (`OrbiOpening`, pure): the greeting of the hour, four things to try (those of the page he was called from first). A tap says it, opens the microphone, or the camera.
+  The microphone may be open already: the opening stays until the first word.
+- **Listening** (`OrbiEar`, pure, on the phone): the words large, those he knows in the colour of their kind, the kind named under them. It says what they speak of, never how it was. Two signals
+  or more = the check-in's squares, filled at each breath by `checkin-extract` (three readings at most, a preview: only Orbi's answer writes). "By hand" = the same squares on their sliders.
+- **A turn** (`OrbiExchange`): what was said, his sentence, then the cards, each on the deep ground of its kind (`OrbiTone`, white words at 4.5 to 1) with its drawing. Several at once = slim cards.
+  Earlier turns fold to one line each and open with a tap; a menu whose dish was taken folds too.
+- **Worked by touch**, on the card: a meal's foods and amounts and "how was it", how many drinks and how much, how long and how hard, each food that came in, until when and for how many, the amount
+  paid, a recipe read for so many, a letter's words. `amend(ref) { $0.count = 3 }` goes the road of "it was three".
+- **Camera** (`OrbiLens`, `OrbiCameraView`): inside the page, one shutter, the photo library second; no permission = said, with Settings, the library still there. Then what he sees, already chosen.
+- **The shopping list** (`OrbiShopping`, a value; `OrbiModel+Shopping`; `OrbiShoppingCard`): a proposal (dishes, lines by aisle, for how many, about what it costs; tick = "I have it", add, remove,
+  one yes "Put it on my list", Undo), then the week's list: what is left to buy, ticked here. "Make a shopping list" under recipes makes one from what they miss.
+- **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.
+- Screenshots: `orbi-empty` (the opening), `-listening`, `-cards`, `-many`, `-photo`, `-menu`, `-kitchen`, `-shopping`, `-shopping-left`, `-workout`, `-answer`, `-offers`, `-plan`, `-days`, `-message`,
+  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`. Tests: `Tests/Core/OrbiLookTests.swift`.
+
 - **The last 24 hours** (`OrbiModel.log`, `clearLog()`): on this phone only, in a file unreadable while it is locked and in no backup; an entry goes after 24 hours (when Orbi or the app
   opens) and all of it at sign-out. Newest first: `log.shown(now:)`. `done[].kind` is the act's name, for the colour. Never in it: a photo, words a barrier stopped, anything of the ache form but
   "Something in your body". The end of it goes with the first words of a new conversation, eight turns in all.
 - Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
   link opens Orbi over it.
-- Screenshots: `orbi-empty`, `orbi-cards`, `orbi-plan`, `orbi-ache`, `orbi-offers`. Tests: `Tests/Core/OrbiTests.swift`.
+- Tests of the acts: `Tests/Core/OrbiTests.swift`, `OrbiBrainTests.swift`.
 - **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): Orbi runs on Claude; without a yes there is no Orbi. The probe
   answers `{open, choice}`; the middle button opens Orbi when `open`, or when `choice` and the member has not answered. The page comes
   before the microphone: "I agree, let's start" or "Not now" (recorded as no; Orbi closes, the check-in talk stays). A yes that cannot be
@@ -185,8 +198,8 @@ func kitchenPhoto(_ jpeg: Data) async -> KitchenRead {
         return .needsYes
     } catch KitchenPhotoError.closed { return .closed } catch { return .failed(await words(error)) }
 }
-// JOIN 2, in openRecipePhoto
-router?.push(.foodLife(.recipePhoto))
+// JOIN 2, in openRecipePhoto: over Orbi, never away from him. Add `case recipePhoto` to OrbiCover and its view to OrbiView.cover.
+ready(ref); cover = .recipePhoto
 // JOIN 3
 func putOnList(_ recipe: OrbiRecipe, key: String) async throws {
     let life = dependencies.foodLife
@@ -198,5 +211,9 @@ func takeOffList(_ key: String) async -> Bool {
     do { _ = try await dependencies.foodLife.setBasket(String(parts[2]), portions: 0); return true } catch { offerErrors[key] = await words(error); return false }
 }
 ```
+**The act `shopping`** (being written on the server): decode it into an `OrbiShopping` (`stage: .proposed`; a line that scales with the people carries its amount and price for one: `qty` for one
+person, `chf` for `people`), add its kind to `OrbiAct.Kind`, `OrbiTone.init`, `OrbiTitles.kind` and `OrbiCardWords.figure`, and in `perform` call `ready(ref, .shopping(list))`. The card, its yes and
+its Undo are there. With `setBasket` on `main`, `putShopping` may put the recipes on the list as such instead of their foods as own lines.
+
 Then, on Orbi's page: when `kitchenChoice` is set, that branch's consent sheet (`photoConsent`, `choosePhotos(true, channel: "orbi")`), and after the yes `confirmPhoto(ref, as: .fridge)`.
 The server needs nothing: `kitchen_seen` is read already (`member_food_names` gives the recipes' name for a food; without it the member's word is compared).
