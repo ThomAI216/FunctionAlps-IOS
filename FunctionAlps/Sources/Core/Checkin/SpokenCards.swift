@@ -13,7 +13,7 @@ enum SpokenCards {
     }
 
     // Written without accents and in lower case, as `normalise` leaves the words.
-    private static let patterns: [(SignalKind, String)] = [
+    static let patterns: [(SignalKind, String)] = [
         (.sleep, #"\b(dormi[rse]?|dors|dort|endormi[rse]?|sommeil|nuits?|reveil\w*|insomni\w*|couchee?|slept|sleep\w*|asleep|nights?|woke|woken|wake|awake|bed)\b"#),
         (.energy, #"\b(energie|energique|fatigue\w*|epuise\w*|creve\w*|vannee?|(suis|sens) (tres |completement |totalement )?videe?|(en|la|ma|pleine) forme|energy|energetic|energi[sz]ed|tired\w*|exhaust\w*|drained|worn out)\b"#),
         (.mood, #"\b(humeur|moral|triste\w*|joyeu\w*|heureu\w*|morose|irritable|enervee?|(suis|sens) (tres |plutot )?contente?|mood|sad|happy|cheerful|grumpy|feeling (down|low)|i feel (down|low))\b"#),

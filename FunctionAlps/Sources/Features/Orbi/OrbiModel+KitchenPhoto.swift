@@ -18,10 +18,10 @@ extension OrbiModel {
     /// JOIN 1: the picture → its foods, through the kitchen's service, its consent first.
     func kitchenPhoto(_ jpeg: Data) async -> KitchenRead { .closed }
 
-    /// JOIN 2: the page that reads a photographed recipe.
+    /// JOIN 2: the reading of a photographed recipe, as a cover over this page (`OrbiCover`). Until it is here, its name finds it.
     func openRecipePhoto(_ ref: String) {
         ready(ref)
-        router?.push(.foodLife(.recipes))
+        offerErrors[ref] = String(localized: "orbi.recipe.tell", defaultValue: "I can't read this recipe for now. Tell me its name, and I'll look for it.")
     }
 
     /// JOIN 3: a recipe's missing foods on this week's list. The service puts the recipe on it less what is at home, also without a plan; until then they

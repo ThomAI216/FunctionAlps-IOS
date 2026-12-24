@@ -39,6 +39,8 @@ enum OrbiResult: Sendable, Equatable {
     /// `gone` were taken off, `added` came in.
     case pantry(added: [String], gone: [String])
     case groceries(added: [String], already: [String])
+    /// A shopping list, to look over or to tick. Nothing of a proposal is written before the member's yes.
+    case shopping(OrbiShopping)
     /// Waits for a yes. Nothing takes it back afterwards: there is no such service.
     case spent(OrbiSpent)
     /// Waits for a yes.

@@ -160,6 +160,27 @@ struct LiveSpeechTests {
         #expect(!speech.listening && !speech.preparing && diary.started == 0)
     }
 
+    @Test("Erased, nothing of the talk goes anywhere, and the next one listens")
+    func erased() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener, breath: .seconds(60))
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("non, pas ça"))
+        await wait { !diary.words.isEmpty }
+        speech.drop()
+        #expect(!speech.listening && speech.text.all.isEmpty)
+        await wait { !speech.transcribing }
+        #expect(diary.final == nil && speech.error == nil && listener.closed)
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("un café"))
+        await wait { diary.words.count > 1 }
+        speech.toggle()
+        await wait { diary.final != nil }
+        #expect(diary.final == "un café")
+    }
+
     @Test("Leaving ends the talk and keeps its words")
     func left() async {
         let listener = FakeListener()
