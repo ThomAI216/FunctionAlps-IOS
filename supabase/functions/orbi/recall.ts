@@ -52,7 +52,7 @@ export function memoryAct(act: Act, input: Input, known: Knowledge | null): { ac
       return picked[0] && text ? { act: { type: "memory", do: "correct", id: picked[0].id, text, was: picked[0].text }, say: null } : { act: null, say: WORDS.notKnown[input.lang] }
     }
     default: {
-      const parts = knownParts(known, input.lang)
+      const parts = knownParts(known, input.lang, new Map(input.drinks.map((d) => [d.id, d.name])))
       return parts.length > 0 ? { act: { type: "memory", do: "read", parts }, say: WORDS.known[input.lang] } : { act: null, say: WORDS.knowsNothing[input.lang] }
     }
   }

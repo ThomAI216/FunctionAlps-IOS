@@ -36,7 +36,7 @@ function readExercise(r: Raw): Told | null {
     exercise_id: uuid(r.exercise_id) ?? undefined, variation_id: uuid(r.variation_id) ?? undefined, same: r.same === true ? true as const : undefined, more_kg: figure(r.more_kg, -200, 200, false), more_reps: figure(r.more_reps, -100, 100),
   }) as Told
 }
-const readExercises = (raw: unknown) => (Array.isArray(raw) ? raw : []).filter(isObject).map(readExercise).filter((e): e is Told => e !== null).slice(0, MOST)
+export const readExercises = (raw: unknown) => (Array.isArray(raw) ? raw : []).filter(isObject).map(readExercise).filter((e): e is Told => e !== null).slice(0, MOST)
 
 /** What the model wrote down, bounded. Days: the last two weeks, today when none was said. */
 export function readWorkoutLog(a: Raw, ref: string | undefined, today: string): Act | null {
@@ -130,6 +130,12 @@ export async function workoutLogAct(act: Act, input: Input, reads: Reads): Promi
     type: "workout_log", title: act.title ?? (readSay(open?.title, 160) || TITLES[kind][input.lang]), kind, date: day, at: value("at", (v) => parseTime(v, "training")), minutes: value("minutes", (v) => figure(v, 1, 600)), effort: value("effort", (v) => oneOf(EFFORTS, v)),
     exercises: cards, ...(missing.length > 0 ? { missing } : {}), ref: act.ref,
   }) as Act
+}
+
+/** A workout told while they talked, once the paragraph is over: now the library and the last times are looked up. The card keeps its place. */
+export async function toldLog(act: Act, input: Input, reads: Reads): Promise<Act | null> {
+  const { ref, ...own } = act, card = await workoutLogAct({ ...own, exercises: readExercises(own.exercises) } as Act, input, reads)
+  return card && { ...card, ref }
 }
 
 /** The figures that are missing, asked once and never for a card that was corrected. */

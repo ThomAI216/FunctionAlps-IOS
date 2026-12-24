@@ -5,7 +5,7 @@ import { line } from "./say.ts"
 import type { Picked } from "./shopping.ts"
 import { type Speech, speechOf } from "./tongues.ts"
 
-export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 12, recent: 20, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60, plays: 60 }
+export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 12, recent: 20, cards: 30, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60, plays: 60 }
 
 export const WORKOUTS = ["strength", "endurance", "intervals", "match", "yoga", "mobility", "walk", "snack"] as const
 export const MOMENTS = ["breath", "mindful", "journal"] as const
@@ -23,6 +23,8 @@ export const PLACES = ["fridge", "freezer", "cupboard"] as const
 /** Shopping: propose a list, say yes to it by words, and what one does with the list that is there. */
 export const SHOPPING = ["make", "yes", "read", "tick", "untick", "remove", "bought"] as const
 
+/** A card made while they talked, as the phone holds it. */
+export type Card = { ref: string; act: Act; touched: boolean }
 export type Named = { id: string; name: string }
 export type Recent = { ref: string; type: string; about: string }
 export type Act = { type: string; ref?: string } & Record<string, unknown>
@@ -32,7 +34,7 @@ export const PLAYS = ["breath", "nsdr", "video", "workout", "article", "recipe"]
 export type Play = { id: string; name: string; kind: "breath" | "nsdr" | "video"; minutes: number | null }
 export type Choice = { key: string; label: string }
 /** One question, with answers to tap. */
-export type Ask = { text: string; choices: Choice[]; step: number; of: number }
+export type Ask = { text: string; choices: Choice[]; step: number; of: number; /** The card it belongs to, or the place of a new one in `acts`. */ for_ref?: string; for_act?: number }
 export type Input = {
   /** `locale` = the app's, for what comes out of the database; `lang` = the language they speak now, for his words. */
   text: string; locale: "en" | "fr"; lang: Speech; timeZone: unknown; page: string; menu: Menu | null; history: { role: "member" | "orbi"; text: string }[]
@@ -61,6 +63,10 @@ export type Input = {
   proposal: { ref: string; ask: Raw; picks: Picked[] } | null
   /** They changed that list by touch: it is only worked out again, no model is asked. */
   recount: boolean
+  /** While they talk ("live") and when they have finished ("end"), docs/orbi.md; null = as always. `talk` = the paragraph, `part` = which breath of it. */
+  mode: "live" | "end" | null; talk: string; part: number; cards: Card[]
+  /** 5: it shows `looking` and sends the question again; what it sends back of it (look.ts reads it again). */
+  waits: boolean; look: unknown
   /** The page "What Orbi knows" asks for it: no words, no model. */
   known: boolean
 }
@@ -81,7 +87,7 @@ export function validInput(raw: unknown): Input | null {
   const text = said.replace(/"{3,}/g, '"').trim()
   // A photo speaks for itself.
   if (text.length < 2 && !photo && raw.recount !== true && raw.known !== true) return null
-  const version = typeof raw.acts_version === "number" ? Math.min(4, raw.acts_version) : 1
+  const version = typeof raw.acts_version === "number" ? Math.min(5, raw.acts_version) : 1
   const locale = lang(raw.locale), before = (Array.isArray(raw.history) ? raw.history : []).filter(isObject).filter((t) => t.role !== "orbi").slice(-LIMITS.turns).map((t) => line(t.text, LIMITS.turnChars))
   const menu = raw.menu == null ? null : validMenu(raw.menu)
   if (raw.menu != null && !menu) return null
@@ -103,6 +109,9 @@ export function validInput(raw: unknown): Input | null {
       topic: line(raw.thread.topic, 20), step: count(raw.thread.step, 3) ?? 0, asking: raw.thread.asking === true, said: texts(raw.thread.said, 8, 300), shown: texts(raw.thread.shown, 20, 60), key: line(raw.thread.key, 24) || null,
     } : null,
     daySaid: texts(raw.day_said, 20, 160),
-    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true, known: raw.known === true,
+    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true, waits: version >= 5, look: raw.look ?? null,
+    mode: raw.mode === "live" || raw.mode === "end" ? raw.mode : null, talk: line(raw.talk, 60), part: count(raw.part, 999) ?? 1,
+    cards: (Array.isArray(raw.cards_so_far) ? raw.cards_so_far : []).filter(isObject).filter((c) => isObject(c.act) && typeof c.act.type === "string" && line(c.ref, 40)).slice(0, LIMITS.cards)
+      .map((c) => ({ ref: line(c.ref, 40), act: { ...(c.act as Act), ref: line(c.ref, 40) }, touched: c.touched === true })), known: raw.known === true,
   }
 }
