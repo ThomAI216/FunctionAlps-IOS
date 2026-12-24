@@ -6,7 +6,7 @@ The four main pages stand on one ground each, from edge to edge, with no sheet o
 | Page | Colour | Drawing on it |
 |---|---|---|
 | Home, and the check-in | the hour's (below) | by day none; in the evening and at night a few stars, which drift, breathe and now and then glint. Home alone has the mountain, which melts into the ground |
-| Trends | navy, lighter further down, navy coming back in patches | the tide: the score's own under the curve (`LivingTide`, placed by the page, to about 850 points), then half as strong every 400 points from 1000 on |
+| Trends | navy, lighter further down, navy coming back in patches | the tide: the score's own behind the curve (`LivingTide`, placed by the page, `TrendsTop`: from the curve's first points to the way to the explanation, about 650 points down; the ring stays free), then half as strong every 400 points from 840 on |
 | Library | dark green | linked points as a sheet that breathes: strong from the top to about 440, then faint every 760 points |
 | Food | dark red into orange | scattered points with dense clusters at the edges, and the app's own molecules between them; quiet behind the title, half as strong along the left where headings begin |
 
@@ -29,12 +29,19 @@ Nothing stands behind the bar: no band, blur or gradient. Two things happen inst
 - Scrolling page: `.livingGround(.trends)` once, on the content inside the ScrollView, after `steadyWidth()`.
 - A page that does not scroll: the same, on a view that fills the screen. Home's ground without the mountain is the default; only `HomePage` passes `mountain: true`.
 - Home's ground now: `HomeClock.page()` (it keeps the showcase's hour), or `LivingPage.home(at:)`.
-- `LivingTide(height:)` runs past both edges of the screen by itself (`LivingSea.spill`: every row has as many points as it takes, at the same spacing); its highest crest is at its upper edge.
+- `LivingTide(height:)` runs past both edges of the screen by itself (`LivingSea.spill`: every row has as many points as it takes, at the same spacing); it begins softly about 40 points below its upper edge and has faded out at its lower one.
 - `.groundGlass(page)` is a pane; `.groundPane(grey: true)` is the same glass over a neutral grey, for things in several colours (`FoodDayCard`); `.groundPane()` and `.stands(on:)` (`GroundInk.swift`) are for small words and shared pieces.
 
 ## How it is drawn, and how it rests
 - `LivingGroundModifier` reads where the content stands and pushes the colours back by as much, so they are as large as the screen and stand still; the scroll and the page's length go into the shader. One picture dot per point, scaled up.
 - The drawings are separate views at fixed places (`LivingPlan.regions`), in Canvas, a few paths each (`LivingBins`). Off screen they are not there at all.
-- `LivingClock` gives the time, 12 times a second (the mountain 8, and only at the hours with clouds). It stops off screen, under another page or tab, in the background, with Reduce Motion and in Low Power Mode; the last two show one still moment.
+- `LivingClock` gives the time, 12 times a second (the mountain 8, and only at the hours with clouds). In Low Power Mode it slows to 7.5 (`LivingPace`) and never stops (owner, 2026-12-24). It rests scrolled away and in the background; Reduce Motion shows one still moment.
+
+### Whatever is on screen moves (after build 92, where grounds stood still at times)
+- **Low Power Mode** used to freeze every ground; that is the "maybe it needs to charge". It is only a slower pace now.
+- **`OnScreenModifier` speaks when its answer changes**, and a page that comes back from another tab or a pushed page stands where it stood: no answer. A drawing that sets `onScreen = false` in its own `onDisappear` (the instruments and curves of the food cards, `CoverArt`, `SliderOrb`, `MealArt`, `FineMark`, `SignalCurve`…) stayed still until it was scrolled away and back. The modifier now gives its last answer again in `onAppear`.
+- **No `appeared` flag in `LivingClock`.** SwiftUI can send `onDisappear` to a page that is still seen (`CaptureView` met it), and then nothing sets the flag again. It is not needed either: a tab or page that is not shown has left the window, and the system draws nothing there. Do not rest a drawing on `onDisappear` alone.
+- **Rest on `scenePhase == .background`, not on `!= .active`**: behind the control centre or a system question the page is still seen.
+- `FineArt` had none of these faults: it starts moving, has no `onDisappear`, and only stops for `!= .active`.
 
 Pictures: `home-dawn`, `home-copper`, `home-noon`, `home-green`, `home-dusk`, `home-night` in the showcase; `-FAPage 2` for further down the page.

@@ -45,10 +45,10 @@ enum LivingPlan {
         return out
     }
 
-    /// The tide of the score is the page's own (`LivingTide`, under the curve, to about 850): these come back further on, all the way down.
+    /// The tide of the score is the page's own (`LivingTide`, behind the curve, to about 650): these come back further on, all the way down.
     private static func tides(_ length: Double) -> [LivingRegion] {
         var out: [LivingRegion] = []
-        var y: Double = 1_000, seed: Double = 9.3
+        var y: Double = 840, seed: Double = 9.3
         while y < length - 260 {
             out.append(LivingRegion(kind: .tide(seed: seed), top: y, height: LivingSea.height))
             y += 400

@@ -60,7 +60,6 @@ struct FoodLivingCanvas: View {
             Canvas { context, size in paint(&context, size, time, date) }
         }
         .modifier(OnScreenModifier(visible: $onScreen))
-        .onDisappear { onScreen = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
