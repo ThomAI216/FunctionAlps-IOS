@@ -20,12 +20,20 @@ enum DrinkWords {
     }
 
     /// In the row over the drinks: one or two short words.
-    static func short(_ group: DrinkGroup) -> String {
-        switch group {
+    static func tab(_ tab: DrinkTab) -> String {
+        switch tab {
+        case .coffee: group(.coffee)
+        case .tea: group(.tea)
+        case .mate: group(.mate)
+        case .water: group(.water)
+        case .juice: group(.juice)
+        case .other: group(.other)
         case .milk: String(localized: "drinks.group.milk.short", defaultValue: "Milk")
         case .energy: String(localized: "drinks.group.energy.short", defaultValue: "Energy")
         case .soft: String(localized: "drinks.group.soft.short", defaultValue: "Sodas")
-        default: self.group(group)
+        case .beerWine: String(localized: "drinks.tab.beerWine", defaultValue: "Beer & wine")
+        case .cocktails: String(localized: "drinks.tab.cocktails", defaultValue: "Cocktails")
+        case .strong: String(localized: "drinks.tab.strong", defaultValue: "Shots & spirits")
         }
     }
 

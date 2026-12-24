@@ -40,12 +40,22 @@ struct DrinkPicture: View {
     var body: some View {
         ZStack {
             if let around = look.around(place) {
+                if images[around.low.file] != nil { shadow }
                 layer(around.low, 1)
                 if let high = around.high { layer(high, around.share) }
             }
         }
         .frame(width: height * CGFloat(look.aspect), height: height)
         .accessibilityHidden(true)
+    }
+
+    /// The renders come without one: a soft contact shadow under the foot, so that the glass stands and does not float.
+    private var shadow: some View {
+        let wide: CGFloat = height * CGFloat(look.half) * 2.7
+        return Ellipse()
+            .fill(EllipticalGradient(colors: [Color.black.opacity(0.42), Color.black.opacity(0.16), Color.black.opacity(0)], center: .center))
+            .frame(width: wide, height: wide * 0.3)
+            .offset(y: height * CGFloat(look.base - 0.515))
     }
 
     @ViewBuilder

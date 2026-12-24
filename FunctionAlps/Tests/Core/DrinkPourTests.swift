@@ -33,9 +33,8 @@ struct DrinkPourTests {
     func shelf() {
         let shelf = DrinkShelf(list)
         #expect(shelf.kinds.map(\.key) == ["espresso", "latte", "tea", "water", "wine"])
-        #expect(shelf.groups == [.coffee, .tea, .water, .alcohol])
-        #expect(Set(DrinkShelf.order) == Set(DrinkGroup.allCases))
-        #expect(DrinkShelf([]).groups.isEmpty && DrinkShelf([]).near(0).isEmpty)
+        #expect(shelf.tabs == [.coffee, .tea, .water, .cocktails])
+        #expect(DrinkShelf([]).tabs.isEmpty && DrinkShelf([]).near(0).isEmpty)
     }
 
     @Test("Neighbours at the ends, and a slide of one drink at most")
@@ -48,11 +47,25 @@ struct DrinkPourTests {
         #expect(shelf.target(from: 0, moved: -0.9, thrown: -2) == 0 && shelf.target(from: 4, moved: 0.9, thrown: 2) == 4)
     }
 
+    @Test("The alcohols stand in three tabs of which none is long to slide through, and none of the list is lost")
+    func alcohols() {
+        let plain = DrinkListFixture.plain.map { kind($0, $0 == "virgin_mojito" ? "soft" : "water") }
+        let strong = DrinkListFixture.alcohol.keys.sorted().map { kind($0, "alcohol") }
+        let shelf = DrinkShelf(plain + strong)
+        #expect(Set(shelf.kinds.map(\.key)) == Set(DrinkListFixture.plain + Array(DrinkListFixture.alcohol.keys)) && shelf.kinds.count == plain.count + strong.count)
+        func held(_ tab: DrinkTab) -> Set<String> { Set(shelf.kinds.filter { DrinkTab.of($0) == tab }.map(\.key)) }
+        #expect(held(.beerWine) == ["beer", "beer_free", "shandy", "cider", "red_wine", "white_wine", "rose_wine", "aperitif_wine", "sparkling_wine", "wine_spritzer"])
+        #expect(held(.strong) == ["whisky", "rum", "gin", "vodka", "tequila", "spirits", "shot", "lemon_drop", "kamikaze", "b52", "baby_guinness"])
+        #expect(held(.cocktails).count == 17 && held(.cocktails).isSuperset(of: ["virgin_mojito", "hugo", "old_fashioned", "cocktail"]))
+        // Newer than the app: a small glass stands with the shots, the rest with the cocktails.
+        #expect(DrinkTab.of(kind("new_shot", "alcohol", [40])) == .strong && DrinkTab.of(kind("new_mix", "alcohol", [180])) == .cocktails)
+    }
+
     @Test("A group opens at their usual drink in it, else at its first")
     func group() {
         let shelf = DrinkShelf(list)
         #expect(shelf.start(of: .coffee, usual: [DrinkFavourite(key: "water", ml: 250), DrinkFavourite(key: "latte", ml: 250)]) == 1)
-        #expect(shelf.start(of: .coffee, usual: []) == 0 && shelf.start(of: .milk, usual: []) == nil)
+        #expect(shelf.start(of: .coffee, usual: []) == 0 && shelf.start(of: .strong, usual: []) == nil)
     }
 
     // MARK: The usual start
@@ -173,7 +186,7 @@ struct DrinkPourTests {
     }
 }
 
-/// The whole list as the database has it (20261223122000, 20261223160000, 20261224180000, 20261224190000): key, percent of alcohol.
+/// The whole list as the database has it (20261223122000, 20261223160000, 20261224180000, 20261224190000, 20261224200000): key, percent of alcohol.
 enum DrinkListFixture {
     static let plain = ["water", "sparkling_water", "espresso", "cafe_creme", "americano", "cappuccino", "flat_white", "latte", "macchiato", "cortado", "latte_macchiato", "mocha",
                         "filter_coffee", "instant_coffee", "decaf_coffee", "iced_latte", "iced_americano", "cold_brew", "iced_coffee", "mate", "black_tea", "green_tea", "matcha",
@@ -183,7 +196,9 @@ enum DrinkListFixture {
     static let alcohol: [String: Double] = ["beer": 5, "beer_free": 0.4, "shandy": 1.6, "red_wine": 13.5, "white_wine": 12.5, "rose_wine": 11.8, "sparkling_wine": 11.5, "wine_spritzer": 6.5,
                                             "cider": 4, "spritz": 9.4, "gin_tonic": 10, "mojito": 9, "moscow_mule": 10.3, "margarita": 32.9, "negroni": 26.7, "espresso_martini": 19.1,
                                             "cocktail": 12.5, "aperitif_wine": 15, "whisky": 40, "vodka": 40, "spirits": 40,
-                                            "whisky_sour": 15, "pisco_sour": 17.1, "shot": 40, "tequila": 40, "rum": 40, "gin": 40]
+                                            "whisky_sour": 15, "pisco_sour": 17.1, "shot": 40, "tequila": 40, "rum": 40, "gin": 40,
+                                            "old_fashioned": 36, "pina_colada": 15.4, "cosmopolitan": 22, "caipirinha": 24, "hugo": 9.3, "bloody_mary": 12, "b52": 24.3,
+                                            "baby_guinness": 16.3, "kamikaze": 26.7, "lemon_drop": 30.8]
 }
 
 @Suite("What a drink does for the body's water")
@@ -194,8 +209,8 @@ struct DrinkHydrationTests {
         let expected: [DrinkHydration: Set<String>] = [
             .like: ["beer", "beer_free", "shandy", "cider", "wine_spritzer"],
             .less: ["red_wine", "white_wine", "rose_wine", "sparkling_wine", "spritz", "gin_tonic", "mojito", "moscow_mule", "margarita", "negroni", "espresso_martini", "cocktail", "aperitif_wine",
-                    "whisky_sour", "pisco_sour"],
-            .dehydrates: ["whisky", "vodka", "spirits", "shot", "tequila", "rum", "gin"],
+                    "whisky_sour", "pisco_sour", "pina_colada", "cosmopolitan", "caipirinha", "hugo", "bloody_mary", "b52", "baby_guinness", "kamikaze", "lemon_drop"],
+            .dehydrates: ["whisky", "vodka", "spirits", "shot", "tequila", "rum", "gin", "old_fashioned"],
         ]
         for (state, keys) in expected {
             #expect(Set(DrinkListFixture.alcohol.filter { DrinkHydration.of(key: $0.key, percent: $0.value) == state }.keys) == keys)

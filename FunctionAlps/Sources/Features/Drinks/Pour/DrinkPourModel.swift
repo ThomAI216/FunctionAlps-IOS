@@ -92,7 +92,6 @@ final class DrinkPourModel {
 
     /// Grams of protein in the glass; nil where it is not worth a word.
     var protein: Double? { kind?.protein.map { $0 * Double(ml) / 100 }.flatMap { $0 >= 0.5 ? $0 : nil } }
-    var group: DrinkGroup? { kind?.group }
     var hydration: DrinkHydration? { kind.flatMap { Self.hydration($0) } }
 
     static func hydration(_ kind: DrinkKind) -> DrinkHydration? {
@@ -110,8 +109,10 @@ final class DrinkPourModel {
         fill()
     }
 
-    func choose(_ group: DrinkGroup) {
-        guard self.group != group, let start = shelf.start(of: group, usual: service.favourites) else { return }
+    var tab: DrinkTab? { kind.map(DrinkTab.of) }
+
+    func choose(_ tab: DrinkTab) {
+        guard self.tab != tab, let start = shelf.start(of: tab, usual: service.favourites) else { return }
         choose(start)
     }
 

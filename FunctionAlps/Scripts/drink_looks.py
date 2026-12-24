@@ -41,6 +41,9 @@ KEYS = {
     'spritz': 'spritz red-wine', 'gin_tonic': 'gin-tonic mojito water', 'mojito': 'mojito water', 'moscow_mule': 'moscow-mule mojito water', 'margarita': 'margarita white-wine water',
     'negroni': 'negroni whisky', 'espresso_martini': 'espresso-martini espresso', 'whisky_sour': 'sour whisky', 'pisco_sour': 'sour whisky', 'cocktail': 'spritz red-wine',
     'aperitif_wine': 'negroni red-wine',
+    'old_fashioned': 'old-fashioned negroni whisky', 'pina_colada': 'pina-colada smoothie milk', 'cosmopolitan': 'cosmopolitan margarita rose-wine red-wine',
+    'caipirinha': 'caipirinha mojito water', 'hugo': 'hugo gin-tonic mojito water', 'bloody_mary': 'bloody-mary vegetable-juice orange-juice beer',
+    'b52': 'b52 shot-amber whisky', 'baby_guinness': 'baby-guinness shot-amber whisky', 'kamikaze': 'kamikaze shot vodka whisky', 'lemon_drop': 'lemon-drop shot vodka whisky',
     # `shot_dark` is no drink of the list: a shot the member called whisky, rum or another dark one.
     'shot': 'shot vodka whisky', 'shot_dark': 'shot-amber whisky', 'whisky': 'whisky', 'vodka': 'vodka shot whisky', 'gin': 'shot vodka whisky', 'rum': 'shot-amber whisky',
     'tequila': 'shot vodka whisky', 'spirits': 'shot vodka whisky',

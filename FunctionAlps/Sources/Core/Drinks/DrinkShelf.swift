@@ -1,19 +1,48 @@
 import Foundation
 
-/// The drinks as they stand side by side, one after the other: the group's row at the top jumps along them, a finger slides to the neighbour.
-struct DrinkShelf: Equatable, Sendable {
-    /// The groups in the order of the row at the top.
-    static let order: [DrinkGroup] = [.coffee, .tea, .mate, .water, .milk, .juice, .soft, .energy, .alcohol, .other]
+/// The words in the row over the drinks. They are the list's groups, but the alcohols are too many to slide through (37 of them) and stand in
+/// three: what is poured from a bottle of beer or wine, what is mixed, and what is small and strong.
+enum DrinkTab: Hashable, CaseIterable, Sendable {
+    case coffee, tea, mate, water, milk, juice, soft, energy, beerWine, cocktails, strong, other
 
-    let kinds: [DrinkKind]
+    private static let poured: Set<String> = ["beer", "beer_free", "shandy", "cider", "red_wine", "white_wine", "rose_wine", "aperitif_wine", "sparkling_wine", "wine_spritzer"]
+    private static let small: Set<String> = ["whisky", "rum", "gin", "vodka", "tequila", "spirits", "shot", "lemon_drop", "kamikaze", "b52", "baby_guinness"]
+    /// A cocktail without alcohol is looked for among the cocktails.
+    private static let mocktails: Set<String> = ["virgin_mojito"]
 
-    /// Within a group the list's own order stays.
-    init(_ catalogue: [DrinkKind]) {
-        kinds = Self.order.flatMap { group in catalogue.filter { $0.group == group } }
+    static func of(_ kind: DrinkKind) -> DrinkTab {
+        if mocktails.contains(kind.key) { return .cocktails }
+        switch kind.group {
+        case .coffee: return .coffee
+        case .tea: return .tea
+        case .mate: return .mate
+        case .water: return .water
+        case .milk: return .milk
+        case .juice: return .juice
+        case .soft: return .soft
+        case .energy: return .energy
+        case .other: return .other
+        case .alcohol:
+            if poured.contains(kind.key) { return .beerWine }
+            if small.contains(kind.key) { return .strong }
+            // Newer than this app and poured small: with the shots. Anything else is mixed.
+            return kind.usualMl <= 40 ? .strong : .cocktails
+        }
     }
+}
 
-    /// Only the ones that hold a drink.
-    var groups: [DrinkGroup] { Self.order.filter { group in kinds.contains { $0.group == group } } }
+/// The drinks as they stand side by side, one after the other: the row at the top jumps along them, a finger slides to the neighbour.
+struct DrinkShelf: Equatable, Sendable {
+    let kinds: [DrinkKind]
+    /// Only the ones that hold a drink, in the order of the row.
+    let tabs: [DrinkTab]
+
+    /// Within a tab the list's own order stays: the server puts neighbours together that belong together.
+    init(_ catalogue: [DrinkKind]) {
+        let held = Dictionary(grouping: catalogue, by: DrinkTab.of)
+        tabs = DrinkTab.allCases.filter { held[$0] != nil }
+        kinds = tabs.flatMap { held[$0] ?? [] }
+    }
 
     func index(of key: String?) -> Int? { key.flatMap { key in kinds.firstIndex { $0.key == key } } }
 
@@ -32,10 +61,10 @@ struct DrinkShelf: Equatable, Sendable {
         return min(max(0, kinds.count - 1), max(0, index + step))
     }
 
-    /// Where a group opens: their usual drink in it, else its first.
-    func start(of group: DrinkGroup, usual: [DrinkFavourite]) -> Int? {
-        let theirs = usual.first { item in kinds.contains { $0.key == item.key && $0.group == group } }
-        return index(of: theirs?.key) ?? kinds.firstIndex { $0.group == group }
+    /// Where a tab opens: their usual drink in it, else its first.
+    func start(of tab: DrinkTab, usual: [DrinkFavourite]) -> Int? {
+        let theirs = usual.first { item in kinds.contains { $0.key == item.key && DrinkTab.of($0) == tab } }
+        return index(of: theirs?.key) ?? kinds.firstIndex { DrinkTab.of($0) == tab }
     }
 }
 

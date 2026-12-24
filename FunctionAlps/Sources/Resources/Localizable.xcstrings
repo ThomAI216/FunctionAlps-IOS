@@ -92513,6 +92513,54 @@
           }
         }
       }
+    },
+    "drinks.tab.beerWine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beer & wine"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bières & vins"
+          }
+        }
+      }
+    },
+    "drinks.tab.cocktails": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cocktails"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cocktails"
+          }
+        }
+      }
+    },
+    "drinks.tab.strong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shots & spirits"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shots & alcools forts"
+          }
+        }
+      }
     }
   }
 }

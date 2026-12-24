@@ -17,10 +17,14 @@
   "americano": "filter",
   "aperitif_wine": "red-wine",
   "apple_juice": "beer",
+  "b52": "whisky",
+  "baby_guinness": "whisky",
   "beer": "beer",
   "beer_free": "beer",
   "black_tea": "green-tea",
+  "bloody_mary": "beer",
   "cafe_creme": "espresso",
+  "caipirinha": "water",
   "cappuccino": "cappuccino",
   "cider": "beer",
   "cocktail": "red-wine",
@@ -29,6 +33,7 @@
   "cola_zero": "filter",
   "cold_brew": "filter",
   "cortado": "latte",
+  "cosmopolitan": "red-wine",
   "decaf_coffee": "filter",
   "energy_drink": "water",
   "energy_drink_zero": "water",
@@ -42,15 +47,18 @@
   "green_tea": "green-tea",
   "herbal_tea": "green-tea",
   "hot_chocolate": "cappuccino",
+  "hugo": "water",
   "iced_americano": "filter",
   "iced_coffee": "latte",
   "iced_latte": "latte",
   "iced_tea": "green-tea",
   "instant_coffee": "filter",
   "juice_spritzer": "beer",
+  "kamikaze": "whisky",
   "kombucha": "green-tea",
   "latte": "latte",
   "latte_macchiato": "latte",
+  "lemon_drop": "whisky",
   "macchiato": "espresso",
   "margarita": "water",
   "matcha": "green-tea",
@@ -62,8 +70,10 @@
   "moscow_mule": "water",
   "negroni": "whisky",
   "oat_drink": "milk",
+  "old_fashioned": "whisky",
   "orange_juice": "beer",
   "orange_soda": "beer",
+  "pina_colada": "milk",
   "pisco_sour": "whisky",
   "red_wine": "red-wine",
   "rose_wine": "red-wine",
@@ -149,38 +159,59 @@
   },
   "espresso": {
    "aspect": 0.8333333333333334,
-   "base": 0.6505,
+   "base": 0.6939,
    "ground": [
     "#3A2116",
     "#6B4029",
     "#A2714C"
    ],
-   "half": 0.1789,
+   "half": 0.2418,
    "handled": true,
-   "height": 178,
+   "height": 168,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-espresso-0",
      "place": 0.0,
-     "surface": 0.5074
+     "surface": 0.6021
     },
     {
      "file": "drink-espresso-1",
-     "place": 0.3333333333333333,
-     "surface": 0.4929
+     "place": 0.14285714285714285,
+     "surface": 0.5649
     },
     {
      "file": "drink-espresso-2",
-     "place": 0.6666666666666666,
-     "surface": 0.4711
+     "place": 0.2857142857142857,
+     "surface": 0.5278
     },
     {
      "file": "drink-espresso-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4907
+    },
+    {
+     "file": "drink-espresso-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4536
+    },
+    {
+     "file": "drink-espresso-5",
+     "place": 0.7142857142857143,
+     "surface": 0.4165
+    },
+    {
+     "file": "drink-espresso-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3793
+    },
+    {
+     "file": "drink-espresso-7",
      "place": 1.0,
-     "surface": 0.3882
+     "surface": 0.3422
     }
    ],
-   "top": 0.3124
+   "top": 0.3061
   },
   "filter": {
    "aspect": 0.8333333333333334,
@@ -284,43 +315,59 @@
   },
   "water": {
    "aspect": 0.8333333333333334,
-   "base": 0.804,
+   "base": 0.8465,
    "ground": [
     "#123A5C",
     "#2A6C94",
     "#5C9CBC"
    ],
-   "half": 0.202,
+   "half": 0.2601,
    "handled": false,
    "height": 232,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-water-0",
      "place": 0.0,
-     "surface": 0.6395
+     "surface": 0.6975
     },
     {
      "file": "drink-water-1",
-     "place": 0.25,
-     "surface": 0.5526
+     "place": 0.14285714285714285,
+     "surface": 0.6247
     },
     {
      "file": "drink-water-2",
-     "place": 0.5,
-     "surface": 0.4702
+     "place": 0.2857142857142857,
+     "surface": 0.5518
     },
     {
      "file": "drink-water-3",
-     "place": 0.75,
-     "surface": 0.3916
+     "place": 0.42857142857142855,
+     "surface": 0.479
     },
     {
      "file": "drink-water-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4062
+    },
+    {
+     "file": "drink-water-5",
+     "place": 0.7142857142857143,
+     "surface": 0.3333
+    },
+    {
+     "file": "drink-water-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2605
+    },
+    {
+     "file": "drink-water-7",
      "place": 1.0,
-     "surface": 0.3166
+     "surface": 0.1877
     }
    ],
-   "top": 0.1572
+   "top": 0.1535
   },
   "whisky": {
    "aspect": 0.8333333333333334,

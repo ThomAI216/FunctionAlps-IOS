@@ -122,13 +122,13 @@ struct DrinkPourScreen: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 4) {
-                        ForEach(model.shelf.groups, id: \.self) { group in groupWord(group) }
+                        ForEach(model.shelf.tabs, id: \.self) { tab in word(tab) }
                     }
                     .padding(.horizontal, 14)
                 }
-                .onChange(of: model.group, initial: true) { _, group in
-                    guard let group else { return }
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { proxy.scrollTo(group, anchor: .center) }
+                .onChange(of: model.tab, initial: true) { _, tab in
+                    guard let tab else { return }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { proxy.scrollTo(tab, anchor: .center) }
                 }
             }
             .frame(minHeight: 44)
@@ -136,20 +136,20 @@ struct DrinkPourScreen: View {
         }
     }
 
-    private func groupWord(_ group: DrinkGroup) -> some View {
-        let on = model.group == group
+    private func word(_ tab: DrinkTab) -> some View {
+        let on = model.tab == tab
         return Button {
-            model.choose(group)
+            model.choose(tab)
             land(jump: true)
         } label: {
-            Text(DrinkWords.short(group)).font(FATypography.sans(16, on ? .semibold : .regular, relativeTo: .body)).opacity(on ? 1 : 0.76)
+            Text(DrinkWords.tab(tab)).font(FATypography.sans(16, on ? .semibold : .regular, relativeTo: .body)).opacity(on ? 1 : 0.76)
                 .padding(.horizontal, 10)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-        .id(group)
+        .id(tab)
     }
 
     private var list: some View {
