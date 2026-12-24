@@ -255,7 +255,7 @@ private struct FoodScreen: View {
     /// What goes with the meals: the drinks, the supplements and the kitchen.
     @ViewBuilder
     private var around: some View {
-        ExplainSpot(.foodDay)
+        // The film about the day drawing waits: that drawing left this page (owner, 2026-12-24).
         DrinksCard()
         FoodSupplementsSection().id("food-supplements")
         FoodLifeSection(life: dependencies.foodLife)
