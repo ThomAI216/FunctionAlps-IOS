@@ -20,7 +20,7 @@ extension OrbiScene {
 struct OrbiSky: View {
     let scene: OrbiScene
     /// Where the light comes from: behind Orbi.
-    var light = UnitPoint(x: 0.82, y: 0.08)
+    var light = UnitPoint(x: 0.2, y: 0.12)
 
     var body: some View {
         let c = scene.colors
@@ -33,21 +33,35 @@ struct OrbiSky: View {
     }
 }
 
-/// Orbi, still: the app icon's drawing, dot for dot (the wave's first frame, fuller dots). In the icon's greens, or in one colour.
-struct OrbiStill: View {
-    let size: CGFloat
-    /// Nil: the icon's greens. White then, where the phone tints its widgets.
-    var color: Color?
+/// The same ground where the phone takes a widget's background away (its clear and tinted looks): only a picture keeps its colours there, so it is given as one.
+/// The colours run softly, a small picture is enough.
+struct OrbiKeptSky: View {
+    let face: OrbiFace
+    let size: CGSize
     @Environment(\.widgetRenderingMode) private var mode
 
-    /// The icon's ground.
-    static let ground = Color(hex: 0xF5F0E8)
-    /// How much of a square tile the drawing takes on the icon.
-    static let tile: CGFloat = 0.718
-    /// How much fuller than the app's orb the icon's dots are, and how much of their fading toward white it keeps.
-    private static let fat = 1.85, fade = 0.2
+    var body: some View {
+        if #available(iOS 18.0, *), mode == .accented, let picture = picture() {
+            Image(uiImage: picture).resizable().interpolation(.high).widgetAccentedRenderingMode(.fullColor).frame(width: size.width, height: size.height)
+        }
+    }
 
-    private var one: Color? { color ?? (mode == .fullColor ? nil : .white) }
+    @MainActor
+    private func picture() -> UIImage? {
+        guard size.width > 1, size.height > 1 else { return nil }
+        let renderer = ImageRenderer(content: OrbiSky(scene: face.scene).frame(width: size.width, height: size.height))
+        renderer.scale = 0.5
+        return renderer.uiImage
+    }
+}
+
+/// Orbi, still, in white: the logo's own shape (the wave's first frame), whatever the hour. Its dots are a little fuller than in the app, where he moves; on the
+/// Lock Screen, a finger wide, a little more.
+struct OrbiStill: View {
+    let size: CGFloat
+    var color = Color.white
+
+    private var fat: Double { size < 80 ? 1.6 : 1.3 }
 
     var body: some View {
         KeptColours(size: CGSize(width: size, height: size)) { orb }
@@ -55,19 +69,53 @@ struct OrbiStill: View {
     }
 
     private var orb: some View {
-        let one = self.one
-        // On the Lock Screen he is a finger wide: his dots are drawn fuller still.
-        let fat: Double = size < 80 && one != nil ? 2.3 : Self.fat
-        return Canvas { ctx, canvas in
+        Canvas { ctx, canvas in
             let k: Double = Double(min(canvas.width, canvas.height)) / FAOrbMath.box
             for p in FAOrbMath.wave(t: FAOrbMath.t0) {
                 let r: Double = p.r * k * fat
                 let dot = CGRect(x: Double(canvas.width) / 2 + p.x * k - r, y: Double(canvas.height) / 2 + p.y * k - r, width: r * 2, height: r * 2)
-                let shade: Color = one.map { $0.opacity(p.a) } ?? FAOrbMark.Tone.brand.shade(w: p.w * Self.fade / 0.8, a: p.a)
-                ctx.fill(Path(ellipseIn: dot), with: .color(shade))
+                let light: Double = min(1, p.a * (1 - 0.4 * min(1, max(0, p.w))) * 1.2)
+                ctx.fill(Path(ellipseIn: dot), with: .color(color.opacity(light)))
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// Orbi listening, as small as a sign: points on a globe, joined by threads. The app's own globe has a thousand of them, too many for a button.
+struct OrbiListening: View {
+    let size: CGFloat
+    let color: Color
+
+    /// Even on the globe's near side, the outer ones last; x and y from -1 to 1.
+    static let points: [SIMD2<Double>] = (0..<17).map { i in
+        let out: Double = ((Double(i) + 0.5) / 17).squareRoot() * 0.94, turn: Double = Double(i) * 2.399963
+        return SIMD2(out * cos(turn), out * sin(turn))
+    }
+    static let threads: [(Int, Int)] = points.indices.flatMap { i in
+        points.indices.filter { j in
+            let d = points[i] - points[j]
+            return j > i && (d.x * d.x + d.y * d.y).squareRoot() < 0.56
+        }.map { (i, $0) }
+    }
+
+    var body: some View {
+        Canvas { ctx, canvas in
+            let half: Double = Double(min(canvas.width, canvas.height)) / 2
+            func place(_ p: SIMD2<Double>) -> CGPoint { CGPoint(x: Double(canvas.width) / 2 + p.x * half * 0.9, y: Double(canvas.height) / 2 + p.y * half * 0.9) }
+            var lines = Path()
+            for (a, b) in Self.threads {
+                lines.move(to: place(Self.points[a]))
+                lines.addLine(to: place(Self.points[b]))
+            }
+            ctx.stroke(lines, with: .color(color.opacity(0.45)), lineWidth: max(0.6, half * 0.06))
+            for (i, p) in Self.points.enumerated() {
+                let c = place(p), r: Double = half * (i % 4 == 0 ? 0.12 : 0.085)
+                ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: r * 2, height: r * 2)), with: .color(color))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

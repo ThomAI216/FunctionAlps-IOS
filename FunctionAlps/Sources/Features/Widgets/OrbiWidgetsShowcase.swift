@@ -11,18 +11,28 @@ struct OrbiWidgetsShowcase: View {
             LinearGradient(colors: [Color(hex: 0xC9D8CF), Color(hex: 0x8FA9A0), Color(hex: 0x51706A)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             Group {
                 switch page {
-                case "medium": card(width: 338, height: 158) { OrbiMediumView(face: Self.face("07:00")) }
-                case "large": card(width: 338, height: 354) { OrbiLargeView(face: Self.face("07:00")) }
+                case "medium": column(["07:00", "13:00", "20:00"], medium)
+                case "large": column(["08:05", "20:00"], large)
                 case "lock": lock
-                default: card(width: 158, height: 158) { OrbiSmallView(face: Self.face("07:00")) }
+                default: LazyVGrid(columns: [GridItem(.fixed(158), spacing: 22), GridItem(.fixed(158))], spacing: 22) {
+                    ForEach(["07:00", "08:05", "13:00", "17:30", "20:00", "21:30"], id: \.self) { small(Self.face($0)) }
+                }
                 }
             }
         }
     }
 
-    private func card(width: CGFloat, height: CGFloat, @ViewBuilder content: () -> some View) -> some View {
+    private func small(_ face: OrbiFace) -> some View { card(face, width: 158, height: 158) { OrbiSmallView(face: face) } }
+    private func medium(_ face: OrbiFace) -> some View { card(face, width: 338, height: 158) { OrbiMediumView(face: face) } }
+    private func large(_ face: OrbiFace) -> some View { card(face, width: 338, height: 354) { OrbiLargeView(face: face) } }
+
+    private func column(_ clocks: [String], _ view: @escaping (OrbiFace) -> some View) -> some View {
+        VStack(spacing: 20) { ForEach(clocks, id: \.self) { view(Self.face($0)) } }
+    }
+
+    private func card(_ face: OrbiFace, width: CGFloat, height: CGFloat, @ViewBuilder content: () -> some View) -> some View {
         content().frame(width: width, height: height)
-            .background { OrbiStill.ground }
+            .background { OrbiSky(scene: face.scene) }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 

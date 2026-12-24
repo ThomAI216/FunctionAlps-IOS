@@ -90753,6 +90753,38 @@
           }
         }
       }
+    },
+    "orbi.widget.tell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell Orbi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites-le à Orbi"
+          }
+        }
+      }
+    },
+    "orbi.widget.tellSomething": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell Orbi something"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites quelque chose à Orbi"
+          }
+        }
+      }
     }
   }
 }

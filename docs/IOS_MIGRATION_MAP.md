@@ -320,7 +320,7 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 
 ## Orbi's widgets (2026-12-23, the owner's approved mockup; branch `claude/eloquent-einstein-ip7l3p`, not shipped; new in iOS, no Expo counterpart)
 
-**Changed 2026-12-24 (owner):** Orbi's widgets show the app icon's own still on its cream (`OrbiStill`, the wave's first frame) and at most "Talk to Orbi"; one touch anywhere opens him listening (`face.talk`). The wide Lock Screen shape is gone, the small one stays. The supplement count and "Your day" are widgets of their own, unchanged. What follows about questions, rows and buttons on Orbi's widget is history.
+**Changed 2026-12-24 (owner):** every Orbi widget shows the logo's own shape in white (`OrbiStill`, the wave's first frame, fine dots) on the left, on the colours of the moment, and says only "Tell Orbi"; a touch opens him listening (`face.talk`). "Talk" carries a small globe of joined points (`OrbiListening`) instead of a microphone. The large one keeps the next actions, ticked in place. On a clear or tinted Home Screen the ground keeps its colours: iOS removes a widget's background there but leaves a full-colour picture (`OrbiKeptSky`). The wide Lock Screen shape is gone, the small one stays. The questions and second buttons described below are history.
 
 - **What there is:** Orbi small, wide and large on the Home Screen; one line, a rectangle and a circle on the Lock Screen; a second circle with the supplements left today; "Talk to Orbi" in
   Control Center and on the Action button (iOS 18). Target `FunctionAlpsWidgets`.

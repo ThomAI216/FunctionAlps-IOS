@@ -58,7 +58,7 @@ struct OrbiWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        content.containerBackground(for: .widget) { OrbiStill.ground }
+        content.containerBackground(for: .widget) { OrbiSky(scene: face.scene) }
     }
 
     @ViewBuilder
