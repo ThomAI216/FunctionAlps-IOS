@@ -48,7 +48,7 @@ struct CoverArt: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var onScreen = true
 
-    private var paused: Bool { reduceMotion || !onScreen || scenePhase != .active }
+    private var paused: Bool { reduceMotion || !onScreen || scenePhase == .background }
 
     var body: some View {
         faded
@@ -86,20 +86,37 @@ struct CoverArt: View {
 /// The colours a cover stands on: a run of colour, a soft light behind the drawing, two breaths of colour that drift, and a shade
 /// under the words. White words hold 4.5:1 anywhere on it (`CoverThemeTests`).
 struct CoverGround: View {
+    /// How strong its lights and its shade are, and which way the colour runs.
+    struct Lighting: Equatable, Sendable {
+        let lamp: Double
+        let corner: Double
+        let breathing: Double
+        let shade: Double
+        let from: UnitPoint
+        let to: UnitPoint
+
+        static let cover = Lighting(lamp: CoverTheme.Ground.lamp, corner: CoverTheme.Ground.corner, breathing: CoverTheme.Ground.breathing,
+                                    shade: CoverTheme.Ground.shade, from: UnitPoint(x: 0.4, y: 0), to: UnitPoint(x: 0.6, y: 1))
+        /// An action's card: calmer, the words stand all over it.
+        static let card = Lighting(lamp: 0.08, corner: 0.05, breathing: CoverTheme.Ground.breathing, shade: 0.04,
+                                   from: UnitPoint(x: 0.16, y: 0), to: UnitPoint(x: 0.84, y: 1))
+    }
+
     let theme: CoverTheme
     var lamp = UnitPoint(x: 0.5, y: 0.4)
+    var lighting: Lighting = .cover
 
     @State private var drift = false
     @State private var onScreen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    private var moving: Bool { onScreen && !reduceMotion && scenePhase == .active }
+    private var moving: Bool { onScreen && !reduceMotion && scenePhase != .background }
 
     var body: some View {
         let ground = theme.ground
-        LinearGradient(stops: Self.base(ground), startPoint: UnitPoint(x: 0.4, y: 0), endPoint: UnitPoint(x: 0.6, y: 1))
-            .overlay { LinearGradient(stops: Self.shade, startPoint: .top, endPoint: .bottom) }
+        LinearGradient(stops: Self.base(ground), startPoint: lighting.from, endPoint: lighting.to)
+            .overlay { LinearGradient(stops: shade, startPoint: .top, endPoint: .bottom) }
             .overlay {
                 GeometryReader { geo in lights(ground, size: geo.size) }
             }
@@ -117,19 +134,19 @@ struct CoverGround: View {
         zip(ground.base, CoverTheme.Ground.stops).map { Gradient.Stop(color: Color(hex: $0), location: CGFloat($1)) }
     }
 
-    private static var shade: [Gradient.Stop] { [
+    private var shade: [Gradient.Stop] { [
         .init(color: Color(hex: CoverTheme.Ground.shadeColor, opacity: 0), location: CGFloat(CoverTheme.Ground.shadeFrom)),
-        .init(color: Color(hex: CoverTheme.Ground.shadeColor, opacity: CoverTheme.Ground.shade), location: 1),
+        .init(color: Color(hex: CoverTheme.Ground.shadeColor, opacity: lighting.shade), location: 1),
     ] }
 
     @ViewBuilder
     private func lights(_ ground: CoverTheme.Ground, size: CGSize) -> some View {
-        glow(ground.light, CoverTheme.Ground.lamp, width: size.width * 1.24, height: size.height * 1.04)
+        glow(ground.light, lighting.lamp, width: size.width * 1.24, height: size.height * 1.04)
             .position(x: size.width * lamp.x, y: size.height * lamp.y)
-        glow(ground.breath, CoverTheme.Ground.breathing, width: size.width * 1.08, height: size.height)
+        glow(ground.breath, lighting.breathing, width: size.width * 1.08, height: size.height)
             .scaleEffect(drift ? 1.08 : 1)
             .position(x: size.width * (drift ? 0.1 : 0.03), y: size.height * (drift ? 0.14 : 0.08))
-        glow(ground.light, CoverTheme.Ground.corner, width: size.width, height: size.height * 0.92)
+        glow(ground.light, lighting.corner, width: size.width, height: size.height * 0.92)
             .scaleEffect(drift ? 1.08 : 1)
             .position(x: size.width * (drift ? 0.96 : 0.89), y: size.height * (drift ? 0.1 : 0.04))
     }
@@ -140,9 +157,12 @@ struct CoverGround: View {
     }
 }
 
-/// Says whether a cover is near the screen, sideways too: the rows of covers scroll left and right.
+/// Says whether a cover is near the screen, sideways too: the rows of covers scroll left and right. Like `OnScreenModifier` it gives its
+/// last answer again when the page comes back, or the cover would stay still there (docs/LIVING_GROUND.md).
 struct CoverOnScreen: ViewModifier {
     @Binding var visible: Bool
+    /// The last answer; nil before the first.
+    @State private var last: Bool?
 
     func body(content: Content) -> some View {
         content.onGeometryChange(for: Bool.self) { proxy in
@@ -150,7 +170,9 @@ struct CoverOnScreen: ViewModifier {
             let across = frame.maxX > -30 && frame.minX < 480
             return across && frame.maxY > -40 && frame.minY < 1100
         } action: { near in
+            last = near
             visible = near
         }
+        .onAppear { if let last { visible = last } }
     }
 }
