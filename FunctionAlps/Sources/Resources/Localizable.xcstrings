@@ -80482,22 +80482,6 @@
         }
       }
     },
-    "supp.hunt.line": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only the name, the brand and the barcode are searched. This can take a few minutes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seuls le nom, la marque et le code-barres sont recherchés. Cela peut prendre quelques minutes."
-          }
-        }
-      }
-    },
     "supp.miss.keep": {
       "localizations": {
         "en": {
@@ -92814,6 +92798,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quelques jours inconfortables, votre praticienne les relira avec vous."
+          }
+        }
+      }
+    },
+    "supp.search.on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still looking for it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je le cherche encore"
+          }
+        }
+      }
+    },
+    "supp.search.found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I found it. Is this the one?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je l’ai trouvé. C’est bien lui ?"
+          }
+        }
+      }
+    },
+    "supp.search.note.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I found your supplement"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J’ai trouvé votre complément"
+          }
+        }
+      }
+    },
+    "supp.search.note.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have a look and add it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regardez et ajoutez-le."
+          }
+        }
+      }
+    },
+    "supp.hunt.leave": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Often about a minute. You can leave this page, the search goes on."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Souvent environ une minute. Vous pouvez quitter cette page, la recherche continue."
+          }
+        }
+      }
+    },
+    "supp.hunt.only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the name, the brand and the barcode are searched."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seuls le nom, la marque et le code-barres sont recherchés."
           }
         }
       }

@@ -49,6 +49,7 @@ struct FoodSupplementsSection: View {
         case .failed(let message):
             problem(message, service)
         case .loaded(let list):
+            SupplementSearchCard(service: service, onDeep: true).padding(.bottom, service.searches.kept == nil ? 0 : 14)
             if !list.isEmpty {
                 today(service.rows(), service)
             } else if !service.ownFailed {

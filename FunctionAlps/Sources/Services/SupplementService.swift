@@ -50,6 +50,8 @@ final class SupplementService {
     /// Approved sentences by supplement, once they were read. A failed read leaves no entry: then nothing is claimed.
     private(set) var tips: [String: [SupplementTip]] = [:]
     @ObservationIgnored private let photoURLs = PhotoURLCache()
+    /// The web search for a product, kept beyond its page.
+    let searches: SupplementSearches
     @ObservationIgnored private var nutrientsRead: (key: String, task: Task<SupplementNutrients?, Never>)?
     @ObservationIgnored private var dayRead: (key: String, task: Task<SupplementDay?, Never>)?
 
@@ -62,6 +64,12 @@ final class SupplementService {
         self.notifications = notifications
         self.defaults = defaults
         self.now = now
+        searches = SupplementSearches(defaults: defaults, now: now, member: { auth.currentUserId }, ask: { id in
+            do { return try await backend.supplementLookup(id: id) } catch AppError.unauthorized {
+                await auth.handleUnauthorized()
+                throw AppError.unauthorized
+            }
+        }, tell: { await notifications.supplementFound() })
     }
 
     var supplements: [Supplement] {
@@ -81,6 +89,7 @@ final class SupplementService {
 
     /// Keeps what is on screen while refreshing; only a first load shows the skeleton.
     func load() async {
+        searches.resume()
         guard !loading else { return }
         loading = true
         defer { loading = false }
@@ -143,6 +152,7 @@ final class SupplementService {
         nutrientsRead = nil
         tips = [:]
         forgetDay()
+        searches.forget()
         loadedFor = nil
         ownDay = nil
         if loading { loadAgain = auth.currentUserId != nil }

@@ -72,6 +72,17 @@ final class LocalNotifications {
         try? await center.add(UNNotificationRequest(identifier: Self.prefix + p.id, content: content, trigger: trigger))
     }
 
+    /// At once, and only one of them: what was looked for is there. Outside the `fa.` plan, which would take it away.
+    func supplementFound() async {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "supp.search.note.title", defaultValue: "I found your supplement")
+        content.body = String(localized: "supp.search.note.body", defaultValue: "Have a look and add it.")
+        content.sound = .default
+        content.threadIdentifier = "supplements"
+        content.userInfo = ["route": "functionalps://supplements/add", "kind": "supplement-found"]
+        try? await center.add(UNNotificationRequest(identifier: "supplement-found", content: content, trigger: nil))
+    }
+
     /// Makes the pending `workout-*` requests equal the plan for `entries`: stale ones removed, wanted ones (re)added.
     /// The `fa.` planner never sees these ids, so neither side touches the other's requests.
     func applyWorkouts(_ entries: [ScheduledWorkout], now: Date = Date()) async {

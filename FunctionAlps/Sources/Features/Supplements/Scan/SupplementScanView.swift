@@ -16,7 +16,12 @@ struct SupplementScanView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task { if model == nil { model = SupplementScanModel(service: dependencies.supplements) } }
+        .task {
+            guard model == nil else { return }
+            let scan = SupplementScanModel(service: dependencies.supplements)
+            scan.resumeKept()
+            model = scan
+        }
     }
 }
 

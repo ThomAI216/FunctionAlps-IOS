@@ -5,6 +5,7 @@ import UIKit
 struct SupplementHunting: View {
     let model: SupplementScanModel
     @State private var asksHow = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private var status: SupplementLookup.Status { model.hunt?.status ?? .queued }
 
@@ -13,7 +14,7 @@ struct SupplementHunting: View {
             if let query = model.query {
                 Text(query).font(FATypography.sans(18, .medium, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
             }
-            PillSearching().frame(height: 200).padding(.top, 6)
+            PillSearching().frame(height: 210).padding(.top, 6)
         } sheet: {
             steps
             VStack(alignment: .leading, spacing: 10) {
@@ -24,6 +25,11 @@ struct SupplementHunting: View {
             }
         }
         .task(id: model.hunt?.id) { await model.followHunt() }
+        .onAppear { model.huntIsOnScreen(true) }
+        .onDisappear { model.huntIsOnScreen(false) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { model.huntIsOnScreen(false) } else if phase == .active { model.huntIsOnScreen(true) }
+        }
         .modifier(SupplementAddWaiting(model: model, shown: $asksHow))
         .onChange(of: status, initial: true) { UIAccessibility.post(notification: .announcement, argument: SupplementWords.hunting(status)) }
     }
@@ -35,11 +41,26 @@ struct SupplementHunting: View {
                 Text(SupplementWords.hunting(status)).font(FATypography.display(25, relativeTo: .title2)).foregroundStyle(HomeTheme.day.ink)
                     .contentTransition(.opacity)
                     .fixedSize(horizontal: false, vertical: true)
-                KitchenNote(String(localized: "supp.hunt.line", defaultValue: "Only the name, the brand and the barcode are searched. This can take a few minutes."))
+                KitchenNote(String(localized: "supp.hunt.leave", defaultValue: "Often about a minute. You can leave this page, the search goes on."))
+                if let since = model.huntSince {
+                    // Something moves while they wait: it is not stuck.
+                    TimelineView(.periodic(from: since, by: 1)) { clock in
+                        Text(verbatim: Self.clock(clock.date.timeIntervalSince(since)))
+                            .font(FATypography.sans(15, .medium, relativeTo: .callout)).monospacedDigit().foregroundStyle(HomeTheme.day.muted)
+                    }
+                    .accessibilityHidden(true)
+                }
+                KitchenNote(String(localized: "supp.hunt.only", defaultValue: "Only the name, the brand and the barcode are searched."))
             }
         }
         .animation(.easeInOut(duration: 0.3), value: status)
         .accessibilityElement(children: .combine)
+    }
+
+    /// "0:25"
+    private static func clock(_ seconds: TimeInterval) -> String {
+        let all = max(0, Int(seconds))
+        return "\(all / 60):" + (all % 60 < 10 ? "0" : "") + "\(all % 60)"
     }
 }
 
@@ -78,6 +99,7 @@ struct SupplementNotFound: View {
         }
         .modifier(SupplementAddWaiting(model: model, shown: $asksHow))
         .onAppear { UIAccessibility.post(notification: .announcement, argument: title) }
+        .onChange(of: model.isFoundAfterAll, initial: true) { _, found in if found { model.resumeKept() } }
     }
 
     @ViewBuilder
@@ -120,8 +142,9 @@ private struct SupplementAddWaiting: ViewModifier {
         content
             .onChange(of: shown) { _, open in if open { model.holdsHunt = true } }
             .sheet(isPresented: $shown, onDismiss: {
-                model.holdsHunt = false
+                // Added first: an answer that came meanwhile does not flash up in between.
                 model.showAdded()
+                model.holdsHunt = false
             }) {
                 if let product = model.waitingProduct {
                     SupplementIntakeSheet(product: product, intake: SupplementIntake()) { await model.addWaiting($0) }
