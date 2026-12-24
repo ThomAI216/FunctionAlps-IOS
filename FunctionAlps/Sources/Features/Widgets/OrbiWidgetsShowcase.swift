@@ -12,10 +12,10 @@ struct OrbiWidgetsShowcase: View {
             Group {
                 switch page {
                 case "medium": column(["07:00", "13:00", "20:00"], medium)
-                case "large": column(["08:05", "20:00"], large)
+                case "large": column(["13:00", "20:00"], large)
                 case "lock": lock
                 default: LazyVGrid(columns: [GridItem(.fixed(158), spacing: 22), GridItem(.fixed(158))], spacing: 22) {
-                    ForEach(["07:00", "08:05", "13:00", "17:30", "20:00", "21:30"], id: \.self) { small(Self.face($0)) }
+                    ForEach(["07:00", "08:05", "13:00", "16:00", "18:00", "23:00"], id: \.self) { small(Self.face($0)) }
                 }
                 }
             }
@@ -32,7 +32,7 @@ struct OrbiWidgetsShowcase: View {
 
     private func card(_ face: OrbiFace, width: CGFloat, height: CGFloat, @ViewBuilder content: () -> some View) -> some View {
         content().frame(width: width, height: height)
-            .background { OrbiSky(scene: face.scene) }
+            .background { OrbiGroundView(ground: face.ground) }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 

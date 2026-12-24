@@ -45,6 +45,44 @@ struct OrbiRow: Equatable, Sendable, Identifiable {
     }
 }
 
+/// The sky behind Orbi's widgets: Home's own, by the hour (owner, 2026-12-24). A widget cannot run Home's shader, so each is a still picture painted with the same
+/// colours (`WidgetArt.xcassets`): pink with clouds and a few stars at dawn, the day's colours, then clouds and more and more stars.
+enum OrbiGround: String, CaseIterable, Sendable {
+    case dawn, morning, forenoon, noon, afternoon, dusk, evening, late, night
+
+    /// The minute of the day it begins. The night goes on until dawn. Light and dark change when Home does (`LivingHour`).
+    var start: Int {
+        switch self {
+        case .dawn: 330
+        case .morning: 450
+        case .forenoon: 550
+        case .noon: 690
+        case .afternoon: 870
+        case .dusk: 1044
+        case .evening: 1155
+        case .late: 1245
+        case .night: 1350
+        }
+    }
+
+    static func at(_ minute: Int) -> OrbiGround { allCases.last { $0.start <= minute } ?? .night }
+
+    var picture: String { "orbi-ground-\(rawValue)" }
+    /// White words on it, or dark ones.
+    var dark: Bool { start >= Self.dusk.start }
+    /// Orbi on it: white at night, by day the hour's own deep hue, as Home's foot has it.
+    var orb: UInt32 {
+        switch self {
+        case .dawn: 0x8C1C52
+        case .morning: 0x8A3208
+        case .forenoon: 0x324384
+        case .noon: 0x0E4790
+        case .afternoon: 0x0A5238
+        case .dusk, .evening, .late, .night: 0xFFFFFF
+        }
+    }
+}
+
 /// A widget at one moment, worked out from the clock and from what the app last wrote. Pure: the same words and rows whatever its size.
 struct OrbiFace: Equatable, Sendable {
     enum Second: Equatable, Sendable { case meal, workout(URL) }
@@ -62,6 +100,7 @@ struct OrbiFace: Equatable, Sendable {
     var second: Second?
     let link: URL
     let talk: URL
+    var ground = OrbiGround.noon
 
     static let rowLimit = 3
     /// How long before their time supplements come up, and how long they stay.
@@ -81,7 +120,7 @@ struct OrbiFace: Equatable, Sendable {
 
         func face(_ scene: OrbiScene, _ line: OrbiLine, rows: [OrbiRow], left: Int = 0, second: Second? = nil, link: URL? = nil) -> OrbiFace {
             OrbiFace(scene: scene, line: line, rows: rows, day: day, left: left, pills: all.count, pillsTaken: all.filter(\.taken).count,
-                     second: second, link: link ?? home, talk: talk)
+                     second: second, link: link ?? home, talk: talk, ground: .at(minute))
         }
         let rows = dayRows(state, day: day, minute: minute)
 
@@ -155,7 +194,7 @@ struct OrbiFace: Equatable, Sendable {
     /// The faces to come, each with the time it starts. The phone shows them in turn without running anything.
     static func timeline(_ state: OrbiWidgetState?, from now: Date, days: Int = 2, calendar: Calendar = .current) -> [(date: Date, face: OrbiFace)] {
         let known = state ?? OrbiWidgetState()
-        var minutes: Set<Int> = [0, nightEnds, 10 * 60, 18 * 60]
+        var minutes: Set<Int> = Set([0, nightEnds, 10 * 60, 18 * 60] + OrbiGround.allCases.map(\.start))
         for moment in OrbiWidgetState.PillMoment.allCases {
             let open = window(known.time(of: moment))
             minutes.formUnion([open.lowerBound, open.upperBound])

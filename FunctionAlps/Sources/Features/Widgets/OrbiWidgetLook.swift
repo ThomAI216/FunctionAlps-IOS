@@ -20,7 +20,7 @@ extension OrbiScene {
 struct OrbiSky: View {
     let scene: OrbiScene
     /// Where the light comes from: behind Orbi.
-    var light = UnitPoint(x: 0.2, y: 0.12)
+    var light = UnitPoint(x: 0.82, y: 0.08)
 
     var body: some View {
         let c = scene.colors
@@ -33,29 +33,33 @@ struct OrbiSky: View {
     }
 }
 
-/// The same ground where the phone takes a widget's background away (its clear and tinted looks): only a picture keeps its colours there, so it is given as one.
-/// The colours run softly, a small picture is enough.
-struct OrbiKeptSky: View {
-    let face: OrbiFace
-    let size: CGSize
-    @Environment(\.widgetRenderingMode) private var mode
+/// The hour's sky, over the whole widget. A picture keeps its colours even where the phone takes a widget's background away (its clear and tinted looks).
+struct OrbiGroundView: View {
+    let ground: OrbiGround
 
     var body: some View {
-        if #available(iOS 18.0, *), mode == .accented, let picture = picture() {
-            Image(uiImage: picture).resizable().interpolation(.high).widgetAccentedRenderingMode(.fullColor).frame(width: size.width, height: size.height)
+        GeometryReader { g in
+            picture.scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
         }
+        .accessibilityHidden(true)
     }
 
-    @MainActor
-    private func picture() -> UIImage? {
-        guard size.width > 1, size.height > 1 else { return nil }
-        let renderer = ImageRenderer(content: OrbiSky(scene: face.scene).frame(width: size.width, height: size.height))
-        renderer.scale = 0.5
-        return renderer.uiImage
+    @ViewBuilder
+    private var picture: some View {
+        if #available(iOS 18.0, *) {
+            Image(ground.picture).resizable().widgetAccentedRenderingMode(.fullColor)
+        } else {
+            Image(ground.picture).resizable()
+        }
     }
 }
 
-/// Orbi, still, in white: the logo's own shape (the wave's first frame), whatever the hour. Its dots are a little fuller than in the app, where he moves; on the
+extension OrbiGround {
+    var ink: Color { dark ? .white : Color(hex: 0x14231F) }
+    var orbColor: Color { Color(hex: orb) }
+}
+
+/// Orbi, still, in one colour: the logo's own shape (the wave's first frame), whatever the hour. Its dots are a little fuller than in the app, where he moves; on the
 /// Lock Screen, a finger wide, a little more.
 struct OrbiStill: View {
     let size: CGFloat
@@ -82,40 +86,21 @@ struct OrbiStill: View {
     }
 }
 
-/// Orbi listening, as small as a sign: points on a globe, joined by threads. The app's own globe has a thousand of them, too many for a button.
+/// Orbi listening, on the button: the website's own second orb, its points joined by threads (stage 1 of `heroOrb`, photographed from the site's code).
 struct OrbiListening: View {
     let size: CGFloat
-    let color: Color
-
-    /// Even on the globe's near side, the outer ones last; x and y from -1 to 1.
-    static let points: [SIMD2<Double>] = (0..<17).map { i in
-        let out: Double = ((Double(i) + 0.5) / 17).squareRoot() * 0.94, turn: Double = Double(i) * 2.399963
-        return SIMD2(out * cos(turn), out * sin(turn))
-    }
-    static let threads: [(Int, Int)] = points.indices.flatMap { i in
-        points.indices.filter { j in
-            let d = points[i] - points[j]
-            return j > i && (d.x * d.x + d.y * d.y).squareRoot() < 0.56
-        }.map { (i, $0) }
-    }
 
     var body: some View {
-        Canvas { ctx, canvas in
-            let half: Double = Double(min(canvas.width, canvas.height)) / 2
-            func place(_ p: SIMD2<Double>) -> CGPoint { CGPoint(x: Double(canvas.width) / 2 + p.x * half * 0.9, y: Double(canvas.height) / 2 + p.y * half * 0.9) }
-            var lines = Path()
-            for (a, b) in Self.threads {
-                lines.move(to: place(Self.points[a]))
-                lines.addLine(to: place(Self.points[b]))
-            }
-            ctx.stroke(lines, with: .color(color.opacity(0.45)), lineWidth: max(0.6, half * 0.06))
-            for (i, p) in Self.points.enumerated() {
-                let c = place(p), r: Double = half * (i % 4 == 0 ? 0.12 : 0.085)
-                ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: r * 2, height: r * 2)), with: .color(color))
-            }
+        picture.frame(width: size, height: size).accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if #available(iOS 18.0, *) {
+            Image("orbi-connected").resizable().widgetAccentedRenderingMode(.fullColor)
+        } else {
+            Image("orbi-connected").resizable()
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
     }
 }
 
