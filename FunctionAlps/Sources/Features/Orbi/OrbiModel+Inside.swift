@@ -1,18 +1,48 @@
 import Foundation
 
-/// What opens over Orbi, never instead of him: closing it, the conversation is there (owner, 2026-12-24: "everything has to happen inside him").
-enum OrbiCover: Identifiable, Sendable {
-    case read(String)
-    case scan
-    case prep
-    case training(TrainingSession, entryId: String?)
+/// What needs a screen of its own opens over Orbi: closing it, the conversation is there.
+enum OrbiCover: String, Identifiable, Sendable {
+    case scan, prep
+    var id: String { rawValue }
+}
 
-    var id: String {
-        switch self {
-        case .read(let slug): "read-" + slug
-        case .scan: "scan"
-        case .prep: "prep"
-        case .training(let session, _): "training-" + session.id
+// What unfolds inside the conversation: it is used there, he waits beside it, and closing it the conversation is where it was.
+extension OrbiModel {
+    /// `starts`: it begins without another tap.
+    func open(_ resource: OrbiResource, from ref: String? = nil, starts: Bool = false) {
+        guard inside.last?.resource != resource else { return }
+        if inside.isEmpty { insideSince = conversation.exchanges.last?.id }
+        openings += 1
+        inside.append(OrbiOpened(id: openings, resource: resource, ref: ref, starts: starts, at: Date()))
+    }
+
+    /// Back to what was under it: the thing it was opened from, or the conversation.
+    func close() {
+        guard let gone = inside.popLast() else { return }
+        if let ref = gone.ref, asksHow(gone, ref) { playDone(ref) }
+    }
+
+    func closeAll() { while !inside.isEmpty { close() } }
+
+    /// It played to its end.
+    func played(_ id: Int) { ended.insert(id) }
+
+    /// "How was it?" once it was used. Never of a read, and a workout has asked it itself.
+    private func asksHow(_ gone: OrbiOpened, _ ref: String) -> Bool {
+        guard case .play(let play, _) = conversation.card(ref)?.result, [.breath, .nsdr, .video].contains(play.kind), rated[ref] == nil else { return false }
+        return ended.contains(gone.id) || gone.lasted(now: Date())
+    }
+
+    /// A `play` card's own button, or its beginning by itself.
+    func begin(_ card: OrbiCard, starts: Bool = true) {
+        guard case .play(let play, let thing) = card.result else { return }
+        started.insert(card.ref)
+        switch thing {
+        case .breath(let minutes, let row): open(.breath(minutes: minutes, card: row), from: card.ref, starts: starts)
+        case .video(let url, let title): open(.media(OrbiMedia(title: title, url: url, minutes: play.minutes, rest: play.kind == .nsdr)), from: card.ref, starts: starts)
+        case .article(let article): open(.read(slug: article.slug, title: article.title), from: card.ref)
+        case .workout(let item, let session):
+            if let session { open(.training(session, entryId: nil), from: card.ref) } else { begin(item.id, entryId: nil, key: card.ref) }
         }
     }
 }
@@ -80,7 +110,7 @@ extension OrbiModel {
             let training = self.dependencies.training
             await training.load(sessionId: sessionId.lowercased())
             self.busy.remove(key)
-            if let session = training.session(sessionId.lowercased()) { self.cover = .training(session, entryId: entryId) } else { self.offerErrors[key] = Self.couldNot }
+            if let session = training.session(sessionId.lowercased()) { self.open(.training(session, entryId: entryId), from: key) } else { self.offerErrors[key] = Self.couldNot }
         }
     }
 

@@ -6,6 +6,8 @@ struct OrbiCardView: View {
     let card: OrbiCard
     /// Several things were said at once: every card is slim.
     var slim = false
+    /// How many of the things it proposes show (`OrbiPile`).
+    var most = Int.max
     @Binding var subject: OrbiSeen.Subject?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -30,7 +32,8 @@ struct OrbiCardView: View {
         case .fridge(let foods): OrbiFridgeCard(model: model, card: card, foods: foods)
         case .ache(let form): OrbiAcheView(model: model, ref: card.ref, form: form)
         case .plan(let plan): OrbiPlanCard(model: model, card: card, plan: plan)
-        case .workouts, .exercises, .articles, .bank, .recipes, .tips: OrbiOfferCards(model: model, card: card)
+        case .workouts, .exercises, .articles, .bank, .recipes, .tips: OrbiOfferCards(model: model, card: card, most: most)
+        case .play(let play, let thing): OrbiPlayCard(model: model, card: card, play: play, thing: thing)
         case .shopList(let list): OrbiShoppingCard(list: OrbiShopping(list, proposed: card.state != .done), touch: .proposal(model, card, list))
         case .shopLive(let list, let names): OrbiShoppingCard(list: OrbiShopping(list: list, names: names), touch: .live(model, card, list))
         case .cook(let cook, let recipe): OrbiCookCard(model: model, card: card, cook: cook, recipe: recipe)
@@ -68,15 +71,16 @@ struct OrbiCardView: View {
 private struct OrbiOfferCards: View {
     let model: OrbiModel
     let card: OrbiCard
+    let most: Int
 
     var body: some View {
         switch card.result {
-        case .workouts(let items): OrbiWorkouts(model: model, ref: card.ref, items: items)
+        case .workouts(let items): OrbiWorkouts(model: model, ref: card.ref, items: Array(items.prefix(most)))
         case .exercises(let items): OrbiExercises(model: model, ref: card.ref, items: items, area: nil, title: OrbiTitles.kind(.showExercises))
-        case .articles(let items): OrbiArticles(model: model, items: items)
-        case .bank(let cards): OrbiBank(model: model, ref: card.ref, cards: cards)
-        case .recipes(let recipes): OrbiRecipes(model: model, recipes: recipes, prep: card.act.prep == true)
-        case .tips(let tips): OrbiTips(tips: tips)
+        case .articles(let items): OrbiArticles(model: model, items: Array(items.prefix(most)))
+        case .bank(let cards): OrbiBank(model: model, ref: card.ref, cards: Array(cards.prefix(most)))
+        case .recipes(let recipes): OrbiRecipes(model: model, recipes: Array(recipes.prefix(most)), prep: card.act.prep == true)
+        case .tips(let tips): OrbiTips(tips: Array(tips.prefix(most)))
         default: EmptyView()
         }
     }

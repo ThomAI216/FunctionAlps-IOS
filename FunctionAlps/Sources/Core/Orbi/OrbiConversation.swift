@@ -62,12 +62,16 @@ enum OrbiResult: Sendable, Equatable {
     case cook(OrbiCook, RecipeCard)
     /// A recipe read on a photo: kept as their own after a yes.
     case written(RecipeRead)
+    /// The thing itself, to use inside the conversation.
+    case play(OrbiPlay, OrbiPlayable)
 }
 
 /// Orbi's own words of one turn.
 struct OrbiWords: Sendable, Equatable {
     var say: String?
     var ask: String?
+    /// The same question with its answers to tap.
+    var asks: OrbiAsk?
     /// Easy · Medium · Hard under the question.
     var effort = false
     /// "Write to your practitioner" under the sentence.
@@ -129,13 +133,19 @@ struct OrbiConversation: Sendable, Equatable {
     mutating func said(_ text: String, stopped: Bool = false) {
         // Once the member speaks again, the quick answers of the last question are gone.
         for i in items.indices {
-            if case .orbi(let n, var words) = items[i], words.effort {
+            if case .orbi(let n, var words) = items[i], words.effort || words.asks != nil {
                 words.effort = false
+                words.asks = nil
                 items[i] = .orbi(number: n, words: words)
             }
         }
         items.append(.member(number: next(), text: text, stopped: stopped))
     }
+
+    #if DEBUG
+    /// The screenshots' question.
+    mutating func showcase(_ words: OrbiWords) { items.append(.orbi(number: next(), words: words)) }
+    #endif
 
     mutating func fixed(_ reply: CoachReply) { items.append(.fixed(number: next(), reply: reply)) }
 

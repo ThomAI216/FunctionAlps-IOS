@@ -7,7 +7,17 @@ private struct OrbiPaintKey: EnvironmentKey {
     static var defaultValue: CheckinPaint { CheckinPaint.now() }
 }
 
+private struct OrbiAloneKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// The only thing he proposes: its card is as large as it can be.
+    var orbiAlone: Bool {
+        get { self[OrbiAloneKey.self] }
+        set { self[OrbiAloneKey.self] = newValue }
+    }
+
     /// Home's look at the hour Orbi was opened, kept until he closes.
     var orbiPaint: CheckinPaint {
         get { self[OrbiPaintKey.self] }
@@ -87,6 +97,8 @@ struct OrbiLink: View {
 struct OrbiPill: View {
     let title: String
     let on: Bool
+    /// An answer to his question.
+    var large = false
     let action: () -> Void
     @Environment(\.groundInk) private var ground
 
@@ -95,11 +107,11 @@ struct OrbiPill: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(FATypography.sans(15, on ? .semibold : .regular, relativeTo: .callout))
+            Text(title).font(FATypography.sans(large ? 17 : 15, on ? .semibold : .regular, relativeTo: .callout))
                 .foregroundStyle(ink)
                 .multilineTextAlignment(.leading)
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .frame(minHeight: 44)
+                .padding(.horizontal, large ? 20 : 16).padding(.vertical, 8)
+                .frame(minHeight: large ? 54 : 44)
                 .background(fill, in: Capsule())
                 .overlay { Capsule().strokeBorder(ground.ink.opacity(on ? 0 : 0.3), lineWidth: 1) }
                 .contentShape(Capsule())

@@ -16,6 +16,7 @@ enum OrbiTitles {
         case .short(let short): "\(short.title), \(short.minutes) min"
         case .cook(let cook, _): cook.title
         case .written(let read): read.title
+        case .play(let play, _): play.title
         case .pantry, .groceries, .days, .spent, .shopList, .shopLive, .shopped, .household: detail(card) ?? kind(card.act.type)
         case .fridge(let foods): foods.map(\.name).joined(separator: ", ")
         default: card.act.type == .question || card.act.type == .plan ? card.act.words ?? kind(card.act.type) : kind(card.act.type)
@@ -115,6 +116,7 @@ enum OrbiTitles {
         case .pantry: String(localized: "orbi.kind.pantry", defaultValue: "Your kitchen")
         case .groceries, .shopping: String(localized: "orbi.kind.groceries", defaultValue: "Your shopping list")
         case .household: String(localized: "orbi.kind.household", defaultValue: "Your home")
+        case .play: String(localized: "orbi.kind.play", defaultValue: "For now")
         case .cook: String(localized: "orbi.kind.cook", defaultValue: "Step by step")
         case .mealFix: String(localized: "orbi.kind.mealFix", defaultValue: "Your meal, corrected")
         case .spent: String(localized: "orbi.kind.spent", defaultValue: "What you paid")

@@ -1,53 +1,6 @@
 import Foundation
 import Observation
 
-/// What the phone keeps about a card to complete it, try it again or take it back.
-struct OrbiMemory {
-    struct DayWrite {
-        let date: String
-        /// Today's own change before this card wrote.
-        let before: DayChange?
-        let written: LifeDay
-        let entry: OrbiDayEntry
-    }
-
-    var work: OrbiWork?
-    var mealId: String?
-    var drinks: [Drink] = []
-    var day: DayWrite?
-    var fills: [OrbiFill] = []
-    var ticks: [(id: String, moment: SupplementMoment)] = []
-    var habits: [String] = []
-    var note: String?
-    /// The habits this card created, by the offered item's id.
-    var created: [String: String] = [:]
-    // The kitchen (OrbiModel+Kitchen)
-    var stock: [OrbiStock] = []
-    /// The lines this card put on the shopping list.
-    var lines: [String] = []
-    /// What it did to the groceries (OrbiModel+ShopList).
-    var shop: [OrbiShopStep] = []
-    /// As it was before the correction, and the week before what they told about their home.
-    var mealBefore: MealLog?
-    var lifeBefore: FoodLife?
-    /// The dish that was planned before this one.
-    var planned: OrbiPlanOffer?
-    /// Each date as it was before the change.
-    var dates: [(day: String, change: DayChange?)] = []
-    /// The photo this card is about, and the words that came with it: in memory only, gone once they are used.
-    var photo: Data?
-    var photoWords = ""
-    /// A written recipe, not a kitchen: what goes on after their yes to such photos.
-    var photoIsRecipe = false
-}
-
-/// What a card did to the pantry, to take it back.
-enum OrbiStock: Equatable {
-    case new(id: String)
-    case more(id: String, grams: Double)
-    case finished(PantryItem)
-}
-
 /// Orbi everywhere (docs/orbi.md): the conversation, and each act carried out through the app's own services, as the member.
 /// Nothing here reads or writes a table by itself. It lives with the router, so leaving for a page keeps the conversation.
 @MainActor
@@ -70,6 +23,19 @@ final class OrbiModel {
     var corrects: Set<String> = []
     /// What is open over the page.
     var cover: OrbiCover?
+    /// What is open inside the conversation, the last one in front (`OrbiModel+Inside`).
+    var inside: [OrbiOpened] = []
+    /// The turn that stood when the first of them was opened.
+    var insideSince: String?
+    /// The `play` cards that began by themselves already, and what played to its end.
+    var started: Set<String> = []
+    @ObservationIgnored var ended: Set<Int> = []
+    @ObservationIgnored var openings = 0
+    /// Where they are in a recipe they cook, by its id.
+    var steps: [String: Int] = [:]
+    /// The card that asks how it was, and what they said (TO JOIN: the brain's).
+    var rating: String?
+    var rated: [String: OrbiRating] = [:]
     /// The camera is asked for, and what for.
     var aim: OrbiAim?
     /// The photo that waits for his answer, to show it meanwhile. In memory only.
@@ -382,6 +348,8 @@ final class OrbiModel {
         case .mealFix: Task { await self.fixMeal(work) }
         case .household: await household(work)
         case .cook: await cook(work)
+        // TO JOIN: the brain finds the thing itself.
+        case .play: fail(work.ref, Self.couldNot)
         }
     }
 
