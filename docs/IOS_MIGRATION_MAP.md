@@ -434,3 +434,7 @@ compiler: CI is its first build. To check on a real iPhone: the voice's effect o
 - Rules, and what the pictures show that the data does not have (pause, changing the moment): `docs/action-cards/cards-on-screen.md`. `CoverArt` and `CoverGround` also wake up again after a tab or a pushed page.
 - Orbi's breathing circle has the new drawing and keeps its even 5 and 5, without words: he can pass the card's rhythm with `BreathPacer(minutes:pace:)` and `BreathPace.guide(content)`.
 - Written without a Mac: checked against stubs of SwiftUI, the pure logic tested on Linux. To check on a phone: the smoothness of the circle, the heat of a day with many cards, the scroll to the top after a tick, VoiceOver through a breath, very large letters.
+
+## Going back (owner, 2026-12-24)
+- **The bar's own sign:** touching the sign of the page one is on leads to that tab's first page (`AppRouter.backToRoot`), and, already there, to its top (`PageScroll.toTop`).
+- **From the left edge** (`SwipeBack.swift`): the system's gesture follows the finger at the very edge; `EdgeSwipe` widens it to 32 points and goes back once the finger has gone 46 points or fast. Lists, charts and wheels wait for both to say no, which they do at once for any other finger. On a tab's first page the same finger goes to the tab on the left (`toTheLeft`).
