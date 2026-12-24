@@ -288,7 +288,9 @@ struct OrbiSpokenTests {
         let all: [(String, OrbiSpoken?)] = [
             ("Yes, please.", .yes), ("Oui, vas-y", .yes), ("D'accord", .yes), ("Non merci", .no), ("The first one", .nth(1)), ("I'll take the second one, please", .nth(2)), ("Je prends la deuxième", .nth(2)),
             ("Numéro deux", .nth(2)), ("Close it", .close), ("Ferme ça", .close), ("Next step", .next), ("Étape suivante", .next), ("Pause", .pause), ("Arrête d'écouter", .pause),
+            ("Ja, bitte", .yes), ("Sì, grazie", .yes), ("Nein danke", .no), ("Das zweite", .nth(2)), ("Vorrei il primo", .nth(1)), ("Weiter", .next), ("Zurück", .back), ("Schließen", .close), ("Chiudi", .close),
             // For him.
+            ("Zwei Kaffee", nil), ("Il secondo ma più corto", nil), ("Ich will das nicht", nil),
             ("Two", nil), ("Two coffees", nil), ("The salmon", nil), ("Something else", nil), ("Yes but without onions", nil), ("The first one but shorter", nil), ("I stopped at the second shop", nil),
         ]
         for (words, wanted) in all { #expect(OrbiSpoken.read(words) == wanted, "\(words)") }
