@@ -31,15 +31,15 @@ function usual<T>(all: { day: string; value: T }[], today: string): { value: T; 
   return found && gap(found.last, today) <= STOPPED ? { ...found, of: all.length } : null
 }
 /** A figure that hardly moves: within five units or a quarter of the middle one. */
-function steady(all: { day: string; value: number }[], near: number, round: number): number | undefined {
+function steady(all: { day: string; value: number }[], near: number, round: number, share = true): number | undefined {
   if (all.length < CORRECTED) return undefined
-  const about = (list: { value: number }[]) => { const m = middle(list.map((x) => x.value)); return { m, near: list.filter((x) => Math.abs(x.value - m) <= Math.max(near, m * 0.25)).length / list.length } }
+  const about = (list: { value: number }[]) => { const m = middle(list.map((x) => x.value)); return { m, near: list.filter((x) => Math.abs(x.value - m) <= Math.max(near, share ? m * 0.25 : 0)).length / list.length } }
   const late = about(all.slice(-CORRECTED)), whole = about(all)
-  const m = late.near === 1 && Math.abs(late.m - whole.m) > Math.max(near, whole.m * 0.25) ? late.m : all.length >= ENOUGH && whole.near >= SHARE ? whole.m : undefined
+  const m = late.near === 1 && Math.abs(late.m - whole.m) > Math.max(near, share ? whole.m * 0.25 : 0) ? late.m : all.length >= ENOUGH && whole.near >= SHARE ? whole.m : undefined
   return m === undefined ? undefined : Math.max(round, Math.round(m / round) * round)
 }
 
-export type Logs = { drinks: Done[]; moves: Done[]; meals: Done[]; pills: Done[] }
+export type Logs = { drinks: Done[]; moves: Done[]; meals: Done[]; pills: Done[]; /** As they told them (contexts.ts). */ nights?: { day: string; bed?: string; wake?: string }[] }
 /** The drinks people name by their kind alone ("a coffee"), as the catalogue groups them (20261223122000_member_drinks.sql). Any other is its own kind. */
 const COFFEE = ["espresso", "cafe_creme", "americano", "cappuccino", "latte", "filter_coffee", "instant_coffee", "decaf_coffee", "iced_coffee"], TEA = ["black_tea", "green_tea", "herbal_tea", "matcha", "mate", "iced_tea"]
 export const kindOf = (id: string): string => (COFFEE.includes(id) ? "coffee" : TEA.includes(id) ? "tea" : id)
@@ -76,7 +76,12 @@ export function learn(logs: Logs, life: Life | null, today: string, off: Record<
     const days = [...new Set(rows.map((r) => r.day))], often = [...new Set(rows.map((r) => r.name!))].filter((name) => { const n = new Set(rows.filter((r) => r.name === name).map((r) => r.day)).size; return n >= ENOUGH && n / days.length >= SHARE })
     if (often.length > 0 && gap(days.at(-1)!, today) <= STOPPED) out.push({ k, names: often.slice(0, 8), n: days.length, of: days.length, last: days.at(-1)! })
   }
-  // The hours of their own week, as they told them: a measured night is never read here.
+  // The nights they told, when there are enough of them; else the hours of their own week. A measured night is never read here.
+  const told = (logs.nights ?? []).filter((n) => n.day > since && n.day <= today && !(typeof off.night === "string" && n.day <= off.night)).sort((a, b) => a.day.localeCompare(b.day))
+  // Before noon is after midnight: 23:30 and 00:30 are an hour apart.
+  const hour = (key: "bed" | "wake") => { const m = steady(told.flatMap((n) => (n[key] ? [{ day: n.day, value: (minuteOf(n[key])! + (key === "bed" && minuteOf(n[key])! < 720 ? 1440 : 0)) }] : [])), 30, 15, false); return m === undefined ? undefined : clock(m % 1440) }
+  const bed = told.length >= ENOUGH ? hour("bed") : undefined, wake = told.length >= ENOUGH ? hour("wake") : undefined
+  if ((bed || wake) && gap(told.at(-1)!.day, today) <= STOPPED) return [...out, { k: "night", ...(bed ? { bed } : {}), ...(wake ? { wake } : {}), n: told.length, of: told.length, last: told.at(-1)!.day }].slice(-24)
   const wakes = life?.days.map((d) => d.wake) ?? [], beds = life?.days.map((d) => d.sleep) ?? [], most = (all: string[]) => all.find((v) => all.filter((x) => x === v).length >= 5)
   if (life && (most(wakes) || most(beds)) && !off.night) out.push({ k: "night", ...(most(beds) ? { bed: most(beds)! } : {}), ...(most(wakes) ? { wake: most(wakes)! } : {}), n: 7, of: 7, last: today })
   return out.slice(0, 24)

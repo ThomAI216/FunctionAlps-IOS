@@ -21,6 +21,8 @@ struct OrbiLog: Codable, Sendable, Equatable {
         var done: [Done] = []
         /// What he was curious about (`topic`): not again within the day.
         var asked: String?
+        /// These words put the hours of last night into the check-in: the check-in tells them, and nobody reads them out of the words again.
+        var night: Bool?
     }
 
     static let keep: TimeInterval = 24 * 3600
@@ -57,6 +59,11 @@ struct OrbiLog: Codable, Sendable, Equatable {
     }
 
     mutating func clear() { entries = [] }
+
+    mutating func keepsNight(_ kept: Bool, for id: UUID) {
+        guard let i = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[i].night = kept ? true : nil
+    }
 
     mutating func ask(_ topic: String, for id: UUID) {
         guard let i = entries.firstIndex(where: { $0.id == id }) else { return }

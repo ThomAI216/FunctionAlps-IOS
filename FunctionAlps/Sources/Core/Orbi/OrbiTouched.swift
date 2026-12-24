@@ -35,6 +35,7 @@ enum OrbiSignalRead {
     static func sheet(_ act: OrbiAct, kind: CheckinSheet.Kind) -> CheckinSheet {
         var sheet = CheckinSheet(kind: kind)
         _ = sheet.fill(from: act.answers)
+        if let night = act.night { sheet.night.specials = night.into(sheet.night.specials) }
         return sheet
     }
 

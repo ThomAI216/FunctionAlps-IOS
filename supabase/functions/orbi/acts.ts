@@ -8,6 +8,7 @@ import { type Act, AREAS, CHANGES, type Input, isObject, LIMITS, MOMENTS, type N
 import type { Food } from "./kitchen.ts"
 import { isYes } from "./list.ts"
 import { readHistory, readWorkoutLog } from "./logbook.ts"
+import { readNight } from "./night.ts"
 import { readMemory } from "./recall.ts"
 import { line } from "./say.ts"
 import { readAsk } from "./shopping.ts"
@@ -134,7 +135,9 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
         // A figure out of ten, said as such, is kept beside the step it falls on. "Stress, eight" is little calm: the question is kept as calm, the figure as it was said.
         const scored = Object.entries(isObject(a.scores) ? a.scores : {}).flatMap(([path, v]) => { const score = whole(v, [1, 10]); return score !== null && input.menu!.sliders.some((s) => s.path === path) ? [{ path, index: Math.min(4, Math.round((path === "stress.calm" ? 11 - score : score) / 2.5)), score }] : [] })
         const sliders = [...answers.sliders.filter((s) => !scored.some((x) => x.path === s.path)), ...scored], ticked = input.waits ? ticks(a.ticks) : null
-        if (sliders.length + answers.pills.length > 0 || ticked) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", sliders, pills: answers.pills, ticks: ticked }
+        // "Before eleven", "later": answers to tap, no hour of theirs.
+        const night = input.nights && !["early", "midnight", "late"].includes(input.thread?.key ?? "") ? readNight(a.night, input.text) : null
+        if (sliders.length + answers.pills.length > 0 || ticked || night) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", sliders, pills: answers.pills, ticks: ticked, night }
         break
       }
       case "supplement":
