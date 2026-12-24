@@ -17,7 +17,8 @@ on:
 # Queue, never cancel: a later push without "[screens]" also starts this workflow (its job is skipped), and
 # cancelling would kill the shoot already running.
 concurrency:
-  group: screenshots-${{ github.ref }}
+  # The short set of the drinks does not wait behind a long one.
+  group: screenshots-${{ github.ref }}${{ contains(github.event.head_commit.message, '[drinks-screens]') && '-drinks' || '' }}
   cancel-in-progress: false
 
 defaults:
@@ -27,7 +28,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[drinks-screens]') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -94,6 +95,7 @@ jobs:
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
           ONLY_WIDGETS: ${{ contains(github.event.head_commit.message, '[widget-screens]') && '1' || '0' }}
           ONLY_KITCHEN: ${{ contains(github.event.head_commit.message, '[kitchen-screens]') && '1' || '0' }}
+          ONLY_DRINKS: ${{ contains(github.event.head_commit.message, '[drinks-screens]') && '1' || '0' }}
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
@@ -150,6 +152,12 @@ jobs:
             shootfr w-app-orbi-fr orbi-ask 12
             shootfr w-app-supplements-fr orbi-supplements 12
             shootfr w-talk-over-fr talk-over 12
+            ls -la shots; exit 0
+          fi
+          if [ "$ONLY_DRINKS" = "1" ]; then
+            for D in water.pull espresso green_tea milk whisky mojito spritz mate; do PAGE=life/drinks/$D shootfr "d-$D" nutrition-page 18; done
+            PAGE=life/drinks shootfr d-list nutrition-page 18
+            for K in energy stress; do shoot "d-trends-$K" "trends-$K-open" 18; done
             ls -la shots; exit 0
           fi
           if [ "$ONLY_KITCHEN" = "1" ]; then
