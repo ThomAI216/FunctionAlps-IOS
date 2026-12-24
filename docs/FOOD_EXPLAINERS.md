@@ -19,8 +19,8 @@ Comment marche votre page Repas
 | | English | French | The drawing | Source |
 |---|---|---|---|---|
 | 1 | One picture, and your numbers fill in. | Une photo, et vos chiffres se remplissent. | A plate under the scanning light | Same words as `food.scan.line` |
-| 2 | Each meal rises in orange. Digestion comes after it, in light green. | Chaque repas monte en orange. La digestion suit, en vert clair. | The day goes by, a hill for each meal | Describes the drawing at the top of the Food page |
-| 3 | Three lines go with it: protein in pink, carbs in blue, fats in yellow. | Trois lignes l’accompagnent : les protéines en rose, les glucides en bleu, les lipides en jaune. | Three lines with their own small sign and travelling points | Describes the drawing at the top of the Food page |
+| 2 | Each meal rises in orange. Digestion comes after it, in light green. | Chaque repas monte en orange. La digestion suit, en vert clair. | The day goes by, a hill for each meal | Describes the day's drawing; since 2026-12-24 it is on Home only, no longer on the Food page |
+| 3 | Three lines go with it: protein in pink, carbs in blue, fats in yellow. | Trois lignes l’accompagnent : les protéines en rose, les glucides en bleu, les lipides en jaune. | Three lines with their own small sign and travelling points | Describes the day's drawing; since 2026-12-24 it is on Home only, no longer on the Food page |
 | 4 | When your practitioner shares a meal plan, its recipes and your grocery list are here too. | Quand votre praticien partage un plan de repas, ses recettes et votre liste de courses sont ici aussi. | A week of plates; one opens into its recipe and a list that ticks itself | Describes the Food page (`plan.empty.message`) |
 
 ## How to read your day
