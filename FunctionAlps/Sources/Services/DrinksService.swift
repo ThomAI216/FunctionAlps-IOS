@@ -22,6 +22,8 @@ final class DrinksService {
     private let auth: AuthService
     @ObservationIgnored let now: @Sendable () -> Date
     @ObservationIgnored private var loading = false
+    /// The writes saved, by the day they answered. A read of that day that was already on its way is older: it is let go.
+    @ObservationIgnored private var written: [String: Int] = [:]
 
     init(backend: any FunctionAlpsBackend, auth: AuthService, now: @escaping @Sendable () -> Date = { Date() }) {
         self.backend = backend
@@ -40,7 +42,7 @@ final class DrinksService {
 
     func reset() {
         phase = .idle; catalogue = []; favourites = []; days = [:]
-        justAdded = []; adding = nil; message = nil
+        justAdded = []; adding = nil; message = nil; written = [:]
     }
 
     // MARK: Reading
@@ -52,11 +54,12 @@ final class DrinksService {
         defer { loading = false }
         if phase != .loaded { phase = .loading }
         message = nil
+        let key = todayKey, before = written[key]
         do {
-            async let day = backend.drinks(day: todayKey)
+            async let day = backend.drinks(day: key)
             async let list = catalogue.isEmpty ? backend.drinkCatalogue() : catalogue
             let (fresh, kinds) = try await (day, list)
-            keep(fresh)
+            if written[key] == before { keep(fresh) }
             catalogue = kinds
             phase = .loaded
         } catch {
@@ -69,7 +72,11 @@ final class DrinksService {
     }
 
     func loadDay(_ key: String) async {
-        do { keep(try await backend.drinks(day: key)) } catch { message = await handle(error, "drinks.day").userMessage }
+        let before = written[key]
+        do {
+            let fresh = try await backend.drinks(day: key)
+            if written[key] == before { keep(fresh) }
+        } catch { message = await handle(error, "drinks.day").userMessage }
     }
 
     /// The card stands without them.
@@ -125,7 +132,9 @@ final class DrinksService {
     private func write(_ what: StaticString, _ work: () async throws -> DrinkDay) async -> Bool {
         message = nil
         do {
-            keep(try await work())
+            let fresh = try await work()
+            written[fresh.day, default: 0] += 1
+            keep(fresh)
         } catch {
             message = await handle(error, what).userMessage
             return false

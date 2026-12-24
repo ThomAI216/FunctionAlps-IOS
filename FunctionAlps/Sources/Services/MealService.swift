@@ -223,6 +223,8 @@ struct MealService: Sendable {
     }
 
     private func analyze(_ request: AnalyzeMealRequest, attempts: Int) async {
+        // The row stood there since its first second; now it has its numbers (or the server's worker has it): the pages read again.
+        defer { freshness?.homeChanged() }
         for attempt in 1...max(1, attempts) {
             do {
                 try await backend.analyzeMeal(request)
@@ -235,6 +237,9 @@ struct MealService: Sendable {
             }
         }
     }
+
+    /// A watcher saw a meal get its numbers: a page behind it that only knew the empty row reads again.
+    func settled() { freshness?.homeChanged() }
 
     // MARK: Edits
 
@@ -250,6 +255,7 @@ struct MealService: Sendable {
     /// The edited meal back onto its row (name, foods, totals, micros, scores).
     func updateAnalysis(mealId: String, draft: MealDraft) async throws {
         try await backend.updateMealAnalysis(mealId: mealId, draft: draft)
+        freshness?.homeChanged()
     }
 
     /// Tier 0a, the learning loop: resolve the corrected name with the SAME ladder that prices meals, pin it to a
@@ -290,7 +296,10 @@ struct MealService: Sendable {
 
     /// Best effort: a slot that fails to stick is corrected from the log later, never a blocked review.
     func setMealType(id: String, _ type: MealLog.MealType) async {
-        do { try await backend.updateMealType(mealId: id, mealType: type) } catch {
+        do {
+            try await backend.updateMealType(mealId: id, mealType: type)
+            freshness?.homeChanged()
+        } catch {
             Log.data.error("meal.setType: \(String(describing: error), privacy: .public)")
         }
     }

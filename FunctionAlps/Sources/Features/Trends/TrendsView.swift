@@ -40,6 +40,12 @@ struct TrendsView: View {
             .task { await trends.loadIfNeeded() }
             .task { await dependencies.signals.loadIfNeeded() }
             .task { await dependencies.supplements.load() }   // the plan's ticks: the same shared read
+            // Written while the page stands there (Orbi over it, a meal just read): the day's card and the rest read again.
+            .onChange(of: dependencies.freshness.homeVersion) { _, version in
+                guard router.tab == .trends, let seen, seen != version else { return }
+                self.seen = version
+                Task { await trends.load(refresh: true) }
+            }
             .onAppear {
                 let version = dependencies.freshness.homeVersion
                 let changed = seen.map { $0 != version } ?? false
