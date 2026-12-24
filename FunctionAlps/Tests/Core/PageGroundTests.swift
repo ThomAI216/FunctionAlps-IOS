@@ -43,6 +43,31 @@ struct PageGroundTests {
         #expect(MealInk.contrast(ground.mixed(with: white, TrendWindowPicker.faded), ground) >= 3)
     }
 
+    @Test("A signal's curve floats: small words read on the breath of navy behind it, which is no deeper than that takes")
+    func openedSignal() {
+        let white = SignalRGB(r: 1, g: 1, b: 1), deep = SignalRGB(hex: LivingPage.trends.deepTone)
+        var least: Double = 21
+        for hex in Self.places.filter({ $0.page == .trends }).flatMap(\.colours) {
+            let seen = SignalRGB(hex: hex).mixed(with: deep, TrendDusk.share)
+            least = min(least, MealInk.contrast(seen.mixed(with: white, LivingPage.mutedShare), seen))
+            #expect(MealInk.contrast(seen.mixed(with: white, TrendWindowPicker.faded), seen) >= 3)
+        }
+        #expect(least >= 4.5 && least < 4.7)
+    }
+
+    @Test("A day of any score stands out from the dark close around the line, opened under its card and at the top of the page")
+    func colouredLine() {
+        let deep = SignalRGB(hex: LivingPage.trends.deepTone)
+        // The blur leaves a little over eight tenths of the dark at the line's edge.
+        let close: Double = TrendDusk.halo * 0.82
+        let opened = SignalRGB(hex: 0x5FA0DA).mixed(with: deep, TrendDusk.share), top = SignalRGB(hex: 0x3C6BA9)
+        for ground in [opened, top].map({ $0.mixed(with: deep, close) }) {
+            for signal in TrendSignal.allCases {
+                for score in 1...10 { #expect(MealInk.contrast(TrendLine.tone(signal.kind, score: Double(score)), ground) >= 2.9, "\(signal) \(score)") }
+            }
+        }
+    }
+
     @Test("The bar is white wherever the page has its own ground, Home by day too, and dark on cream")
     func bar() {
         let grounds: [PageGround] = [.night, .page(.trends), .page(.food), .page(.library), .page(.home(hour: 12)), .page(.home(hour: 21))]

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FoodView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
     @State private var model: FoodViewModel?
     @State private var plan: MealPlanViewModel?
     /// What Home shows had this version when the meals were last read here.
@@ -16,6 +17,12 @@ struct FoodView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { Color(hex: LivingPage.food.deepTone).ignoresSafeArea() }
         .toolbar(.hidden, for: .navigationBar)
+        // Written while the page stands there: by Orbi over it, a meal that has just been read, a check-in. Behind another tab it waits.
+        .onChange(of: dependencies.freshness.homeVersion) { _, version in
+            guard router.tab == .food, seen != version, let model else { return }
+            seen = version
+            Task { await model.load(refresh: true) }
+        }
         // Back from a page that may have changed the plan (a cheaper dinner, a recipe eaten, another week).
         .onAppear {
             // A meal eaten on Home, from the plan or the camera, belongs in the day here too.
@@ -84,6 +91,7 @@ private struct FoodScreen: View {
     private var asked: some View {
         content
             .mealCaptureHost(capture) { model.captureFinished() }
+            .task(id: model.workingToday) { await model.followWorking() }
             .onChange(of: router.pendingGroceries, initial: true) { _, wanted in
                 if wanted { router.pendingGroceries = false; section = .groceries }
             }

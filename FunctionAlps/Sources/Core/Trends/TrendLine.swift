@@ -43,6 +43,8 @@ extension TrendsEngine {
 }
 
 extension TrendsEngine.Page {
+    func sentenceLines(_ signal: TrendSignal) -> [String] { TrendSentence.lines(for: signal, goodness: series(signal)?.values ?? []) }
+
     /// Today's meals as Food counts them, from what the page already read.
     var mealsToday: [MealLog] { food.first { $0.day == today }?.meals.compactMap(\.log) ?? [] }
 }
@@ -116,6 +118,16 @@ struct TrendLine: Sendable, Equatable {
 }
 
 extension TrendLine {
+    /// The lightest ground a coloured line stands on in Trends: at the ring's foot, and in the dark close around the line.
+    static let navy = SignalRGB(hex: 0x26457A)
+
+    /// The colour of a day: how good it was, in its card's own tones, by the scale the cards and the ring take theirs from
+    /// (`SignalPalette`): the lower the redder. `score` is 1…10 with higher = better, so a tense day (little calm) is a red one.
+    /// Lifted towards white only as far as it needs to stand out from the navy.
+    static func tone(_ kind: SignalKind, score: Double) -> SignalRGB {
+        SignalPalette.line(kind, score: score, standingOn: navy, contrast: 3).to
+    }
+
     /// How steep the curve is at each point, as the harmonic mean of the steps on both sides: flat at a peak, and never so steep
     /// that the line would pass a day it goes through.
     static func slopes(_ ys: [Double]) -> [Double] {

@@ -19,11 +19,13 @@ final class TrendsService {
     private(set) var phase: Phase = .idle
     private(set) var page: TrendsEngine.Page?
     /// Seven days until the member picks another (owner, 2026-12-24). Their choice lasts while the app is open; it is not stored.
-    private(set) var window: TrendWindow = .week
+    private(set) var window: TrendWindow = .usual
 
     @ObservationIgnored private var raw: TrendsRaw?
     @ObservationIgnored private var loadedAt: Date?
     @ObservationIgnored private var isLoading = false
+    /// Something was written while a read was running: that read may be older than the write, so it runs once more.
+    @ObservationIgnored private var loadAgain = false
     @ObservationIgnored private let backend: any FunctionAlpsBackend
     @ObservationIgnored private let auth: AuthService
     @ObservationIgnored private let wearables: WearableService
@@ -71,9 +73,19 @@ final class TrendsService {
     }
 
     func load(refresh: Bool = false) async {
-        guard !isLoading else { return }
+        guard !isLoading else {
+            if refresh { loadAgain = true }
+            return
+        }
         isLoading = true
         defer { isLoading = false }
+        repeat {
+            loadAgain = false
+            await loadOnce()
+        } while loadAgain
+    }
+
+    private func loadOnce() async {
         if page == nil { phase = .loading }
         do {
             guard let patientId = try await MemberService.patientId(via: members, backend: backend) else {

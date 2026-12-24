@@ -60,6 +60,15 @@ struct TrendSentenceTests {
         #expect(TrendSentence.classify(easing) == .rising)
     }
 
+    @Test("Too few days: two sentences, a line each; anything else stays one")
+    func lines() {
+        let few = TrendSentence.lines(for: .energy, goodness: [60, nil, 62])
+        #expect(few == TrendSentence.waiting && few.count == 2 && few.allSatisfy { !$0.isEmpty })
+        #expect(few.joined(separator: " ") == TrendSentence.text(for: .energy, kind: .notEnoughData))
+        let steady: [Double?] = [60, 61, 60, 62, 60, 61, 60]
+        #expect(TrendSentence.lines(for: .sleep, goodness: steady) == [TrendSentence.text(for: .sleep, kind: .steady)])
+    }
+
     @Test("Every signal has its own line for every kind, and none is empty")
     func closedSet() {
         var seen = Set<String>()

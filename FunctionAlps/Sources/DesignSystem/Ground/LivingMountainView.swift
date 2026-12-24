@@ -16,9 +16,13 @@ struct LivingMountainView: View {
         // Only clouds move here; the soft edge of the day stands still.
         LivingClock(interval: 1.0 / 8.0, calm: sky.clouds < 0.02, keeps: true) { time in
             picture(image, scale: scale, height: height)
+                // One picture before the effect: it is given whatever is drawn, layer by layer, and makes each of them opaque.
+                .compositingGroup()
                 .colorEffect(melt(sky, time: time))
         }
         .frame(width: width, height: height)
+        // Over the finished picture, never under the effect (24 December 2026: there it turned black).
+        .overlay(alignment: .top) { shade }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -33,18 +37,15 @@ struct LivingMountainView: View {
                         .offset(x: mountain.frame.minX * scale, y: mountain.frame.minY * scale)
                 }
             }
-            .overlay { LinearGradient(stops: shade(height), startPoint: .top, endPoint: .bottom) }
             .clipped()
     }
 
-    /// Even behind the words, gone soon under them.
-    private func shade(_ height: CGFloat) -> [Gradient.Stop] {
-        let words: CGFloat = (250 + extra) / height, clear: CGFloat = (340 + extra) / height
-        return [
-            .init(color: Color(hex: mountain.shade, opacity: 0.52), location: 0),
-            .init(color: Color(hex: mountain.shade, opacity: 0.46), location: min(1, words)),
-            .init(color: Color(hex: mountain.shade, opacity: 0), location: min(1, clear)),
-        ]
+    /// One light shade behind the words, gone before the picture melts.
+    private var shade: some View {
+        let ink = Color(hex: mountain.shade)
+        return LinearGradient(stops: [.init(color: ink.opacity(0.28), location: 0), .init(color: ink.opacity(0.28), location: 0.68), .init(color: ink.opacity(0), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+            .frame(width: width, height: 290 + extra)
     }
 
     private func melt(_ sky: LivingSky, time: Double) -> Shader {

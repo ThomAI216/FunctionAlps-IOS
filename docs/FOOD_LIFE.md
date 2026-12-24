@@ -148,6 +148,20 @@ Switches (server secrets, off until the owner says so): `NUTRITION_COACH_ENABLED
 - **For the dial**: `DrinksService.caffeineTimes` (minute, mg) and `DrinkLogic.caffeineMarks`, which puts them on the dial's grid with a weight from 0 to 1.
 - **Not built.** Saying or typing a drink: no function recognises drinks today (`food-life-extract` only reads the time of the last coffee of an ordinary week); it needs an intent that answers key, ml and time, then `member_drink_add(p_via 'voice')`. Apple Health: the app only reads Health and says so in its permission texts; writing water and caffeine needs a new permission, new texts and a way not to count twice.
 
+## The day's curve (owner, 2026-12-24)
+On the day's page (`Route.macros`, opened by "Your day so far"): `FoodDayCurveSection`, the food day's drawing with its digestion, and under it, on the same hours, one lane for caffeine and one for supplements (`FoodDayLanes`, pure and tested; `FoodDayLanesPainter`).
+- **Caffeine**: a bean at each coffee, a leaf at each tea, maté or other drink with caffeine, and a band that halves every **4 hours** (`CaffeineCourse.halfLife`). Figure: EFSA, about 4 hours on average in healthy adults, from 2 to 8 (Scientific Opinion on the safety of caffeine, 2015, doi 10.2903/j.efsa.2015.4102; read in "EFSA explains risk assessment: caffeine", May 2015), the source the milligrams and the drinks migration already use. The owner's brief said "about 5": other reviews give that too; it is one constant and one sentence (`food.curve.caffeine`). Each cup counts from its minute, the uptake is not drawn. **To be checked by the clinician** with the other caffeine figures.
+- The height is a scale for the drawing (160 mg, two espressos), never a goal. No word about sleep or about too much.
+- A drink without a figure is a mark without a band. Under 3 mg in 100 ml (a decaf) it is neither in the lane nor in the count of coffees.
+- **Supplements**: a capsule at the time of each tick. A band only when `member_supplement_day` sends an approved course (`SupplementEffect.Course`), with the dial's light; what builds up over weeks, or is not approved, is a mark alone.
+- **In the head of "Your day so far"** (`FoodDaySigns`, `FoodDayCounts`): the coffees of the day (a double is one; a decaf is none) and the supplements taken of those due today. Nothing due: no capsule. Drinks not known: no bean.
+
+### When something is written (why the day stood still)
+- `DataFreshness` was a number pages compared in `onAppear` only. Orbi is a cover over the app, so closing him makes no page appear: Food and the day's page kept the old meals. It is observable now, and Food, Trends and the day's page read again at once.
+- A meal said so when its row was created, never when it had been read: the page showed it without numbers. `MealService.analyze`, `updateAnalysis`, `setMealType` and a `MealWatcher` that saw a meal finish now say so; `FoodViewModel.followWorking` looks after one the server's worker holds.
+- The drinks' own drawing (`DrinkStream`) kept the hour its page was opened at, and lifted the level around each drink: one noted now rose only 16 minutes later, on strokes it still drew as "to come". Today / Yesterday re-read the clock, so it moved then. The level is now whole at the drink's minute and the drawing follows the clock (`DrinkStreamToday`).
+- A read of the day that was already on its way could cover a drink just added (`DrinksService.written`).
+
 ## The dial
 96 bars, 15 minutes each, noon on top, midnight at the bottom. Night purple, awake pale, work soft blue-grey, training orange, meals green, the
 hours after a meal digestion (a soft yellow-green fading out). Digestion is drawn, not measured: about 3 h after a main meal, 1.5 h after a snack.

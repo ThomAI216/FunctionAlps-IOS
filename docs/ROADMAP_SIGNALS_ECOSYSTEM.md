@@ -288,3 +288,9 @@ nothing reaches a patient without approval; no clinical wording invented outside
 Done: a proposal page with options, a recommended approach, the data and RLS needs, the test plan and a slice plan.
 Do not build until the owner approves the proposal.
 ```
+
+## Set aside by the owner, 2026-12-24: light (a lux meter)
+His wish: Orbi knows how much light the member gets, by himself or by asking. Set aside "for now"; do not build before he takes it up again.
+- iPhone's own light sensor is closed to apps (SensorKit only, on Apple's approval, delayed).
+- Apple Watch: HealthKit `timeInDaylight` (iOS 17+), each sample may carry `HKMetadataKeyMaximumLightIntensity` in lux. No question to ask.
+- Camera, on demand: exposure time, ISO and aperture give an estimate; errors are large, so show levels ("dim indoors" … "full daylight") with an order of magnitude, keep no picture.

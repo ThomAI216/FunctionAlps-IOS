@@ -18,13 +18,15 @@ struct MacrosDetailsView: View {
             }
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: FuelSceneAnchor.bottom, on: .macrosBottom, anchor: .bottom) }
+            .task { await Showcase.scroll(proxy, to: FoodDayCurveSection.anchor, on: .macrosCurve, anchor: UnitPoint(x: 0.5, y: 0.12)) }
             .task { await Showcase.scroll(proxy, to: TodayQualitySection.anchor, on: .macrosQuality, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "macros.nutrients", on: .macrosNutrients, anchor: UnitPoint(x: 0.5, y: 0.12)) }
             #endif
         }
         .navigationDestination(isPresented: $qualityOpen) { FoodQualityView(meals: model.todayMeals) }
-        .task { await model.load(dependencies) }
-        .task { await model.loadNutrients(dependencies) }
+        // Again as soon as a meal, a check-in or anything else of the day was written, wherever it was.
+        .task(id: dependencies.freshness.homeVersion) { await model.load(dependencies) }
+        .task(id: dependencies.freshness.homeVersion) { await model.loadNutrients(dependencies) }
     }
 
     @ViewBuilder
@@ -35,6 +37,7 @@ struct MacrosDetailsView: View {
             FAErrorState(title: String(localized: "food.error.title", defaultValue: "Couldn't load your meals"), message: message) { Task { await model.load(dependencies) } }
         } else {
             ExplainSpot(.today)
+            FoodDayCurveSection(meals: model.todayMeals)
             TodayMacroCards(profile: model.profile, meals: model.todayMeals)
             TodayQualitySection(meals: model.todayMeals) { qualityOpen = true }
             TodayMicrosSection(load: model.dayNutrients) { await model.loadNutrients(dependencies) }

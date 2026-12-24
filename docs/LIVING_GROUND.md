@@ -16,7 +16,7 @@ The four main pages stand on one ground each, from edge to edge, with no sheet o
 - Light patches that breathe: none at dawn, full (1.25) from 10:30, 0.35 in the dark.
 - Clouds: 1 at dawn, gone at 8:00; 0.24 in the early evening, up to 0.62 at 21:00. Stars: 0.15 until about 19:10, 0.5 from 20:36; each keeps its place among the others.
 - The stars live (owner, 2026-12-24; `LivingStars`, tested): the small ones drift 7 points a minute, the large ones 9; each breathes at its own pace (5 to 9 seconds); a tile of the sky may let one large star glint for under three seconds, every twelve. All of it comes back to its start with the drawings' clock (one hour), so nothing jumps.
-- Inks: `page.ink` and `page.muted` keep 4.5 to 1 on every part of Home's ground (tested in `LivingGroundTests`). On Trends and Food the lightest patches leave white about 3 to 1: large words only, or small ones on `groundPane()`. The curve's days stand straight on Trends' ground because it is still dark that high up (`PageGroundTests`).
+- Inks: `page.ink` and `page.muted` keep 4.5 to 1 on every part of Home's ground (tested in `LivingGroundTests`). On Trends and Food the lightest patches leave white about 3 to 1: large words only, or small ones on `groundPane()`. Where the owner wants no pane, a signal opened on Trends, the page's navy comes up behind it without an edge (`TrendDusk`). The curve's days stand straight on Trends' ground because it is still dark that high up (`PageGroundTests`).
 
 ## The foot of the screen, under the bottom bar (owner, 2026-12-24)
 Nothing stands behind the bar: no band, blur or gradient. Two things happen instead, both in the ground (`LivingFoot`, one set of numbers, tested in `LivingFootTests`; the shader's `groundFoot` has the same curve, change both).
@@ -45,3 +45,5 @@ Nothing stands behind the bar: no band, blur or gradient. Two things happen inst
 - `FineArt` had none of these faults: it starts moving, has no `onDisappear`, and only stops for `!= .active`.
 
 Pictures: `home-dawn`, `home-copper`, `home-noon`, `home-green`, `home-dusk`, `home-night` in the showcase; `-FAPage 2` for further down the page.
+
+**Home's top (owner, 2026-12-24):** the mountain stays clear, under one light shade (0.28) that ends before the picture melts (`LivingMountainView.shade`). The shade lies OVER the finished picture: `colorEffect` runs on every layer drawn below it, and `livingMelt` answers with an alpha of 1, so a half-clear layer there comes out black. That was the black top of builds 91 to 97. The late morning goes from copper by way of rose to a clear blue by ten; at night the picture keeps more of its light (`LivingSky.tints`).
