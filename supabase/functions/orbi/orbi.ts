@@ -73,7 +73,7 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
       fresh.forEach((n) => looked.add(n))
     }
     const last = call === MAX_CALLS || left() < CALL_NEEDS_MS * 2
-    const answer = await askModel({ name: "orbi", system: systemPrompt(input.locale), user: userMessage(input, reads.now, facts, { last, note, about }), maxTokens: 1800 }, { ...options, budgetMs: Math.max(1_000, left()) })
+    const answer = await askModel({ name: "orbi", system: systemPrompt(input.lang), user: userMessage(input, reads.now, facts, { last, note, about }), maxTokens: 1800 }, { ...options, budgetMs: Math.max(1_000, left()) })
     if (answer.kind !== "json" || !isObject(answer.value)) {
       // The acts of an earlier call stand; only the answer they were asked again for is missing.
       if (kept) return finish(kept, null)
@@ -116,9 +116,9 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     const unsaid = asked.some((a) => a.type === "answer") && spoken === null
     const whole = asked.flatMap((a) => (a.type !== "answer" ? [a] : spoken ? [{ ...a, words: spoken }] : []))
     const { acts, sayInstead } = await fillActs(input.newer ? whole : whole.flatMap((a) => forOlder(a, input.text)), input, reads, picked, seen)
-    const fixed = sayInstead ?? (unsaid ? WORDS.unsaid[input.locale] : null)
+    const fixed = sayInstead ?? (unsaid ? WORDS.unsaid[input.lang] : null)
     const said = [readSay(value.say, LIMITS.say), input.newer ? null : spoken].filter(Boolean).join(" ")
-    const say = fixed ?? (said && !invents(said, known()) && (!sendsAway(said) || acts.some((a) => a.type === "open")) && !shaped.unsaid ? said : shaped.unsaid && !shaped.ask && acts.length > 0 ? WORDS.one[input.locale] : null)
+    const say = fixed ?? (said && !invents(said, known()) && (!sendsAway(said) || acts.some((a) => a.type === "open")) && !shaped.unsaid ? said : shaped.unsaid && !shaped.ask && acts.length > 0 ? WORDS.one[input.lang] : null)
     const ask = fixed ? null : effortChoices(shaped.ask, acts, input)
     // Not a word and nothing to do: the phone asks them to say it another way.
     if (!medical && say === null && ask === null && acts.length === 0) return refused(422, "unreadable")
@@ -136,8 +136,8 @@ function withoutPlay(a: Act, input: Input): Act[] {
 /** "How hard was it?" after a workout: the three answers, when the model gave none. */
 function effortChoices(ask: Ask | null, acts: Act[], input: Input): Ask | null {
   if (!ask || ask.choices.length > 0 || !acts.some((a) => a.type === "workout" && !a.effort)) return ask
-  const fr = input.locale === "fr"
-  return { ...ask, choices: [{ key: "easy", label: fr ? "Facile" : "Easy" }, { key: "medium", label: fr ? "Moyen" : "Medium" }, { key: "hard", label: fr ? "Dur" : "Hard" }] }
+  const [easy, medium, hard] = { fr: ["Facile", "Moyen", "Dur"], en: ["Easy", "Medium", "Hard"], de: ["Leicht", "Mittel", "Hart"], it: ["Facile", "Medio", "Duro"] }[input.lang]
+  return { ...ask, choices: [{ key: "easy", label: easy }, { key: "medium", label: medium }, { key: "hard", label: hard }] }
 }
 const rawActs = (value: Raw): Raw[] => (Array.isArray(value.acts) ? value.acts.filter(isObject) : [])
 function answerWords(value: Raw): string | null {
@@ -160,7 +160,7 @@ export async function runOrbi(raw: unknown, db: Db, options: OrbiOptions = {}): 
   const stop = await memberMayUseAi(db, input.locale)
   if (stop) return stop
   if (reason === "emergency" || reason === "self_harm" || reason === "eating_disorder") {
-    const fixed = fixedAnswer(reason, input.locale)
+    const fixed = fixedAnswer(reason, input.lang)
     return reply({ fixed: { kind: fixed.kind, answer: fixed.answer } })
   }
   const at = options.now ?? new Date(), timeZone = safeTimeZone(input.timeZone)
@@ -177,12 +177,12 @@ export async function runOrbi(raw: unknown, db: Db, options: OrbiOptions = {}): 
     const photo = checkImage(input.image)
     if ("status" in photo) return refused(photo.status, photo.status === 413 ? "too_large" : "bad_request")
     // Counted as a menu (its own daily limit), by its own gate.
-    if (input.photoOf === "menu") return await readMenu(photo.image, input.locale, input.timeZone, db, options)
+    if (input.photoOf === "menu") return await readMenu(photo.image, input.locale, input.lang, input.timeZone, db, options)
     if (!(await counted(db, input, options))) return refused(429, "daily_limit")
     // Nobody has said yet that it is a meal or a menu: see photo.ts for where it goes. The words that came with it wait on the phone for the member's yes.
     const seen = await look(photo.image, { ...options, claude: options.kitchen === true, budgetMs: until - Date.now() })
     if (seen === null) return refused(503, "unavailable")
-    return reply({ say: reason ? fixedAnswer(reason, input.locale).answer : seenWords(seen, input.locale), acts: [seenAct(seen)], referral: reason !== null })
+    return reply({ say: reason ? fixedAnswer(reason, input.lang).answer : seenWords(seen, input.lang), acts: [seenAct(seen)], referral: reason !== null })
   }
   if (!(await counted(db, input, options))) return refused(429, "daily_limit")
 
@@ -191,7 +191,7 @@ export async function runOrbi(raw: unknown, db: Db, options: OrbiOptions = {}): 
   if ("status" in turn) return turn
   const { acts } = turn
   // Asked for what only a practitioner may answer: what they DID is still written down, the sentence is the fixed one, and no answer follows.
-  if (reason) return reply({ say: fixedAnswer(reason, input.locale).answer, acts, referral: true, looked: turn.looked })
+  if (reason) return reply({ say: fixedAnswer(reason, input.lang).answer, acts, referral: true, looked: turn.looked })
   // The app's script asks its own questions about an ache.
   const aches = acts.some((a) => a.type === "discomfort")
   return reply({ say: turn.say, ask: aches || !turn.ask ? null : input.talks ? turn.ask : turn.ask.text, acts, looked: turn.looked, topic: turn.topic })
