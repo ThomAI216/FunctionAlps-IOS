@@ -46674,22 +46674,6 @@
         }
       }
     },
-    "trends.sentence.none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not enough check-ins yet to see a trend. A few more days and it will show here."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore assez de check-ins pour voir une tendance. Encore quelques jours et elle apparaîtra ici."
-          }
-        }
-      }
-    },
     "trends.sentence.sleep.dipped": {
       "localizations": {
         "en": {
@@ -91486,6 +91470,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld cafés"
+          }
+        }
+      }
+    },
+    "trends.sentence.none.now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough check-ins to see a trend yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore assez de check-ins pour voir une tendance."
+          }
+        }
+      }
+    },
+    "trends.sentence.none.soon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few more days and it will show here."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore quelques jours et elle apparaîtra ici."
           }
         }
       }

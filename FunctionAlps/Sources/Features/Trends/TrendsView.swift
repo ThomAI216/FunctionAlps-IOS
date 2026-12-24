@@ -158,7 +158,8 @@ struct TrendsView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "trends.signals.title", defaultValue: "Your signals"))
                 .accessibilityAddTraits(.isHeader)
-            TrendsSignalsBlock(page: page, open: $open, onDays: { router.push(.trendSignal($0)) }, onLearn: learn) { router.openCheckin(card: $0) }
+            TrendsSignalsBlock(page: page, window: dependencies.trends.window, open: $open, onWindow: { dependencies.trends.setWindow($0) },
+                               onDays: { router.push(.trendSignal($0)) }, onLearn: learn) { router.openCheckin(card: $0) }
         }
     }
 
