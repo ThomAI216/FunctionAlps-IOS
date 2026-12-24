@@ -1,20 +1,16 @@
 import SwiftUI
 
-/// One card of the conversation, whole. Earlier offers, and what was taken back, are one line that opens again with a tap.
+/// One card of the conversation: always whole and large, in every turn and every state (owner, build 97: "I only want the large card").
 struct OrbiCardView: View {
     let model: OrbiModel
     let card: OrbiCard
     /// How many of the things it proposes show (`OrbiPile`).
     var most = Int.max
     @Binding var subject: OrbiSeen.Subject?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if model.folds(card) { OrbiFoldedCard(card: card, onOpen: unfold) } else { whole }
-    }
-
-    private func unfold() {
-        withAnimation(reduceMotion ? nil : .spring(duration: 0.4)) { _ = model.unfolded.insert(card.ref) }
+        // The menu whose dish was taken gave its place to the meal.
+        if !model.conversation.gaveWay(card) { whole }
     }
 
     @ViewBuilder
@@ -137,7 +133,9 @@ private struct OrbiWrittenCard: View {
         let all = names.isEmpty ? already : names
         let words = names.isEmpty ? String(localized: "orbi.ticked.already", defaultValue: "Already ticked.") : String(localized: "orbi.ticked", defaultValue: "Ticked for today.")
         let more: String? = names.isEmpty || already.isEmpty ? nil : String(localized: "orbi.ticked.already", defaultValue: "Already ticked.") + " " + already.joined(separator: ", ")
-        return simple(all.joined(separator: ", "), [words, more].compactMap { $0 }.joined(separator: "\n"), tone, figure)
+        return OrbiSlimCard(model: model, card: card, title: all.joined(separator: ", "), detail: [words, more].compactMap { $0 }.joined(separator: "\n"), tone: tone, figure: figure) {
+            OrbiTickTools(model: model, card: card, names: names)
+        }
     }
 
     private func groceries(_ added: [String], _ already: [String]) -> some View {
@@ -147,35 +145,5 @@ private struct OrbiWrittenCard: View {
         return OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(.groceries), detail: [new, there].compactMap { $0 }.joined(separator: "\n"), tone: tone, figure: figure) {
             OrbiLink(title: String(localized: "orbi.shop.whole", defaultValue: "See what is left to buy")) { model.showList() }
         }
-    }
-}
-
-/// An earlier card: its colour and its name.
-struct OrbiFoldedCard: View {
-    let card: OrbiCard
-    let onOpen: () -> Void
-    @Environment(\.orbiPaint) private var paint
-    @Environment(\.groundInk) private var inks
-
-    private var gone: Bool { card.state == .undone }
-
-    private var words: String {
-        gone ? OrbiTitles.title(card) + " · " + String(localized: "orbi.undone", defaultValue: "Taken back.") : OrbiTitles.title(card)
-    }
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 12) {
-                Capsule().fill(Color(OrbiTone(card.act.type).tint(dark: paint.dark)).opacity(gone ? 0.4 : 1)).frame(width: 5, height: 24)
-                Text(words).font(FATypography.sans(15, .medium, relativeTo: .callout)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                if !gone { Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true) }
-            }
-            .foregroundStyle(inks.ink)
-            .padding(.horizontal, 16).frame(minHeight: 48)
-            .modifier(CheckinPane(paint: paint, radius: 20))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(gone)
     }
 }

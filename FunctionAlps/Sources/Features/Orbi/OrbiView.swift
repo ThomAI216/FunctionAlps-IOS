@@ -125,8 +125,11 @@ struct OrbiView: View {
     /// Closed: nothing more is listened to, and what was said but not finished is not sent. Under the camera he is only covered.
     private func gone() {
         if !router.orbiShown {
-            talk?.speech.onFinal = { _ in }
-            talk?.onTurn = { _, _ in }
+            // What stands on a card already was clear: it is written. A talk of which nothing came goes nowhere.
+            if model?.conversation.live.isEmpty != false {
+                talk?.speech.onFinal = { _ in }
+                talk?.onTurn = { _, _ in }
+            }
             // What was open does not begin again by itself when he comes back.
             model?.inside = []
             model?.sounding = []
@@ -245,8 +248,12 @@ struct OrbiView: View {
         let ear = LiveSpeech(recorder: recorder, silence: .seconds(OrbiVoiceMode.patience), turns: true,
                              languages: LanguagesLately.choice(app: ConsentLogic.locale()), patience: SpokenPatience.read())
         ear.isCommand = { words in OrbiSpoken.read(words) != nil && model.inView.settle(words, began: .distantFuture) != .send }
-        ear.onStart = { model.startHearing() }
-        ear.onPause = { words in Task { await model.hear(words) } }
+        // The work begins while they talk. A word that settles something on the page is not a telling.
+        ear.onLive = { [weak ear] words in
+            guard ear?.isCommand(words) != true else { return }
+            model.spoken = ear?.spoken?.rawValue
+            model.tells(words)
+        }
         // Where the words come at the end, one talk is one turn.
         ear.onFinal = { words in Task { await model.say(words) } }
         let talk = OrbiTalk(ear)

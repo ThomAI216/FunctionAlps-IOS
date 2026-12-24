@@ -18,6 +18,17 @@ referral only for a real medical question; emergencies unchanged.
 **5, as built.** Where the 24 hours live: on the phone only, encrypted, gone after 24 hours and at sign-out, and the last turns go with
 the next question as they do now within one conversation. Across devices would need a table of health conversations on the server.
 
+## Round 5 (build 97, 2026-12-24)
+
+| # | What he said | What was done on the page and in the ear |
+|---|---|---|
+| 19 | He answers too fast; he must wait for the end of the sentence, dynamically | 3 s, 4.5 s when the sentence or a list is open, learning the person's pauses; a tap or "that's all" ends it |
+| 20 | While I talk the cards must appear, without an answer, my text one paragraph above | The paragraph goes at each breath, the cards come and change live under it; his line and one question only at the end |
+| 21 | The small band with a coloured line: I only want the large card | Gone everywhere |
+| 22 | I tried to change something on a card: it doesn't work | Five causes, all mended: `docs/orbi.md`, "Changing a card" |
+| 23 | His text a bit smaller; a question small, in the card or just under it | 18 and 20 points; a question about a card stands under it, 16 points |
+| 24 | He should learn: espresso in the morning, my walk of 15 minutes | "As usual" beside what he filled in by himself |
+
 ## Round 4 (build 96, a morning with the voice mode, 2026-12-24): "very good, he works very well"
 
 | # | What he said | What was done on the page and in the ear |

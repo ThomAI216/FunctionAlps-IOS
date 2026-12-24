@@ -12,12 +12,22 @@ extension OrbiModel {
         if memory[ref]?.workout != nil { await saveWorkout(ref, log) } else { conversation.set(ref, state: .asks, result: .workoutLog(log)) }
     }
 
-    /// By touch, on the card.
+    /// By touch, on the card: before the yes it is only shown, afterwards it is saved again a moment later.
     func changeWorkout(_ ref: String, _ change: (inout OrbiWorkoutLog) -> Void) {
-        guard let card = conversation.card(ref), card.state == .asks, case .workoutLog(var log) = card.result else { return }
+        guard let card = conversation.card(ref), card.state == .asks || card.state == .done || card.state == .working, case .workoutLog(var log) = card.result else { return }
         change(&log)
         log.recount()
         conversation.set(ref, result: .workoutLog(log))
+        guard card.state != .asks else { return }
+        memory[ref]?.settling?.cancel()
+        memory[ref]?.settling = Task {
+            try? await Task.sleep(for: Self.settling)
+            guard !Task.isCancelled else { return }
+            self.chain {
+                guard case .workoutLog(let now) = self.conversation.card(ref)?.result else { return }
+                await self.saveWorkout(ref, now)
+            }
+        }
     }
 
     func acceptWorkout(_ ref: String) {
@@ -35,7 +45,8 @@ extension OrbiModel {
             memory[ref, default: OrbiMemory()].workout = try await dependencies.backend.saveWorkout(log, id: known).id
             offerErrors[ref] = nil
             await putInDay(ref, log)
-            finish(ref, .workoutLog(log))
+            // As it stands now: more may have been changed meanwhile.
+            finish(ref)
             await dependencies.training.loadDone(force: true)
         } catch {
             conversation.set(ref, state: .asks)

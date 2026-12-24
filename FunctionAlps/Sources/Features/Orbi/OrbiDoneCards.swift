@@ -29,7 +29,7 @@ struct OrbiMealCard: View {
         }
     }
 
-    private func unfold() { withAnimation(reduceMotion ? nil : .spring(duration: 0.4)) { open.toggle(); edits = false } }
+    private func unfold() { withAnimation(reduceMotion ? nil : .spring(duration: 0.4)) { open.toggle() } }
 
     private func whole(_ content: MealCardContent?) -> some View {
         OrbiDeepCard(tone: .meal) {
@@ -60,16 +60,17 @@ struct OrbiMealCard: View {
             FuelInstrumentRow(shares: content.shares, large: true, namesInColour: true, ground: Self.ground)
                 .padding(.horizontal, -6).padding(.top, 20)
                 .transition(.opacity)
-            if edits, let row {
-                OrbiMealFoods(model: model, ref: card.ref, row: row) { edits = false }.padding(.top, 16)
-            } else {
-                HStack {
-                    OrbiLink(title: String(localized: "orbi.meal.edit", defaultValue: "Change the amounts")) { edits = true }
-                    Spacer()
-                    OrbiLink(title: MealCardCopy.see, action: page)
-                }
-                .padding(.top, 8)
+        }
+        // Changing it stands on the card, not behind its arrow.
+        if edits, let row {
+            OrbiMealFoods(model: model, ref: card.ref, row: row) { edits = false }.padding(.top, 16)
+        } else {
+            HStack {
+                OrbiLink(title: String(localized: "orbi.meal.edit", defaultValue: "Change the amounts")) { edits = true }
+                Spacer()
+                OrbiLink(title: MealCardCopy.see, action: page)
             }
+            .padding(.top, 8)
         }
         HStack(spacing: 8) {
             MealFeltButton(felt: nil, action: react)
@@ -111,33 +112,18 @@ struct OrbiMealCard: View {
     }
 }
 
-/// A check-in: one signal is a slim card, more are squares; four or more alone in the newest turn are the whole check-in (`OrbiCheckinSaved`).
+/// A check-in, whole: each of its subjects on a card of its own; filled in by hand, all of them on their sliders.
 struct OrbiCheckinCard: View {
     let model: OrbiModel
     let card: OrbiCard
     let day: String
     let signals: [SignalKind]
-    @Environment(\.groundInk) private var inks
-
-    private func correct() { model.corrects.insert(card.ref) }
-    private func step(_ signal: SignalKind) -> Int? { model.checkins[day]?.step(signal) }
-    private func word(_ signal: SignalKind) -> String { step(signal).map { SignalText.word(signal, $0) } ?? "" }
 
     var body: some View {
         if model.corrects.contains(card.ref) {
             OrbiCheckinHand(model: model, card: card, day: day, signals: signals)
-        } else if signals.count == 1, let signal = signals.first {
-            OrbiSlimCard(model: model, card: card, title: SignalText.title(signal), detail: word(signal), tone: OrbiTone(signal), figure: OrbiCardWords.figure(signal), open: correct)
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                OrbiSignalGrid(signals: signals, step: step, near: [])
-                HStack(spacing: 24) {
-                    OrbiLink(title: String(localized: "orbi.checkin.correct", defaultValue: "Correct it"), action: correct)
-                    OrbiCardFoot(model: model, card: card)
-                }
-                .padding(.horizontal, 6)
-            }
-            .foregroundStyle(inks.ink)
+            ForEach(signals) { signal in OrbiSignalCard(model: model, card: card, signal: signal) }
         }
     }
 }

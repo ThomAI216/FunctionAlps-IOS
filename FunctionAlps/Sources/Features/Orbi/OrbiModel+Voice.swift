@@ -17,7 +17,7 @@ extension OrbiModel {
         case .next: step(1)
         case .back: step(-1)
         case .pause: return true
-        case .send: Task { await self.say(words) }
+        case .send: Task { await self.told(words) }
         }
         return false
     }

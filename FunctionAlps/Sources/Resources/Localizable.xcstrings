@@ -75954,38 +75954,6 @@
         }
       }
     },
-    "orbi.meal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meal photo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Photo du repas"
-          }
-        }
-      }
-    },
-    "orbi.workout": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "My workout"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ma séance"
-          }
-        }
-      }
-    },
     "orbi.widget.about": {
       "localizations": {
         "en": {
@@ -86306,38 +86274,6 @@
         }
       }
     },
-    "orbi.checkin.correct": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correct it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corriger"
-          }
-        }
-      }
-    },
-    "orbi.checkin.saved": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your check-in is saved."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre bilan est enregistré."
-          }
-        }
-      }
-    },
     "orbi.day.back": {
       "localizations": {
         "en": {
@@ -86798,22 +86734,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lire son étiquette"
-          }
-        }
-      }
-    },
-    "orbi.home": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to Home"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retour à l’accueil"
           }
         }
       }
@@ -91950,6 +91870,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dites à Orbi ce que vous avez fait, et vous le retrouverez ici."
+          }
+        }
+      }
+    },
+    "orbi.live.drop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not this"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas ça"
+          }
+        }
+      }
+    },
+    "orbi.live.soon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'll note it when you've finished"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je le note quand vous avez fini"
+          }
+        }
+      }
+    },
+    "orbi.usual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as usual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "comme d'habitude"
+          }
+        }
+      }
+    },
+    "orbi.voice.finish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I've finished"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'ai fini"
+          }
+        }
+      }
+    },
+    "orbi.voice.tapDone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap me when you've finished"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez-moi quand vous avez fini"
           }
         }
       }

@@ -89,6 +89,8 @@ struct OrbiWords: Sendable, Equatable {
 struct OrbiCard: Sendable, Equatable, Identifiable {
     enum State: Sendable, Equatable {
         case working, done
+        /// Heard while they still talk: shown whole, written once they have finished.
+        case live
         /// A plan waiting for yes or no.
         case asks
         case declined, undone
@@ -130,6 +132,8 @@ struct OrbiWork: Sendable, Equatable {
 /// The thread, apart from the microphone, the network and the services.
 struct OrbiConversation: Sendable, Equatable {
     private(set) var items: [OrbiItem] = []
+    /// The cards of what they are telling now (docs/orbi.md, "While they talk"). TO JOIN: the brain fills it.
+    var live: [OrbiCard] = []
     /// Since when a card waits for its yes, as it stands now.
     private var asked: [String: Date] = [:]
     /// The exploration under way.
@@ -217,7 +221,7 @@ struct OrbiConversation: Sendable, Equatable {
         for act in reply.acts {
             if let ref = act.ref {
                 guard let i = index(ref), case .card(var card) = items[i], card.act.type == act.type, card.state != .undone else { continue }
-                card.act = card.act.merging(act)
+                card.act = card.act.settled(act)
                 card.state = .working
                 items[i] = .card(card)
                 let shown = new.contains { if case .again(_, ref) = $0 { true } else { false } }
@@ -255,6 +259,12 @@ struct OrbiConversation: Sendable, Equatable {
     }
 
     var allCards: [OrbiCard] { items.compactMap { if case .card(let card) = $0 { card } else { nil } } }
+
+    mutating func edit(_ ref: String, _ change: (inout OrbiAct) -> Void) {
+        guard let i = index(ref), case .card(var card) = items[i] else { return }
+        change(&card.act)
+        items[i] = .card(card)
+    }
 
     /// What waits for a yes, and since when it stands there as it is.
     var waiting: [(card: OrbiCard, since: Date)] { allCards.filter { $0.state == .asks }.map { ($0, asked[$0.ref] ?? .distantPast) } }

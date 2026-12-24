@@ -19,9 +19,7 @@ extension OrbiModel {
         await prepare()
         switch Showcase.screen {
         case .orbiListening: talk.showcase(french ? "J'ai mangé un saumon avec du riz et du broc" : "I had salmon with some rice and some brocc")
-        case .orbiCheckin:
-            talk.showcase(french ? "J'ai bien dormi, je suis en forme, de bonne humeur, je suis concentré" : "I slept well, full of energy, in a good mood, and focused")
-            hearing = [.sleep: 8, .energy: 8, .mood: 10]
+        case .orbiCheckin: tellsNow(talk)
         case .orbiCards, .orbiMany, .orbiCheckinDone: told()
         case .orbiPhoto, .orbiMenu, .orbiKitchen: shown()
         case .orbiWorkout, .orbiAnswer, .orbiOffers: found()

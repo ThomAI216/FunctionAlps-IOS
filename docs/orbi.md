@@ -273,12 +273,17 @@ lives with the router: opening a page keeps it, the middle button brings it back
   build 93. One place more: the lower right corner while something is open (`OrbiCorner`), from his seat and back to it.
 - **Opening** (`OrbiOpening`, pure): the greeting of the hour, four things to try (those of the page he was called from first). A tap says it, opens the microphone, or the camera.
   The microphone may be open already: the opening stays until the first word.
-- **Listening** (`OrbiEar`, pure, on the phone): the words large, those he knows in the colour of their kind, the kind named under them. It says what they speak of, never how it was. Two signals
-  or more = the check-in's squares, filled at each breath by `checkin-extract` (three readings at most, a preview: only Orbi's answer writes). "By hand" = the same squares on their sliders.
+- **Listening** (`OrbiEar`, pure, on the phone): the very first words, large, those he knows in the colour of their kind, the kind named under them, until a card has come of them. It says what they speak of,
+  never how it was. "By hand" = a whole check-in on its sliders.
 - **A turn** (`OrbiExchange`): what was said, his sentence, then the cards, each on the deep ground of its kind (`OrbiTone`, white words at 4.5 to 1) with its drawing.
-- **Cards stay whole** (owner, build 96: "the cards got lost; I want them to stay complete"): what was written down (`OrbiCard.isKept`) never folds, in any turn, several in one turn stand one after another, and
-  each can still be corrected. Corrected in a later turn, a card is up to date where it is and stands once more, whole, at the end (`OrbiItem.again`); changed with a finger it is not repeated. Only what he
-  offered in an earlier turn folds to one line, and a menu whose dish was taken.
+- **Cards are always large** (owner, builds 96 and 97: "the cards got lost", "I only want the large card"): no card folds, in any turn or state, and the band with the coloured line is gone, in the last 24 hours too.
+  A menu whose dish was taken gives its place to the meal. Corrected with words in a later turn, a card is up to date where it is and stands once more at the end (`OrbiItem.again`); changed with a finger it is
+  not repeated. A check-in is one card for each subject (`OrbiSignalCard`): the figure, its word, what is ticked, the scale.
+- **Changing a card** (`OrbiModel+Touch`). "I tried to change something: it doesn't work" had five causes: a tap while the change before was being written was thrown away; the card moved only once the server had
+  answered (two reads and a write later); words never changed an answer moved with a finger; a walk that stood in the day already was shown changed and not saved; supplements, actions, a check-in's squares and
+  a saved workout had nothing to change. Now it is shown at once, written 0.7 s after the last tap, and what comes back never undoes a newer tap; words win over the finger; each of those cards has its tools.
+- **"As usual"** (`OrbiUsual`): what he filled from a habit (`act.asUsual`) says so; touched or said again it no longer does.
+- **His words are small** (18 points, a question 20, one about a card 16 just under it): the cards and what they said are what one reads.
 - **Nothing jumps in while they speak**: the work goes on, cards come into the thread without a word, the page does not move, his sentence waits until they have stopped, and nothing begins by itself.
 - **Worked by touch**, on the card: a meal's foods and amounts and "how was it", how many drinks and how much, how long and how hard, each food that came in, until when and for how many, the amount
   paid, a recipe read for so many, a letter's words. `amend(ref) { $0.count = 3 }` goes the road of "it was three".
@@ -302,9 +307,12 @@ lives with the router: opening a page keeps it, the middle button brings it back
     they scrolled away nothing pulls them back: he waits in the lower right corner with what he hears or answered beside him; a tap goes to the end.
   - **Turns** (`SpokenTurns`, `LiveSpeech(turns: true)`; the check-in's own ear is unchanged): the microphone stays open. An "um" is no turn. Each turn settles the recogniser and begins the five minutes
     again; a word begun at that moment is kept, one handed over never comes twice.
-  - **Patience** (`SpokenPatience`; owner, build 96: "a bit too fast, he should wait a bit longer after I have finished something"): 2.6 s of rest end a turn, 4 s after "and", a comma, a number, "I want". It
-    follows the person: their longest pause inside the last eight turns and a little more, between 2 and 5 s; a turn cut too early (they went on with it) counts as such a pause. "Yes", "the second one" and
-    the like, when they settle something, wait 1.4 s. The pauses are kept on this phone, as numbers.
+  - **Patience** (`SpokenPatience`; owner, builds 96 and 97: "he must wait for the end of the sentence, dynamically"): 3 s of rest end a telling, 4.5 s after "and", a comma, a number, "I want", or in the middle of
+    a list. It follows the person: their longest pause inside the last eight turns and a little more, between 2.5 and 5 s; a telling cut too early (they went on with it) counts as such a pause. A tap on him or
+    "that's all" ends it at once; "yes", "the second one" and the like, when they settle something, wait 1.4 s. The pauses are kept on this phone, as numbers.
+  - **One paragraph, and the cards as they talk** (`OrbiLiveTurn`, `LiveSpeech.onLive` → `model.tells`): everything said until the real end is one growing paragraph; at each breath, and every five seconds of
+    steady talk, it goes on its way and the cards of `conversation.live` come in under it, whole, each to change with a finger or a word. After the first few words the paragraph takes the top of the page and stays
+    there. He says nothing meanwhile, the globe listens. A card says "I'll note it when you've finished". Leaving in the middle: what stands on a card is written, a talk of which nothing came goes nowhere.
   - **Languages** (`HeardLanguage`, `LanguageChoice`; French, English, Italian, German). One language listens live; at each breath (0.9 s) the phrase, kept in memory, is heard again in the next likely languages
     and stands in the one that understood it best: how sure the phone is, whether the sentence has the small words of its language, how much of it was written, and a little for the language they speak now.
     First the app's (or the one spoken twice in a row lately), then the phone's, then those used lately; nobody else is asked when it is sure, three at most, the fourth only when all are lost. He then listens
@@ -326,7 +334,7 @@ lives with the router: opening a page keeps it, the middle button brings it back
   - **Called from a widget** (`OrbiCall`): the call may come before the app is in front (a cold start, the locked screen, Face ID). It is kept until the app is active and the choice about Claude is settled, then
     he listens, in the conversation under way when there is one. A microphone that does not open the first time is tried once more after half a second.
   - The sound stays on the phone, as before; only the words go to him. A phone without live words keeps tap to talk and says so. He answers in writing.
-- **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.
+- **The last 24 hours** are a page of their own (`OrbiHistoryView`): the hour, their words, and each thing they became on a large card; "Erase all" asks once.
 - Screenshots: `orbi-empty` (the opening), `-listening`, `-cards`, `-many`, `-photo`, `-menu`, `-kitchen`, `-shopping`, `-shopping-left`, `-workout`, `-answer`, `-offers`, `-plan`, `-days`, `-message`,
   `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`, `-question`, `-play`, `-inside`, `-voice`, `-away`; by hand only (the workflow's list is at its length limit): `-cooking`, `-reading`. Tests: `Tests/Core/OrbiLookTests.swift`, `OrbiInsideTests.swift`, `OrbiVoiceTests.swift`, `SpokenCheckinTests.swift` (the ear), `Tests/Services/OrbiJoinTests.swift`.
 

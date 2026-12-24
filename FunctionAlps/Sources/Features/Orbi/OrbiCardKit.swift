@@ -157,6 +157,13 @@ struct OrbiCardFoot: View {
                 Text(String(localized: "orbi.working", defaultValue: "One moment…")).font(FATypography.sans(14.5, relativeTo: .footnote))
             }
             .frame(minHeight: 44)
+        case .live:
+            HStack(spacing: 8) {
+                Image(systemName: "pencil.line").font(.system(size: 14)).accessibilityHidden(true)
+                Text(String(localized: "orbi.live.soon", defaultValue: "I'll note it when you've finished")).font(FATypography.sans(14.5, relativeTo: .footnote))
+                Spacer(minLength: 0)
+                OrbiLink(title: String(localized: "orbi.live.drop", defaultValue: "Not this")) { model.dropLive(card.ref) }
+            }
         case .done:
             if card.canUndo { done }
         case .asks:
@@ -277,7 +284,7 @@ struct OrbiOffer: View {
 
 // MARK: Several things at once
 
-/// One slim card: what it is, when, its drawing, and the way back. `tools` unfold under it to change it by touch.
+/// The card of one thing: what it is, when, its drawing, and the way back. `tools` unfold under it to change it by touch.
 struct OrbiSlimCard<Tools: View>: View {
     let model: OrbiModel
     let card: OrbiCard
@@ -293,7 +300,7 @@ struct OrbiSlimCard<Tools: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// They stay open while a change is on its way.
-    private var hasTools: Bool { Tools.self != EmptyView.self && (card.state == .done || (works && card.state == .working)) }
+    private var hasTools: Bool { Tools.self != EmptyView.self && (card.state == .done || card.state == .live || (works && card.state == .working)) }
 
     private func toggle() { withAnimation(reduceMotion ? nil : .spring(duration: 0.4)) { works.toggle() } }
 
@@ -315,11 +322,12 @@ struct OrbiSlimCard<Tools: View>: View {
     }
 
     private var front: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(FATypography.display(25, relativeTo: .title2)).padding(.trailing, bare ? 0 : 128)
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(FATypography.display(30, relativeTo: .title)).padding(.trailing, bare ? 0 : 128)
             if let detail, !detail.isEmpty {
-                Text(detail).font(FATypography.sans(15, relativeTo: .callout)).opacity(0.95).padding(.trailing, bare ? 0 : 128)
+                Text(detail).font(FATypography.sans(17, relativeTo: .body)).padding(.trailing, bare ? 0 : 128)
             }
+            OrbiUsual(card: card)
             HStack(spacing: 22) {
                 OrbiCardFoot(model: model, card: card)
                 if hasTools {
@@ -330,9 +338,9 @@ struct OrbiSlimCard<Tools: View>: View {
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
-            if !bare { OrbiFigureView(figure: figure).frame(width: 118, height: 84).padding(.top, 6) }
+            if !bare { OrbiFigureView(figure: figure).frame(width: 124, height: 100).padding(.top, 6) }
         }
         .contentShape(Rectangle())
         .onTapGesture { tap?() }
@@ -358,6 +366,7 @@ struct OrbiVoice: ViewModifier {
         case .working: String(localized: "orbi.working", defaultValue: "One moment…")
         case .done: card.canUndo ? String(localized: "orbi.noted", defaultValue: "Noted") : ""
         case .asks: ""
+        case .live: String(localized: "orbi.live.soon", defaultValue: "I'll note it when you've finished")
         case .declined: String(localized: "orbi.declined", defaultValue: "Left as it was.")
         case .undone: String(localized: "orbi.undone", defaultValue: "Taken back.")
         case .failed(let message): message
@@ -382,6 +391,7 @@ struct OrbiVoice: ViewModifier {
         case .asks:
             Button(OrbiCardWords.yes(card)) { model.yes(card.ref) }
             Button(String(localized: "life.different.leave", defaultValue: "Leave it")) { model.leaveIt(card.ref) }
+        case .live: Button(String(localized: "orbi.live.drop", defaultValue: "Not this")) { model.dropLive(card.ref) }
         case .working, .declined, .undone: EmptyView()
         }
     }

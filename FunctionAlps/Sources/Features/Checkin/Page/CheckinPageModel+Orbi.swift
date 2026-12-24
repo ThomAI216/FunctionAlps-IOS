@@ -9,8 +9,8 @@ struct OrbiFill: Sendable, Equatable {
     let pickedAfter: [String]
 }
 
-/// Orbi everywhere (docs/orbi.md) fills this same check-in: what the member says now replaces an earlier answer, never one they
-/// moved by hand on a card.
+/// Orbi everywhere (docs/orbi.md) fills this same check-in: what the member says now replaces an earlier answer, also one they moved
+/// with a finger: "no, that was a seven" has to be able to change it (owner, 2026-12-24).
 extension CheckinPageModel {
     func orbiFill(_ proposal: NoteExtraction.Proposal) -> [OrbiFill] {
         var said = proposal
@@ -20,7 +20,6 @@ extension CheckinPageModel {
                 if let index = said.sliders.removeValue(forKey: morning) { said.sliders[daily] = index }
             }
         }
-        for path in byHand { said.sliders[path] = nil; said.pills[path] = nil }
         let before = sheet
         var next = sheet
         let chosen: [String] = said.pills.filter { !$0.value.isEmpty }.map(\.key)

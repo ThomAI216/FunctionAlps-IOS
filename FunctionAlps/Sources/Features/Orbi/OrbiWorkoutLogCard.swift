@@ -10,8 +10,8 @@ struct OrbiWorkoutLogCard: View {
     @State private var times = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Saved, it can still be put right with words, or taken back.
-    private var changes: Bool { card.state == .asks }
+    /// Also once it is saved.
+    private var changes: Bool { [.asks, .done, .working, .live].contains(card.state) }
 
     var body: some View {
         OrbiDeepCard(tone: .move) {

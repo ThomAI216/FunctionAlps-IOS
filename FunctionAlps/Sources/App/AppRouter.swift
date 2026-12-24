@@ -73,6 +73,8 @@ enum Route: Hashable {
     /// Messages opened FROM a meal: the thread starts with that meal as its context chip.
     case messagesAbout(mealId: String, name: String?)
     case help
+    /// What Orbi knows of the member, to see, correct and forget.
+    case orbiKnows
     case wearables
     /// The member's own Apple Health page (today next to their week).
     case health
@@ -803,6 +805,7 @@ struct MainTabView: View {
         case .messages: MessagesView()
         case .messagesAbout(let id, let name): MessagesView(initialContext: .meal(id: id), contextMealName: name)
         case .help: HelpView()
+        case .orbiKnows: OrbiKnownPage()
         case .wearables: WearablesView()
         case .health: HealthView()
         case .macros: MacrosDetailsView()

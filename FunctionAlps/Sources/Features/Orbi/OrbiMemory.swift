@@ -11,6 +11,9 @@ struct OrbiMemory {
     }
 
     var work: OrbiWork?
+    /// Changed with a finger, not written yet (`OrbiModel+Touch`).
+    var touched: OrbiAct?
+    var settling: Task<Void, Never>?
     var mealId: String?
     var drinks: [Drink] = []
     var day: DayWrite?

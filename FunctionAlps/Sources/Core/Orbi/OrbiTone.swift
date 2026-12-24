@@ -100,15 +100,4 @@ enum OrbiTone: String, CaseIterable, Sendable {
 
     /// The six of a check-in, in the order of their squares.
     static let signals: [SignalKind] = [.sleep, .energy, .mood, .focus, .digestion, .stress]
-
-    /// The strokes of an entry of the last 24 hours, by the name its act has on the wire. A check-in is all six.
-    static func marks(kinds: [String], dark: Bool) -> [SignalRGB] {
-        var out: [SignalRGB] = []
-        for kind in kinds {
-            guard let act = OrbiAct.Kind(rawValue: kind) else { continue }
-            let marks: [SignalRGB] = act == .checkin ? signals.map { OrbiTone($0).tint(dark: dark) } : [OrbiTone(act).tint(dark: dark)]
-            for mark in marks where !out.contains(mark) { out.append(mark) }
-        }
-        return out.isEmpty ? [SignalRGB(hex: dark ? 0xD8E0EC : 0x5B6A66)] : out
-    }
 }

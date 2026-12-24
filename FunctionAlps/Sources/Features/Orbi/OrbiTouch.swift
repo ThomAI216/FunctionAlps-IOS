@@ -123,6 +123,26 @@ struct OrbiEntryTools: View {
     }
 }
 
+/// Supplements or actions ticked for today, each to untick.
+struct OrbiTickTools: View {
+    let model: OrbiModel
+    let card: OrbiCard
+    let names: [String]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(names, id: \.self) { name in
+                HStack {
+                    Text(name).font(FATypography.sans(16, relativeTo: .body)).frame(maxWidth: .infinity, alignment: .leading)
+                    OrbiRemove(name: name) { model.untick(card, name: name) }
+                }
+                OrbiRule()
+            }
+            OrbiOfferError(model: model, key: card.ref)
+        }
+    }
+}
+
 /// The foods that came in, each to take out again.
 struct OrbiStockTools: View {
     let model: OrbiModel

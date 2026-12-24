@@ -21,6 +21,8 @@ struct OrbiAsk: Sendable, Equatable {
     /// Which question of at most how many. 1 of 1 = it belongs to no exploration.
     var step = 1
     var of = 1
+    /// The card it belongs to. TO JOIN: read by the brain's decoder.
+    var forRef: String?
 
     init(_ text: String, choices: [Choice] = [], step: Int = 1, of: Int = 1) { self.text = text; self.choices = choices; self.step = step; self.of = of }
 }

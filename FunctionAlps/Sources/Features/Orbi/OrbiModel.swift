@@ -41,10 +41,6 @@ final class OrbiModel {
     var aim: OrbiAim?
     /// The photo that waits for his answer, to show it meanwhile. In memory only.
     private(set) var looking: Data?
-    /// What the words said so far would answer in a check-in, shown while they talk (`OrbiModel+Hearing`). Nothing of it is written.
-    var hearing: [SignalKind: Int] = [:]
-    @ObservationIgnored var hearingRead = ""
-    @ObservationIgnored var hearingReads = 0
     /// Who they are: the greeting's name, and the profile the signs of a meal are read against.
     private(set) var member: Member?
     var checkins: [String: CheckinPageModel] = [:]
@@ -473,7 +469,7 @@ final class OrbiModel {
     // MARK: A card's end
 
     func finish(_ ref: String, _ result: OrbiResult? = nil) {
-        conversation.set(ref, state: .done, result: result)
+        conversation.set(ref, state: .done, result: newest(ref, result))
         logCard(ref)
         changed()
     }
@@ -498,6 +494,7 @@ final class OrbiModel {
 
     /// The page's leaving: what was moved on a card is written.
     func flush() async {
+        writeTouched()
         for model in checkins.values { await model.flush() }
     }
 

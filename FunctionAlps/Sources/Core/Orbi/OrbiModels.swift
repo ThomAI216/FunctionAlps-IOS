@@ -90,6 +90,12 @@ struct OrbiAct: Decodable, Sendable, Equatable {
     var of: String?
     /// Where it is, for the app's own form (`OrbiAche`).
     var area: String?
+    /// A check-in's one subject, the figure they said for it, and a few lines in their own words. TO JOIN: read by the brain's decoder.
+    var about: String?
+    var score: Int?
+    var ticks: [String] = []
+    /// The fields filled from their habits.
+    var asUsual: [String] = []
     /// What the newer acts carry (`OrbiPayload`).
     var payload: OrbiPayload = .none
 

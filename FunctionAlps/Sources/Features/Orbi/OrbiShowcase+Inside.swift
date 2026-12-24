@@ -33,6 +33,21 @@ extension OrbiModel {
         talk.showcase(words("The second one, but a bit shorter", "La deuxième, mais un peu plus courte"))
     }
 
+    /// While they talk: one paragraph, and the cards that come of it, whole.
+    func tellsNow(_ talk: OrbiTalk) {
+        var sleep = OrbiAct(type: .checkin)
+        sleep.about = SignalKind.sleep.rawValue
+        sleep.score = 7
+        sleep.ticks = [words("read before bed", "j'ai lu avant de dormir"), words("woke at three", "réveillé à trois heures")]
+        var walk = OrbiAct(type: .workout, kind: "walk", minutes: 15)
+        walk.asUsual = ["minutes"]
+        conversation.live = [
+            OrbiCard(ref: "l1", act: sleep, state: .live, result: .checkin(day: "", cards: [.sleep])),
+            OrbiCard(ref: "l2", act: walk, state: .live, result: .entry(.training(LifeTraining(kind: .walk, at: "07:40", minutes: 15, effort: .easy)))),
+        ]
+        talk.showcase(words("I slept quite well, I'd say a seven, I read before bed, I woke at three, and then I went for my walk", "J'ai plutôt bien dormi, je dirais sept, j'ai lu avant de dormir, je me suis réveillé à trois heures, et puis je suis allé marcher"))
+    }
+
     func unfolds() {
         switch Showcase.screen {
         case .orbiQuestion:

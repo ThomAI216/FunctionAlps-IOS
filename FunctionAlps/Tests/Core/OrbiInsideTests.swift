@@ -47,6 +47,30 @@ struct OrbiInsideTests {
         #expect(OrbiPile.shown([card("a", .tips(five))], most: .max) == ["a": 5])
     }
 
+    @Test("Changed with a finger a card shows it at once; several taps are one change, and what he filled in from a habit is theirs then")
+    func touched() {
+        var change = OrbiAct(type: .drink, ref: "c1")
+        change.count = 3
+        #expect(OrbiTouched.result(.drinks(name: "Coffee", ml: 120, count: 2), change) == .drinks(name: "Coffee", ml: 120, count: 3))
+        change.ml = 200
+        #expect(OrbiTouched.result(.drinks(name: "Coffee", ml: 120, count: 2), change) == .drinks(name: "Coffee", ml: 200, count: 3))
+        let walk = OrbiDayEntry.training(LifeTraining(kind: .walk, at: "09:10", minutes: 20, effort: .easy))
+        #expect(OrbiTouched.result(.entry(walk), OrbiAct(type: .workout, minutes: 40)) == .entry(.training(LifeTraining(kind: .walk, at: "09:10", minutes: 40, effort: .easy))))
+        #expect(OrbiTouched.result(.ticked(names: ["Iron"], already: []), change) == nil)
+
+        var usual = OrbiAct(type: .workout, kind: "walk", minutes: 15)
+        usual.asUsual = ["minutes", "at"]
+        #expect(usual.isUsual("minutes") && usual.settled(OrbiAct(type: .workout, minutes: 30)).asUsual == ["at"])
+        #expect(usual.settled(OrbiAct(type: .workout, minutes: 30)).minutes == 30)
+    }
+
+    @Test("While they talk a card stands apart from the turns; it is no card of the conversation yet")
+    func live() {
+        var conversation = OrbiConversation()
+        conversation.live = [OrbiCard(ref: "l1", act: OrbiAct(type: .drink), state: .live, result: .drinks(name: "Coffee", ml: 120, count: 1))]
+        #expect(conversation.isEmpty && conversation.allCards.isEmpty && conversation.waiting.isEmpty)
+    }
+
     @Test("What they told stays whole, in its order; corrected later it changes where it is and is shown once more at the end")
     func whole() throws {
         var conversation = OrbiConversation()

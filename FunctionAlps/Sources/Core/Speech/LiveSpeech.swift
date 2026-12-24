@@ -294,6 +294,7 @@ final class LiveSpeech {
         guard words != told, SpokenTurns.isTurn(words) else { return }
         told = words
         toldAt = Date()
+        spoken = talk.language ?? languages?.now
         onLive(words)
     }
 

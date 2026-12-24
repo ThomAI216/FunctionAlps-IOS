@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// His question beside the globe, large; what he says before it, small over it; and where it stands among the few he asks.
+/// His question beside the globe; what he says before it, small over it; and where it stands among the few he asks.
 struct OrbiQuestion: View {
     let asks: OrbiAsk
     let before: String?
 
     var body: some View {
         if asks.of > 1 { steps.padding(.bottom, 3) }
-        if let before { Text(before).font(FATypography.sans(16, relativeTo: .body)) }
-        Text(asks.text).font(FATypography.display(asks.text.count > 60 ? 25 : 29, relativeTo: .title)).lineSpacing(2)
+        if let before { Text(before).font(FATypography.display(18, relativeTo: .headline)).lineSpacing(3) }
+        Text(asks.text).font(FATypography.display(20, relativeTo: .title3)).lineSpacing(3)
             .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(asks.text)"))
             .accessibilityAddTraits(.isHeader)
     }
@@ -19,6 +19,31 @@ struct OrbiQuestion: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "orbi.ask.step", defaultValue: "Question \(asks.step) of \(asks.of) at most"))
+    }
+}
+
+/// A small question about one card, just under it. Their own words answer it too.
+struct OrbiCardQuestion: View {
+    let model: OrbiModel
+    let asks: OrbiAsk
+    @Environment(\.orbiPaint) private var paint
+    @Environment(\.groundInk) private var inks
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(asks.text).font(FATypography.sans(16, .medium, relativeTo: .body)).foregroundStyle(inks.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .modifier(CheckinHush(paint: paint))
+                .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(asks.text)"))
+            if !asks.choices.isEmpty {
+                FuelFlow(spacing: 8) {
+                    ForEach(asks.choices) { choice in OrbiPill(title: choice.label, on: false) { Task { await model.answer(choice) } } }
+                }
+                .disabled(model.waiting)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, -4)
     }
 }
 
@@ -51,12 +76,12 @@ struct OrbiAsks: View {
     private var answers: some View {
         VStack(alignment: .leading, spacing: 8) {
             FuelFlow(spacing: 10) {
-                ForEach(choices.filter { $0.key != OrbiAsk.pick }) { choice in
-                    OrbiPill(title: choice.label, on: false, large: true) { Task { await model.answer(choice) } }
+                ForEach(choices.filter { $0.key != OrbiAsk.pick && $0.key != OrbiAsk.skip }) { choice in
+                    OrbiPill(title: choice.label, on: false) { Task { await model.answer(choice) } }
                 }
             }
             // The way out: he chooses.
-            if let pick = choices.first(where: { $0.key == OrbiAsk.pick }) { OrbiLink(title: pick.label) { Task { await model.answer(pick) } } }
+            if let pick = choices.first(where: { $0.key == OrbiAsk.pick || $0.key == OrbiAsk.skip }) { OrbiLink(title: pick.label) { Task { await model.answer(pick) } } }
         }
         .disabled(model.waiting)
     }
@@ -84,7 +109,7 @@ struct OrbiHowWasIt: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(OrbiRating.question).font(FATypography.display(32, relativeTo: .largeTitle)).foregroundStyle(inks.ink)
+            Text(OrbiRating.question).font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(inks.ink)
                 .modifier(CheckinHush(paint: paint)).accessibilityAddTraits(.isHeader)
             FuelFlow(spacing: 10) {
                 ForEach(OrbiRating.allCases) { how in OrbiPill(title: how.label, on: false, large: true) { model.rate(ref, how) } }
