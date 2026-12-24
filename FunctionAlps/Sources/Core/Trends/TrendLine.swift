@@ -85,10 +85,12 @@ struct TrendLine: Sendable, Equatable {
         return (low, high)
     }
 
-    /// How far apart they are, 0 to 1: four steps out of ten, forty points or four hours are a lively stretch.
+    /// How much of the curve's room they take, 0 to 1: a step is one out of ten, ten points or an hour.
     var liveliness: Double {
         guard let ends else { return 0 }
-        return min(1, (ends.high - ends.low) / (unit == .outOfHundred ? 40 : 4))
+        let steps: Double = (ends.high - ends.low) / (unit == .outOfHundred ? 10 : 1)
+        // One step alone takes half of the room, so that it is seen as a rise or a drop; three take all of it.
+        return steps <= 1 ? steps / 2 : min(1, 0.5 + (steps - 1) / 4)
     }
 
     /// Where a day stands between the lowest one (0) and the best (1): the low band of an opened signal has no empty scale under its days.

@@ -110,6 +110,6 @@ struct TrendsSignalsBlock: View {
             if let key = SignalAboutKey(rawValue: signal.rawValue), let learn = onLearn(key) { TrendTextLink(title: key.rowTitle, thin: true, action: learn) }
         }
         .groundShade()
-        .padding(.top, large ? 0 : -TrendStack.rise).padding(.bottom, large ? 0 : -TrendStack.air)
+        .padding(.top, large ? 0 : TrendStack.below).padding(.bottom, large ? 0 : -TrendStack.air)
     }
 }
