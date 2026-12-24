@@ -30,8 +30,8 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var photoOf: String?
     /// The foods of a kitchen photo, read by the kitchen's own service: they count as being at home for this question.
     var kitchenSeen: [OrbiKitchenFood]?
-    /// The acts this build knows (docs/orbi.md). 3 = also a question with answers to tap, and `play`.
-    let actsVersion = 3
+    /// The acts this build knows (docs/orbi.md). 3 = also a question with answers to tap, and `play`. 4 = also a workout with its exercises, what he knows, the recap.
+    let actsVersion = 4
     /// What can start inside the conversation.
     var play: [OrbiPlayItem]?
     /// The exploration under way, and their sentences of the last 24 hours.
@@ -40,6 +40,13 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     /// The shopping list that waits for a yes, and whether it only has to be worked out again (a change by touch: no model is asked).
     var proposal: OrbiProposal?
     var recount: Bool?
+    /// The language the ear heard: fr, en, de or it.
+    var heard: String?
+    /// The last workout told, as its card stands.
+    var workout: OrbiWorkoutDraft?
+    /// The cards a recap has shown, and what he was curious about in the last 24 hours: neither comes twice.
+    var recapped: [String]?
+    var asked: [String]?
 }
 
 /// One thing to do. A field the member did not say is nil. The decoder has converted the wire's snake_case.
@@ -51,6 +58,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         case kitchen, pantry, groceries, spent, answer, seen, menu
         case dayChange = "day_change", workoutShort = "workout_short"
         case shopping, household, cook, play, mealFix = "meal_fix"
+        case workoutLog = "workout_log", exerciseHistory = "exercise_history", memory, recap
     }
 
     let type: Kind

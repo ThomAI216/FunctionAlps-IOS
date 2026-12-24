@@ -61,6 +61,8 @@ export type Input = {
   proposal: { ref: string; ask: Raw; picks: Picked[] } | null
   /** They changed that list by touch: it is only worked out again, no model is asked. */
   recount: boolean
+  /** The page "What Orbi knows" asks for it: no words, no model. */
+  known: boolean
 }
 
 export const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v)
@@ -78,7 +80,7 @@ export function validInput(raw: unknown): Input | null {
   const seen = (Array.isArray(raw.kitchen_seen) ? raw.kitchen_seen : []).filter(isObject).map((r) => ({ id: line(r.food_item_id, 60), name: line(r.name, 80) })).filter((f) => f.name).slice(0, LIMITS.seen)
   const text = said.replace(/"{3,}/g, '"').trim()
   // A photo speaks for itself.
-  if (text.length < 2 && !photo && raw.recount !== true) return null
+  if (text.length < 2 && !photo && raw.recount !== true && raw.known !== true) return null
   const version = typeof raw.acts_version === "number" ? Math.min(4, raw.acts_version) : 1
   const locale = lang(raw.locale), before = (Array.isArray(raw.history) ? raw.history : []).filter(isObject).filter((t) => t.role !== "orbi").slice(-LIMITS.turns).map((t) => line(t.text, LIMITS.turnChars))
   const menu = raw.menu == null ? null : validMenu(raw.menu)
@@ -101,6 +103,6 @@ export function validInput(raw: unknown): Input | null {
       topic: line(raw.thread.topic, 20), step: count(raw.thread.step, 3) ?? 0, asking: raw.thread.asking === true, said: texts(raw.thread.said, 8, 300), shown: texts(raw.thread.shown, 20, 60), key: line(raw.thread.key, 24) || null,
     } : null,
     daySaid: texts(raw.day_said, 20, 160),
-    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true,
+    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true, known: raw.known === true,
   }
 }

@@ -26,7 +26,7 @@ import { type Note, readNotes } from "./notes.ts"
 import { checkImage, look, readMenu, seenAct, seenWords } from "./photo.ts"
 import { SIMPLER, systemPrompt, userMessage } from "./prompt.ts"
 import { factsText, guessNeeds, type Need, Reads, validNeeds } from "./reads.ts"
-import { asksMemory, asksRecap, recapAct } from "./recall.ts"
+import { asksMemory, asksRecap, memoryAct, recapAct } from "./recall.ts"
 import { invents, readAnswer, readSay, WORDS } from "./say.ts"
 import { fixedFollowUp, followUp, isTrigger, knownOf, MOST_FOLLOW_UPS, SKIP, type Trigger, triggerOf, triggerText } from "./triggers.ts"
 
@@ -207,6 +207,12 @@ async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<
   const at = options.now ?? new Date(), timeZone = safeTimeZone(input.timeZone)
   const reads = new Reads(db, localNow(at, timeZone), at, timeZone, input.locale)
 
+  if (input.known) {
+    const known = options.memory ? await Knowledge.load(reads) : null
+    if (known?.due) await known.refresh()
+    const { act, say } = memoryAct({ type: "memory", do: "read" }, input, known)
+    return reply({ say, acts: act ? [act] : [] })
+  }
   // "Never mind": nothing to think about.
   if (input.thread?.key === SKIP && isTrigger(input.thread.topic)) return reply({ say: WORDS.skipped[input.lang] })
   // A list changed by touch is worked out again: no model, so nothing is counted.

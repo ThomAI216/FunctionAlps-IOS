@@ -74,6 +74,11 @@ struct OrbiStage: View {
         .onChange(of: talk.listens || inside, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: model.conversation.items.count) { _, _ in speech.stir() }
+        // Nothing said, typed or opened for a while: what was written down, once more (`rested`).
+        .task(id: "\(model.conversation.items.count)|\(model.waiting)|\(inside)|\(words)|\(text)") {
+            try? await Task.sleep(for: .seconds(OrbiVoiceMode.recapAfter))
+            if !Task.isCancelled, open, words.isEmpty, text.isEmpty { model.rested() }
+        }
         #if DEBUG
         .onAppear { if Showcase.screen == .orbiAway { touched = true } }
         #endif

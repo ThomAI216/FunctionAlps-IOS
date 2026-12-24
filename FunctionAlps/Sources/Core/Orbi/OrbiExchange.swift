@@ -23,7 +23,7 @@ extension OrbiCard {
     /// Something of theirs that was written down, or waits to be: it stays whole in the conversation (owner, 2026-12-24: "I want the cards to stay complete").
     var isKept: Bool {
         switch result {
-        case .meal, .drinks, .entry, .checkin, .ticked, .plan, .days, .pantry, .groceries, .spent, .household, .written, .shopList, .shopped: true
+        case .meal, .drinks, .entry, .checkin, .ticked, .plan, .days, .pantry, .groceries, .spent, .household, .written, .shopList, .shopped, .workoutLog: true
         case .nothing: act.type == .note
         default: false
         }

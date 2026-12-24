@@ -32,6 +32,8 @@ struct OrbiVoiceMode: Sendable, Equatable {
 
     /// No word for this long, and he rests.
     static let patience: Double = 60
+    /// Quiet for this long after telling: the recap, when there is one to give.
+    static let recapAfter: Double = 20
 
     var listens: Bool { on && rest == nil && (holds.isEmpty || (over && !holds.contains(.page))) }
 

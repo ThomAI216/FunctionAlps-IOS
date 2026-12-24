@@ -121,6 +121,8 @@ enum Route: Hashable {
     /// The same session opened from a calendar entry (Home's next session / "Your week", a workout reminder): finishing it marks the entry done.
     case trainingEntry(sessionId: String, entryId: String)
     case trainingExercise(sessionId: String, blockId: String)
+    /// One exercise of their own workouts over time: the library's id when it is one of its exercises, and its name.
+    case exerciseHistory(id: String?, name: String)
 }
 
 @MainActor
@@ -831,6 +833,7 @@ struct MainTabView: View {
         case .training(let id): SessionOverviewView(sessionId: id)
         case .trainingEntry(let sessionId, let entryId): SessionOverviewView(sessionId: sessionId, entryId: entryId)
         case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)
+        case .exerciseHistory(let id, let name): ExerciseHistoryPage(id: id, name: name)
         }
     }
 }

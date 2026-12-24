@@ -31,6 +31,9 @@ struct OrbiMemory {
     var lifeBefore: FoodLife?
     /// The dish that was planned before this one.
     var planned: OrbiPlanOffer?
+    /// The workout as it is kept (OrbiModel+Workout), and the notes about them as they were (OrbiModel+Known).
+    var workout: String?
+    var notes: [OrbiKnown.Kept] = []
     /// Each date as it was before the change.
     var dates: [(day: String, change: DayChange?)] = []
     /// The photo this card is about, and the words that came with it: in memory only, gone once they are used.

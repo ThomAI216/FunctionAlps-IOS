@@ -84,6 +84,8 @@ Deno.test("kept with the reply, then seen, corrected and forgotten by the phone;
   const read = await go("Que sais-tu de moi ?", { say: "Vous courez.", acts: [] })
   assert.deepEqual([read.body.say, read.body.acts[0].parts.map((p: { scope: string }) => p.scope), read.body.acts[0].parts[0].notes.length], ["Voici ce que je sais de vous.", ["general", "month", "week", "day"], 3])
   assert.ok(read.body.acts[0].parts[1].facts.some((f: string) => f.startsWith("Repos après la nuit : bon 1, bas 1, sur 2 jours")))
+  const page = await run({ text: "", known: true, locale: "fr", acts_version: 4 }, [], { memory: true, counted: true }, world), closed = await run({ text: "", known: true, locale: "fr", acts_version: 4 }, [], {}, world)
+  assert.deepEqual([page.sent.length, page.body.acts, page.log.some((l) => l.startsWith("member_ai_take")), closed.body.acts], [0, read.body.acts, false, []])
   const forget = await go("Oublie le poisson", { say: "C'est oublié.", acts: [{ type: "memory", do: "forget", notes: [2] }] })
   assert.deepEqual(forget.body.acts, [{ type: "memory", do: "forget", items: [{ id: "n-0002", text: "N'aime pas le poisson" }] }])
   const correct = await go("Non, c'est vingt kilomètres", { say: "Corrigé.", acts: [{ type: "memory", do: "correct", notes: [3], text: "Courir vingt kilomètres" }] })

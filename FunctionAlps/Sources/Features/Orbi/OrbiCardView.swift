@@ -36,6 +36,12 @@ struct OrbiCardView: View {
         case .play(let play, let thing): OrbiPlayCard(model: model, card: card, play: play, thing: thing)
         case .cook(let cook, let recipe): OrbiCookCard(model: model, card: card, cook: cook, recipe: recipe)
         case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days, .shopped, .household, .written: OrbiWrittenCard(model: model, card: card)
+        case .workoutLog(let log): OrbiWorkoutLogCard(model: model, card: card, log: log)
+        case .exerciseHistory(let history): OrbiHistoryCard(history: history)
+        case .recap(let title, let refs): OrbiRecapCard(model: model, title: title, refs: refs)
+        case .known(let parts): OrbiKnownCard(model: model, ref: card.ref, parts: parts)
+        case .recalled(.forgetAll): OrbiAskCard(model: model, card: card, title: OrbiTitles.title(card), detail: OrbiTitles.detail(card) ?? "", tone: .plan, figure: .art(.talk)) { EmptyView() }
+        case .recalled: OrbiSlimCard(model: model, card: card, title: OrbiTitles.title(card), detail: OrbiTitles.detail(card), tone: .plan, figure: .art(.talk))
         case .nothing: bare
         }
     }

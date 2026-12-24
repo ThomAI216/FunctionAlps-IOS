@@ -26,6 +26,14 @@ final class TrainingService {
     /// The clinic's workout library (`member_workout_library`), shown in the Library tab.
     private(set) var library: LibraryPhase = .idle
 
+    enum DonePhase: Equatable {
+        case idle, loading
+        case loaded([MemberWorkout])
+        case failed(String)
+    }
+    /// What they did and told, with the exercises (`member_workouts`), the newest first.
+    private(set) var done: DonePhase = .idle
+
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
 
@@ -81,6 +89,26 @@ final class TrainingService {
             if !hadItems { library = .failed(String(describing: error)) }
         }
     }
+
+    /// Their own workouts of the last three months; those on screen stay while they are read again.
+    func loadDone(force: Bool = false) async {
+        if !force, case .loaded = done { return }
+        if case .loading = done { return }
+        var had = false
+        if case .loaded = done { had = true } else { done = .loading }
+        do {
+            done = .loaded(try await backend.memberWorkouts())
+        } catch let error as AppError {
+            Log.error(error, in: Log.data, context: "training.done")
+            if case .unauthorized = error { await auth.handleUnauthorized(); return }
+            if !had { done = .failed(error.userMessage) }
+        } catch {
+            if !had { done = .failed(String(describing: error)) }
+        }
+    }
+
+    /// Signed out: the next account on this phone sees none of it.
+    func forgetDone() { done = .idle }
 
     /// Writes one run. Returns nil when it was saved, else the member's words for what went wrong (inputs stay on screen).
     func logRun(_ run: TrainingRunWrite, totalBlocks: Int) async -> String? {
