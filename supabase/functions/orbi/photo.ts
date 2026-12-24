@@ -12,6 +12,7 @@ import type { Db } from "../food-day/member.ts"
 import { checkImage, type Dish, type Mark, runMenuScan } from "../menu-scan/scan.ts"
 import { type Act, isObject } from "./input.ts"
 import { WORDS } from "./say.ts"
+import type { Speech } from "./tongues.ts"
 
 const KINDS = ["meal", "menu", "supplement", "fridge", "recipe", "other"] as const
 export type Seen = typeof KINDS[number]
@@ -34,7 +35,7 @@ export async function look(image: string, options: AiOptions): Promise<Seen | nu
   return (reply.kind === "json" && isObject(reply.value) && oneOf(KINDS, reply.value.kind)) || "other"
 }
 export const seenAct = (of: Seen): Act => ({ type: "seen", of })
-export const seenWords = (of: Seen, locale: "en" | "fr") => WORDS[of][locale]
+export const seenWords = (of: Seen, lang: Speech) => WORDS[of][lang]
 
 // ---- a menu ----------------------------------------------------------------------------------------------------------
 
@@ -50,13 +51,13 @@ export function dishWhy(dish: Dish, locale: "en" | "fr"): string {
 }
 
 /** The menu read and weighed by menu-scan (its gates, its daily count, its rule: what they avoid is only ever "ask the kitchen"), then the two or three that suit the day. */
-export async function readMenu(image: unknown, locale: "en" | "fr", timeZone: unknown, db: Db, options: AiOptions): Promise<Result> {
+export async function readMenu(image: unknown, locale: "en" | "fr", lang: Speech, timeZone: unknown, db: Db, options: AiOptions): Promise<Result> {
   const scan = await runMenuScan({ image_base64: image, locale, time_zone: timeZone }, db, options)
   if (scan.status !== 200) return scan
   const { dishes, nothing_noted } = scan.body as { dishes: Dish[]; nothing_noted?: boolean }
   const fitting = [...dishes.filter((d) => d.fit === "best"), ...dishes.filter((d) => d.fit === "good")]
   const act: Act = { type: "menu", picks: fitting.map((d) => ({ ...d, why: dishWhy(d, locale) })), dishes, ...(nothing_noted ? { nothing_noted: true } : {}) }
   const say = [WORDS.menuNone, WORDS.menuOne, WORDS.menuTwo, WORDS.menuThree][fitting.length] ?? WORDS.menuThree
-  return { status: 200, body: { say: say[locale], ask: null, acts: [act], fixed: null, referral: false } }
+  return { status: 200, body: { say: say[lang], ask: null, acts: [act], fixed: null, referral: false } }
 }
 export { checkImage }

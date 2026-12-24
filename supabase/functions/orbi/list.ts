@@ -8,6 +8,7 @@ import { type Act, isObject, type Raw } from "./input.ts"
 import { askFrom, type Food, isList, names } from "./kitchen.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
 import { holds } from "./shopping.ts"
+import { four } from "./tongues.ts"
 
 /** `target`: how the list's own service calls the line (GroceryTarget). */
 type Entry = { target: "food" | "custom" | "loose"; id: string; name: string; en: string; checked: boolean; have: boolean; recipes: string[]; qty: string | null }
@@ -101,25 +102,28 @@ export async function liveList(act: Act, reads: Reads): Promise<Done> {
 
 // ---- what the words mean -----------------------------------------------------------------------------------------------
 
-const SHOP = /\b(courses(?! a pied)|shopping|shop for|groceries|grocery|acheter|to buy)\b/
-const LEFT = /\b(reste\w*|left|still|encore|manque\w*|missing)\b.{0,40}\b(acheter|courses|buy|get|liste|list)\b|\b(acheter|buy|liste|list)\b.{0,30}\b(reste\w*|left|encore)\b|\b(lis|lire|relis|read|montre\w*|show|voir|see|affiche\w*|what'?s on|qu'y a-t-il)\b.{0,20}\b(liste|list|courses|groceries)\b/
-const NUMBER: Record<string, number> = { un: 1, une: 1, one: 1, deux: 2, two: 2, trois: 3, three: 3, quatre: 4, four: 4, cinq: 5, five: 5, six: 6, sept: 7, seven: 7, huit: 8, eight: 8, dix: 10, ten: 10 }
-const COUNT = "(\\d{1,2}|un|une|one|deux|two|trois|three|quatre|four|cinq|five|six|sept|seven|huit|eight|dix|ten)"
+const SHOP = four(/\b(courses(?! a pied)|shopping|shop for|groceries|grocery|acheter|to buy)\b/,
+  /\b(einkauf\w*|einzukaufen|einkaufsliste|(?:etwas |noch )kaufen|la spesa|lista della spesa|comprare)\b/)
+const LEFT = four(/\b(reste\w*|left|still|encore|manque\w*|missing)\b.{0,40}\b(acheter|courses|buy|get|liste|list)\b|\b(acheter|buy|liste|list)\b.{0,30}\b(reste\w*|left|encore)\b|\b(lis|lire|relis|read|montre\w*|show|voir|see|affiche\w*|what'?s on|qu'y a-t-il)\b.{0,20}\b(liste|list|courses|groceries)\b/,
+  /\b(was (?:fehlt|brauche ich) noch|noch (?:zu )?(?:kaufen|einkaufen)|(?:zeig\w*|lies|liste) .{0,20}(?:einkaufsliste|liste)|was steht (?:noch )?auf (?:der|meiner) liste|cosa (?:mi )?(?:manca|resta|rimane)|ancora da comprare|(?:mostra\w*|leggi\w*) .{0,20}lista)\b/)
+const NUMBER: Record<string, number> = { un: 1, une: 1, one: 1, deux: 2, two: 2, trois: 3, three: 3, quatre: 4, four: 4, cinq: 5, five: 5, six: 6, sept: 7, seven: 7, huit: 8, eight: 8, dix: 10, ten: 10,
+  ein: 1, eine: 1, zwei: 2, drei: 3, vier: 4, funf: 5, sechs: 6, sieben: 7, acht: 8, zehn: 10, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, dieci: 10 }
+const COUNT = "(\\d{1,2}|un|une|one|deux|two|trois|three|quatre|four|cinq|five|six|sept|seven|huit|eight|dix|ten|eine?|zwei|drei|vier|funf|sechs|sieben|acht|zehn|uno|una|due|tre|quattro|cinque|sei|sette|otto|dieci)"
 const count = (word: string | undefined) => (word === undefined ? null : NUMBER[word] ?? Number(word))
 export const speaksOfShopping = (text: string) => SHOP.test(normalise(text))
-export const isYes = (text: string) => /^(oui|ouais|ok|okay|d'accord|c'est bon|parfait|vas-y|allez-y|go|yes|yep|sure|perfect|great|do it|mets|mettez|ajoute|ajoutez|add|put|valide\w*|confirme\w*|confirm)\b/.test(normalise(text).trim())
+export const isYes = (text: string) => /^(oui|ouais|ok|okay|d'accord|c'est bon|parfait|vas-y|allez-y|go|yes|yep|sure|perfect|great|do it|mets|mettez|ajoute|ajoutez|add|put|valide\w*|confirme\w*|confirm|ja|jawohl|genau|passt|mach das|machen sie|gerne|super|si|va bene|certo|perfetto|fallo|lo faccia|d'accordo|aggiungi\w*)\b/.test(normalise(text).trim())
 
 /** Shopping asked for in plain words: how long, how many, or what is left. `null` = they do not ask for a list. */
 export function guessShopping(text: string, now: { date: string; minute: number }): Act | null {
   const t = normalise(text)
   if (LEFT.test(t)) return { type: "shopping", do: "read" }
   // Done already, paid, or running races: something else.
-  if (!SHOP.test(t) || /\b(j'ai (paye|depense|achete|fait|pris)|i (paid|spent|bought|did|got)|i've (bought|done|got))\b/.test(t)) return null
-  const days = t.match(new RegExp(`\\b${COUNT} (?:prochains? |next )?(?:jours?|days?)\\b`))?.[1], people = t.match(new RegExp(`\\b(?:pour|for|on est|on sera|we are) ${COUNT}\\b(?! ?(?:jour|day|prochain|next|min|chf|fr))`))?.[1]
-  const ask = askFrom(text, now), slots = SLOTS.filter((s) => ({ breakfast: /\b(breakfast|petit[ -]dej\w*)/, lunch: /\b(lunch|midi|(?<!petit[ -])dejeuner)\b/, snack: /\b(snacks?|collation|gouter)\b/, dinner: /\b(dinner|diner|souper|ce soir|tonight|demain soir)\b/ })[s].test(t))
-  const week = /\b(semaine|week)\b(?!-?end)/.test(t), tomorrow = /\b(demain|tomorrow)\b/.test(t)
+  if (!SHOP.test(t) || /\b(j'ai (paye|depense|achete|fait|pris)|i (paid|spent|bought|did|got)|i've (bought|done|got)|(?:habe|hab) .{0,40}(?:gekauft|eingekauft|bezahlt|ausgegeben)|ho (?:comprato|pagato|speso|fatto))\b/.test(t)) return null
+  const days = t.match(new RegExp(`\\b${COUNT} (?:prochains? |next |nachsten |prossimi )?(?:jours?|days?|tage?|giorni|giorno)\\b`))?.[1], people = t.match(new RegExp(`\\b(?:pour|for|on est|on sera|we are|fur|wir sind|per|siamo(?: in)?) ${COUNT}\\b(?! ?(?:jour|day|tag|giorn|prochain|next|nachst|prossim|min|chf|fr))`))?.[1]
+  const ask = askFrom(text, now), slots = SLOTS.filter((s) => ({ breakfast: /\b(breakfast|petit[ -]dej\w*|fruhstuck|colazione)/, lunch: /\b(lunch|midi|(?<!petit[ -])dejeuner|mittagessen|mittag|pranzo)\b/, snack: /\b(snacks?|collation|gouter|zwischenmahlzeit|spuntino|merenda)\b/, dinner: /\b(dinner|diner|souper|ce soir|tonight|demain soir|abendessen|heute abend|cena|stasera)\b/ })[s].test(t))
+  const week = /\b(semaine|week|woche|settimana)\b(?!-?end)/.test(t), tomorrow = /\b(demain|tomorrow|domani)\b|(?<!\b(?:heute|jeden|guten) )\bmorgen\b(?! (?:habe|war|bin))/.test(t)
   return {
     type: "shopping", do: "make", ...(tomorrow ? { from: addDays(now.date, 1) } : {}), ...(days || week || tomorrow ? { days: count(days) ?? (week ? 7 : 1) } : {}), ...(slots.length > 0 ? { slots } : {}),
-    ...((count(people) ?? ask.people) ? { people: count(people) ?? ask.people } : {}), ...(ask.maxMinutes ? { max_minutes: ask.maxMinutes } : {}), ...(/\b(moins cher|pas cher|cheap\w*|economi\w+)\b/.test(t) ? { cheap: true } : {}),
+    ...((count(people) ?? ask.people) ? { people: count(people) ?? ask.people } : {}), ...(ask.maxMinutes ? { max_minutes: ask.maxMinutes } : {}), ...(/\b(moins cher|pas cher|cheap\w*|economi\w+|gunstig\w*|billig\w*|econom\w+)\b/.test(t) ? { cheap: true } : {}),
   }
 }

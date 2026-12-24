@@ -187,15 +187,15 @@ export function recipesText(kitchen: Kitchen | null, shown: boolean): string {
 // ---- the ask, from the words alone -------------------------------------------------------------------------------------
 
 const SLOT_WORDS: [Slot, RegExp][] = [
-  ["breakfast", /\b(breakfast|petit[ -]dej\w*)\b/], ["lunch", /\b(lunch|midi|(?<!petit[ -])dejeuner)\b/],
-  ["dinner", /\b(dinner|supper|tonight|this evening|diner|souper|ce soir)\b/], ["snack", /\b(snacks?|collations?|gouter|en-cas)\b/],
+  ["breakfast", /\b(breakfast|petit[ -]dej\w*|fruhstuck|colazione)\b/], ["lunch", /\b(lunch|midi|(?<!petit[ -])dejeuner|mittagessen|mittag|pranzo)\b/],
+  ["dinner", /\b(dinner|supper|tonight|this evening|diner|souper|ce soir|abendessen|heute abend|cena|stasera)\b/], ["snack", /\b(snacks?|collations?|gouter|en-cas|zwischenmahlzeit|spuntino|merenda)\b/],
 ]
 /** The next main meal when nobody said which. */
 export const nextSlot = (minute: number): Slot => (minute < 9 * 60 + 30 ? "breakfast" : minute < 14 * 60 ? "lunch" : "dinner")
 
 export function askFrom(text: string, now: { date: string; minute: number }, have: Food[] = []): Ask {
-  const t = normalise(text), tomorrow = /\b(tomorrow|demain)\b/.test(t)
-  const minutes = Number(t.match(/\b(\d{1,3}) ?min/)?.[1] ?? 0), people = Number(t.match(/\b(?:for|pour|we are|on est|on sera|nous serons) (\d{1,2})\b(?! ?(?:min|chf|fr|day|jour))/)?.[1] ?? 0)
+  const t = normalise(text), tomorrow = /\b(tomorrow|demain|domani)\b|(?<!\b(?:heute|jeden|guten) )\bmorgen\b(?! (?:habe|war|bin))/.test(t)
+  const minutes = Number(t.match(/\b(\d{1,3}) ?min/)?.[1] ?? 0), people = Number(t.match(/\b(?:for|pour|we are|on est|on sera|nous serons|fur|wir sind|per|siamo(?: in)?) (\d{1,2})\b(?! ?(?:min|chf|fr|day|jour|tag|giorn))/)?.[1] ?? 0)
   return {
     slot: SLOT_WORDS.find(([, rx]) => rx.test(t))?.[0] ?? (tomorrow ? "dinner" : nextSlot(now.minute)), date: tomorrow ? addDays(now.date, 1) : now.date,
     maxMinutes: minutes >= 5 && minutes <= 240 ? minutes : null, query: null, people: people >= 1 && people <= 20 ? people : null, have,

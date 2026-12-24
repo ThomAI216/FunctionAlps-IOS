@@ -13,6 +13,7 @@ import { clockOf, dayOf, num, round, sumOf } from "../nutrition-coach/food.ts"
 import { normalise } from "../nutrition-coach/guard.ts"
 import { isObject, type Raw } from "./input.ts"
 import { line } from "./say.ts"
+import { four } from "./tongues.ts"
 
 export const NEEDS = ["day", "week", "meals", "targets", "drinks", "checkins", "workouts", "supplements", "pantry", "budget", "plan", "household", "recipes"] as const
 export type Need = typeof NEEDS[number]
@@ -231,15 +232,24 @@ export async function factsText(needs: Need[], reads: Reads, kitchen: boolean): 
 // ---- the obvious requests ------------------------------------------------------------------------------------------
 
 const RX = {
-  kitchen: /\b(frigo|frigidaire|fridge|freezer|congel\w*|placards?|cupboards?|pantry|recettes?|recipes?|cuisin\w+|cook\w*|restes|leftovers?)\b|\b(rien (?:a|de)|nothing to) (?:manger|eat)\b|\b(quoi|que|what)\b.{0,24}\b(manger|eat|dinner|supper|diner|souper|prepar\w*|cuisine\w*|make)\b/,
-  budget: /\b(budgets?|cher|cheap\w*|expensive|francs?|chf|economi\w+|moins cher|afford)\b/,
-  paid: /\b(j'ai (paye|depense)|i (paid|spent))\b/,
-  plan: /\b(meal plan|plan de repas|plan repas|mon plan|my plan|menu de la semaine|prevu a (manger|diner|midi))\b/,
-  why: /\b(pourquoi|why|coup de (barre|mou)|slump|fatigue\w*|tired|energie|energy|concentr\w+|creve\w*|exhausted|sleepy|somnole\w*)\b/,
-  today: /\b(manque|missing|ma journee|my day|ou j'en suis|how am i doing|so far today|jusqu'ici)\b/,
-  short: /\b(que|only|just|seulement|en|in)\b.{0,14}\b\d{1,3} ?min|\b(seance|session|workout|entrainement|training)\b.{0,30}\b(court\w*|short\w*|raccourci\w*|quick|rapide)\b|\b(court\w*|short\w*|raccourci\w*|quick|rapide)\b.{0,20}\b(seance|session|workout|entrainement|training)\b/,
-  ask: /\b(demander|ask|parler|bring up)\b.{0,40}\b(praticien\w*|practitioner|therapeute|dietet\w+|equipe|team|coach|nutritionist\w*)\b/,
-  week: /\b(semaine|week|voyage\w*|travel\w*|deplacement|invites?|guests?|vacances|holidays?)\b/,
+  kitchen: four(/\b(frigo|frigidaire|fridge|freezer|congel\w*|placards?|cupboards?|pantry|recettes?|recipes?|cuisin\w+|cook\w*|restes|leftovers?)\b|\b(rien (?:a|de)|nothing to) (?:manger|eat)\b|\b(quoi|que|what)\b.{0,24}\b(manger|eat|dinner|supper|diner|souper|prepar\w*|cuisine\w*|make)\b/,
+    /\b(kuhlschrank|gefrier\w*|vorrat\w*|rezept\w*|koch\w*|essensreste|resten|frigorifero|congelatore|dispensa|ricett\w*|cucin\w*|avanzi)\b|\b(nichts zu essen|niente da mangiare)\b|\b(was|cosa)\b.{0,24}\b(essen|kochen|mangi\w*|cucin\w*|prepar\w*|abendessen|cena)\b/),
+  budget: four(/\b(budgets?|cher|cheap\w*|expensive|francs?|chf|economi\w+|moins cher|afford)\b/,
+    /\b(teuer|gunstig\w*|billig\w*|franken|sparen|car[oai]|economic[oai]|franchi|risparmi\w*)\b/),
+  paid: four(/\b(j'ai (paye|depense)|i (paid|spent))\b/,
+    /\b((?:habe|hab) .{0,40}(?:bezahlt|ausgegeben)|ho (?:pagato|speso))\b/),
+  plan: four(/\b(meal plan|plan de repas|plan repas|mon plan|my plan|menu de la semaine|prevu a (manger|diner|midi))\b/,
+    /\b(essensplan|ernahrungsplan|mein plan|piano alimentare|il mio piano)\b/),
+  why: four(/\b(pourquoi|why|coup de (barre|mou)|slump|fatigue\w*|tired|energie|energy|concentr\w+|creve\w*|exhausted|sleepy|somnole\w*)\b/,
+    /\b(warum|wieso|mude\w*|mudigkeit|erschopf\w*|konzentr\w*|perche|stanc[oa]|stanchezza)\b/),
+  today: four(/\b(manque|missing|ma journee|my day|ou j'en suis|how am i doing|so far today|jusqu'ici)\b/,
+    /\b(fehlt|mein tag|bisher|bis jetzt|manca|la mia giornata|finora)\b/),
+  short: four(/\b(que|only|just|seulement|en|in)\b.{0,14}\b\d{1,3} ?min|\b(seance|session|workout|entrainement|training)\b.{0,30}\b(court\w*|short\w*|raccourci\w*|quick|rapide)\b|\b(court\w*|short\w*|raccourci\w*|quick|rapide)\b.{0,20}\b(seance|session|workout|entrainement|training)\b/,
+    /\b(nur|bloss|solo|soltanto|in)\b.{0,14}\b\d{1,3} ?min|\b(training|einheit|allenamento|sessione)\b.{0,30}\b(kurz\w*|schnell\w*|cort\w*|brev\w*|rapid\w*)\b|\b(kurz\w*|schnell\w*|cort\w*|brev\w*)\b.{0,20}\b(training|einheit|allenamento|sessione)\b/),
+  ask: four(/\b(demander|ask|parler|bring up)\b.{0,40}\b(praticien\w*|practitioner|therapeute|dietet\w+|equipe|team|coach|nutritionist\w*)\b/,
+    /\b(fragen|sprechen|chiedere|parlare)\b.{0,40}\b(fachperson|therapeut\w*|ernahrungsberat\w*|team|professionista|nutrizionista|dietista|terapista)\b/),
+  week: four(/\b(semaine|week|voyage\w*|travel\w*|deplacement|invites?|guests?|vacances|holidays?)\b/,
+    /\b(woche|reise\w*|verreis\w*|gaste?|ferien|urlaub|settimana|viaggi\w*|ospit[ei]|vacanz[ae])\b/),
 }
 /** Read before the first call, so that the usual requests need only one. */
 export function guessNeeds(text: string): Need[] {

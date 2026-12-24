@@ -3,8 +3,9 @@ import { type Menu, validMenu } from "../checkin-extract/extract.ts"
 import { lang } from "../food-day/ai.ts"
 import { line } from "./say.ts"
 import type { Picked } from "./shopping.ts"
+import { type Speech, speechOf } from "./tongues.ts"
 
-export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 10, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60, plays: 60 }
+export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 12, recent: 20, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60, plays: 60 }
 
 export const WORKOUTS = ["strength", "endurance", "intervals", "match", "yoga", "mobility", "walk", "snack"] as const
 export const MOMENTS = ["breath", "mindful", "journal"] as const
@@ -33,7 +34,8 @@ export type Choice = { key: string; label: string }
 /** One question, with answers to tap. */
 export type Ask = { text: string; choices: Choice[]; step: number; of: number }
 export type Input = {
-  text: string; locale: "en" | "fr"; timeZone: unknown; page: string; menu: Menu | null; history: { role: "member" | "orbi"; text: string }[]
+  /** `locale` = the app's, for what comes out of the database; `lang` = the language they speak now, for his words. */
+  text: string; locale: "en" | "fr"; lang: Speech; timeZone: unknown; page: string; menu: Menu | null; history: { role: "member" | "orbi"; text: string }[]
   drinks: Named[]; actions: Named[]; supplements: Named[]; workouts: Named[]; exercises: Named[]; articles: Named[]; bank: Named[]; recent: Recent[]
   /** A JPEG in base64, as it came: photo.ts checks it. `photoOf` "menu" = the member said so, and it is read. */
   image: unknown; photoOf: Photo | null
@@ -43,6 +45,11 @@ export type Input = {
   newer: boolean
   /** 3: it knows a question with answers to tap and the act `play`. */
   talks: boolean
+  /** 4: workouts with exercises, what he knows, recaps. */
+  knows: boolean
+  /** The workout card that waits for a yes, as the phone holds it, and the cards a recap has shown already. */
+  workout: { ref: string; draft: Raw } | null
+  recapped: string[]
   plays: Play[]
   /** The exploration under way, as the phone keeps it (explore.ts). */
   thread: { topic: string; step: number; asking: boolean; said: string[]; shown: string[]; key: string | null } | null
@@ -70,19 +77,22 @@ export function validInput(raw: unknown): Input | null {
   const text = said.replace(/"{3,}/g, '"').trim()
   // A photo speaks for itself.
   if (text.length < 2 && !photo && raw.recount !== true) return null
+  const version = typeof raw.acts_version === "number" ? Math.min(4, raw.acts_version) : 1
+  const locale = lang(raw.locale), before = (Array.isArray(raw.history) ? raw.history : []).filter(isObject).filter((t) => t.role !== "orbi").slice(-LIMITS.turns).map((t) => line(t.text, LIMITS.turnChars))
   const menu = raw.menu == null ? null : validMenu(raw.menu)
   if (raw.menu != null && !menu) return null
   const open = isObject(raw.proposal) ? raw.proposal : null, ref = line(open?.ref, 40)
   const picks = (Array.isArray(open?.picks) ? open.picks : []).filter(isObject).map((p) => ({ id: line(p.id, 60), date: line(p.date, 10), slot: line(p.slot, 12) })).filter((p) => p.id).slice(0, 40)
   return {
-    text: text.length < 2 ? "" : text, locale: lang(raw.locale), timeZone: raw.time_zone, page: line(raw.page, 40), menu,
+    text: text.length < 2 ? "" : text, locale, lang: speechOf(text, raw.heard, before, locale), timeZone: raw.time_zone, page: line(raw.page, 40), menu,
     history: (Array.isArray(raw.history) ? raw.history : []).filter(isObject).slice(-LIMITS.turns)
       .map((t) => ({ role: t.role === "orbi" ? "orbi" as const : "member" as const, text: line(t.text, LIMITS.turnChars) })).filter((t) => t.text),
     drinks: named(raw.drinks), actions: named(raw.actions), supplements: named(raw.supplements),
     workouts: named(raw.workouts), exercises: named(raw.exercises), articles: named(raw.articles), bank: named(raw.bank),
     recent: (Array.isArray(raw.recent) ? raw.recent : []).filter(isObject).map((r) => ({ ref: line(r.ref, 40), type: line(r.type, 20), about: line(r.about, 120) }))
-      .filter((r) => r.ref && r.type).slice(-LIMITS.acts),
-    image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: raw.acts_version === 2 || raw.acts_version === 3, talks: raw.acts_version === 3, seen,
+      .filter((r) => r.ref && r.type).slice(-LIMITS.recent),
+    image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: version >= 2, talks: version >= 3, knows: version >= 4, seen,
+    workout: isObject(raw.workout) && line(raw.workout.ref, 40) && isObject(raw.workout.draft) ? { ref: line(raw.workout.ref, 40), draft: raw.workout.draft } : null, recapped: texts(raw.recapped, 40, 40),
     plays: (Array.isArray(raw.play) ? raw.play : []).filter(isObject).map((p) => ({ id: line(p.id, 60), name: line(p.name, 80), kind: ["breath", "nsdr", "video"].includes(String(p.kind)) ? p.kind as Play["kind"] : null, minutes: count(p.minutes, 600) }))
       .filter((p): p is Play => p.id !== "" && p.name !== "" && p.kind !== null).slice(0, LIMITS.plays),
     thread: isObject(raw.thread) && raw.thread.topic ? {
