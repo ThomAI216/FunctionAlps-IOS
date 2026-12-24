@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The three food scores on Trends as wide cards (owner, 2026-12-22), each with its average over the chosen window and its line, day by
-/// day, over the quality's own drawing, filled to that average and faint enough to leave the line alone. What a score is stands at the
-/// foot of each card (owner, 2026-12-24). Counted from the meals the page already read. Without a scored meal the block stays away: the
+/// day, over the quality's own drawing, filled to that average and faint enough to leave the line alone. What a score is stands on
+/// the page the card opens (`ScorePage`) and in VoiceOver's hint, not on the card (owner, 2026-12-24). Counted from the meals the page already read. Without a scored meal the block stays away: the
 /// plates under it already say that nothing was logged.
 struct TrendsMealQualityBlock: View {
     let page: TrendsEngine.Page
@@ -32,14 +32,13 @@ struct TrendsMealQualityBlock: View {
         return Button { explaining = kind } label: {
             VStack(alignment: .leading, spacing: 4) {
                 head(kind, average: average)
-                FuelCurve(values: values, minSpan: 16, joinFrom: 3).frame(height: 84).padding(.horizontal, -8)
+                FuelCurve(values: values, minSpan: 16, joinFrom: 3).frame(height: 76).padding(.horizontal, -8)
                     .background { FuelInstrument(kind: kind.drawing, value: Double(average) / 100).opacity(0.3).padding(.horizontal, -14).padding(.vertical, 4) }
-                ScoreLegalNote(withCarbs: kind == .glycemic, inCard: true).padding(.top, 8)
             }
             .foregroundStyle(Color.white)
-            .padding(20)
+            .padding(.horizontal, 20).padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background { ground(kind) }
+            .background { FuelGround(kind.look) }
             .clipShape(shape)
             .contentShape(shape)
         }
@@ -56,14 +55,6 @@ struct TrendsMealQualityBlock: View {
             Spacer(minLength: 0)
             Text(verbatim: "\(average)").font(.system(size: 36, weight: .light)).tracking(-1.5).monospacedDigit()
                 .contentTransition(.numericText())
-        }
-    }
-
-    /// The card's colour is lightest at its foot, where the small words stand: a soft shade there.
-    private func ground(_ kind: MealScoreKind) -> some View {
-        FuelGround(kind.look).overlay {
-            LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0.36), .init(color: Color.black.opacity(0.4), location: 0.7)], startPoint: .top, endPoint: .bottom)
-                .allowsHitTesting(false)
         }
     }
 }
