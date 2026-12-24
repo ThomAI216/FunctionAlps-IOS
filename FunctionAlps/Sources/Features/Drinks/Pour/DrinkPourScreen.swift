@@ -42,9 +42,19 @@ struct DrinkPourScreen: View {
             .sensoryFeedback(.impact(weight: .light), trigger: model.index)
             .sensoryFeedback(.success, trigger: done)
             .onChange(of: wanted, initial: true) { _, files in pictures.want(files) }
-            #if DEBUG
-            .task { showcase() }
-            #endif
+            .task {
+                await begin()
+                #if DEBUG
+                showcase()
+                #endif
+            }
+    }
+
+    /// The screen may open before the list has come.
+    private func begin() async {
+        guard model.stand != .ready else { return }
+        await model.open()
+        position = Double(model.index)
     }
 
     #if DEBUG
@@ -59,7 +69,14 @@ struct DrinkPourScreen: View {
     /// With very large words the page scrolls, and the drink keeps its room.
     @ViewBuilder
     private var whole: some View {
-        if typeSize.isAccessibilitySize {
+        if model.stand != .ready {
+            VStack(spacing: 0) {
+                head
+                Spacer(minLength: 0)
+                absent
+                Spacer(minLength: 0)
+            }
+        } else if typeSize.isAccessibilitySize {
             VStack(spacing: 0) {
                 head
                 ScrollView(showsIndicators: false) {
@@ -84,8 +101,27 @@ struct DrinkPourScreen: View {
                 water.padding(.top, 4)
                 foot.padding(.top, 14)
             }
-            .padding(.bottom, 6)
         }
+    }
+
+    /// No list, no glass: it is being read, or it could not be.
+    @ViewBuilder
+    private var absent: some View {
+        VStack(spacing: 14) {
+            if case .failed(let message) = model.stand {
+                Text(String(localized: "drinks.failed", defaultValue: "I couldn't read your drinks")).font(FATypography.display(26, relativeTo: .title2))
+                    .accessibilityAddTraits(.isHeader)
+                Text(message).font(FATypography.sans(16, relativeTo: .body))
+                PlanPill(title: String(localized: "action.retry", defaultValue: "Try again"), filled: false, onDeep: true) { Task { await begin() } }
+                    .frame(maxWidth: 200)
+            } else {
+                ProgressView().tint(Color.white)
+                Text(String(localized: "drinks.loading", defaultValue: "Reading your drinks…")).font(FATypography.sans(16, relativeTo: .body))
+            }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 32)
     }
 
     // MARK: The top
@@ -190,13 +226,14 @@ struct DrinkPourScreen: View {
         }
     }
 
-    /// All levels of the drink in the middle, and of its neighbours only the one they stand at.
+    /// All levels of the drink in the middle, the one it stands at first, and of its neighbours only that one.
     private var wanted: [String] {
-        var files: [String] = look?.pictures.map(\.file) ?? []
+        guard model.stand == .ready, let look else { return [] }
+        let first = look.nearest(model.place)?.file
+        var files: [String] = [first].compactMap { $0 } + look.pictures.map(\.file).filter { $0 != first }
         guard model.slides else { return files }
         for kind in model.shelf.near(model.index, reach: 2) where kind.key != model.kind?.key {
-            guard let around = model.look(kind)?.around(model.place(of: kind)) else { continue }
-            files += [around.low.file] + (around.high.map { [$0.file] } ?? [])
+            if let file = model.look(kind)?.nearest(model.place(of: kind))?.file { files.append(file) }
         }
         return files
     }
@@ -276,6 +313,9 @@ struct DrinkPourScreen: View {
                 if model.canName { naming }
                 if let grams = model.protein { Text(DrinkWords.protein(grams)).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.horizontal, 12) }
             }
+            .lineLimit(1)
+            // The same room for every drink: a taller button would push the glass.
+            .frame(height: typeSize.isAccessibilitySize ? nil : 32)
             .frame(minHeight: 32)
         }
     }
@@ -315,7 +355,7 @@ struct DrinkPourScreen: View {
             }
             .foregroundStyle(Color.white)
             .padding(.horizontal, 12)
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .accessibilityLabel(String(localized: "drinks.espressos", defaultValue: "Espressos in it"))
@@ -350,7 +390,8 @@ struct DrinkPourScreen: View {
             if let message = model.service.message { PlanWarning(text: message, onDeep: true).padding(.bottom, 8) }
             FuelButton(title: model.editing == nil ? String(localized: "action.add", defaultValue: "Add") : String(localized: "action.save", defaultValue: "Save"),
                        busy: model.editing != nil && model.saving, onDeep: true) { save() }
-            under.frame(minHeight: 44)
+            // Its room is always there, or the drink would jump with the first "Add".
+            ZStack { Color.clear; under }.frame(height: typeSize.isAccessibilitySize ? nil : 36).frame(minHeight: 36)
         }
         .padding(.horizontal, 24)
     }
@@ -364,7 +405,7 @@ struct DrinkPourScreen: View {
             HStack(spacing: 12) {
                 Text(DrinkWords.added(tally.name, tally.count)).font(FATypography.sans(15, relativeTo: .subheadline))
                     .contentTransition(.numericText())
-                quiet(String(localized: "food.relog.undo", defaultValue: "Undo")) { await model.undo() }
+                quiet(String(localized: "food.relog.undo", defaultValue: "Undo")) { await model.undo() }.fixedSize()
             }
         }
     }

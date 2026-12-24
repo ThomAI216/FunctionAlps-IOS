@@ -21,36 +21,7 @@ enum ShowcaseDrinks {
         Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
     }
 
-    static let catalogue: [DrinkKind] = [
-        kind("water", "water", "Water", "Eau", [("glass", 250), ("small", 150), ("bottle", 500), ("large", 1000)]),
-        kind("sparkling_water", "water", "Sparkling water", "Eau gazeuse", [("glass", 250), ("bottle", 500)]),
-        kind("espresso", "coffee", "Espresso", "Expresso", [("shot", 40), ("ristretto", 25), ("double", 80)], shots: [1, 1, 2]),
-        kind("cafe_creme", "coffee", "Café crème", "Café crème", [("cup", 120), ("large", 180)], shots: [1, 1]),
-        kind("cappuccino", "coffee", "Cappuccino", "Cappuccino", [("cup", 180), ("large", 300)], shots: [1, 2]),
-        kind("flat_white", "coffee", "Flat white", "Flat white", [("cup", 160), ("large", 240)], shots: [2, 2]),
-        kind("macchiato", "coffee", "Macchiato", "Noisette", [("shot", 50), ("double", 90)], shots: [1, 2]),
-        kind("filter_coffee", "coffee", "Filter coffee", "Café filtre", [("cup", 200), ("mug", 300)]),
-        kind("mate", "mate", "Maté", "Maté", [("cup", 250), ("gourd", 200), ("thermos", 500), ("thermos", 1000)]),
-        kind("black_tea", "tea", "Black tea", "Thé noir", [("cup", 220), ("mug", 300)]),
-        kind("green_tea", "tea", "Green tea", "Thé vert", [("cup", 200), ("mug", 300)]),
-        kind("herbal_tea", "tea", "Herbal tea", "Tisane", [("cup", 220), ("mug", 300)]),
-        kind("energy_drink", "energy", "Energy drink", "Boisson énergisante", [("can", 250), ("large", 355)]),
-        kind("cola", "soft", "Cola", "Cola", [("can", 330), ("glass", 200)]),
-        kind("orange_juice", "juice", "Orange juice", "Jus d'orange", [("glass", 200)]),
-        kind("milk", "milk", "Milk", "Lait", [("glass", 200), ("large", 300)], protein: 3.2),
-        kind("beer", "alcohol", "Beer", "Bière", [("glass", 330), ("small", 200), ("pint", 500)], alcohol: 5),
-        kind("red_wine", "alcohol", "Red wine", "Vin rouge", [("glass", 125), ("small", 100), ("large", 200)], alcohol: 13.5),
-        kind("spritz", "alcohol", "Spritz", "Spritz", [("glass", 180), ("large", 250)], alcohol: 9.4),
-        kind("mojito", "alcohol", "Mojito", "Mojito", [("glass", 200), ("large", 300)], alcohol: 9),
-        kind("whisky_sour", "alcohol", "Whisky sour", "Whisky sour", [("glass", 120), ("large", 180)], alcohol: 15, protein: 2.8),
-        kind("shot", "alcohol", "Shot", "Shot", [("shot", 40), ("small", 20), ("large", 60)], alcohol: 40),
-        kind("whisky", "alcohol", "Whisky", "Whisky", [("double", 40), ("shot", 20)], alcohol: 40),
-    ]
-
-    private static func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, _ sizes: [(String, Int)], shots: [Double]? = nil, alcohol: Double = 0, protein: Double? = nil) -> DrinkKind {
-        let list = sizes.enumerated().map { DrinkSize(key: $1.0, ml: $1.1, servings: shots?[$0]) }
-        return DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: list, caffeineMgPerServing: shots == nil ? nil : 80, alcoholPercent: alcohol, protein: protein)
-    }
+    static var catalogue: [DrinkKind] { ShowcaseDrinkList.kinds }
 
     static let favourites = [DrinkFavourite(key: "espresso", ml: 40), DrinkFavourite(key: "water", ml: 250), DrinkFavourite(key: "mate", ml: 500)]
 

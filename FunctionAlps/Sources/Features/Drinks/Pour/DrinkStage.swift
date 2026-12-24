@@ -53,7 +53,7 @@ struct DrinkStage: View, Animatable {
         if spot.away < 0.05 {
             let side: CGFloat = item.look.handled ? -1 : 1
             let x: CGFloat = spot.x + side * (CGFloat(item.look.half) * spot.height + 36)
-            DrinkGrip().position(x: x, y: spot.surface(item.level, look: item.look))
+            DrinkGrip().position(x: x, y: spot.surface(pulling ? item.level : item.look.rest(item.level), look: item.look))
             if pulling, item.look.seesLevel {
                 ForEach(sizes, id: \.ml) { size in
                     Text(verbatim: "\(size.ml)").font(FATypography.sans(size.ml == ml ? 18 : 15, size.ml == ml ? .semibold : .regular, relativeTo: .subheadline)).monospacedDigit()
@@ -100,8 +100,11 @@ struct DrinkScene {
     /// The mockup's points: a phone of 390, 300 of them for the drink.
     private var unit: CGFloat { min(size.width / 390, size.height / 300) }
     private var floor: CGFloat { size.height - 26 * unit }
+    /// The vessel's height: as drawn, or smaller where its straw would stand in the words over the stage.
+    private func vessel(_ look: DrinkLooks.Look) -> CGFloat { min(CGFloat(look.height) * unit, (floor - 2 * unit) / CGFloat(look.reach)) }
+
     /// How far the finger goes from one drink to the next.
-    var stride: CGFloat { 172 * unit }
+    var stride: CGFloat { max(172 * unit, size.width * 0.44) }
 
     func spot(_ from: Double, look: DrinkLooks.Look) -> Spot {
         let far: Double = min(1, abs(from))
@@ -109,9 +112,10 @@ struct DrinkScene {
         let past: Double = max(0, abs(from) - 1)
         let reach: Double = abs(from) <= 1 ? sin(far * .pi / 2) : 1 + past * 1.1
         let scale: Double = 1 - 0.44 * away
-        let vessel: CGFloat = CGFloat(look.height * scale) * unit
-        let height: CGFloat = vessel / CGFloat(max(0.05, look.base - look.top))
-        let foot: CGFloat = floor - CGFloat(34 * away) * unit
+        let height: CGFloat = vessel(look) * CGFloat(scale) / CGFloat(max(0.05, look.base - look.top))
+        // A cup stands a little higher than a tall glass, or all the empty room would be over it.
+        let spare: CGFloat = max(0, floor - vessel(look) * CGFloat(look.reach) - 24 * unit)
+        let foot: CGFloat = floor - 0.35 * spare - CGFloat(34 * away) * unit
         return Spot(x: size.width / 2 + CGFloat(from < 0 ? -reach : reach) * stride, y: foot - height * CGFloat(look.base - 0.5), height: height,
                     away: away, shown: (1 - 0.14 * away) * max(0, 1 - past * 1.5))
     }

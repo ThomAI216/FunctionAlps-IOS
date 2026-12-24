@@ -35,13 +35,22 @@ struct DrinkTimeRow: View {
                 }
             }
         } else {
-            HStack(spacing: 8) {
-                Text(DrinkWords.now).font(FATypography.sans(16, relativeTo: .body))
-                Text(verbatim: "·").opacity(0.7).accessibilityHidden(true)
-                word(String(localized: "drinks.time.change", defaultValue: "Change the time")) { model.minute = now / 5 * 5 }
+            // One line, whatever a row would share out between its three parts; under each other only where the words are too large for that.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    still
+                    Text(verbatim: "·").opacity(0.7).accessibilityHidden(true)
+                    change
+                }
+                .lineLimit(1)
+                .fixedSize()
+                VStack(spacing: 0) { still; change }
             }
         }
     }
+
+    private var still: some View { Text(DrinkWords.now).font(FATypography.sans(16, relativeTo: .body)) }
+    private var change: some View { word(String(localized: "drinks.time.change", defaultValue: "Change the time")) { model.minute = now / 5 * 5 } }
 
     private func word(_ text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {

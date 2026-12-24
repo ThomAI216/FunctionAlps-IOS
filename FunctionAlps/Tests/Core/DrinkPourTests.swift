@@ -157,6 +157,22 @@ struct DrinkPourTests {
         #expect(one.surface(0.1) > one.surface(0.9) && one.surface(1) > one.top)
     }
 
+    @Test("One picture at a time, whatever the level: the nearest, and the handle rests at the surface that is seen")
+    func onePicture() {
+        let steps = 8
+        let look = DrinkLooks.Look(aspect: 0.8, top: 0.1, base: 0.8, half: 0.2, height: 230, handled: false, ground: [],
+                                   pictures: (0..<steps).map { .init(file: "\($0)", place: Double($0) / Double(steps - 1), surface: 0.7 - 0.06 * Double($0)) })
+        for place in stride(from: -0.1, through: 1.1, by: 0.01) {
+            let one = look.nearest(place)
+            #expect(one != nil && abs((one?.place ?? 9) - min(1, max(0, place))) <= 0.5 / Double(steps - 1) + 0.0001, "\(place)")
+            #expect(look.surface(look.rest(place)) == one?.surface, "\(place)")
+        }
+        // Not all are read yet: the nearest of those that are.
+        #expect(look.nearest(0.9) { $0.file == "1" || $0.file == "4" }?.file == "4" && look.nearest(0.5) { _ in false } == nil)
+        let gourd = DrinkLooks.Look(aspect: 1, top: 0.2, base: 0.8, half: 0.2, height: 200, handled: false, ground: [], pictures: [.init(file: "a", place: 0.6, surface: 0.3)])
+        #expect(gourd.nearest(0.1)?.file == "a" && gourd.rest(0.1) == 0.1)
+    }
+
     @Test("A gourd shows no level: nothing points at a surface, whatever the amount")
     func opaque() {
         let gourd = DrinkLooks.Look(aspect: 1, top: 0.2, base: 0.8, half: 0.2, height: 200, handled: false, ground: [], pictures: [.init(file: "a", place: 0.6, surface: 0.3)], opaque: true)
@@ -257,6 +273,34 @@ struct DrinkLooksBundleTests {
             #expect(!look.pictures.isEmpty && look.ground.count == 3 && look.base > look.top, "\(name)")
             #expect(zip(look.pictures, look.pictures.dropFirst()).allSatisfy { $0.place < $1.place && $0.surface > $1.surface }, "\(name)")
             for picture in look.pictures { #expect(Bundle.main.path(forResource: picture.file, ofType: "webp") != nil, "\(picture.file)") }
+        }
+    }
+
+    @Test("No straw and no slice of orange stands in the words over the stage, on a small phone or a large one")
+    func room() {
+        let looks = DrinkLooks.bundled
+        for size in [CGSize(width: 375, height: 168), CGSize(width: 402, height: 299), CGSize(width: 440, height: 380)] {
+            let scene = DrinkScene(size: size)
+            for (name, look) in looks.looks {
+                let spot = scene.spot(0, look: look)
+                #expect(look.crown != nil && spot.y + spot.height * CGFloat((look.crown ?? 0) - 0.5) >= 0, "\(name)")
+                #expect(spot.y + spot.height * CGFloat(look.base - 0.5) <= size.height, "\(name)")
+            }
+        }
+    }
+
+    @Test("Every drink of the list, in every size, is one picture whose surface is where the amount says")
+    func atRest() {
+        let looks = DrinkLooks.bundled
+        #expect(ShowcaseDrinkList.kinds.count == 86)
+        for kind in ShowcaseDrinkList.kinds {
+            guard let look = looks.look(key: kind.key, group: kind.group) else { Issue.record("no look: \(kind.key)"); continue }
+            let level = DrinkLevel(sizes: kind.sizes)
+            for ml in level.sizes {
+                let place = level.place(of: ml)
+                let half: Double = look.pictures.count > 1 ? 0.5 / Double(look.pictures.count - 1) : 1
+                #expect(abs((look.nearest(place)?.place ?? 9) - place) <= half + 0.0001, "\(kind.key) \(ml)")
+            }
         }
     }
 }

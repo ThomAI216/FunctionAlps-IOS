@@ -9,18 +9,23 @@ final class DrinkPictures {
     @ObservationIgnored private var wanted: Set<String> = []
     @ObservationIgnored private var reading: Set<String> = []
 
-    /// The first ones first: the drink in the middle does not wait for its neighbours.
+    /// The first one first, and only then the others: the drink in the middle does not wait for its neighbours, nor for its other levels.
     func want(_ files: [String]) {
         wanted = Set(files)
         if images.contains(where: { !wanted.contains($0.key) }) { images = images.filter { wanted.contains($0.key) } }
-        for file in files where images[file] == nil && !reading.contains(file) {
-            reading.insert(file)
-            Task {
-                let image = await Self.read(file)
-                reading.remove(file)
-                if let image, wanted.contains(file) { images[file] = image }
-            }
+        let missing = files.filter { images[$0] == nil && !reading.contains($0) }
+        guard let first = missing.first else { return }
+        reading.formUnion(missing)
+        Task {
+            await take(first)
+            for file in missing.dropFirst() { Task { await take(file) } }
         }
+    }
+
+    private func take(_ file: String) async {
+        let image = wanted.contains(file) ? await Self.read(file) : nil
+        reading.remove(file)
+        if let image, wanted.contains(file) { images[file] = image }
     }
 
     private nonisolated static func read(_ file: String) async -> UIImage? {
@@ -29,7 +34,7 @@ final class DrinkPictures {
     }
 }
 
-/// One drink in its vessel at a level: two pictures laid over each other while the finger is between them.
+/// One drink in its vessel at a level: always one picture, the nearest. Under the finger the next one comes over it in a tenth of a second.
 struct DrinkPicture: View {
     let look: DrinkLooks.Look
     let place: Double
@@ -37,14 +42,18 @@ struct DrinkPicture: View {
     /// The whole picture's height.
     let height: CGFloat
 
+    /// The one before stays whole until the new one covers it, then it is gone: the glass never turns pale between two.
+    private static var step: AnyTransition { .asymmetric(insertion: .opacity, removal: .opacity.animation(.linear(duration: 0.01).delay(0.1))) }
+
     var body: some View {
+        let picture = look.nearest(place) { images[$0.file] != nil }
         ZStack {
-            if let around = look.around(place) {
-                if images[around.low.file] != nil { shadow }
-                layer(around.low, 1)
-                if let high = around.high { layer(high, around.share) }
+            if let picture, let image = images[picture.file] {
+                shadow
+                Image(uiImage: image).resizable().id(picture.file).transition(Self.step)
             }
         }
+        .animation(.linear(duration: 0.1), value: picture?.file)
         .frame(width: height * CGFloat(look.aspect), height: height)
         .accessibilityHidden(true)
     }
@@ -56,12 +65,5 @@ struct DrinkPicture: View {
             .fill(EllipticalGradient(colors: [Color.black.opacity(0.42), Color.black.opacity(0.16), Color.black.opacity(0)], center: .center))
             .frame(width: wide, height: wide * 0.3)
             .offset(y: height * CGFloat(look.base - 0.515))
-    }
-
-    @ViewBuilder
-    private func layer(_ picture: DrinkLooks.Picture, _ share: Double) -> some View {
-        if let image = images[picture.file] {
-            Image(uiImage: image).resizable().opacity(share).transition(.opacity)
-        }
     }
 }

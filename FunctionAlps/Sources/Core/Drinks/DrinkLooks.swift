@@ -30,8 +30,13 @@ struct DrinkLooks: Decodable, Sendable {
         let pictures: [Picture]
         /// A gourd, a metal mug: nobody sees how full it is. Nothing points at a surface then, only the figure says the amount.
         var opaque: Bool? = nil
+        /// The highest thing one sees where it stands over the rim: a straw, a slice of orange.
+        var crown: Double? = nil
 
         var seesLevel: Bool { opaque != true }
+
+        /// How tall it is on the stage, straw and all, for one point of vessel.
+        var reach: Double { max(1, (base - min(top, crown ?? top)) / max(0.05, base - top)) }
 
         /// The two pictures around a level and how much of the upper one is seen.
         func around(_ place: Double) -> (low: Picture, high: Picture?, share: Double)? {
@@ -43,6 +48,14 @@ struct DrinkLooks: Decodable, Sendable {
             let low = pictures[index - 1]
             return (low, high, (place - low.place) / (high.place - low.place))
         }
+
+        /// The one picture that is drawn at a level: the nearest, of those that are `there`. Two over each other show two surfaces.
+        func nearest(_ place: Double, there: (Picture) -> Bool = { _ in true }) -> Picture? {
+            pictures.filter(there).min { abs($0.place - place) < abs($1.place - place) }
+        }
+
+        /// The level the drawn surface stands at. The handle rests there; under the finger it goes on without steps.
+        func rest(_ place: Double) -> Double { pictures.count > 1 ? nearest(place)?.place ?? place : place }
 
         /// The surface's height at a level.
         func surface(_ place: Double) -> Double {

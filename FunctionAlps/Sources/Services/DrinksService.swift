@@ -21,7 +21,8 @@ final class DrinksService {
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
     @ObservationIgnored let now: @Sendable () -> Date
-    @ObservationIgnored private var loading = false
+    /// The read on its way. Whoever asks meanwhile waits for that one.
+    @ObservationIgnored private var reading: Task<Void, Never>?
     /// The writes saved, by the day they answered. A read of that day that was already on its way is older: it is let go.
     /// The day on which the days before were read.
     @ObservationIgnored private var pastRead: String?
@@ -49,20 +50,28 @@ final class DrinksService {
 
     // MARK: Reading
 
-    /// Keeps what is on screen while it reads again.
+    /// Keeps what is on screen while it reads again. When it returns, the read is over: the list is there or `phase` says why not.
     func load() async {
-        guard !loading else { return }
-        loading = true
-        defer { loading = false }
+        if let reading { return await reading.value }
+        let work = Task {
+            await read()
+            reading = nil
+        }
+        reading = work
+        await work.value
+    }
+
+    private func read() async {
         if phase != .loaded { phase = .loading }
         message = nil
         let key = todayKey, before = written[key]
         do {
             async let day = backend.drinks(day: key)
             async let list = catalogue.isEmpty ? backend.drinkCatalogue() : catalogue
-            let (fresh, kinds) = try await (day, list)
+            // The list first: it stays when only the day could not be read.
+            catalogue = try await list
+            let fresh = try await day
             if written[key] == before { keep(fresh) }
-            catalogue = kinds
             phase = .loaded
         } catch {
             let app = await handle(error, "drinks.load")

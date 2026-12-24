@@ -7,7 +7,8 @@ import Observation
 @Observable
 final class DrinkPourModel {
     let service: DrinksService
-    let shelf: DrinkShelf
+    /// Empty until the list has come: the screen may open before it (`open()`).
+    private(set) var shelf = DrinkShelf([])
     let looks: DrinkLooks
     /// One they had, opened to be changed.
     let editing: Drink?
@@ -53,16 +54,42 @@ final class DrinkPourModel {
         self.via = via
         self.day = day
         editedDay = day
-        shelf = DrinkShelf(service.catalogue)
         level = DrinkLevel(sizes: [])
+        if let editing { minute = DrinkLogic.minute(of: editing.takenAt) } else if day != service.todayKey { minute = 12 * 60 }   // another day has no "now"
+        settle()
+    }
+
+    // MARK: The list
+
+    /// What the screen can show. Without a drink there is no glass: water is only drawn when it is water.
+    enum Stand: Equatable { case ready, waiting, failed(String) }
+    private var problem: String?
+    var stand: Stand {
+        if kind != nil || own != nil { return .ready }
+        return problem.map(Stand.failed) ?? .waiting
+    }
+
+    /// Waits for the list where the screen opened before it, or asks for it again, and then opens as it would have with it.
+    func open() async {
+        guard stand != .ready else { return }
+        problem = nil
+        await service.load()
+        // One of their own was named meanwhile: that one stays.
+        if own != nil { shelf = DrinkShelf(service.catalogue) } else { settle() }
+        guard stand != .ready else { return }
+        if case .failed(let message) = service.phase { problem = message } else { problem = AppError.notFound.userMessage }
+    }
+
+    /// Which drink stands there first.
+    private func settle() {
+        shelf = DrinkShelf(service.catalogue)
+        // One without a key was never of the list.
+        guard !shelf.kinds.isEmpty || (editing != nil && editing?.key == nil) else { return }
         if let editing {
-            minute = DrinkLogic.minute(of: editing.takenAt)
             chosen[editing.key ?? ""] = (editing.ml, editing.servings)
             if let key = editing.key { names[key] = editing.label }
             if let at = shelf.index(of: editing.key) { index = at } else { own = editing.label ?? editing.name(french: Kitchen.french) }
         } else {
-            // Another day has no "now".
-            if day != service.todayKey { minute = 12 * 60 }
             if let usual = service.usualNow, let key = usual.key {
                 chosen[key] = (usual.ml, usual.servings)
                 index = shelf.index(of: key) ?? 0

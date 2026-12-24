@@ -30,7 +30,7 @@ KEYS = {
     'cold_brew': 'iced-coffee coffee filter', 'iced_coffee': 'iced-latte latte',
     'mate': 'mate green-tea', 'black_tea': 'black-tea green-tea', 'green_tea': 'green-tea', 'matcha': 'matcha green-tea', 'matcha_latte': 'matcha-latte matcha green-tea',
     'herbal_tea': 'herbal-tea green-tea', 'iced_tea': 'iced-tea black-tea green-tea',
-    'energy_drink': 'energy-drink soda-clear water', 'energy_drink_zero': 'energy-drink soda-clear water', 'cola': 'cola coffee filter', 'cola_zero': 'cola coffee filter',
+    'energy_drink': 'energy soda-clear water', 'energy_drink_zero': 'energy soda-clear water', 'cola': 'cola coffee filter', 'cola_zero': 'cola coffee filter',
     'soft_drink': 'soda-clear lemonade sparkling-water water', 'orange_soda': 'soda-orange orange-juice beer', 'syrup': 'juice lemonade water', 'tonic': 'soda-clear sparkling-water water',
     'virgin_mojito': 'mojito water',
     'orange_juice': 'orange-juice beer', 'apple_juice': 'apple-juice beer', 'fruit_juice': 'fruit-juice orange-juice beer', 'juice_spritzer': 'apple-juice beer',
@@ -47,7 +47,7 @@ KEYS = {
     # `shot_dark` is no drink of the list: a shot the member called whisky, rum or another dark one.
     'shot': 'shot vodka whisky', 'shot_dark': 'shot-amber whisky', 'whisky': 'whisky', 'vodka': 'vodka shot whisky', 'gin': 'shot vodka whisky', 'rum': 'shot-amber whisky',
     'tequila': 'shot vodka whisky', 'spirits': 'shot vodka whisky',
-    'sports_drink': 'sports-drink energy-drink water', 'coconut_water': 'coconut-water water', 'kombucha': 'kombucha iced-tea black-tea green-tea',
+    'sports_drink': 'sports-drink energy water', 'coconut_water': 'coconut-water water', 'kombucha': 'kombucha iced-tea black-tea green-tea',
 }
 # Nobody sees how full these are: no surface is drawn or pointed at, only the figure says it.
 OPAQUE = {'mate', 'moscow-mule'}
@@ -63,6 +63,12 @@ GROUND = {
 CUPS = {'espresso', 'cappuccino', 'green-tea', 'black-tea', 'filter', 'matcha', 'herbal-tea', 'hot-chocolate', 'macchiato', 'flat-white', 'coffee', 'matcha-latte'}
 
 
+def crown(look):
+    """The highest thing one sees, a straw or a slice of orange included, as part of the height."""
+    boxes = [(im.height, im.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()) for im in (Image.open(os.path.join(OUT, p['file'] + '.webp')).convert('RGBA') for p in look['pictures'])]
+    return round(min([look['top']] + [box[1] / height for height, box in boxes if box]), 4)
+
+
 def save(looks):
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, 'drink-looks.json')
@@ -74,6 +80,8 @@ def save(looks):
     # A look nobody uses any more takes its pictures with it.
     used = set(keys.values()) | set(GROUPS.values())
     whole = {name: look for name, look in whole.items() if name in used}
+    for look in whole.values():
+        look['crown'] = crown(look)
     json.dump({'looks': whole, 'keys': keys, 'groups': GROUPS}, open(path, 'w'), indent=1, sort_keys=True)
     files = {p['file'] + '.webp' for look in whole.values() for p in look['pictures']}
     stale = [f for f in os.listdir(OUT) if f.endswith('.webp') and f not in files]
