@@ -60,7 +60,8 @@ struct CheckinSlider: View {
                     .offset(x: middle - AnswerOrb.side / 2)
             }
             .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: held)
-            .frame(maxHeight: .infinity)
+            // The whole bar, not only as wide as its longest piece: the finger's area below takes this size.
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
             .overlay {
                 SliderTouch(handles: [middle], margin: Self.margin) { held = $0 != nil } onMove: { _, x in set(x, width) }
                     .padding(.horizontal, -Self.margin).padding(.top, -12)
@@ -129,7 +130,8 @@ struct NightSlider: View {
                 handle(.moon, .bed).offset(x: left)
                 handle(.sun, .wake).offset(x: right)
             }
-            .frame(maxHeight: .infinity)
+            // The whole bar, not only as wide as its longest piece: the finger's area below takes this size.
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
             .overlay {
                 // A tap brings the nearest handle there; on a handle it says "yes, that is my night".
                 SliderTouch(handles: [left + Self.knob / 2, right + Self.knob / 2], margin: Self.margin) { orb in
