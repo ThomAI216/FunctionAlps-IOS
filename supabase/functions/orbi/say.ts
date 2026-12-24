@@ -52,6 +52,13 @@ export function leftWords(n: number, l: Speech): string {
 
 /** The fixed words of the code itself. None of them speaks of health. */
 export const WORDS = {
+  /** What he knows of them (recall.ts), and a question they leave aside (triggers.ts). */
+  known: { en: "This is what I know of you.", fr: "Voici ce que je sais de vous.", de: "Das weiss ich über Sie.", it: "Ecco quello che so di lei." },
+  knowsNothing: { en: "Nothing yet. We are just getting to know each other.", fr: "Rien encore. Nous faisons connaissance.", de: "Noch nichts. Wir lernen uns gerade kennen.", it: "Ancora niente. Ci stiamo conoscendo." },
+  noMemory: { en: "I keep nothing about you from one conversation to the next.", fr: "Je ne garde rien de vous d'une conversation à l'autre.", de: "Ich behalte von einem Gespräch zum nächsten nichts über Sie.", it: "Non conservo nulla di lei da una conversazione all'altra." },
+  notKnown: { en: "I have no such note about you.", fr: "Je n'ai pas de note comme ça sur vous.", de: "So eine Notiz habe ich nicht über Sie.", it: "Non ho una nota così su di lei." },
+  skipped: { en: "Of course. I'm here.", fr: "Bien sûr. Je suis là.", de: "Natürlich. Ich bin da.", it: "Certo. Sono qui." },
+  nothingNoted: { en: "I haven't written anything down yet.", fr: "Je n'ai encore rien noté.", de: "Ich habe noch nichts notiert.", it: "Non ho ancora annotato nulla." },
   // The same two sentences as the coach's when it cannot put something into words.
   unsaid: {
     en: "I couldn't put that into words. Try asking another way.", fr: "Je n'ai pas su le formuler. Essayez de le demander autrement.",

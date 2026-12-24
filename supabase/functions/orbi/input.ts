@@ -50,6 +50,8 @@ export type Input = {
   /** The workout card that waits for a yes, as the phone holds it, and the cards a recap has shown already. */
   workout: { ref: string; draft: Raw } | null
   recapped: string[]
+  /** The triggers he asked about in the last day: not again (triggers.ts). */
+  asked: string[]
   plays: Play[]
   /** The exploration under way, as the phone keeps it (explore.ts). */
   thread: { topic: string; step: number; asking: boolean; said: string[]; shown: string[]; key: string | null } | null
@@ -92,7 +94,7 @@ export function validInput(raw: unknown): Input | null {
     recent: (Array.isArray(raw.recent) ? raw.recent : []).filter(isObject).map((r) => ({ ref: line(r.ref, 40), type: line(r.type, 20), about: line(r.about, 120) }))
       .filter((r) => r.ref && r.type).slice(-LIMITS.recent),
     image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: version >= 2, talks: version >= 3, knows: version >= 4, seen,
-    workout: isObject(raw.workout) && line(raw.workout.ref, 40) && isObject(raw.workout.draft) ? { ref: line(raw.workout.ref, 40), draft: raw.workout.draft } : null, recapped: texts(raw.recapped, 40, 40),
+    workout: isObject(raw.workout) && line(raw.workout.ref, 40) && isObject(raw.workout.draft) ? { ref: line(raw.workout.ref, 40), draft: raw.workout.draft } : null, recapped: texts(raw.recapped, 40, 40), asked: texts(raw.asked, 12, 24),
     plays: (Array.isArray(raw.play) ? raw.play : []).filter(isObject).map((p) => ({ id: line(p.id, 60), name: line(p.name, 80), kind: ["breath", "nsdr", "video"].includes(String(p.kind)) ? p.kind as Play["kind"] : null, minutes: count(p.minutes, 600) }))
       .filter((p): p is Play => p.id !== "" && p.name !== "" && p.kind !== null).slice(0, LIMITS.plays),
     thread: isObject(raw.thread) && raw.thread.topic ? {
