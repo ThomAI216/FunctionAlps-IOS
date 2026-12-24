@@ -47,6 +47,28 @@ struct OrbiInsideTests {
         #expect(OrbiPile.shown([card("a", .tips(five))], most: .max) == ["a": 5])
     }
 
+    @Test("What they told stays whole, in its order; corrected later it changes where it is and is shown once more at the end")
+    func whole() throws {
+        var conversation = OrbiConversation()
+        let work = talk("Two coffees and a walk", OrbiReply(say: "Noted.", acts: [OrbiAct(type: .drink), OrbiAct(type: .workout, kind: "walk")]), &conversation)
+        let coffee = work[0].ref, walk = work[1].ref
+        conversation.set(coffee, state: .done, result: .drinks(name: "Coffee", ml: 120, count: 2))
+        conversation.set(walk, state: .done, result: .entry(.training(LifeTraining(kind: .walk, at: "09:10", minutes: 20, effort: .easy))))
+        #expect(conversation.exchanges[0].cards.map(\.ref) == [coffee, walk] && conversation.exchanges[0].cards.allSatisfy(\.isKept))
+
+        _ = talk("Three coffees, not two", OrbiReply(say: "Three, then.", acts: [OrbiAct(type: .drink, ref: coffee, count: 3), OrbiAct(type: .drink, ref: coffee, at: "09:00")]), &conversation)
+        conversation.set(coffee, state: .done, result: .drinks(name: "Coffee", ml: 120, count: 3))
+        #expect(conversation.exchanges[1].again.map(\.ref) == [coffee] && conversation.exchanges[1].cards.isEmpty)
+        for turn in conversation.exchanges.map({ $0.cards + $0.again }) {
+            for card in turn where card.ref == coffee { #expect(card.result == .drinks(name: "Coffee", ml: 120, count: 3)) }
+        }
+        // Changed with a finger, it is before their eyes already.
+        _ = conversation.received(OrbiReply(acts: [OrbiAct(type: .drink, ref: walk)]), byTouch: true)
+        #expect(conversation.exchanges[1].again.count == 1)
+        // An offer is no card of theirs.
+        #expect(!OrbiCard(ref: "x", act: OrbiAct(type: .tips), state: .done, result: .tips([.water])).isKept)
+    }
+
     @Test("Once they speak the answers to tap are gone, and his question stays in what was said")
     func choices() {
         var conversation = OrbiConversation()

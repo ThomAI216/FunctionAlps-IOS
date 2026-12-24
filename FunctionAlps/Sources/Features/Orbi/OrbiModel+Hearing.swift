@@ -43,11 +43,12 @@ extension OrbiModel {
         await show(jpeg, words: words, of: aim.of == "menu" ? "menu" : nil)
     }
 
-    /// Folded to its one line: a card of an earlier turn, or a menu whose dish was taken.
+    /// Folded to its one line: what he offered in an earlier turn, or a menu whose dish was taken.
     func folds(_ card: OrbiCard) -> Bool {
         if unfolded.contains(card.ref) { return false }
         if card.state == .undone { return true }
-        guard card.state != .asks, card.state != .working else { return false }
+        // What they told him stays whole.
+        guard !card.isKept, card.state != .asks, card.state != .working else { return false }
         return conversation.earlierCards.contains(card.ref) || conversation.gaveWay(card)
     }
 }

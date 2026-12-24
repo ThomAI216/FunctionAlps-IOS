@@ -45,16 +45,128 @@ struct SpokenTurnsTests {
         #expect(talk.cut() == "please now")
     }
 
-    @Test("They are not done after \"and\", a comma, a number, \"I want\"", arguments: ["I had eggs and", "du riz, du saumon,", "j'ai marché 20", "I want", "Je veux.", "un café avec", "I'd like", "J'ai mangé"])
-    func goesOn(_ words: String) { #expect(SpokenTurns.rest(after: words) == SpokenTurns.longRest) }
+    @Test("They are not done after \"and\", a comma, a number, \"I want\"", arguments: ["I had eggs and", "du riz, du saumon,", "j'ai marché 20", "I want", "Je veux.", "un café avec", "I'd like", "J'ai mangé", "ho mangiato", "ich habe", "ein Kaffee und"])
+    func goesOn(_ words: String) { #expect(SpokenTurns.goesOn(words)) }
 
-    @Test("A sentence that is one ends after the short rest", arguments: ["I had eggs and bread.", "The first one", "Non merci", "J'ai bien dormi", "yes"])
-    func done(_ words: String) { #expect(SpokenTurns.rest(after: words) == SpokenTurns.rest) }
+    @Test("A sentence that is one", arguments: ["I had eggs and bread.", "The first one", "Non merci", "J'ai bien dormi", "yes", "ho dormito bene", "ich habe gut geschlafen"])
+    func done(_ words: String) { #expect(!SpokenTurns.goesOn(words)) }
+
+    @Test("Phrases of one turn, each in its language, are one sentence; what comes too late is not written into the next turn")
+    func phrases() throws {
+        var talk = SpokenTurns()
+        talk.take(.tentative("jay fay leg day"))
+        let place = talk.breathe(.en), first = try #require(place), turn = talk.turn
+        talk.take(.tentative("jay fay leg day and then rowing for a long time"))
+        #expect(talk.text.all == "jay fay leg day and then rowing for a long time")
+        talk.write("j'ai fait leg day", .fr, at: first, in: turn)
+        #expect(talk.text.all == "j'ai fait leg day and then rowing for a long time")
+        _ = talk.breathe(.en)
+        let nothing = talk.breathe(.en)
+        #expect(talk.language == .en && nothing == nil)
+        #expect(talk.cut() == "j'ai fait leg day and then rowing for a long time")
+        talk.write("trop tard", .fr, at: 0, in: turn)
+        #expect(talk.text.all.isEmpty && talk.language == nil)
+        talk.take(.settled("jay fay leg day and then rowing for a long time"))
+        #expect(talk.text.all.isEmpty)
+    }
 
     @Test("No turn from nothing, an \"um\" or a noise")
     func nothing() {
         for words in ["", "  ", "Um.", "euh… heu", "hmm", "a"] { #expect(!SpokenTurns.isTurn(words), "\(words)") }
         for words in ["oui", "no", "euh un café", "2"] { #expect(SpokenTurns.isTurn(words), "\(words)") }
+    }
+}
+
+@Suite("Orbi by voice: patience")
+struct SpokenPatienceTests {
+    @Test("Longer than before, longer still when the sentence is not finished, short for a word that settles something")
+    func usual() {
+        let patience = SpokenPatience()
+        #expect(patience.rest(after: "I slept well") == 2.6 && patience.rest(after: "I slept well and") == 4)
+        #expect(patience.rest(after: "yes", command: true) < 2)
+    }
+
+    @Test("It follows this person's own pauses, between two and five seconds, and forgets old ones")
+    func own() {
+        var quick = SpokenPatience(), slow = SpokenPatience()
+        for _ in 0..<4 { quick.learn(0.5); slow.learn(3.4) }
+        #expect(quick.rest == 2 && slow.rest > 4 && slow.rest <= 5 && slow.rest(after: "and") > slow.rest)
+        slow.learn(30)
+        #expect(slow.rest == 5)
+        for _ in 0..<SpokenPatience.kept { slow.learn(0.6) }
+        #expect(slow.rest == 2)
+        // A turn said in one breath teaches nothing.
+        var none = SpokenPatience()
+        none.learn(0.1)
+        #expect(none == SpokenPatience())
+    }
+
+    @Test("One long pause is respected at once")
+    func once() {
+        var patience = SpokenPatience()
+        patience.learn(3)
+        #expect(patience.rest > 3)
+    }
+}
+
+@Suite("Orbi by voice: which language")
+struct LanguageChoiceTests {
+    private func heard(_ language: HeardLanguage, _ words: String, _ confidence: Double?) -> HeardPhrase { HeardPhrase(language: language, words: words, confidence: confidence) }
+
+    @Test("The small words of four languages")
+    func guess() {
+        let said: [(HeardLanguage, String)] = [
+            (.en, "I slept well and I had a coffee with my brother"), (.fr, "J'ai bien dormi et j'ai pris un café avec mon frère"),
+            (.it, "Ho dormito bene e poi ho fatto una passeggiata con mio fratello"), (.de, "Ich habe gut geschlafen und dann einen Kaffee mit meinem Bruder getrunken"),
+        ]
+        for (language, words) in said {
+            let shares = LanguageGuess.shares(words)
+            #expect(shares.max { $0.value < $1.value }?.key == language, "\(language) \(shares)")
+            #expect((LanguageGuess.weave(heard(language, words, nil)) ?? 0) > 0.6, "\(language)")
+        }
+        #expect(LanguageGuess.shares("Bircher").isEmpty && LanguageGuess.weave(heard(.en, "leg day", nil)) == nil)
+    }
+
+    @Test("Each language wins over the phone's when it is the one spoken")
+    func each() {
+        let choice = LanguageChoice(app: .en, phone: [.en, .fr])
+        #expect(choice.best([heard(.en, "jay be in dormy", 0.42), heard(.fr, "j'ai bien dormi", 0.9)])?.language == .fr)
+        #expect(choice.best([heard(.en, "oh dorm eat oh", 0.38), heard(.fr, "au dormir tôt", 0.45), heard(.it, "ho dormito bene", 0.88)])?.language == .it)
+        #expect(choice.best([heard(.en, "ish hah be goot", 0.35), heard(.fr, "il a bougé", 0.4), heard(.de, "ich habe gut geschlafen", 0.86)])?.language == .de)
+        #expect(choice.best([heard(.en, "I slept well last night", 0.88), heard(.fr, "Aïe slip ouèl", 0.4)])?.language == .en)
+        // Nearly the same: the one they speak now stays.
+        #expect(choice.best([heard(.en, "OK", 0.8), heard(.fr, "OK", 0.82)])?.language == .en)
+        #expect(choice.best([heard(.en, "", nil)]) == nil)
+    }
+
+    @Test("Sure of it, nobody else is asked; not sure, the likely ones are, three at most; the fourth only when all are lost")
+    func asks() {
+        let choice = LanguageChoice(app: .en, phone: [.fr], lately: [.de])
+        #expect(choice.order == [.en, .fr, .de, .it])
+        #expect(choice.next(after: [heard(.en, "I slept well and I had a coffee", 0.93)]) == nil)
+        #expect(choice.next(after: [heard(.en, "jay be in", 0.6)]) == .fr)
+        #expect(choice.next(after: [heard(.en, "jay be in", 0.6), heard(.fr, "j'ai bien dormi", 0.9)]) == nil)
+        let three = [heard(.en, "a", 0.6), heard(.fr, "b", 0.62), heard(.de, "c", 0.55)]
+        #expect(choice.next(after: three) == nil)
+        #expect(choice.next(after: three.map { heard($0.language, $0.words, 0.3) }) == .it)
+        #expect(choice.next(after: HeardLanguage.allCases.map { heard($0, "x", 0.1) }) == nil)
+    }
+
+    @Test("Mixed speech: he changes over with a phrase, not with a word")
+    func mixed() {
+        var choice = LanguageChoice(app: .fr)
+        choice.speaks(heard(.en, "OK", 0.9))
+        #expect(choice.now == .fr)
+        choice.speaks(heard(.en, "then I did my leg day", 0.9))
+        #expect(choice.now == .en && choice.order.prefix(2) == [.en, .fr])
+        choice.speaks(heard(.fr, "et après j'ai mangé", 0.9))
+        #expect(choice.now == .fr)
+    }
+
+    @Test("It begins with the app's language, unless they spoke another one twice in a row")
+    func begins() {
+        #expect(LanguageChoice(app: .en, lately: [.fr, .en]).now == .en && LanguageChoice(app: .en, lately: [.fr, .fr]).now == .fr)
+        #expect(LanguageChoice(app: .en, lately: [.fr, .fr]).order.prefix(2) == [.fr, .en])
     }
 }
 
@@ -176,7 +288,9 @@ struct OrbiSpokenTests {
         let all: [(String, OrbiSpoken?)] = [
             ("Yes, please.", .yes), ("Oui, vas-y", .yes), ("D'accord", .yes), ("Non merci", .no), ("The first one", .nth(1)), ("I'll take the second one, please", .nth(2)), ("Je prends la deuxième", .nth(2)),
             ("Numéro deux", .nth(2)), ("Close it", .close), ("Ferme ça", .close), ("Next step", .next), ("Étape suivante", .next), ("Pause", .pause), ("Arrête d'écouter", .pause),
+            ("Ja, bitte", .yes), ("Sì, grazie", .yes), ("Nein danke", .no), ("Das zweite", .nth(2)), ("Vorrei il primo", .nth(1)), ("Weiter", .next), ("Zurück", .back), ("Schließen", .close), ("Chiudi", .close),
             // For him.
+            ("Zwei Kaffee", nil), ("Il secondo ma più corto", nil), ("Ich will das nicht", nil),
             ("Two", nil), ("Two coffees", nil), ("The salmon", nil), ("Something else", nil), ("Yes but without onions", nil), ("The first one but shorter", nil), ("I stopped at the second shop", nil),
         ]
         for (words, wanted) in all { #expect(OrbiSpoken.read(words) == wanted, "\(words)") }

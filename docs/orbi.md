@@ -236,8 +236,11 @@ lives with the router: opening a page keeps it, the middle button brings it back
   The microphone may be open already: the opening stays until the first word.
 - **Listening** (`OrbiEar`, pure, on the phone): the words large, those he knows in the colour of their kind, the kind named under them. It says what they speak of, never how it was. Two signals
   or more = the check-in's squares, filled at each breath by `checkin-extract` (three readings at most, a preview: only Orbi's answer writes). "By hand" = the same squares on their sliders.
-- **A turn** (`OrbiExchange`): what was said, his sentence, then the cards, each on the deep ground of its kind (`OrbiTone`, white words at 4.5 to 1) with its drawing. Several at once = slim cards.
-  Earlier turns fold to one line each and open with a tap; a menu whose dish was taken folds too.
+- **A turn** (`OrbiExchange`): what was said, his sentence, then the cards, each on the deep ground of its kind (`OrbiTone`, white words at 4.5 to 1) with its drawing.
+- **Cards stay whole** (owner, build 96: "the cards got lost; I want them to stay complete"): what was written down (`OrbiCard.isKept`) never folds, in any turn, several in one turn stand one after another, and
+  each can still be corrected. Corrected in a later turn, a card is up to date where it is and stands once more, whole, at the end (`OrbiItem.again`); changed with a finger it is not repeated. Only what he
+  offered in an earlier turn folds to one line, and a menu whose dish was taken.
+- **Nothing jumps in while they speak**: the work goes on, cards come into the thread without a word, the page does not move, his sentence waits until they have stopped, and nothing begins by itself.
 - **Worked by touch**, on the card: a meal's foods and amounts and "how was it", how many drinks and how much, how long and how hard, each food that came in, until when and for how many, the amount
   paid, a recipe read for so many, a letter's words. `amend(ref) { $0.count = 3 }` goes the road of "it was three".
 - **Camera** (`OrbiLens`, `OrbiCameraView`): inside the page, one shutter, the photo library second; no permission = said, with Settings, the library still there. Then what he sees, already chosen.
@@ -258,8 +261,21 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - **The conversation by voice** (owner, 2026-12-24: "an ambient voice mode … I don't want to click again and again on talking"). One tap, or opening him by voice, starts it; then it goes on by itself.
   - **Where he is**: large in the middle only before the first message. Later the conversation keeps its place, its cards stay usable, and their words grow at its end (`OrbiLiveTurn`) with him under them. Once
     they scrolled away nothing pulls them back: he waits in the lower right corner with what he hears or answered beside him; a tap goes to the end.
-  - **Turns** (`SpokenTurns`, `LiveSpeech(turns: true)`; the check-in's own ear is unchanged): the microphone stays open; 1.4 s of rest ends a turn, 2.5 s after "and", a comma, a number, "I want". An "um" is
-    no turn. Each turn settles the recogniser and begins the five minutes again; a word begun at that moment is kept, one handed over never comes twice.
+  - **Turns** (`SpokenTurns`, `LiveSpeech(turns: true)`; the check-in's own ear is unchanged): the microphone stays open. An "um" is no turn. Each turn settles the recogniser and begins the five minutes
+    again; a word begun at that moment is kept, one handed over never comes twice.
+  - **Patience** (`SpokenPatience`; owner, build 96: "a bit too fast, he should wait a bit longer after I have finished something"): 2.6 s of rest end a turn, 4 s after "and", a comma, a number, "I want". It
+    follows the person: their longest pause inside the last eight turns and a little more, between 2 and 5 s; a turn cut too early (they went on with it) counts as such a pause. "Yes", "the second one" and
+    the like, when they settle something, wait 1.4 s. The pauses are kept on this phone, as numbers.
+  - **Languages** (`HeardLanguage`, `LanguageChoice`; French, English, Italian, German). One language listens live; at each breath (0.9 s) the phrase, kept in memory, is heard again in the next likely languages
+    and stands in the one that understood it best: how sure the phone is, whether the sentence has the small words of its language, how much of it was written, and a little for the language they speak now.
+    First the app's (or the one spoken twice in a row lately), then the phone's, then those used lately; nobody else is asked when it is sure, three at most, the fourth only when all are lost. He then listens
+    live in the language found. So a person may change language from one phrase to the next; **within** one phrase the words of the other language are written as the first one hears them.
+    Why not all at once: iOS lets an app run about two recognitions at a time (`SpeechAnalyzer.setModules`), and one engine running is what a battery stands all through a conversation. Models are fetched by the
+    system the first time a language is needed; until then it cannot be heard. Before iOS 26 the older recogniser does the same with the languages dictation has on the phone. The numbers are a first setting:
+    the log "speech.language" says each time which languages were how sure, never a word.
+    Contextual words (foods, exercises) are not given: Apple offers them for another, older kind of transcriber only (`DictationTranscriber`).
+  - **An option for the owner, not switched on**: for speech mixed within a sentence, the Swiss transcription that already writes down recordings (`meals.transcribe`, no language given, it finds it itself). The
+    sound of each turn would leave the phone, to Infomaniak: the accepted text says it does not, so it needs a new text and a yes.
   - **Joined**: said while he still thinks, it belongs to the same sentence (`model.add`): the question is asked again with all of it, the first answer is dropped before anything of it is done. Each time
     counts one of the 60. Said after his answer, it is the next turn. With no network the words wait for "Try again" or for the next words; nothing is sent by itself.
   - **Settled on the phone** (`OrbiSpoken`, `OrbiInView`), only when it is all they said: yes, no, the nth (an answer to tap, else a workout, a read, an action or the one thing), close, next, back (a recipe's
