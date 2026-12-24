@@ -63,7 +63,7 @@ enum HomeRows {
                     // The workout this habit stands for has its hour on the member's calendar.
                     let clock = session.flatMap { id in ScheduleLogic.minutes(ofTime: workouts.first { $0.sessionId.lowercased() == id }?.startTime) }
                     rows.append(HomeActionRow(id: "habit." + action.id, title: action.title, slot: slot, streak: action.streak, done: action.done,
-                                              kind: .habit(action), look: look, clock: clock))
+                                              kind: .habit(action), look: look, clock: clock, doneAt: plan.completions.first { $0.id == action.completionId }?.minute()))
                 }
             }
         }
@@ -77,7 +77,7 @@ enum HomeRows {
                     let look = HomeActionLook(key: action.key, card: card?.cardKind.flatMap(ActionCardKind.init(rawValue:)), pillar: card?.pillar, slot: slot)
                     rows.append(HomeActionRow(id: "track." + action.key, title: TrackLogic.actionTitle(action, card: card, locale: track.locale), slot: slot,
                                               streak: TrackHabits.streak(key: action.key, days: track.days, activity: track.activity, today: day.day),
-                                              done: track.isDone(action), kind: .track(action), look: look))
+                                              done: track.isDone(action), kind: .track(action), look: look, doneAt: track.doneMinute(action)))
                 }
             }
         }
@@ -85,13 +85,16 @@ enum HomeRows {
     }
 
     /// The member's own actions as dots, for `YourDayCard` on the other pages. The check-in is not among them: only Home has read it.
-    static func dots(_ dependencies: AppDependencies) -> [DialAction] {
+    static func dots(_ dependencies: AppDependencies, day: DialDay) -> [DialAction] {
+        let minute = HomeClock.minuteOfDay()
+        return HomeDay.dots(HomeDay.clocked(today(dependencies), day: day), now: HabitSlot.current(hour: minute / 60), wake: day.wake, bed: day.bed, minute: minute)
+    }
+
+    /// Those that count today: the track's while the member is on it, the plan's when it shows its routine. `whole` as in `own`.
+    static func today(_ dependencies: AppDependencies, whole: Bool = false) -> [HomeActionRow] {
         var trackDay: Int?
         if case .today(let day) = dependencies.track.mode { trackDay = day }
-        let date = PlanLogic.dayKey(Date()), hour = HomeClock.hour(), life = dependencies.foodLife
-        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
-        let rows = own(dependencies, hour: hour, showsTrack: trackDay != nil, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay))
-        return HomeDay.dots(HomeDay.clocked(rows, day: day), now: HabitSlot.current(hour: hour), wake: day.wake, bed: day.bed)
+        return own(dependencies, hour: HomeClock.hour(), showsTrack: trackDay != nil, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay), whole: whole)
     }
 
     /// The plan is still being read.

@@ -12,9 +12,20 @@ struct HomeActionRow: Identifiable {
     var look: HomeActionLook = .other
     /// Its own time, in minutes after midnight; nil = it only knows its part of the day.
     var clock: Int? = nil
+    /// When it was ticked, in minutes after midnight; nil = not today, or not known.
+    var doneAt: Int? = nil
 
     /// The part of the day it stands in: its own time wins.
     var part: HabitSlot { clock.map { HabitSlot.current(hour: DialClock.wrap($0) / 60) } ?? slot }
+
+    /// Where a done one stands: at its tick. With an hour of its own only when it was ticked before that hour, for a tick given later says
+    /// nothing about when.
+    func happened(wake: Int?) -> Int? {
+        guard let doneAt else { return clock }
+        guard let clock else { return doneAt }
+        let from = wake ?? 0
+        return DialClock.span(from: from, to: doneAt) < DialClock.span(from: from, to: clock) ? doneAt : clock
+    }
 
     /// The check-in and the kickoff routine are pages to open, not ticks.
     var opensPage: Bool {
@@ -83,9 +94,22 @@ enum HomeDay {
             for (row, hour) in zip(loose, places) { out[row.id] = hour }
         }
         for row in rows {
-            if let clock = row.clock { out[row.id] = Double(DialClock.wrap(clock)) / 60 }
+            if let clock = row.done ? row.happened(wake: wake) : row.clock { out[row.id] = Double(DialClock.wrap(clock)) / 60 }
         }
         return out
+    }
+
+    /// The done ones that stand for something of the day itself (the breathing at 15:00), so that it is lit there too.
+    static func ticks(_ rows: [HomeActionRow]) -> [LiveDay.Tick] {
+        rows.compactMap { row in
+            guard row.done, let clock = row.clock else { return nil }
+            switch row.look {
+            case .breath: return LiveDay.Tick(kind: .calm, minute: clock)
+            case .writing: return LiveDay.Tick(kind: .writing, minute: clock)
+            case .movement, .strength: return LiveDay.Tick(kind: .training, minute: clock)
+            default: return nil
+            }
+        }
     }
 
     /// The rows as the day goes, from just before waking up.
@@ -128,11 +152,22 @@ enum HomeDay {
 
     static func left(_ rows: [HomeActionRow], now: HabitSlot) -> Int { current(rows, now: now).filter { !$0.done }.count }
 
-    /// The same actions as dots around the circle.
-    static func dots(_ rows: [HomeActionRow], now: HabitSlot, wake: Int?, bed: Int?) -> [DialAction] {
+    /// The same actions as dots around the circle. `minute`: the time now. An open one whose own hour is over has no dot any more (it stays
+    /// in the list), one that only knows its part of the day steps back once its place has gone by.
+    static func dots(_ rows: [HomeActionRow], now: HabitSlot, wake: Int?, bed: Int?, minute: Int? = nil) -> [DialAction] {
         let hours = self.hours(rows, wake: wake, bed: bed)
-        return current(rows, now: now).map { row in
-            DialAction(id: row.id, hour: hours[row.id] ?? 0, done: row.done, name: row.title, timed: row.clock != nil)
+        let passed: Int? = minute.map { DialMath.passed(now: $0, wake: wake, bed: bed) }
+        return current(rows, now: now).compactMap { row in
+            var dot = DialAction(id: row.id, hour: hours[row.id] ?? 0, done: row.done, name: row.title, timed: row.clock != nil)
+            guard !row.done, let passed else { return dot }
+            let place = DialClock.span(from: wake ?? 0, to: Int((dot.hour * 60).rounded()))
+            if dot.timed {
+                if let wake, let bed, wake != bed, place >= DialClock.span(from: wake, to: bed) { return nil }   // slept through
+                if passed > place + YourDayNow.grace { return nil }
+            } else {
+                dot.late = passed > place
+            }
+            return dot
         }
     }
 

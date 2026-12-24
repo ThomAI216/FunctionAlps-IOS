@@ -32,6 +32,8 @@ final class AppDependencies {
     let wearables: WearableService
     /// Today's walks, counted by the phone or a watch.
     let walks: WalkService
+    /// What really happened today: last night, the meals, the workouts. Every drawing of the day follows it.
+    let liveDay: LiveDayService
     let notifications: NotificationService
     /// The member's supplements: Home's card, the Plan's list, each supplement's page and the grouped reminders.
     let supplements: SupplementService
@@ -143,14 +145,17 @@ final class AppDependencies {
         self.widgets = widgets
         let walks = WalkService(wearables: wearables, members: members, habits: habits, notifications: notifications)
         self.walks = walks
+        let liveDay = LiveDayService(backend: backend, members: members, wearables: wearables, auth: auth)
+        self.liveDay = liveDay
         // A session that ends (sign-out, dead token) drops everything cached for that member.
-        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, drinks, training, widgets, walks] in
+        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, drinks, training, widgets, walks, liveDay] in
             await members.invalidate()
             await unlocks.reset()
             await trends.reset()
             await foodLife.reset()
             await supplements.reset()
             await walks.reset()
+            await liveDay.reset()
             await drinks.reset()
             await training.forgetDone()
             await YourDayWriter.clear()

@@ -59858,6 +59858,22 @@
         }
       }
     },
+    "life.dial.a11y.tonight": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bed tonight at %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coucher ce soir à %@."
+          }
+        }
+      }
+    },
     "life.dial.a11y.sleep": {
       "localizations": {
         "en": {

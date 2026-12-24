@@ -51,10 +51,11 @@ struct WalkFinderTests {
     @Test("On the day it is orange, stays lit once passed, and a planned session is not drawn twice")
     func onTheDay() {
         let day = DialDay(.standard(weekday: 3))
-        let more = day.adding([FoundWalk(start: 785, minutes: 20, steps: 2000, after: .lunch)])
+        let walk = FoundWalk(start: 785, minutes: 20, steps: 2000, after: .lunch)
+        let more = LiveDay.day(day, facts: DayFacts(), walks: [walk], now: 0)
         #expect(more.moments.count == day.moments.count + 1)
         #expect(more.moments.contains { $0.counted && $0.kind == .training })
-        #expect(more.adding([FoundWalk(start: 790, minutes: 10, steps: 900)]) == more)
+        #expect(LiveDay.day(day, facts: DayFacts(), walks: [walk, FoundWalk(start: 790, minutes: 10, steps: 900)], now: 0) == more)
     }
 
     @Test("A walk that happened is never the widget's next thing")

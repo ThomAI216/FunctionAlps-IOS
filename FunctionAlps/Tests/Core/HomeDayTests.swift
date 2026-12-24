@@ -80,6 +80,25 @@ struct HomeDayTests {
         #expect(after.first?.hour == before[1].hour)
     }
 
+    @Test func aDoneOneStandsWhereItWasTicked() {
+        var early = row("breath", .midday, done: true, look: .breath, clock: 900), late = early, loose = row("a", .morning, done: true)
+        early.doneAt = 700; late.doneAt = 1300; loose.doneAt = 615
+        let hours = { (row: HomeActionRow) in HomeDay.hours([row], wake: 390, bed: 1365)[row.id] }
+        #expect(hours(early) == 700.0 / 60 && hours(loose) == 10.25)
+        // Ticked in the evening for the afternoon: the hour it was planned for says more.
+        #expect(hours(late) == 15)
+        #expect(HomeDay.ticks([early, loose]) == [LiveDay.Tick(kind: .calm, minute: 900)])
+    }
+
+    @Test func aMissedHourHasNoDotAndAMissedPlaceStepsBack() {
+        let rows = [row("timed", .midday, clock: 750), row("loose", .midday), row("next", .midday, clock: 960)]
+        #expect(HomeDay.dots(rows, now: .midday, wake: 420, bed: 1380, minute: 800).map(\.id) == ["timed", "loose", "next"])
+        let later = HomeDay.dots(rows, now: .midday, wake: 420, bed: 1380, minute: 16 * 60)
+        #expect(later.map(\.id) == ["loose", "next"] && later.map(\.late) == [true, false])
+        // Woken at 9:30: what stood at 8 is not of this day.
+        #expect(HomeDay.dots([row("early", .morning, clock: 480)], now: .morning, wake: 570, bed: 1410, minute: 600).isEmpty)
+    }
+
     @Test func breathingAndWritingTakeTheTimeOfTheDay() {
         var life = LifeDay.standard(weekday: 2)
         life.moments = [LifeMoment(kind: .breath, at: "15:00", minutes: 5), LifeMoment(kind: .journal, at: "21:30", minutes: 20), LifeMoment(kind: .move, at: "10:00", minutes: 5)]

@@ -19,9 +19,9 @@ struct YourDayCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: weekday).adding(date == PlanLogic.dayKey(Date()) ? dependencies.walks.walks : [])
-        // The next thing changes with the clock.
-        return TimelineView(.everyMinute) { timeline in
+        // The day and its next thing change with the clock.
+        TimelineView(.everyMinute) { timeline in
+            let day = YourDay.live(dependencies, date: date, minute: YourDay.minute(of: timeline.date))
             let next = told ? day.next(after: YourDay.minute(of: timeline.date)) : nil
             // Today the triangle stands at the time now; another day points at what comes first.
             let clock: Int? = date == PlanLogic.dayKey(Date()) ? YourDay.minute(of: timeline.date) : nil
@@ -121,8 +121,6 @@ struct YourDayCard: View {
         return parts.filter { !$0.isEmpty }.joined(separator: ". ")
     }
 
-    private var weekday: Int { YourDay.weekday(date) }
-
     private func load() async { await YourDay.load(life, date: date) }
 }
 
@@ -134,6 +132,26 @@ enum YourDay {
         guard read.saved else { return DialDay(read.life.day(weekday: weekday), known: Set(LifeTopic.known(read).compactMap(\.dial))) }
         if let today { return DialDay(today) }
         return DialDay(read.life.day(weekday: weekday))
+    }
+
+    /// The day as it really goes, from everything the app holds of it (`LiveDay`). Another day than today is its plan.
+    @MainActor
+    static func live(_ dependencies: AppDependencies, date: String? = nil, minute: Int) -> DialDay {
+        let life = dependencies.foodLife, day = date ?? PlanLogic.dayKey(Date())
+        let planned = dial(read: life.read, today: life.days[day], weekday: weekday(day))
+        guard day == PlanLogic.dayKey(Date()) else { return planned }
+        return live(dependencies, planned: planned, change: life.days[day]?.change, minute: minute)
+    }
+
+    /// The same for a page that holds today's plan itself.
+    @MainActor
+    static func live(_ dependencies: AppDependencies, planned: DialDay, change: DayChange?, minute: Int) -> DialDay {
+        let day = PlanLogic.dayKey(Date())
+        var facts = dependencies.liveDay.facts.on(day)
+        facts.workouts += dependencies.schedule.entries.filter { $0.scheduledOn == day && $0.isDone }.map { DayFacts.Workout(title: $0.title) }
+        let rows = HomeDay.clocked(HomeRows.today(dependencies, whole: true), day: planned)
+        let usual: DialDay? = change?.kind == .custom ? DialDay(dependencies.foodLife.life.day(weekday: weekday(day))) : nil
+        return LiveDay.day(planned, facts: facts, walks: dependencies.walks.walks, ticks: HomeDay.ticks(rows), usual: usual, now: minute)
     }
 
     /// The member has said something about their day.

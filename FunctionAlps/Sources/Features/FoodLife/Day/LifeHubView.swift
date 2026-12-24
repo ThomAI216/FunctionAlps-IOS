@@ -14,12 +14,24 @@ struct LifeHubView: View {
     private var weekday: Int { today?.weekday ?? PlanDates.isoWeekday(Date()) }
 
     var body: some View {
-        let day = dial
+        // The day moves with the clock.
+        TimelineView(.everyMinute) { timeline in scene(HomeClock.minuteOfDay(at: timeline.date)) }
+            .task(id: dependencies.foodLife.version) { await model.load(dependencies) }
+            .task(id: dependencies.supplements.version) {
+                await dependencies.supplements.loadDay()
+                await dependencies.drinks.load()
+            }
+            // What was tapped may not be there any more after a save.
+            .onChange(of: model.saves) { picked = nil }
+    }
+
+    private func scene(_ minute: Int) -> some View {
+        let day = dial(at: minute)
         let rows = actions(day)
-        let now = DayNow.pick(day: day, minute: HomeClock.minuteOfDay(), rows: rows)
-        FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: now.look) {
+        let now = DayNow.pick(day: day, minute: minute, rows: rows)
+        return FuelScene(title: String(localized: "food.life.day", defaultValue: "Your day"), look: now.look) {
             if model.phase == .ready {
-                HubHero(day: day, now: now, rows: rows, minute: HomeClock.minuteOfDay(), supplements: signs, picked: $picked, onTalk: { router.askOrbi { router.push(.foodLife(.talk)) } }, onMove: { move() }) { row in
+                HubHero(day: day, now: now, rows: rows, minute: minute, supplements: signs, picked: $picked, onTalk: { router.askOrbi { router.push(.foodLife(.talk)) } }, onMove: { move() }) { row in
                     HomeRows.toggle(row, dependencies)
                 }
             }
@@ -39,26 +51,22 @@ struct LifeHubView: View {
                 LifePhaseView(phase: model.phase) { Task { await model.load(dependencies) } }
             }
         }
-        .task(id: dependencies.foodLife.version) { await model.load(dependencies) }
-        .task(id: dependencies.supplements.version) {
-            await dependencies.supplements.loadDay()
-            await dependencies.drinks.load()
-        }
-        // What was tapped may not be there any more after a save.
-        .onChange(of: model.saves) { picked = nil }
     }
 
     // MARK: Today
 
-    /// Until the member told their week, only what they answered elsewhere is drawn.
-    private var dial: DialDay {
-        guard model.isStored else {
+    /// Until the member told their week, only what they answered elsewhere is drawn, and what really happened today.
+    private func dial(at minute: Int) -> DialDay {
+        let planned: DialDay
+        if !model.isStored {
             let known = dependencies.foodLife.read.map(LifeTopic.known) ?? []
-            return DialDay(life.day(weekday: weekday), known: Set(known.compactMap(\.dial)))
+            planned = DialDay(life.day(weekday: weekday), known: Set(known.compactMap(\.dial)))
+        } else if let today {
+            planned = DialDay(today)
+        } else {
+            planned = DialDay(life.day(weekday: weekday))
         }
-        let walks = dependencies.walks.walks
-        if let today { return DialDay(today).adding(walks) }
-        return DialDay(life.day(weekday: weekday)).adding(walks)
+        return YourDay.live(dependencies, planned: planned, change: today?.change, minute: minute)
     }
 
     /// Today's supplements and logged coffees, as signs on the circle.
@@ -71,10 +79,7 @@ struct LifeHubView: View {
 
     /// The day's actions, with their own times where they have one.
     private func actions(_ day: DialDay) -> [HomeActionRow] {
-        var trackDay: Int?
-        if case .today(let number) = dependencies.track.mode { trackDay = number }
-        let rows = HomeRows.own(dependencies, hour: HomeClock.hour(), showsTrack: trackDay != nil, showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay))
-        return HomeDay.clocked(rows, day: day)
+        HomeDay.clocked(HomeRows.today(dependencies), day: day)
     }
 
     private func move() {

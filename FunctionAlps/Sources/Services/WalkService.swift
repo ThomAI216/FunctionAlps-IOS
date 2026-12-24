@@ -136,31 +136,22 @@ final class WalkService {
     }
 }
 
-extension DialDay {
-    /// The same day with the walks the watch counted, each in the orange of movement. One that was planned at that hour is not drawn twice.
-    func adding(_ walks: [FoundWalk]) -> DialDay {
-        let known = moments.filter { $0.kind == .training }
-        let new: [Moment] = walks.filter { walk in
-            !known.contains { $0.start < walk.end && walk.start < $0.start + $0.length }
-        }.map { walk in
-            Moment(kind: .training, start: walk.start, length: max(DialClock.step, walk.minutes), minutes: walk.minutes, sport: walk.onFoot && !walk.isLong ? .walk : nil, title: WalkWords.name(walk), counted: true)
-        }
-        return new.isEmpty ? self : DialDay(self, adding: new)
-    }
-}
-
 extension YourDayStore {
     /// The walks counted since the app last wrote the day, put on the widget's own copy (iOS can wake the app without its screens).
     /// True when that changed something.
     static func show(_ walks: [FoundWalk], on day: String) -> Bool {
-        guard let kept = read(), kept.date == day else { return false }
-        let planned = kept.stops.filter { $0.done != true }
-        let new: [YourDaySnapshot.Stop] = walks.filter { walk in
-            !planned.contains { $0.kind == .move && $0.minute < walk.end && walk.start < $0.minute + $0.length }
-        }.map { YourDaySnapshot.Stop(kind: .move, name: WalkWords.name($0), minute: $0.start, length: max(15, $0.minutes), done: true, art: $0.onFoot ? .walk : nil) }
-        let stops = (planned + new).sorted { $0.minute < $1.minute }
-        guard stops != kept.stops else { return false }
-        write(YourDaySnapshot(date: kept.date, wake: kept.wake, bed: kept.bed, stops: stops, actions: kept.actions, plan: kept.plan))
+        guard var kept = read(), kept.date == day else { return false }
+        let before = kept.stops
+        for walk in walks {
+            let meets = kept.stops.firstIndex { $0.kind == .move && ($0.done == true || ($0.art == .walk) == walk.onFoot) && $0.minute < walk.end && walk.start < $0.minute + $0.length }
+            // A planned one, or the same walk as it goes on: it takes the hour it really has.
+            let name = meets.map { kept.stops[$0].name } ?? WalkWords.name(walk)
+            let stop = YourDaySnapshot.Stop(kind: .move, name: name, minute: walk.start, length: max(15, walk.minutes), done: true, art: walk.onFoot ? .walk : nil)
+            if let meets { kept.stops[meets] = stop } else { kept.stops.append(stop) }
+        }
+        kept.stops.sort { $0.minute < $1.minute }
+        guard kept.stops != before else { return false }
+        write(kept)
         return true
     }
 }
