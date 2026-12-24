@@ -79,6 +79,20 @@ struct TrendLineTests {
         #expect(week.average.map(week.averageText) != fortnight.average.map(fortnight.averageText))
     }
 
+    @Test("An opened signal takes well under half of the 321 points it had, and its lowest day stands close to the floor")
+    func thin() {
+        let before: CGFloat = 321
+        let lively = line([3, 5, 4, 9, 6, 7, 8]), quiet = line([7, 8, 7, 7, 8, 7, 7]), one = line([nil, nil, nil, nil, nil, nil, 6])
+        #expect(TrendStack.height(lively, lines: 2) < before * 0.46)
+        #expect(TrendStack.height(quiet, lines: 1) < before * 0.36)
+        #expect(TrendStack.height(one, lines: 2) < before * 0.36)
+        #expect(lively.share(3) == 0 && lively.share(9) == 1 && lively.liveliness == 1)
+        #expect(quiet.liveliness == 0.25 && one.liveliness == 0 && one.share(6) == 0)
+        #expect(line([60, 80], unit: .outOfHundred).liveliness == 0.5)
+        #expect(line([nil, nil]).liveliness == 0)
+        #expect(TrendStack.height(line([nil]), lines: 2) < TrendStack.height(one, lines: 2))
+    }
+
     @Test("A day's colour says how good it was, in its card's own tones: the lower the redder")
     func tones() {
         /// How far from red on the colour circle, in degrees: 0 to 180.

@@ -72,15 +72,17 @@ struct TrendWindowPicker: View {
 struct TrendTextLink: View {
     let title: String
     var chevron = true
-    /// Finer, where it stands close to another one.
+    /// Finer and on one line, where it shares its row with another one.
     var thin = false
     let action: () -> Void
     @Environment(\.groundInk) private var ground
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Text(title).font(FATypography.sans(thin ? 14 : 15, thin ? .regular : .semibold, relativeTo: .subheadline)).multilineTextAlignment(.leading)
+                    .lineLimit(thin && !typeSize.isAccessibilitySize ? 1 : nil).minimumScaleFactor(thin ? 0.75 : 1)
                 if chevron { Image(systemName: "chevron.right").font(.system(size: thin ? 11 : 12, weight: thin ? .regular : .semibold)).accessibilityHidden(true) }
             }
             .foregroundStyle(ground.way)
