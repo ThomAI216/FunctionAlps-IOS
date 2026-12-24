@@ -94,7 +94,18 @@ enum LivingSea {
     static let height: Double = 420
     /// What the score's tide takes at its usual size: beyond it, it has faded out.
     static let scoreHeight: Double = 270
+    /// How many points stand across a row as far as the picture's own 1.48 screens reach; a far row, drawn smaller, goes on past them.
     static let across = 44
+    /// Every row runs this far past both edges of the screen: a tide has no end at the sides (owner, 2026-12-24).
+    static let spill: Double = 40
+
+    /// The columns of a row, as many as it takes to pass both edges. `near`: how large the row is drawn.
+    static func columns(near: Double) -> ClosedRange<Int> {
+        let step: Double = LivingPlan.width * 0.74 * near * 2 / Double(across - 1)
+        let middle: Double = Double(across - 1) / 2
+        let reach: Double = (LivingPlan.width / 2 + spill) / step
+        return Int((middle - reach).rounded(.up))...Int((middle + reach).rounded(.down))
+    }
 
     struct Dot: Sendable {
         let x: Double
@@ -110,17 +121,16 @@ enum LivingSea {
         let t: Double = time + seed, deep: Int = returning ? 26 : 34
         let fades: (Double, Double) = returning ? (0.55, 0.95) : (0.36, 0.62)
         var out: [Dot] = []
-        out.reserveCapacity(deep * across)
+        out.reserveCapacity(deep * across * 3 / 2)
         for j in 0..<deep {
             let z: Double = Double(j) / Double(deep - 1)
             let shown: Double = strength * LivingMath.smooth(0, 0.16, z) * (1 - LivingMath.smooth(fades.0, fades.1, z))
             guard shown > 0.01 else { continue }
             let near: Double = 0.5 + 1.35 * z * z
             let base: Double = 46 + 330 * pow(z, 1.25)
-            for i in 0..<across {
+            for i in columns(near: near) {
                 let u: Double = (Double(i) / Double(across - 1) - 0.5) * 2
                 let x: Double = LivingPlan.width / 2 + u * LivingPlan.width * 0.74 * near
-                guard x > -8, x < LivingPlan.width + 8 else { continue }
                 let first: Double = sin(u * 2.9 + t * 0.42) * 0.5
                 let second: Double = sin(z * 8.5 - t * 0.62 + u * 1.2) * 0.34
                 let third: Double = sin((u - z) * 5.4 + t * 0.3) * 0.2
