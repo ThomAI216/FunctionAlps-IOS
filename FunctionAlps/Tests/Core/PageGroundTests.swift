@@ -43,12 +43,11 @@ struct PageGroundTests {
         #expect(MealInk.contrast(ground.mixed(with: white, TrendWindowPicker.faded), ground) >= 3)
     }
 
-    @Test("The bar's quiet signs read on what each page sinks into")
+    @Test("The bar is white wherever the page has its own ground, Home by day too, and dark on cream")
     func bar() {
-        for (page, _) in Self.places {
-            let ground = SignalRGB(hex: page.barTone)
-            #expect(MealInk.contrast(ground.mixed(with: SignalRGB(r: 1, g: 1, b: 1), 0.62), ground) >= 4.5)
-        }
+        let grounds: [PageGround] = [.night, .page(.trends), .page(.food), .page(.library), .page(.home(hour: 12)), .page(.home(hour: 21))]
+        #expect(!PageGround.cream.whiteSigns)
+        #expect(grounds.allSatisfy { $0.whiteSigns })
     }
 
     @Test("The bar follows the place: the page's colour on the four main pages, cream on what they open")

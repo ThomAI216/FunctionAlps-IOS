@@ -45,20 +45,21 @@ enum FATypography {
     static var metric: Font { display(32, relativeTo: .title) }
 }
 
-/// Spacing scale. `navBarClearance` mirrors `NAVBAR_CLEARANCE = 120` so the last card clears the floating bar.
+/// Spacing scale. `navBarClearance`: what a page leaves under its last card, so that it stands clear of the bar and of the stretch where
+/// the page fades out above it (`LivingFoot.whole`).
 enum FASpacing {
     static let xs: CGFloat = 4
     static let sm: CGFloat = 8
     static let md: CGFloat = 16
     static let lg: CGFloat = 24
     static let xl: CGFloat = 32
-    static let navBarClearance: CGFloat = 120
+    static let navBarClearance: CGFloat = 150
     /// Gap between the top safe area and a screen's first card (owner, 2026-11-06: "less space at top", twice):
     /// none, the first card starts where the status bar ends. Home uses it; new screens should too.
     static let screenTop: CGFloat = 0
-    /// What a bottom-pinned control (the Messages composer) leaves under it so the floating bar (66 tall, 2 off the
-    /// bottom) never covers it, with a little air.
-    static let tabBarInset: CGFloat = 80
+    /// What a bottom-pinned control (the Messages composer) leaves under it so the bar and Orbi in it
+    /// (80 above the safe area) never touch it, nor the cream that fades the page out above them (`LivingFoot.creamWhole`).
+    static let tabBarInset: CGFloat = 106
 }
 
 /// Mirrors `radii = { sm: 12, md: 16, lg: 22, xl: 24, pill: 200 }`; `glass` is the GlassCard's 25.

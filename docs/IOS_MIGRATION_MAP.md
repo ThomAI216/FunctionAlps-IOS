@@ -287,9 +287,9 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 
 ## The bottom bar without a pill (2026-12-23, owner's review of the mockup; new in iOS, no Expo counterpart)
 
-- **`BottomBar`** (`App/Bar`, replaces `FloatingTabBar` and `OrbiButton`): Orbi in the middle, Home and Trends on the left, Food and Library on the right, no container. The page fades out under it within 30 points. While reading, the signs are small and close to Orbi; at the end of the page they grow, spread and show their names. VoiceOver and the accessibility text sizes always have the large bar.
-- **The signs** (`BarSigns`): drawn, never SF Symbols. Home is the day as a ring of bars lit up to the current hour, Trends three lines that climb through each other, Food the website's first orb (scattered dots), Library the orb with its dots connected (the website's second state). Only the chosen one moves.
-- **`PageScroll`** knows where the page stands without a word from the page: a recogniser on the window, which takes no touch, finds the scroll under the finger and watches it. The rule for "at the end" is `PageScrollRule`, tested.
+- **`BottomBar`** (`App/Bar`, replaces `FloatingTabBar` and `OrbiButton`): Orbi in the middle, Home and Trends on the left, Food and Library on the right, no container. Since 2026-12-24 it has one size, large, with every name written (`BarLayout`); it no longer shrinks while reading. White on every page with its own ground, the page being read full white, the others at 0.66; dark on the cream pages. Nothing stands behind it: the ground deepens and the page fades out before it (`docs/LIVING_GROUND.md` → the foot of the screen). With large text, a long press shows a name large.
+- **The signs** (`BarSigns`): drawn, never SF Symbols. Home is the day as a ring of bars lit up to the current hour, Trends three lines that climb through each other, Food the website's first orb (scattered dots), Library the orb with its dots connected (the website's second state). They all move.
+- **`PageScroll`** knows whether the page has left its top without a word from the page: a recogniser on the window, which takes no touch, finds the scroll under the finger and watches it.
 - **`ProfileOrb`**: the profile left the bar. It opens from a scanning orb with the member's initials, top right on the four main pages, which leaves as soon as the page moves up.
 
 ## The morning check-in, told to Orbi (2026-12-23, step 1 of `ORBI_AMBIENT_BRIEF.md`)
@@ -351,7 +351,6 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - It shows in orange on the day's circle (Home, Trends, the hub, the widget) and as a line on Home; it ticks the bank's walking actions it answers, once (untick stays unticked).
 - A walk within 90 minutes of a main meal, one of an hour or more, or a hike is greeted once by a local notification that opens the quick check-in. Settings → Notifications → "Your walks".
 - Limits: Apple delivers steps in the background at most hourly; a ring's activity comes when its account syncs and the app is opened; Garmin and Suunto are not open yet. Nothing here changes an amount of food, and a walk found in the steps is not written to CM OS.
-- The bottom bar fades into the page's own ground (`BottomBar.ground`).
 
 ## A meal's page, the same after a scan and days later (2026-12-23, the owner's words and approved mockup; new in iOS, no Expo counterpart)
 
@@ -383,6 +382,7 @@ compiler: CI is its first build. To check on a real iPhone: the voice's effect o
 
 ## The living ground (2026-12-23, the owner's approved boards; new in iOS, no Expo counterpart)
 - Home follows the hour, Trends is navy, the Library dark green, Food dark red into orange, each from edge to edge: `docs/LIVING_GROUND.md`. Home's cream sheet is gone; its mountain melts into the ground, by day softly, at dawn and in the evening through clouds.
+- 2026-12-24: the tides run past both edges of the screen; the night's stars drift, breathe and glint; the ground deepens at the foot of the screen for the white bar.
 - Home turns dark at 17:24 and light at 5:30 (it was 18:00 to midnight), with everything that wears its look.
 - The day's card: the counts of morning, day and evening stand under the circle, right above the actions.
 

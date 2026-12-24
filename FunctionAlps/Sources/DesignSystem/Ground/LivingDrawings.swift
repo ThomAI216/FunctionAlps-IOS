@@ -49,7 +49,7 @@ struct LivingDrawings: View {
         let regions = LivingPlan.regions(page, length: Double(length / unit))
         ZStack(alignment: .topLeading) {
             ForEach(regions) { region in
-                drawing(region)
+                drawing(region, unit: unit)
                     .frame(width: width, height: CGFloat(region.height) * unit)
                     .offset(y: CGFloat(region.top) * unit)
             }
@@ -57,10 +57,12 @@ struct LivingDrawings: View {
     }
 
     @ViewBuilder
-    private func drawing(_ region: LivingRegion) -> some View {
+    private func drawing(_ region: LivingRegion, unit: CGFloat) -> some View {
         switch region.kind {
         case .net(let strength, let seed, let titled): LivingNetView(strength: strength, seed: seed, titled: titled)
-        case .tide(let seed): LivingSeaView(seed: seed, returning: true, strength: 0.5, tall: LivingSea.height)
+        case .tide(let seed):
+            LivingSeaView(seed: seed, returning: true, strength: 0.5, tall: LivingSea.height)
+                .padding(.horizontal, -CGFloat(LivingSea.spill) * unit)
         case .meal(let tile): LivingMealView(tile: tile)
         case .stars(let tile):
             if case .home(let hour) = page { LivingStarsView(tile: tile, hour: hour, mountain: mountain) }
@@ -106,6 +108,7 @@ private struct LivingNetView: View {
     }
 }
 
+/// Give it the page's width and `LivingSea.spill` more on each side: its points run on there, out of sight.
 struct LivingSeaView: View {
     let seed: Double
     let returning: Bool
@@ -117,8 +120,9 @@ struct LivingSeaView: View {
         LivingClock { time in
             Canvas { context, size in
                 var context = context
-                let unit: CGFloat = size.width / CGFloat(LivingPlan.width)
+                let unit: CGFloat = size.width / CGFloat(LivingPlan.width + 2 * LivingSea.spill)
                 context.scaleBy(x: unit, y: unit)
+                context.translateBy(x: CGFloat(LivingSea.spill), y: 0)
                 // In a lower frame the sea lies flatter; its points stay round.
                 let flat: Double = Double(size.height / unit) / tall
                 var dots = LivingBins(most: strength)
@@ -166,45 +170,5 @@ private struct LivingMealView: View {
             )
             return MoleculeFigure(spot, delay: 0)
         }
-    }
-}
-
-private struct LivingStarsView: View {
-    let tile: Int
-    let hour: Double
-    let mountain: Bool
-
-    /// Stars of one beat: their paths by strength, and the halos of the large ones.
-    private struct Beat {
-        var stars = LivingBins(most: 1, levels: 5)
-        var halos = LivingBins(most: 1, levels: 5)
-    }
-
-    var body: some View {
-        let beats = Self.beats(LivingStars.stars(tile: tile, sky: LivingSky.at(hour), mountain: mountain))
-        LivingClock { time in
-            Canvas { context, size in
-                var context = context
-                let unit: CGFloat = size.width / CGFloat(LivingPlan.width)
-                context.scaleBy(x: unit, y: unit)
-                for (i, beat) in beats.enumerated() {
-                    let own: Double = Double(i)
-                    context.opacity = 0.62 + 0.38 * sin(time * (0.7 + own / 8) + own * 2.4)
-                    beat.stars.fill(context, Color(hex: 0xEDF2FF))
-                    beat.halos.fill(context, Color(hex: 0xEDF2FF))
-                }
-            }
-        }
-    }
-
-    private static func beats(_ stars: [LivingStars.Star]) -> [Beat] {
-        var out = Array(repeating: Beat(), count: LivingStars.beats)
-        for star in stars {
-            out[star.beat].stars.dot(star.x, star.y, star.radius, star.strength)
-            guard star.large else { continue }
-            out[star.beat].halos.dot(star.x, star.y, 2.3, star.strength * 0.2)
-            out[star.beat].halos.dot(star.x, star.y, 3.6, star.strength * 0.08)
-        }
-        return out
     }
 }
