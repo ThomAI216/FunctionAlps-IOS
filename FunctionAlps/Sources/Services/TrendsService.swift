@@ -132,6 +132,7 @@ final class TrendsService {
         async let wearableRead = backend.wearableDaily(patientId: patientId, since: since)
         async let accountsRead = backend.wearableVendorAccounts(patientId: patientId)
         async let patternsRead = backend.userPatterns(patientId: patientId)
+        async let goalsRead = backend.signalGoals(patientId: patientId)
 
         var raw = TrendsRaw(today: today)
         raw.checkins = try await checkinsRead
@@ -144,6 +145,7 @@ final class TrendsService {
         raw.wearableRows = (try? await wearableRead) ?? []
         raw.vendorAccounts = (try? await accountsRead) ?? []
         raw.patterns = (try? await patternsRead) ?? []
+        raw.goals = (try? await goalsRead) ?? []
         raw.appleHealthConnected = wearables.isConnected
         raw.appleHealthLastSync = wearables.lastSyncAt
 

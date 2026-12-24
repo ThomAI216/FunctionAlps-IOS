@@ -164,6 +164,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, KitchenBackend, SupplementScanBac
     func subscribeMeal(id: String, onRow: @escaping @Sendable (MealLog) -> Void, onLifecycle: @escaping @Sendable (RealtimeLifecycle) -> Void) -> RealtimeSubscription
     /// The member's own `nb_user_patterns` rows (the frx engine's nightly food × reaction patterns), newest first.
     func userPatterns(patientId: String) async throws -> [UserPattern]
+    /// The care plan's goals that name a signal and carry a figure (`care_plan_goals`: active, approved, patient-visible under RLS), newest first.
+    func signalGoals(patientId: String) async throws -> [SignalGoal]
     /// The member's active elimination protocols + per-member overrides (`nb_patient_protocols`, `nb_protocol_overrides`).
     func activeProtocols(patientId: String) async throws -> ProtocolData
     /// The practice's record for the baseline prefill: the four intake answers (`patient_intake_questionnaire.answers`
@@ -621,6 +623,7 @@ extension FunctionAlpsBackend {
 extension FunctionAlpsBackend {
     /// None, for the samples and the tests that do not speak of them.
     func wearableActivities(patientId: String, since: String) async throws -> [WearableActivityRow] { [] }
+    func signalGoals(patientId: String) async throws -> [SignalGoal] { [] }
     func coachDoor() async throws -> CoachDoor { CoachDoor(open: false) }
     func orbi(_ request: OrbiRequest) async throws -> OrbiReply { throw AppError.unknown(detail: "orbi not supported") }
     func exerciseLibrary() async throws -> [TrainingExercise] { [] }

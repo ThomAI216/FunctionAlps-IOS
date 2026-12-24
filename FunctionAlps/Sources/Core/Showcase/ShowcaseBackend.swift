@@ -86,6 +86,10 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     func updateMealAnalysis(mealId: String, draft: MealDraft) async throws {}
     func foodAliasTarget(foodItemId: String) async throws -> FoodAliasTarget? { nil }
     func upsertFoodAlias(_ row: FoodAliasRow) async throws -> FoodAliasWrite { .inserted }
+    func signalGoals(patientId: String) async throws -> [SignalGoal] {
+        let goals: [(name: String, target: Double, unit: String?)] = [("energy", 8.5, nil), ("mood", 7, nil), ("stress", 3, nil), ("sleep", 8, "h")]
+        return goals.compactMap { SignalGoal(signal: $0.name, target: $0.target, unit: $0.unit) }
+    }
     func userPatterns(patientId: String) async throws -> [UserPattern] { Showcase.isTrends ? ShowcaseData.sharedPatterns() : [] }
     func activeProtocols(patientId: String) async throws -> ProtocolData { .none }
     func subscribeMeal(id: String, onRow: @escaping @Sendable (MealLog) -> Void, onLifecycle: @escaping @Sendable (RealtimeLifecycle) -> Void) -> RealtimeSubscription { .inert }

@@ -43,8 +43,6 @@ extension TrendsEngine {
 }
 
 extension TrendsEngine.Page {
-    func sentenceLines(_ signal: TrendSignal) -> [String] { TrendSentence.lines(for: signal, goodness: series(signal)?.values ?? []) }
-
     /// Today's meals as Food counts them, from what the page already read.
     var mealsToday: [MealLog] { food.first { $0.day == today }?.meals.compactMap(\.log) ?? [] }
 }
@@ -78,26 +76,8 @@ struct TrendLine: Sendable, Equatable {
 
     func fraction(_ value: Double) -> Double { (value - range.lowerBound) / (range.upperBound - range.lowerBound) }
 
-    /// The lowest and the best day.
-    private var ends: (low: Double, high: Double)? {
-        let present = values.compactMap { $0 }
-        guard let low = present.min(), let high = present.max() else { return nil }
-        return (low, high)
-    }
-
-    /// How much of the curve's room they take, 0 to 1: a step is one out of ten, ten points or an hour.
-    var liveliness: Double {
-        guard let ends else { return 0 }
-        let steps: Double = (ends.high - ends.low) / (unit == .outOfHundred ? 10 : 1)
-        // One step alone takes half of the room, so that it is seen as a rise or a drop; three take all of it.
-        return steps <= 1 ? steps / 2 : min(1, 0.5 + (steps - 1) / 4)
-    }
-
-    /// Where a day stands between the lowest one (0) and the best (1): the low band of an opened signal has no empty scale under its days.
-    func share(_ value: Double) -> Double {
-        guard let ends, ends.high > ends.low else { return 0 }
-        return (value - ends.low) / (ends.high - ends.low)
-    }
+    /// The last of the days, today, carries an answer.
+    var answeredToday: Bool { last != nil && last == days.count - 1 }
 
     /// "8" · "80" · "7.4": a day beside its dot.
     func dayText(_ value: Double) -> String { unit == .hours ? TrendsFormat.oneDecimal(value) : TrendsFormat.whole(value) }

@@ -49,10 +49,29 @@ enum TrendSentence {
          String(localized: "trends.sentence.none.soon", defaultValue: "A few more days and it will show here.")]
     }
 
-    /// The same as `sentence`, line by line.
-    static func lines(for signal: TrendSignal, goodness: [Double?]) -> [String] {
+    /// One line under an opened signal's curve (owner's mockup, 2026-12-24): the approved sentence where it fits, a shorter one where it does
+    /// not, and the good word when the average of the days shown has reached the care plan's goal. A dip is said before a goal.
+    static func short(for signal: TrendSignal, goodness: [Double?], reached: Bool) -> String {
         let kind = classify(goodness)
-        return kind == .notEnoughData ? waiting : [text(for: signal, kind: kind)]
+        switch kind {
+        case .notEnoughData:
+            return String(localized: "trends.short.none", defaultValue: "Not enough check-ins for a trend yet, a few more days.")
+        case .dipped:
+            return dip(signal)
+        case .steady, .rising:
+            return reached ? String(localized: "trends.short.goal", defaultValue: "Well done, you are at your goal.") : text(for: signal, kind: kind)
+        }
+    }
+
+    private static func dip(_ signal: TrendSignal) -> String {
+        switch signal {
+        case .sleep: String(localized: "trends.short.dipped.sleep", defaultValue: "Your sleep dipped, we’ll look at it with your practitioner.")
+        case .energy: String(localized: "trends.short.dipped.energy", defaultValue: "Your energy dipped, we’ll look at it with your practitioner.")
+        case .focus: String(localized: "trends.short.dipped.focus", defaultValue: "Your focus dipped, we’ll look at it with your practitioner.")
+        case .mood: String(localized: "trends.short.dipped.mood", defaultValue: "Your mood dipped, we’ll look at it with your practitioner.")
+        case .stress: String(localized: "trends.short.dipped.stress", defaultValue: "Your stress was higher, we’ll look at it with your practitioner.")
+        case .digestion: String(localized: "trends.short.dipped.digestion", defaultValue: "A few uncomfortable days, your practitioner will review them with you.")
+        }
     }
 
     static func text(for signal: TrendSignal, kind: TrendKind) -> String {

@@ -396,6 +396,21 @@ struct SupabaseBackend: FunctionAlpsBackend {
         let clinicianReviewedAt: Date?
     }
 
+    private struct SignalGoalRow: Decodable, Sendable {
+        let signal: String?
+        let targetValue: Double?
+        let targetUnit: String?
+    }
+
+    func signalGoals(patientId: String) async throws -> [SignalGoal] {
+        let rows: [SignalGoalRow] = try await rest.select("care_plan_goals", query: [
+            PG.select("signal,target_value,target_unit"), PG.eq("patient_id", patientId), PG.eq("status", "active"),
+            URLQueryItem(name: "signal", value: "not.is.null"), URLQueryItem(name: "target_value", value: "not.is.null"),
+            PG.order("updated_at", descending: true), PG.limit(24),
+        ])
+        return rows.compactMap { SignalGoal(signal: $0.signal, target: $0.targetValue, unit: $0.targetUnit) }
+    }
+
     /// Only clinician-validated rows come back (RLS). `clinician_reviewed_at` dates "Shared 8 Nov"; a database
     /// that does not carry the column yet fails the whole select, so the plain list is the fallback.
     func userPatterns(patientId: String) async throws -> [UserPattern] {

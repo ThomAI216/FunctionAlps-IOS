@@ -92625,6 +92625,198 @@
           }
         }
       }
+    },
+    "trends.chart.average": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moy %@"
+          }
+        }
+      }
+    },
+    "trends.chart.goal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objectif %@"
+          }
+        }
+      }
+    },
+    "trends.short.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough check-ins for a trend yet, a few more days."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore assez de check-ins, encore quelques jours."
+          }
+        }
+      }
+    },
+    "trends.short.goal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Well done, you are at your goal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bravo, vous êtes à votre objectif."
+          }
+        }
+      }
+    },
+    "trends.pill.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answered today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répondu aujourd’hui"
+          }
+        }
+      }
+    },
+    "trends.pill.open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not answered today yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore répondu aujourd’hui"
+          }
+        }
+      }
+    },
+    "trends.short.dipped.sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sleep dipped, we’ll look at it with your practitioner."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sommeil en baisse, nous le regarderons avec votre praticienne."
+          }
+        }
+      }
+    },
+    "trends.short.dipped.energy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your energy dipped, we’ll look at it with your practitioner."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Énergie en baisse, nous le regarderons avec votre praticienne."
+          }
+        }
+      }
+    },
+    "trends.short.dipped.focus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your focus dipped, we’ll look at it with your practitioner."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concentration en baisse, nous le regarderons avec votre praticienne."
+          }
+        }
+      }
+    },
+    "trends.short.dipped.mood": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your mood dipped, we’ll look at it with your practitioner."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Humeur en baisse, nous le regarderons avec votre praticienne."
+          }
+        }
+      }
+    },
+    "trends.short.dipped.stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your stress was higher, we’ll look at it with your practitioner."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress plus élevé, nous le regarderons avec votre praticienne."
+          }
+        }
+      }
+    },
+    "trends.short.dipped.digestion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few uncomfortable days, your practitioner will review them with you."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelques jours inconfortables, votre praticienne les relira avec vous."
+          }
+        }
+      }
     }
   }
 }

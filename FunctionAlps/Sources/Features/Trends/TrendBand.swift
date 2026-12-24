@@ -8,9 +8,11 @@ struct TrendBand: View {
     let kind: SignalKind?
     let window: TrendWindow
     let onWindow: (TrendWindow) -> Void
-    /// Opened under its card: with the average of the chosen days at the right, what is to say about them under it, and a thinner curve
-    /// (`TrendStack`). nil: the block at the top of the page, where the tide lies behind the curve.
-    var said: [String]?
+    /// The care plan's goal for an opened signal.
+    var goal: SignalGoal?
+    /// Opened under its card: the one small line under the curve (`TrendStack`). nil: the block at the top of the page, where the tide lies
+    /// behind the curve.
+    var said: String?
 
     @Environment(\.groundInk) private var ground
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -18,66 +20,44 @@ struct TrendBand: View {
     /// The days are 44 points high to the finger and look half of that: what follows comes up under them.
     var body: some View {
         if let said {
-            VStack(alignment: .trailing, spacing: 0) {
-                head(opened: true)
-                words(said).padding(.top, -TrendStack.under)
-                if line.logged > 0 { curve(opened: true) }
+            VStack(alignment: .leading, spacing: 0) {
+                head
+                if let kind, line.logged > 0 {
+                    TrendSignalChart(line: line, kind: kind, goal: goal)
+                        .allowsHitTesting(false)
+                        .overlay { spoken }
+                        .padding(.top, -TrendStack.under)
+                }
+                words(said).padding(.top, TrendStack.gap)
             }
             .padding(.top, -TrendStack.air)
         } else {
             VStack(alignment: .leading, spacing: -8) {
-                head(opened: false)
-                curve(opened: false)
+                head
+                TrendLineChart(line: line, kind: kind, height: TrendsTop.curve, top: 30, dated: false)
+                    .background(alignment: .top) { tide }
+                    .allowsHitTesting(false)
+                    .overlay { spoken }
             }
         }
     }
 
-    private func head(opened: Bool) -> some View {
-        HStack(spacing: 8) {
-            TrendWindowPicker(selection: window, onSelect: onWindow)
-            if opened {
-                Spacer(minLength: 0)
-                average
-            }
-        }
-        .groundShade()
-        .padding(.horizontal, 26)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    private var head: some View {
+        TrendWindowPicker(selection: window, onSelect: onWindow)
+            .groundShade()
+            .padding(.horizontal, 26)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    /// Small, at the right under the average, over the free place under the days. Two sentences take a line each, one alone may take two.
-    private func words(_ lines: [String]) -> some View {
-        let most: Int? = typeSize.isAccessibilitySize ? nil : (lines.count > 1 ? 1 : 2)
-        return VStack(alignment: .trailing, spacing: 0) {
-            ForEach(lines, id: \.self) { Text($0).lineLimit(most).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true) }
-        }
-        .font(FATypography.sans(TrendStack.words, relativeTo: .footnote)).foregroundStyle(ground.muted)
-        .multilineTextAlignment(.trailing)
-        .groundShade()
-        .padding(.horizontal, 26)
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// VoiceOver has it with the curve.
-    @ViewBuilder
-    private var average: some View {
-        if let text = line.average.map(line.averageText) {
-            Text(String(localized: "trends.average.only", defaultValue: "Average \(text)"))
-                .font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit()
-                .foregroundStyle(ground.muted)
-                .contentTransition(.numericText())
-                .lineLimit(1).minimumScaleFactor(0.75)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private func curve(opened: Bool) -> some View {
-        TrendLineChart(line: line, kind: kind, height: opened ? TrendStack.curve : TrendsTop.curve, top: opened ? TrendStack.over(line) : 30,
-                       dated: false, low: opened)
-            .background(alignment: .top) { if !opened { tide } }
-            .allowsHitTesting(false)
-            .overlay { spoken }
+    /// One long, small line; with the accessibility sizes as many as it takes.
+    private func words(_ text: String) -> some View {
+        let large = typeSize.isAccessibilitySize
+        return Text(text)
+            .font(FATypography.sans(TrendStack.words, relativeTo: .footnote)).foregroundStyle(ground.muted)
+            .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.75)
+            .groundShade()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 26)
     }
 
     private var tide: some View {
@@ -89,7 +69,12 @@ struct TrendBand: View {
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(kind.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional Score"))
-            .accessibilityValue(line.spoken)
+            .accessibilityValue(spokenLine)
+    }
+
+    private var spokenLine: String {
+        guard let aim = goal?.text else { return line.spoken }
+        return line.spoken + ". " + String(localized: "trends.chart.goal", defaultValue: "Goal \(aim)")
     }
 }
 

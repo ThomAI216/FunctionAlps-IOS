@@ -13,14 +13,12 @@ struct TrendLineChart: View {
     var top: CGFloat = 34
     /// The days written under the curve.
     var dated = true
-    /// The band of an opened signal (`TrendStack`): its days as far apart as they really are, in the middle of it.
-    var low = false
 
     @Environment(\.groundInk) private var ground
 
     private static let inset: CGFloat = 26
     /// Room under the lowest day.
-    private var foot: CGFloat { low ? TrendStack.foot(line) : (dated ? 34 : 12) }
+    private var foot: CGFloat { dated ? 34 : 12 }
 
     var body: some View {
         GeometryReader { geo in
@@ -47,8 +45,7 @@ struct TrendLineChart: View {
     }
 
     private func y(_ value: Double) -> CGFloat {
-        let share: Double = low ? line.share(value) : line.fraction(value)
-        return top + CGFloat(1 - share) * (height - top - foot)
+        top + CGFloat(1 - line.fraction(value)) * (height - top - foot)
     }
 
     private func points(width: CGFloat) -> [CGPoint?] {
@@ -92,7 +89,7 @@ struct TrendLineChart: View {
         let average: CGFloat? = line.average.map(y)
         let inset = Self.inset
         let level = ground.tint.opacity(ground.onDark ? 0.5 : 0.28)
-        let floor: CGFloat = low ? height : height - foot + 8
+        let floor: CGFloat = height - foot + 8
         let onDark = ground.onDark
         // With one figure alone, every other day keeps a small dot.
         let days: [TonedDay] = onDark && marked.count < 2 ? points.indices.compactMap { i in points[i].map { TonedDay(at: $0, color: tint(i)) } } : []
@@ -134,7 +131,7 @@ struct TrendLineChart: View {
 
     /// A coloured line has a little of the page's dark close around it, as small words have (`groundShade`): it stands out on light places
     /// of the ground, and no shape shows.
-    private static func shade(_ curve: Path, in context: GraphicsContext) {
+    static func shade(_ curve: Path, in context: GraphicsContext) {
         context.drawLayer { layer in
             layer.opacity = TrendDusk.halo
             layer.addFilter(.blur(radius: 5))
@@ -158,7 +155,7 @@ struct TrendLineChart: View {
     }
 
     /// The same light in the colours of the line, going out downwards.
-    private static func glow(under runs: [[CGPoint]], floor: CGFloat, shading: GraphicsContext.Shading, width: CGFloat, in context: GraphicsContext) {
+    static func glow(under runs: [[CGPoint]], floor: CGFloat, shading: GraphicsContext.Shading, width: CGFloat, in context: GraphicsContext) {
         let top: CGFloat = runs.joined().map(\.y).min() ?? 0
         let fade = GraphicsContext.Shading.linearGradient(Gradient(colors: [Color.black.opacity(0.42), Color.black.opacity(0)]),
                                                           startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: floor))
@@ -191,7 +188,7 @@ struct TrendLineChart: View {
                 .foregroundStyle(ground.ink)
                 .groundShade()
                 .fixedSize()
-                .position(x: point.x, y: point.y - (low ? 17 : 18))
+                .position(x: point.x, y: point.y - 18)
         }
     }
 
