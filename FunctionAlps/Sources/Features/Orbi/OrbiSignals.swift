@@ -64,7 +64,16 @@ private struct OrbiSignalSquare: View {
     }
 }
 
-/// The whole check-in, saved: a sweep of fine strokes for each signal around Orbi, as long as its answer, then the answers in words.
+extension OrbiModel {
+    /// The check-in that fills a turn by itself.
+    func savedCheckin(_ turn: OrbiExchange) -> (card: OrbiCard, day: String, signals: [SignalKind])? {
+        guard turn.cards.count == 1, let card = turn.cards.first, card.state == .done, !corrects.contains(card.ref),
+              case .checkin(let day, let signals) = card.result, signals.count > 3 else { return nil }
+        return (card, day, signals)
+    }
+}
+
+/// The whole check-in, saved: Orbi stands over it in the sweeps of its signals (`OrbiStand.ring`), then the answers in words.
 struct OrbiCheckinSaved: View {
     let model: OrbiModel
     let card: OrbiCard
@@ -77,10 +86,6 @@ struct OrbiCheckinSaved: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            OrbiSeat(size: 196)
-                .frame(width: 320, height: 320)
-                .background { OrbiSignalRing(shares: shares, quiet: inks.ink) }
-                .frame(maxWidth: .infinity)
             Text(String(localized: "orbi.checkin.saved", defaultValue: "Your check-in is saved."))
                 .font(FATypography.display(32, relativeTo: .largeTitle)).multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -95,10 +100,6 @@ struct OrbiCheckinSaved: View {
         }
         .foregroundStyle(inks.ink)
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var shares: [OrbiSignalRing.Share] {
-        signals.map { signal in OrbiSignalRing.Share(color: OrbiTone(signal).tint(dark: inks.onDark), value: Double(step(signal) ?? 0) / 10) }
     }
 
     private var answers: some View {
