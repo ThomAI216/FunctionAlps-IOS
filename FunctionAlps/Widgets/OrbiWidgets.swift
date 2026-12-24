@@ -48,7 +48,7 @@ struct OrbiWidget: Widget {
         StaticConfiguration(kind: "orbi", provider: OrbiProvider()) { OrbiWidgetView(face: $0.face) }
             .configurationDisplayName(Text(verbatim: "Orbi"))
             .description(Text("orbi.widget.about"))
-            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryInline, .accessoryCircular])
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryInline, .accessoryRectangular, .accessoryCircular])
             .contentMarginsDisabled()
     }
 }
@@ -67,6 +67,7 @@ struct OrbiWidgetView: View {
         case .systemMedium: OrbiMediumView(face: face)
         case .systemLarge, .systemExtraLarge: OrbiLargeView(face: face)
         case .accessoryInline: OrbiInlineView(face: face)
+        case .accessoryRectangular: OrbiRectangularView(face: face)
         case .accessoryCircular: OrbiCircularView(face: face)
         default: OrbiSmallView(face: face)
         }

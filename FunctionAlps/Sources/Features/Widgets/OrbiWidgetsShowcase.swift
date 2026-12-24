@@ -42,6 +42,7 @@ struct OrbiWidgetsShowcase: View {
             OrbiInlineView(face: face).font(.system(size: 17, weight: .semibold))
             HStack(spacing: 14) {
                 OrbiCircularView(face: face).frame(width: 76, height: 76)
+                OrbiRectangularView(face: face).frame(width: 172, height: 76)
                 OrbiPillsView(face: face).frame(width: 76, height: 76).background(Color.white.opacity(0.18), in: Circle())
             }
         }
