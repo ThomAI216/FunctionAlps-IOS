@@ -8,7 +8,7 @@ struct LivingMountain: Sendable, Equatable {
     let frame: CGRect
     /// From here to there, in points from the top of the page, whatever the width of the phone: the words around it do not scale.
     let melt: ClosedRange<Double>
-    /// The veil that keeps the white words readable.
+    /// The shade behind the white words.
     let shade: UInt32
 
     /// Dark hours have the evening's lake; by day the sea of clouds first, then the meadows.

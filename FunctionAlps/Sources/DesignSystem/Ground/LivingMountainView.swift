@@ -33,19 +33,29 @@ struct LivingMountainView: View {
                         .offset(x: mountain.frame.minX * scale, y: mountain.frame.minY * scale)
                 }
             }
-            .overlay { LinearGradient(stops: shade(height), startPoint: .top, endPoint: .bottom) }
+            .overlay(alignment: .topLeading) { shade }
             .clipped()
     }
 
-    /// Even behind the words, gone soon under them.
-    private func shade(_ height: CGFloat) -> [Gradient.Stop] {
-        let words: CGFloat = (250 + extra) / height, clear: CGFloat = (340 + extra) / height
-        return [
-            .init(color: Color(hex: mountain.shade, opacity: 0.52), location: 0),
-            .init(color: Color(hex: mountain.shade, opacity: 0.46), location: min(1, words)),
-            .init(color: Color(hex: mountain.shade, opacity: 0), location: min(1, clear)),
-        ]
+    /// The picture stays clear (owner, 2026-12-24: a veil over all of it made the top of Home black): a breath of shade under the clock, and a soft patch behind the
+    /// words and behind the ring, nowhere else.
+    private var shade: some View {
+        let ink = Color(hex: mountain.shade)
+        let middle: CGFloat = 186 + extra / 2
+        return ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [ink.opacity(0.22), ink.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 110)
+            patch(ink.opacity(0.52)).frame(width: 520, height: 250 + extra).offset(x: 95 - 260, y: middle - 125 - extra / 2)
+            patch(ink.opacity(0.4)).frame(width: 290, height: 290).offset(x: width - 78 - 145, y: middle - 145)
+        }
+        .frame(width: width, alignment: .topLeading)
     }
+
+    private func patch(_ color: Color) -> some View {
+        EllipticalGradient(stops: Self.soft.map { Gradient.Stop(color: color.opacity($0.1), location: $0.0) }, center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+    }
+
+    /// Falls like a breath on glass: no edge to be seen.
+    private static let soft: [(CGFloat, Double)] = [(0, 1), (0.2, 0.92), (0.4, 0.68), (0.6, 0.36), (0.8, 0.11), (1, 0)]
 
     private func melt(_ sky: LivingSky, time: Double) -> Shader {
         let unit: Double = LivingPlan.width / Double(width)
