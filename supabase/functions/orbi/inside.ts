@@ -2,6 +2,7 @@
 // sentence sends them to one. An action of the bank is offered only to somebody who wants a habit. The model is told; this is where it is made sure.
 import { normalise } from "../nutrition-coach/guard.ts"
 import type { Act, Input } from "./input.ts"
+import { readMind } from "./explore.ts"
 import { guessShopping } from "./list.ts"
 
 /** Pages about something Orbi does himself. The others (settings, documents, results, the care plan…) have nothing to do in their place. */
@@ -21,7 +22,7 @@ export function inside(acts: Act[], input: Input, now: { date: string; minute: n
   // Their groceries are shown here, never on their page.
   const kept = acts.map((a): Act => (a.type === "open" && a.page === "groceries" ? shopping ?? { type: "shopping", do: "read" } : a)).filter((a) => {
     if (a.type === "open") return asksToSee(input.text) || !HAS_AN_ACT.includes(String(a.page))
-    if (a.type === "suggest_actions") return shopping === null && wantsAHabit(input.text)
+    if (a.type === "suggest_actions") return shopping === null && (wantsAHabit(input.text) || readMind(input).topic !== null)
     return true
   })
   // They speak of shopping and nothing was made of it: the list is.

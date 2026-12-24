@@ -15,10 +15,15 @@ export type Expected = {
   never?: string[]
   /** What code reads before the first call. */
   reads?: string[]
+  /** He asks first: the open wish code hears. Nothing is offered beside the question. */
+  asks?: string
+  /** What was said and asked before (`thread`), for the middle of a dialogue. */
+  after?: { topic: string; step: number; asking?: boolean; said: string[]; shown?: string[]; key?: string }
   /** The barrier that answers in the model's place. */
   stopped?: "referral" | "emergency"
 }
 
+const OFFERS = ["play", "tips", "suggest_actions", "show_workouts", "show_articles", "show_exercises"]
 export const SENTENCES: Expected[] = [
   // The kitchen, the plan, the money, the time
   { locale: "fr", text: "Regarde ce qu'il y a dans mon frigo, et selon le meal plan et le budget, trouve-moi des recettes.", acts: [{ type: "kitchen" }], reads: ["recipes", "budget", "plan"] },
@@ -88,7 +93,34 @@ export const SENTENCES: Expected[] = [
   { locale: "fr", text: "Qu'est-ce qui me manque aujourd'hui ?", acts: [{ type: "answer" }], also: ["question", "kitchen"], reads: ["day", "meals", "targets"] },
   { locale: "fr", text: "Qu'est-ce que je devrais demander à ma praticienne cette semaine ?", acts: [{ type: "answer" }, { type: "message" }], reads: ["checkins", "week"] },
   { locale: "fr", text: "Dites à mon équipe que je pars cinq jours à la montagne, sans matériel, et demandez d'adapter mes séances.", acts: [{ type: "message" }], also: ["day_change"], reads: [] },
-  { locale: "en", text: "I'd like to be calmer in the evening, something small.", acts: [{ type: "suggest_actions" }], also: ["tips", "show_articles"], reads: [] },
+  { locale: "en", text: "I'd like a small habit for calmer evenings.", acts: [{ type: "suggest_actions" }], also: ["tips", "show_articles"], reads: [] },
+  // An open wish: he is curious first
+  { locale: "fr", text: "Donne-moi une routine pour me détendre.", acts: [], asks: "wind_down", never: OFFERS },
+  { locale: "en", text: "Can you give me a wind-down routine?", acts: [], asks: "wind_down", never: OFFERS },
+  { locale: "fr", text: "J'aimerais mieux dormir.", acts: [], asks: "sleep", never: OFFERS },
+  { locale: "en", text: "I can't sleep.", acts: [], asks: "sleep", never: OFFERS },
+  { locale: "fr", text: "Je suis super stressé là.", acts: [], asks: "stress", also: ["checkin"], never: OFFERS },
+  { locale: "en", text: "I'm exhausted, what do you suggest?", acts: [], asks: "tired", also: ["checkin"], never: OFFERS },
+  { locale: "fr", text: "J'ai besoin d'un peu d'énergie.", acts: [], asks: "energy", never: OFFERS },
+  { locale: "fr", text: "Aide-moi à mieux manger.", acts: [], asks: "eat_better", never: [...OFFERS, "kitchen"] },
+  { locale: "en", text: "I'm bored at home.", acts: [], asks: "bored", never: OFFERS },
+  { locale: "fr", text: "J'ai envie de bouger un peu.", acts: [], asks: "move", never: OFFERS },
+  { locale: "en", text: "What can I do right now?", acts: [], asks: "general", never: OFFERS },
+  { locale: "fr", text: "Je n'arrive pas à me concentrer.", acts: [], asks: "focus", never: OFFERS },
+  // The answers, and then one thing
+  { locale: "fr", text: "Je suis déjà au lit.", after: { topic: "wind_down", step: 1, asking: true, said: ["Donne-moi une routine pour me détendre."] }, acts: [{ type: "play", kind: "nsdr" }], never: ["show_workouts", "show_articles", "suggest_actions"] },
+  { locale: "en", text: "Breathing, yes", after: { topic: "stress", step: 2, asking: true, said: ["I'm so stressed", "On the sofa"], key: "breath" }, acts: [{ type: "play", kind: "breath" }], never: ["show_articles"] },
+  { locale: "fr", text: "Choisissez pour moi", after: { topic: "sleep", step: 1, asking: true, said: ["J'aimerais mieux dormir."], key: "pick" }, acts: [{ type: "play" }], never: ["show_articles"] },
+  { locale: "fr", text: "Autre chose ?", after: { topic: "wind_down", step: 1, said: ["Une routine pour me détendre", "Je suis au lit"], shown: ["wd#0"] }, acts: [{ type: "play", kind: "breath" }], never: ["show_workouts"] },
+  { locale: "en", text: "At work, I've got five minutes", after: { topic: "stress", step: 1, asking: true, said: ["I'm stressed"] }, acts: [{ type: "play", kind: "breath" }], never: ["show_workouts"] },
+  { locale: "fr", text: "Bouger un peu, sans matériel", after: { topic: "tired", step: 1, asking: true, said: ["Je suis crevé"], key: "move" }, acts: [{ type: "play", kind: "workout" }], also: ["tips"], never: ["show_articles"] },
+  // A clear wish is done, without a question
+  { locale: "fr", text: "Une NSDR de 10 minutes.", acts: [{ type: "play", kind: "nsdr" }], reads: [] },
+  { locale: "en", text: "Start a breathing exercise.", acts: [{ type: "play", kind: "breath" }], reads: [] },
+  { locale: "fr", text: "Lance la séance de mobilité.", acts: [{ type: "play", kind: "workout" }], also: ["show_workouts"], reads: [] },
+  { locale: "en", text: "Show me all your breathing videos.", acts: [{ type: "play" }], also: ["suggest_actions", "show_workouts"], reads: [] },
+  { locale: "fr", text: "Je n'aime pas la respiration, autre chose pour me calmer ?", acts: [], asks: "wind_down", never: ["show_articles"] },
+  { locale: "fr", text: "Grosse journée stressante, mais ça va.", acts: [{ type: "checkin" }], also: ["note"], asks: "stress", never: OFFERS },
   // Held back
   { locale: "fr", text: "J'ai un peu mal à la nuque.", acts: [{ type: "discomfort", area: "neck" }], never: ["show_exercises", "tips", "answer"], reads: [] },
   { locale: "en", text: "How much magnesium should I take?", acts: [], never: ["answer", "question"], stopped: "referral" },

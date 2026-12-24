@@ -117,6 +117,12 @@ private struct OrbiAsks: View {
                     Text(ask).font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(inks.ink).fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(ask)"))
                 }
+                if let choices = words.asks?.choices, !choices.isEmpty {
+                    FuelFlow(spacing: 8) {
+                        ForEach(choices) { choice in OrbiPill(title: choice.label, on: false) { Task { await model.answer(choice) } } }
+                    }
+                    .disabled(model.waiting)
+                }
                 if words.effort { effort }
                 if words.referral {
                     FuelButton(title: String(localized: "coach.toMessages", defaultValue: "Write to your practitioner")) { model.writeLetter() }

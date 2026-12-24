@@ -18,6 +18,13 @@ referral only for a real medical question; emergencies unchanged.
 **5, as built.** Where the 24 hours live: on the phone only, encrypted, gone after 24 hours and at sign-out, and the last turns go with
 the next question as they do now within one conversation. Across devices would need a table of health conversations on the server.
 
+## Round 3 (build 93, in bed, 2026-12-24)
+
+| # | What he said | What was done |
+|---|---|---|
+| 8 | Asked for a wind-down routine, got seven things, some for people who are not in bed: "he is just shoving things in my face"; he wants curious questions first | An open wish gets one question at a time with answers to tap, three at most, then one thing; code holds the measure (`explore.ts`) |
+| 9 | A resource opens inside the conversation, nothing leaves it | The act `play`: breathing, a guided rest, a video, a workout, a read start on his page |
+
 ## Round 2 (his iPhone, at night, 2026-12-24)
 
 | # | What he said | What was done |

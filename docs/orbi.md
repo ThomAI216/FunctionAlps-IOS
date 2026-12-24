@@ -14,7 +14,7 @@ per member (`member_ai_take('orbi')`; most messages take one, see "Calls"), 1000
 What he can do, section by section, and how acts go together: **`docs/orbi-capabilities.md`**.
 
 ## `supabase/functions/orbi`
-`input` (bounds, closed lists) · `inside` (the rule below) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
+`input` (bounds, closed lists) · `inside` (the rule below) · `explore` (curious first, then one thing) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
 (completes an act from the member's data) · `photo` · `say` (what a sentence must pass) · `orbi` (the turn).
 
 **Request** (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}], actions, supplements, workouts, exercises,
@@ -98,6 +98,9 @@ Owner, 2026-12-24, in bed, after asking for a wind-down routine: "he is just sho
 `model.answer(choice)` sends a tap, the microphone and the field answer in words. `OrbiResult.play(OrbiPlay, OrbiPlayable)`: `OrbiPlay` = `kind`, `id`, `title`, `minutes`, `start`; `OrbiPlayable` =
 `.breath(minutes: Int, card: ActionCardRow?)`, `.video(URL, title: String)` (NSDR and other videos), `.workout(WorkoutLibraryItem, TrainingSession?)`, `.article(LibraryArticle)`. A recipe comes as `.cook`.
 `model.playDone(ref)` when it ended (or was stopped after a while) → `model.rating == ref`: show the three answers, `model.rate(ref, .good | .soso | .notForMe)`. `model.somethingElse()` = another one.
+The plainest form of both is there already: the answers as pills under the question (`OrbiExchangeViews`), `OrbiPlayCard` for the thing. Breathing and videos call `playDone` from their "Done"; whoever closes a workout or an
+article calls it too. "Not for me" is a sentence of the member's in the thread and in the history ("I didn't like the breathing"), which is how the server knows.
+A build that knows only `acts_version` 2 gets the same measure: the question as text, how many were asked read from the turns, and the bank's card in the place of `play`.
 
 ### Reading, then answering
 The model may answer `{"needs": [names]}`: code reads them **as the member** (row level security, never the service role) and asks again, twice at most. Obvious requests
@@ -171,7 +174,7 @@ lives with the router: opening a page keeps it, the middle button brings it back
 
 - `Core/Orbi/`: `OrbiModels` (request, reply; unknown acts skipped), `OrbiPayload` (what the ★ acts carry), `OrbiLog` (the last 24 hours), `OrbiConversation` (the thread, refs, `recent`, history, folding),
   `OrbiDayEntry` (act → today's day), `OrbiTip` (the approved words), `OrbiAche` (the form, its message, the mobility rule).
-- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers, +Kitchen, +Answers, +KitchenPhoto, +Hearing, +Inside, +ShopList, +Home) does each act through the existing services; the
+- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers, +Kitchen, +Answers, +KitchenPhoto, +Hearing, +Inside, +ShopList, +Home, +Explore) does each act through the existing services; the
   views only show it (see "The page").
 - **Undo**: meal (deleted), drink (removed), workout/moment (today as before), check-in (the earlier answers), note, supplement,
   action, an accepted plan, an added workout or routine, a shopping list put on the week's. An answer moved by hand on a card is never overwritten.
@@ -209,7 +212,7 @@ lives with the router: opening a page keeps it, the middle button brings it back
   "Something in your body". The end of it goes with the first words of a new conversation, eight turns in all.
 - Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
   link opens Orbi over it.
-- Tests of the acts: `Tests/Core/OrbiTests.swift`, `OrbiBrainTests.swift`, `OrbiShopTests.swift`.
+- Tests of the acts: `Tests/Core/OrbiTests.swift`, `OrbiBrainTests.swift`, `OrbiShopTests.swift`, `OrbiExploreTests.swift`.
 - **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): Orbi runs on Claude; without a yes there is no Orbi. The probe
   answers `{open, choice}`; the middle button opens Orbi when `open`, or when `choice` and the member has not answered. The page comes
   before the microphone: "I agree, let's start" or "Not now" (recorded as no; Orbi closes, the check-in talk stays). A yes that cannot be
