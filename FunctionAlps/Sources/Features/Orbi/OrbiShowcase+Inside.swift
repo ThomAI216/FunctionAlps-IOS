@@ -48,6 +48,42 @@ extension OrbiModel {
         talk.showcase(words("I slept quite well, I'd say a seven, I read before bed, I woke at three, and then I went for my walk", "J'ai plutôt bien dormi, je dirais sept, j'ai lu avant de dormir, je me suis réveillé à trois heures, et puis je suis allé marcher"))
     }
 
+    /// The recap of a morning, a workout told with its exercises, and what he knows.
+    func keeps() {
+        switch Showcase.screen {
+        case .orbiRecap:
+            checkin([.sleep: 7])
+            conversation.said(words("That's all for now.", "C'est tout pour le moment."))
+            var coffee = OrbiAct(type: .drink, at: "08:40")
+            coffee.asUsual = ["id"]
+            let work = conversation.received(OrbiReply(acts: [OrbiAct(type: .checkin), coffee, OrbiAct(type: .workout, kind: "walk")]))
+            let done: [OrbiResult] = [.checkin(day: "showcase", cards: [.sleep]), .drinks(name: words("Espresso", "Espresso"), ml: 40, count: 1),
+                                      .entry(.training(LifeTraining(kind: .walk, at: "09:10", minutes: 15, effort: .easy)))]
+            for (item, result) in zip(work, done) { conversation.set(item.ref, state: .done, result: result) }
+            _ = conversation.recap(words("Your morning", "Votre matinée"), work.map(\.ref))
+        case .orbiTold:
+            conversation.said(words("I did my strength session: bench press, three sets of eight at sixty kilos, squats, and the plank for a minute.",
+                                    "J'ai fait ma séance de force : développé couché, trois séries de huit à soixante kilos, des squats, et la planche une minute."))
+            var log = OrbiWorkoutLog(title: words("Strength", "Force"), kind: "strength", date: ISO8601.dayString(Date()), at: "18:10", minutes: 50, effort: "medium", exercises: [
+                .init(name: words("Bench press", "Développé couché"), sets: 3, reps: 8, weightKg: 60), .init(name: "Squat", sets: 3, reps: 10), .init(name: words("Plank", "Planche"), sets: 1, seconds: 60),
+            ])
+            log.recount()
+            let ref = conversation.received(OrbiReply(say: words("Is it all there?", "Tout y est ?"), acts: [OrbiAct(type: .workoutLog)])).first?.ref ?? ""
+            conversation.set(ref, state: .asks, result: .workoutLog(log))
+        default:
+            conversation.said(words("What do you know about me?", "Qu'est-ce que vous savez de moi ?"))
+            let today = ISO8601.dayString(Date())
+            func note(_ id: String, _ english: String, _ french: String) -> OrbiKnown.Note { OrbiKnown.Note(id: id, kind: "note", text: words(english, french), on: today) }
+            let parts: [OrbiKnown.Part] = [
+                OrbiKnown.Part(scope: .day, from: today, facts: [words("A walk of 15 minutes", "Une marche de 15 minutes")], notes: [note("n1", "a big meeting at two", "une grande réunion à 14 h")]),
+                OrbiKnown.Part(scope: .week, from: today, facts: [words("Three workouts", "Trois séances")], notes: []),
+                OrbiKnown.Part(scope: .general, from: today, facts: [], notes: [note("n2", "prefers to train in the evening", "préfère s'entraîner le soir")]),
+            ]
+            let ref = conversation.received(OrbiReply(say: words("Here is what I keep.", "Voici ce que je garde."), acts: [OrbiAct(type: .memory)])).first?.ref ?? ""
+            conversation.set(ref, state: .done, result: .known(parts))
+        }
+    }
+
     func unfolds() {
         switch Showcase.screen {
         case .orbiQuestion:
