@@ -12,6 +12,9 @@ enum FoodDayInk {
     static let fat: RGB = (1, 0.886, 0.361)
     static let fibre: RGB = (0.627, 0.886, 0.549)
     static let micros: RGB = (0.839, 0.627, 1)
+    /// What runs under the curve: the drops of `DrinkStream`, and the supplements' own blue.
+    static let caffeine: RGB = (1, 0.788, 0.541)
+    static let supplement: RGB = (0.604, 0.824, 1)
     /// Digestion is the day's circle's own colour.
     static var digestion: RGB { DialTint.rgb(.digesting) }
 

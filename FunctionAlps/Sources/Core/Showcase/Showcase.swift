@@ -93,7 +93,7 @@ enum Showcase {
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
         // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
         case foodToday = "food-today", foodBottom = "food-bottom", foodRecent = "food-recent", foodRecentOpen = "food-recent-open", foodSupplements = "food-supplements", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
-        case macros, macrosQuality = "macros-quality", macrosBottom = "macros-bottom", macrosNutrients = "macros-nutrients", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
+        case macros, macrosCurve = "macros-curve", macrosQuality = "macros-quality", macrosBottom = "macros-bottom", macrosNutrients = "macros-nutrients", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
         case micros, microsBottom = "micros-bottom", microVitamins = "micro-vitamins", microMinerals = "micro-minerals", microVitaminD = "micro-vitamin-d", microMagnesium = "micro-magnesium", microOmega = "micro-omega"
         case coach
         /// Orbi everywhere (docs/orbi.md): the opening, a meal, a change of the day, the ache form, what he offers, the choice about Claude.
@@ -176,7 +176,7 @@ enum Showcase {
         case .supplementWheel: 14
         case .actionToday, .actionOpen, .actionDoing, .actionDone: 13
         case .checkinNoon, .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
-        case .homeTraining: 17
+        case .homeTraining, .macrosCurve: 17
         case .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight: homeClock.map { clock in Int(clock) }
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         case .checkinNight: 22
@@ -304,7 +304,7 @@ enum Showcase {
         case .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
         case .mealDrawn, .mealQuality, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"
         case .mealFelt: "functionalps://meal/\(ShowcaseData.drawnMealId)?rate=1"
-        case .macros, .macrosQuality, .macrosBottom, .macrosNutrients: "functionalps://nutrition/macros"
+        case .macros, .macrosCurve, .macrosQuality, .macrosBottom, .macrosNutrients: "functionalps://nutrition/macros"
         case .macroProtein, .macroProteinBottom: "functionalps://nutrition/macro/protein"
         case .nutritionTargets, .nutritionTargetsBottom: "functionalps://nutrition/targets"
         case .micros, .microsBottom: "functionalps://nutrition/micros"

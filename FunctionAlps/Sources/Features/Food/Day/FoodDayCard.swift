@@ -13,7 +13,10 @@ struct FoodDayCard: View {
     private static let radius: CGFloat = 34
 
     @Environment(AppRouter.self) private var router
+    @Environment(AppDependencies.self) private var dependencies
+    @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var counts: FoodDayCounts { FoodDayCounts(drinks: dependencies.drinks.today, supplements: dependencies.supplements.rows()) }
     private var title: String { String(localized: "coach.card.today", defaultValue: "Your day so far") }
     private var energy: String? { FoodDayEnergy.line(FoodDayTotals(meals: meals).kcal, target: profile?.targetCalories) }
     /// Known, and without the weight, height and age that the targets are worked out from.
@@ -38,6 +41,9 @@ struct FoodDayCard: View {
         .background { wholeCard(shares) }
         .groundPane(radius: Self.radius, grey: true)
         .accessibilityElement(children: .contain)
+        // On Trends nobody else reads them.
+        .task { if dependencies.drinks.today == nil { await dependencies.drinks.load() } }
+        .task { if case .idle = dependencies.supplements.phase { await dependencies.supplements.load() } }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
@@ -53,7 +59,7 @@ struct FoodDayCard: View {
     }
 
     private var spoken: String {
-        let lines: [String] = [title, FoodScanTop.count(meals.count), energy ?? ""]
+        let lines: [String] = [title, FoodScanTop.count(meals.count), energy ?? ""] + counts.spoken
         return lines.filter { !$0.isEmpty }.joined(separator: ". ")
     }
 
@@ -61,7 +67,8 @@ struct FoodDayCard: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 10) {
                 Text(title).font(FATypography.display(27, relativeTo: .title2)).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
+                Spacer(minLength: 4)
+                if !typeSize.isAccessibilitySize { FoodDaySigns(counts: counts) }
                 Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
             }
             Text(FoodScanTop.count(meals.count)).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(0.9)
@@ -69,6 +76,8 @@ struct FoodDayCard: View {
                 Text(energy).font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit().opacity(0.9)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // Very large words leave them no room beside the title.
+            if typeSize.isAccessibilitySize, !counts.isEmpty { FoodDaySigns(counts: counts).padding(.top, 6) }
         }
         .multilineTextAlignment(.leading)
     }

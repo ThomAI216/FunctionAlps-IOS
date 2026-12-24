@@ -24,6 +24,35 @@ struct FoodDayTotals: Equatable, Sendable {
     }
 }
 
+/// What stands beside the day's name: its coffees, and the supplements taken of those planned.
+struct FoodDayCounts: Equatable, Sendable {
+    /// Nil while the drinks are not known: a zero is only said once it is one.
+    let coffees: Int?
+    let taken: Int
+    let planned: Int
+
+    init(drinks: DrinkDay?, supplements: [SupplementLogic.Row]) {
+        coffees = drinks.map { CaffeineCourse.coffees($0.drinks) }
+        taken = supplements.filter(\.taken).count
+        planned = supplements.count
+    }
+
+    var isEmpty: Bool { coffees == nil && planned == 0 }
+
+    /// Both in words, for VoiceOver.
+    var spoken: [String] {
+        var lines: [String] = []
+        switch coffees {
+        case nil: break
+        case 0: lines.append(String(localized: "food.coffees.none", defaultValue: "No coffee yet"))
+        case 1: lines.append(String(localized: "food.coffees.one", defaultValue: "One coffee"))
+        case let count?: lines.append(String(localized: "food.coffees.many", defaultValue: "\(count) coffees"))
+        }
+        if planned > 0 { lines.append(String(localized: "life.dial.a11y.supplements", defaultValue: "Supplements today: \(taken) of \(planned) taken.")) }
+        return lines
+    }
+}
+
 /// The day's energy in one line: "1,240 of 2,000 kcal · 760 left".
 enum FoodDayEnergy {
     /// Nil while no meal of today carries its energy.
