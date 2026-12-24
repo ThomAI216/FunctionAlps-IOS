@@ -13,14 +13,14 @@ struct TrendLineChart: View {
     var top: CGFloat = 34
     /// The days written under the curve.
     var dated = true
-    /// The thin band of an opened signal (`TrendStack`): as high as its days are apart, the lowest one close to the floor.
+    /// The band of an opened signal (`TrendStack`): its days as far apart as they really are, in the middle of it.
     var low = false
 
     @Environment(\.groundInk) private var ground
 
     private static let inset: CGFloat = 26
     /// Room under the lowest day.
-    private var foot: CGFloat { low ? TrendStack.foot : (dated ? 34 : 12) }
+    private var foot: CGFloat { low ? TrendStack.foot(line) : (dated ? 34 : 12) }
 
     var body: some View {
         GeometryReader { geo in
@@ -187,11 +187,11 @@ struct TrendLineChart: View {
             }
             Circle().fill(tint).frame(width: size, height: size).position(point)
             Text(line.dayText(value))
-                .font(FATypography.sans(low ? 12 : 13, last ? .semibold : .regular, relativeTo: .footnote))
+                .font(FATypography.sans(13, last ? .semibold : .regular, relativeTo: .footnote))
                 .foregroundStyle(ground.ink)
                 .groundShade()
                 .fixedSize()
-                .position(x: point.x, y: point.y - (low ? 15 : 18))
+                .position(x: point.x, y: point.y - (low ? 17 : 18))
         }
     }
 
