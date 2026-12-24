@@ -189,10 +189,9 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - **Ground**: Home's living ground of the moment he was opened, kept until he closes: light by day, in the evening the night with its stars (`CheckinPaint`, `.livingGround(paint.page)`, as the
   check-in). Never his own black. Inks come from the ground a piece stands on (`groundInk`): the page's outside a card, white inside one (`OrbiDeepCard` says `.stands(on: .food)`).
   What opens over him takes `.offGround()`.
-- **One globe** for the whole page (`OrbiStand`, pure; `OrbiStanding` draws it; owner after build 93: "bigger, really going up to the limit at the top … a little higher, so I can have more text and
-  bigger cards"). He begins 8 points over the upper edge of the screen, as large as fits without touching the close and 24 h buttons (338 of 393 points on an iPhone 16; he was 311), and keeps that size at the
-  opening, while he listens and while he thinks; a little less with a sentence or a question alone, 210 with cards under it. He gives way (84, between the buttons) only when they read on or write. The
-  conversation scrolls under him and is gone before it reaches him. "Orbi is an AI." stands under the field.
+- **One globe** for the whole page (`OrbiSeat`): each part leaves a seat, the globe goes from one to the next. He is large at the opening and while he listens, under the member's words and beside his
+  sentence afterwards. The owner asked for it larger and at the upper edge, then took that back on build 93: "How it is under my text. Way, way better than before." So the sizes and seats are those of
+  build 93. One place more: the lower right corner while something is open (`OrbiCorner`), from his seat and back to it.
 - **Opening** (`OrbiOpening`, pure): the greeting of the hour, four things to try (those of the page he was called from first). A tap says it, opens the microphone, or the camera.
   The microphone may be open already: the opening stays until the first word.
 - **Listening** (`OrbiEar`, pure, on the phone): the words large, those he knows in the colour of their kind, the kind named under them. It says what they speak of, never how it was. Two signals
@@ -213,7 +212,7 @@ lives with the router: opening a page keeps it, the middle button brings it back
   Words that need a person close it at once. A `play` with `start` begins by itself, once; while something is open it waits as a card.
 - **Its sound** (`OrbiPlayer`, `SharedSound`): while something plays the microphone opens beside it (`playAndRecord`, mixed) and the sound goes down to 8 %; a YouTube page has no volume on a phone, it is muted and
   goes on. Alone, the microphone takes the sound for itself as before. A call pauses it and it comes back after. Locked, it stops as the app's other players do (no background audio is declared).
-- **His question** (`OrbiAsks`): 34 points, the answers as pills, the way out under them, small strokes for "1 of 3". Said or written words answer too. **"How was it?"** stands over the card of what was just
+- **His question** (`OrbiQuestion`, `OrbiAsks`) has the place of his sentence, beside the globe, in large serif words; small strokes for "1 of 3"; under it the answers as pills and the way out. Said or written words answer too. **"How was it?"** stands over the card of what was just
   used (a minute at least, or to its end): breathing, guided rest, video. A workout has asked it itself, a read is not asked.
 - **One thing is one large card** (`OrbiBigCard`), two are two; more wait behind "See n more" (`OrbiPile`), whatever acts they came with. What was written is never held back.
 - **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.

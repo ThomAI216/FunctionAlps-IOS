@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The turn that has the stage, under the globe: the member's words, Orbi's sentence, his question, then the cards.
+/// The turn that has the stage: the member's words, Orbi beside his sentence or his question, then the cards.
 struct OrbiNowView: View {
     let model: OrbiModel
     let turn: OrbiExchange
@@ -8,21 +8,30 @@ struct OrbiNowView: View {
     @State private var subject: OrbiSeen.Subject?
     @Environment(AppRouter.self) private var router
     @Environment(\.orbiPaint) private var paint
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.groundInk) private var inks
 
     /// The photo he is looking at, or that waits to be named.
     private var photo: Data? { model.looking ?? turn.seen.flatMap { model.photo($0.ref) } }
+    private var slim: Bool { turn.cards.count > 1 }
+
+    /// The check-in that fills this turn by itself.
+    private var checkin: (card: OrbiCard, day: String, signals: [SignalKind])? {
+        guard turn.cards.count == 1, let card = turn.cards.first, card.state == .done, !model.corrects.contains(card.ref),
+              case .checkin(let day, let signals) = card.result, signals.count > 3 else { return nil }
+        return (card, day, signals)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             if let photo { OrbiPhotoFrame(jpeg: photo, looking: model.waiting).padding(.horizontal, -6) } else if let said = turn.said { OrbiSaidLine(words: said) }
-            if let saved = model.savedCheckin(turn) {
-                OrbiCheckinSaved(model: model, card: saved.card, day: saved.day, signals: saved.signals) { router.openOrbiPage("home") }
-                    .id(saved.card.ref)
+            if let checkin {
+                OrbiCheckinSaved(model: model, card: checkin.card, day: checkin.day, signals: checkin.signals) { router.openOrbiPage("home") }
+                    .id(checkin.card.ref)
                 if let words = turn.words { OrbiAsks(model: model, words: words) }
             } else {
                 says
-                if let words = turn.words { OrbiAsks(model: model, words: words) }
+                if let words = turn.words { OrbiAsks(model: model, words: words, beside: question != nil) }
                 if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
                 cards
                 // Used while they went on talking: its card is further up.
@@ -44,7 +53,7 @@ struct OrbiNowView: View {
         let hidden = OrbiPile.proposed(turn.cards) - shown.values.reduce(0, +)
         ForEach(turn.cards) { card in
             if shown[card.ref] != 0 {
-                OrbiCardView(model: model, card: card, slim: turn.cards.count > 1, most: shown[card.ref] ?? .max, subject: $subject).id(card.ref)
+                OrbiCardView(model: model, card: card, slim: slim, most: shown[card.ref] ?? .max, subject: $subject).id(card.ref)
                     .environment(\.orbiAlone, shown.values.reduce(0, +) == 1)
             }
         }
@@ -55,6 +64,12 @@ struct OrbiNowView: View {
 
     // MARK: His sentence
 
+    /// His question has the place of his line: with answers to tap, or when he says nothing else.
+    private var question: OrbiAsk? {
+        guard !model.waiting, turn.seen == nil, let asks = turn.words?.asks, !asks.choices.isEmpty || turn.words?.say == nil else { return nil }
+        return asks
+    }
+
     private var sentence: String {
         if model.waiting {
             return model.looking == nil ? String(localized: "story.extracting", defaultValue: "Reading what you said…") : String(localized: "orbi.looking", defaultValue: "I'm looking…")
@@ -62,7 +77,7 @@ struct OrbiNowView: View {
         if let seen = turn.seen, case .seen(let what) = seen.result, model.photo(seen.ref) != nil { return OrbiCardWords.sees(subject ?? what.of) }
         if let say = turn.words?.say { return say }
         if turn.cards.contains(where: { model.corrects.contains($0.ref) }) { return OrbiTitles.kind(.checkin) }
-        if turn.words?.ask != nil || turn.words?.asks != nil || turn.fixed != nil || model.problem != nil { return "" }
+        if turn.words?.ask != nil || turn.fixed != nil || model.problem != nil { return "" }
         return turn.cards.contains(where: \.canUndo) ? String(localized: "orbi.done", defaultValue: "Noted.") : turn.cards.first.map { OrbiTitles.kind($0.act.type) } ?? ""
     }
 
@@ -71,28 +86,33 @@ struct OrbiNowView: View {
         return String(localized: "orbi.sees.change", defaultValue: "Something else? Tap to change it.")
     }
 
-    /// Before a question his sentence steps back: the question is what waits.
-    private func size(_ words: String) -> CGFloat {
-        if turn.words?.asks != nil { return 21 }
-        return words.count > 160 ? 22 : words.count > 70 ? 26 : 31
+    /// The fewer the words, the larger he stands.
+    private func globe(_ words: String) -> CGFloat {
+        if typeSize.isAccessibilitySize || photo != nil || turn.fixed != nil { return 84 }
+        if words.count <= 18 { return slim ? 112 : 160 }
+        return words.count <= 46 ? 104 : 92
     }
 
-    @ViewBuilder
     private var says: some View {
-        let words = sentence
-        if !words.isEmpty || hint != nil {
+        let words = question?.text ?? sentence
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
+            OrbiSeat(size: globe(words))
             VStack(alignment: .leading, spacing: 5) {
-                if !words.isEmpty {
-                    Text(words).font(FATypography.display(size(words), relativeTo: .title)).lineSpacing(3)
+                if let question {
+                    OrbiQuestion(asks: question, before: turn.words?.say)
+                } else if !words.isEmpty {
+                    Text(words).font(FATypography.display(words.count > 90 ? 20 : 23, relativeTo: .title2)).lineSpacing(2)
                         .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(words)"))
                 }
                 if let hint { Text(hint).font(FATypography.sans(14.5, relativeTo: .footnote)) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(inks.ink)
-            .modifier(CheckinHush(paint: paint))
         }
+        .foregroundStyle(inks.ink)
+        .modifier(CheckinHush(paint: paint))
+        .padding(.leading, -6)
     }
 }
 

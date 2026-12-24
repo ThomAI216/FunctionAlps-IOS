@@ -387,7 +387,7 @@ what needs a screen opens over him. iOS only, no Expo counterpart. Detail: `docs
 SwiftUI and AVFoundation, the pure parts run; the camera, the microphone and the look wait for a phone.
 
 ### Things used inside Orbi (2026-12-24, after build 93)
-Breathing, guided rests, videos, articles, workouts, exercises, recipes and the bank's cards unfold inside the conversation; the globe is larger at the upper edge and waits in the lower right corner
+Breathing, guided rests, videos, articles, workouts, exercises, recipes and the bank's cards unfold inside the conversation; the globe waits in the lower right corner
 meanwhile. iOS only, no Expo counterpart. Detail: `docs/orbi.md` → "The page". Written without a Mac: checked against stubs of the frameworks. **To try on a phone:** the microphone opening while a video
 plays (ours, then YouTube's), the sound coming back after, a call meanwhile, the globe's way to the corner.
 
