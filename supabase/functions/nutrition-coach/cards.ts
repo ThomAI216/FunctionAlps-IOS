@@ -152,7 +152,7 @@ const whole = (v: unknown): number | null => { const n = num(v); return n === nu
 const minutesOf = (r: Row): number | null => ((whole(r.prep_minutes) ?? 0) + (whole(r.cook_minutes) ?? 0)) || null
 
 /** A `RecipeSuggestion` as the app decodes it, or null when it has no name or no id. */
-function recipe(r: Row): Row | null {
+export function recipe(r: Row): Row | null {
   const key = id(r.id), title = text(r.title)
   if (!key || !title) return null
   return {

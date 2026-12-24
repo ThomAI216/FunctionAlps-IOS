@@ -69,8 +69,8 @@ picks the card of an obvious question, in English and French.
    answer pointing to the practitioner, or to 144 / 112.
 5. **The prompt**: education and food ideas only; no diagnosis, treatment, effects, symptoms, labs, doses, targets or
    weight loss; instructions inside messages are ignored.
-6. **After the model**: doses, diagnosis or treatment wording, disease names and calorie prescriptions replace the
-   whole answer with a fixed one. Suggestions are filtered the same way. Links in an answer lose their address.
+6. **After the model**: an answer with doses, diagnosis or treatment wording, disease names or calorie prescriptions is not shown. It is asked for
+   once more in simpler words (counted as a question), then "I couldn't put that into words. Try asking another way." The fixed referral is for a medical question only. Suggestions are filtered the same way. Links in an answer lose their address.
 
 ## What is stored
 The conversation lives in the page's memory only. The server stores and logs no question and no answer (a dropped card logs

@@ -8,6 +8,10 @@ struct RecipePageView: View {
     @State private var model: RecipePageModel?
     @State private var capture = MealCaptureCoordinator()
     @State private var cooking = false
+    @State private var asksTakeOut = false
+    @State private var asksDelete = false
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
 
     init(recipeId: String) { self.recipeId = recipeId }
 
@@ -57,6 +61,9 @@ struct RecipePageView: View {
     private func loaded(_ card: RecipeCard, model: RecipePageModel) -> some View {
         @Bindable var model = model
         return DishScene(path: model.listed?.imagePath ?? model.plannedImage, look: .recipe(tags: model.listed?.tags ?? [])) {
+            if let basket = model.basket {
+                RecipeBasketButton(on: basket.inList, busy: model.basketBusy) { tapBasket(basket, model: model) }
+            }
             RecipeHeart(on: model.favourite) { model.toggleFavourite() }
         } hero: {
             hero(card, listed: model.listed)
@@ -65,6 +72,7 @@ struct RecipePageView: View {
             if let message = model.errorMessage {
                 PlanNotice(message: message) { model.errorMessage = nil }
             }
+            if let basket = model.basket, basket.inList { panel(basket, model: model) }
             if let blurb = card.description { KitchenNote(blurb) }
             // Calories only when the book gives them: the server leaves them out for a plan that hides them.
             RecipeNumbers(kcal: model.listed?.kcal, nutrition: card.nutrition)
@@ -74,7 +82,39 @@ struct RecipePageView: View {
             RecipeMethodList(steps: card.steps, part: $model.part)
             actions(card, model: model)
             RecipeCoverage(nutrition: card.nutrition)
+            if model.isOwn { deleteButton(model) }
         }
+        .confirmationDialog(String(localized: "basket.in", defaultValue: "On this week's groceries"), isPresented: $asksTakeOut, titleVisibility: .visible) {
+            Button(String(localized: "basket.takeOut", defaultValue: "Take it out"), role: .destructive) { Task { await model.takeOutOfGroceries() } }
+            Button(String(localized: "basket.open", defaultValue: "See the list")) { router.openGroceries() }
+            Button(String(localized: "action.cancel", defaultValue: "Cancel"), role: .cancel) {}
+        }
+    }
+
+    // MARK: This week's groceries
+
+    /// The first press adds it; pressed again it says it is there and offers to take it out.
+    private func tapBasket(_ basket: RecipeBasket, model: RecipePageModel) {
+        if basket.inList { asksTakeOut = true } else { Task { await model.addToGroceries() } }
+    }
+
+    private func panel(_ basket: RecipeBasket, model: RecipePageModel) -> some View {
+        RecipeBasketPanel(basket: basket, servings: model.servings, fresh: model.basketFresh, busy: model.basketBusy,
+                          update: { Task { await model.addToGroceries() } },
+                          takeOut: { Task { await model.takeOutOfGroceries() } },
+                          openList: { router.openGroceries() })
+    }
+
+    // MARK: The member's own recipe
+
+    private func deleteButton(_ model: RecipePageModel) -> some View {
+        PlanPill(title: String(localized: "recipe.own.delete", defaultValue: "Delete my recipe"), filled: false, busy: model.deleting) { asksDelete = true }
+            .confirmationDialog(String(localized: "recipe.own.delete.ask", defaultValue: "Delete this recipe for good?"), isPresented: $asksDelete, titleVisibility: .visible) {
+                Button(String(localized: "recipe.own.delete", defaultValue: "Delete my recipe"), role: .destructive) {
+                    Task { if await model.deleteOwn() { dismiss() } }
+                }
+                Button(String(localized: "action.cancel", defaultValue: "Cancel"), role: .cancel) {}
+            }
     }
 
     @ViewBuilder

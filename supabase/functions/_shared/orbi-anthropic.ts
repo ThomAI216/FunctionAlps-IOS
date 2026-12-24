@@ -39,6 +39,25 @@ export async function claudeFor(db: unknown, userId: string | null | undefined):
   }
 }
 
+/**
+ * May the model also see THIS member's kitchen: what is at home, the food money, the plan's dishes, the household, and a photo of a fridge or a
+ * supplement? The text v1 names what they say, check-in answers, meals, drinks, supplements, actions, the day, and photos of menus or meals, nothing
+ * else. The secret ORBI_KITCHEN_CONSENT lists the versions that name the kitchen (none today); the member must have accepted one of them. Anything
+ * unclear is a no: the cards still work, filled by code, and an unnamed photo is looked at by Infomaniak.
+ */
+export async function mayShowKitchen(db: unknown, userId: string | null | undefined): Promise<boolean> {
+  if (onAnthropic(userId)) return true
+  const versions = (Deno.env.get("ORBI_KITCHEN_CONSENT") ?? "").split(",").map((v) => v.trim()).filter(Boolean)
+  if (!userId || versions.length === 0) return false
+  try {
+    const { data, error } = await (db as Rpc).rpc("member_orbi_consent")
+    const row = (Array.isArray(data) ? data[0] : null) as { version?: unknown; accepted?: unknown } | null
+    return !error && row?.accepted === true && versions.includes(String(row.version))
+  } catch {
+    return false
+  }
+}
+
 export type Turn = { role: "user" | "assistant"; content: string }
 export type OrbiAsk = { name: string; system: string; messages: Turn[]; /** Read with the last message: a JPEG in base64, or an https address. */ images?: string[]; fetch?: typeof fetch; budgetMs?: number }
 

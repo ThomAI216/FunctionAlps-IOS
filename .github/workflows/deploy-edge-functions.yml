@@ -38,8 +38,8 @@ env:
   NO_JWT: 'wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-reconcile push-send checkin-note-summarize legal-page analyze-meal retry-meal-analysis preprocess-meal generate-report generate-periodic-report generate-daily-report'
   WEARABLES: 'wearable-oauth-start wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-vendor-disconnect wearable-reconcile'
   MEALS: 'analyze-meal retry-meal-analysis'
-  # food-day/ also holds what the four others import (life.ts, member.ts, ai.ts, http.ts).
-  FOOD_LIFE: 'food-day food-life-extract menu-scan supplement-identify supplement-research'
+  # food-day/ also holds what the others import (life.ts, member.ts, ai.ts, http.ts).
+  FOOD_LIFE: 'food-day food-life-extract menu-scan kitchen-photo supplement-identify supplement-research'
   # Reads labels and units with supplement-identify/, and writes its email with _shared/email.ts. verify_jwt stays on.
   SUPPLEMENT_RESEARCH: 'supplement-research'
   # delete-account (GDPR erasure, moved here from FunctionAlps-APP on 2026-11-13) is deliberately NOT in NO_JWT:

@@ -18,6 +18,10 @@ struct ConsentsView: View {
     @State private var showOrbi = false
     @State private var orbiBusy = false
     @State private var orbiProblem: String?
+    /// "Photos of your kitchen": the same, asked on the kitchen's photo page.
+    @State private var showKitchen = false
+    @State private var kitchenBusy = false
+    @State private var kitchenProblem: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -44,6 +48,7 @@ struct ConsentsView: View {
         .task { await load() }
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
         .sheet(isPresented: $showOrbi) { orbiSheet }
+        .sheet(isPresented: $showKitchen) { kitchenSheet }
         .confirmationDialog(
             String(localized: "consents.confirm.title", defaultValue: "Withdraw this consent?"),
             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
@@ -83,9 +88,11 @@ struct ConsentsView: View {
             if !groups.core.isEmpty { label(String(localized: "consents.core", defaultValue: "Required to use the app")) }
             ForEach(groups.core) { row in consentRow(row) }
             let others = orbi == nil ? groups.optional : groups.optional.filter { $0.consentKey != OrbiConsent.key }
-            if !others.isEmpty || orbi != nil { label(String(localized: "consents.optional", defaultValue: "Optional — change these freely")) }
+            let kitchen = dependencies.foodLife.photosOn == true ? dependencies.foodLife.photoConsent : nil
+            if !others.isEmpty || orbi != nil || kitchen != nil { label(String(localized: "consents.optional", defaultValue: "Optional — change these freely")) }
             ForEach(others) { row in consentRow(row) }
             if let orbi { orbiRow(orbi) }
+            if let kitchen { kitchenRow(kitchen) }
             if !bundle.notices.isEmpty { label(String(localized: "consents.notices", defaultValue: "For information — nothing to agree to")) }
             ForEach(bundle.notices) { n in noticeRow(n) }
         }
@@ -112,6 +119,43 @@ struct ConsentsView: View {
             }
             .buttonStyle(.plain)
             PlanRule()
+        }
+    }
+
+    @ViewBuilder
+    private var kitchenSheet: some View {
+        if let row = dependencies.foodLife.photoConsent {
+            KitchenPhotoConsentView(row: row, busy: kitchenBusy, problem: kitchenProblem) { granted in
+                // "Not now" without a yes before it changes nothing.
+                if granted || row.accepted { Task { await chooseKitchen(granted) } } else { showKitchen = false }
+            }
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func kitchenRow(_ row: KitchenPhotoConsent) -> some View {
+        let state = row.accepted ? String(localized: "consents.accepted", defaultValue: "Accepted") : String(localized: "consents.notAccepted", defaultValue: "Not accepted")
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                kitchenProblem = nil
+                showKitchen = true
+            } label: {
+                titleBlock(row.title, sub: state + " · " + row.version, open: false)
+            }
+            .buttonStyle(.plain)
+            PlanRule()
+        }
+    }
+
+    private func chooseKitchen(_ granted: Bool) async {
+        kitchenBusy = true
+        kitchenProblem = nil
+        defer { kitchenBusy = false }
+        do {
+            try await dependencies.foodLife.choosePhotos(granted, channel: "app_privacy")
+            showKitchen = false
+        } catch {
+            kitchenProblem = String(localized: "consents.saveError", defaultValue: "We couldn’t save that change. Nothing was altered — check your connection and try again.")
         }
     }
 
@@ -263,6 +307,8 @@ struct ConsentsView: View {
         loadError = false
         do { bundle = try await dependencies.account.consents() } catch { bundle = nil; loadError = true }
         orbi = try? await dependencies.account.orbiConsent()
+        await dependencies.foodLife.learnPhotos()
+        if dependencies.foodLife.photosOn == true { try? await dependencies.foodLife.loadPhotoConsent() }
     }
 
     /// Every write re-reads afterwards rather than patching local state.

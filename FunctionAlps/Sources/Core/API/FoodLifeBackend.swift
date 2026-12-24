@@ -19,12 +19,16 @@ protocol FoodLifeBackend: Sendable {
     func addToPantry(_ drafts: [PantryDraft]) async throws -> Pantry
     /// Nil keeps a value; `finished` takes the item away.
     func updatePantryItem(id: String, grams: Double?, portions: Double?, place: PantryItem.Place?, finished: Bool) async throws -> Pantry
-    /// The ticked lines of this grocery week go into the pantry, each once.
-    func stockPantry(planId: String, periodStart: String) async throws -> Pantry
+    /// The ticked lines of this grocery week go into the pantry, each once. Both nil = the list of a member without a plan.
+    func stockPantry(planId: String?, periodStart: String?) async throws -> Pantry
     /// Cooked `portions`, of which `kept` go to the fridge or freezer: takes the ingredients off, adds the dish.
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws -> Pantry
     /// The plan week's list for this household, less what is at home. Same shape as `groceryList()`.
     func homeGroceries() async throws -> GroceryList
+    /// One line of the member's own on this plan week's list (`member_grocery_state`, as the web's "+ Add an item"). Answers its id.
+    func addGroceryItem(patientId: String, planId: String, periodStart: String, label: String, qty: String?) async throws -> String
+    /// Takes one of the member's own lines off again; never a line of the plan.
+    func removeGroceryItem(id: String) async throws
 
     func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion]
     func setRecipeFavourite(id: String, on: Bool) async throws
@@ -50,9 +54,11 @@ extension FoodLifeBackend {
     func pantry() async throws -> Pantry { .empty }
     func addToPantry(_ drafts: [PantryDraft]) async throws -> Pantry { throw absent() }
     func updatePantryItem(id: String, grams: Double?, portions: Double?, place: PantryItem.Place?, finished: Bool) async throws -> Pantry { throw absent() }
-    func stockPantry(planId: String, periodStart: String) async throws -> Pantry { throw absent() }
+    func stockPantry(planId: String?, periodStart: String?) async throws -> Pantry { throw absent() }
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws -> Pantry { throw absent() }
     func homeGroceries() async throws -> GroceryList { .empty }
+    func addGroceryItem(patientId: String, planId: String, periodStart: String, label: String, qty: String?) async throws -> String { throw absent() }
+    func removeGroceryItem(id: String) async throws { throw absent() }
     func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] { [] }
     func setRecipeFavourite(id: String, on: Bool) async throws { throw absent() }
     func foodBudget() async throws -> FoodBudgetWeek { throw absent() }

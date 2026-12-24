@@ -42,7 +42,7 @@ extension OrbiModel {
             let now = try await today()
             let base = written.map { $0.entry.removed(from: now.day) } ?? now.day
             guard let next = entry.added(to: base) else {
-                refuse(ref, key: key, String(localized: "orbi.day.full", defaultValue: "Today is already full. Take something off on your day page."))
+                refuse(ref, key: key, String(localized: "orbi.day.full", defaultValue: "Today is already full. Tell me what to take off."))
                 return
             }
             if next != now.day {

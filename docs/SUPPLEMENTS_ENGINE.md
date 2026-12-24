@@ -78,3 +78,9 @@ Web search $10 per 1,000 searches, plus tokens. One new product ≈ 3 to 5 searc
 - **Refusing a product** makes it `deprecated`: gone for every member, and never searched again.
 - **`p_id`** of `staff_supplement_decide` is text: a uuid, or the key of a timing. Corrections made while approving a product reach the members who hold what the machine had read, never what they read or wrote themselves.
 - **Learning** counts active own supplements ticked at that moment in the last 28 days, without the demo clinic.
+
+## The 50 first cards (2026-12-23)
+Approved by delegation: Thomas asked for all of them to be approved without reading each. Before that, an AI pass compared the 78 PubMed
+citations with PubMed (title, year, DOI, no retraction), added 17 cautions from official pages, and took valerian's hours away, as its
+study followed a marker in the blood and not an effect. `supplement_decisions.note` says so on each row. Any card can be decided again in the
+clinical dashboard (`/substances/review`). Differences from the first seed: `supabase/seed/supplement_timings_review.sql`.

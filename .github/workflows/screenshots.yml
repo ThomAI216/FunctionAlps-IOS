@@ -27,7 +27,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -96,6 +96,8 @@ jobs:
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
           # "[widget-screens]": only the Home Screen widgets, and the pages they open.
           ONLY_WIDGETS: ${{ contains(github.event.head_commit.message, '[widget-screens]') && '1' || '0' }}
+          # "[kitchen-screens]": the plan, the groceries, the kitchen and the recipes.
+          ONLY_KITCHEN: ${{ contains(github.event.head_commit.message, '[kitchen-screens]') && '1' || '0' }}
           # "[workout-screens]": only the workout pages, the shortest set.
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
@@ -154,6 +156,26 @@ jobs:
             shootfr w-app-orbi-fr orbi-ask 12
             shootfr w-app-supplements-fr orbi-supplements 12
             shootfr w-talk-over-fr talk-over 12
+            ls -la shots; exit 0
+          fi
+          if [ "$ONLY_KITCHEN" = "1" ]; then
+            shoot k01-food food 16
+            shoot k02-food-bottom food-bottom 18
+            shootfr k02-food-bottom-fr food-bottom 18
+            shoot k03-plan food-plan 16
+            shoot k04-groceries food-groceries 16
+            shootfr k04-groceries-fr food-groceries 16
+            PAGE=life/pantry shoot k05-pantry nutrition-page 15
+            PAGE=life/pantry BOTTOM=1 shoot k05-pantry-bottom nutrition-page 16
+            PAGE=life/recipes shoot k06-recipes nutrition-page 15
+            PAGE=life/recipes BOTTOM=1 shoot k06-recipes-bottom nutrition-page 16
+            PAGE=recipe/r-bowl shoot k07-recipe nutrition-page 15
+            PAGE=recipe/r-bowl shootfr k07-recipe-fr nutrition-page 15
+            PAGE="life/fridge?ask=1" shootfr k08-consent-fr nutrition-page 15
+            PAGE=life/fridge shoot k09-fridge-check nutrition-page 15
+            PAGE=life/fridge BOTTOM=1 shootfr k09-fridge-check-bottom-fr nutrition-page 16
+            PAGE=life/recipe-photo shoot k10-recipe-check nutrition-page 15
+            PAGE=life/recipe-photo BOTTOM=1 shoot k10-recipe-check-bottom nutrition-page 16
             ls -la shots; exit 0
           fi
           if [ "$ONLY_FOOD" = "1" ]; then
@@ -247,6 +269,8 @@ jobs:
             PAGE=life/pantry shoot l14-pantry nutrition-page 11
             PAGE=life/recipes shoot l15-recipes nutrition-page 11
             PAGE=recipe/r-bowl shoot l16-recipe nutrition-page 11
+            PAGE=life/fridge shoot l21-fridge-check nutrition-page 11
+            PAGE=life/recipe-photo shoot l22-recipe-check nutrition-page 11
             PAGE=group/fatty_acids shoot l17-omegas nutrition-page 14
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
             PAGE=life/drinks shoot l19-drinks nutrition-page 12
@@ -270,6 +294,7 @@ jobs:
             PAGE=life/rhythm BOTTOM=1 shoot m-life-rhythm nutrition-page 12
             PAGE=life/budget BOTTOM=1 shoot m-life-budget nutrition-page 12
             PAGE=life/pantry BOTTOM=1 shoot m-life-pantry nutrition-page 12
+            PAGE=life/fridge BOTTOM=1 shoot m-fridge-check nutrition-page 12
             PAGE=recipe/r-bowl BOTTOM=1 shoot m-recipe-r-bowl nutrition-page 12
             PAGE=micros BOTTOM=1 shoot m-micros nutrition-page 12
             PAGE=group/minerals BOTTOM=1 shoot m-group-minerals nutrition-page 12
@@ -352,6 +377,20 @@ jobs:
           shootfr 00o4-orbi-ache-fr orbi-ache 14
           shoot 00o5-orbi-offers orbi-offers 14
           shootfr 00o5-orbi-offers-fr orbi-offers 14
+          shootfr 00o7a-orbi-listening-fr orbi-listening 14
+          shootfr 00o7b-orbi-many-fr orbi-many 14
+          shootfr 00o7c-orbi-photo-fr orbi-photo 14
+          shootfr 00o7d-orbi-menu-fr orbi-menu 14
+          shootfr 00o7e-orbi-kitchen-fr orbi-kitchen 14
+          shootfr 00o7f-orbi-shopping-fr orbi-shopping 14
+          shootfr 00o7g-orbi-shopping-left-fr orbi-shopping-left 14
+          shootfr 00o7h-orbi-workout-fr orbi-workout 14
+          shootfr 00o7i-orbi-answer-fr orbi-answer 14
+          shootfr 00o7j-orbi-checkin-fr orbi-checkin 14
+          shootfr 00o7k-orbi-checkin-done-fr orbi-checkin-done 14
+          shootfr 00o7l-orbi-message-fr orbi-message 14
+          shootfr 00o7m-orbi-days-fr orbi-days 14
+          shootfr 00o7n-orbi-history-fr orbi-history 14
           shoot 00o6-orbi-choice orbi-choice 14
           shootfr 00o6-orbi-choice-fr orbi-choice 14
           shoot 00g3-morning-rest morning-bottom 13

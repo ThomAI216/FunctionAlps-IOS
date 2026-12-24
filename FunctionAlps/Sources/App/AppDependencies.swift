@@ -149,6 +149,7 @@ final class AppDependencies {
             await walks.reset()
             await drinks.reset()
             await YourDayWriter.clear()
+            OrbiLogStore.shared.clear()
             CoachFeature.orbiAnswered(false)
             await widgets.clear()
             await AppDelegate.sessionEnded()

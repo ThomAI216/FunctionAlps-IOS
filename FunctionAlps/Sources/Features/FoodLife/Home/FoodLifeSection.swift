@@ -1,20 +1,18 @@
 import SwiftUI
 
-/// The kitchen and the recipes on the food tab, one line each in a glass pane.
+/// The kitchen on the food tab as one big card, and the recipes under it in a glass pane.
 struct FoodLifeSection: View {
     let life: FoodLifeService
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             FuelHeading(String(localized: "food.kitchen.title", defaultValue: "In your kitchen"))
-            VStack(spacing: 4) {
-                KitchenLink(title: String(localized: "pantry.title", defaultValue: "At home"), line: pantryLine, route: .foodLife(.pantry))
-                PlanHairline()
-                KitchenLink(title: String(localized: "recipes.title", defaultValue: "Recipes"), line: recipesLine, route: .foodLife(.recipes))
-            }
-            .padding(.horizontal, 18).padding(.vertical, 6)
-            .groundPane()
+            KitchenCard(line: pantryLine)
+            KitchenLink(title: String(localized: "recipes.title", defaultValue: "Recipes"), line: recipesLine, route: .foodLife(.recipes))
+                .padding(.horizontal, 18).padding(.vertical, 6)
+                .groundPane()
         }
+        .task { await life.learnPhotos() }
     }
 
     private var pantryLine: String {

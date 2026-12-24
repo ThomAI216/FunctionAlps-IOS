@@ -39,6 +39,8 @@ final class LiveSpeech {
     private var limit: Task<Void, Never>?
     /// Bumped by `cancel()`, so a start still waiting does not open the microphone.
     private var token = 0
+    /// What is still being heard goes nowhere (`drop`).
+    private var dropped = false
 
     init(recorder: SpeechDictation, breath: Duration = LiveSpeech.breath, silence: Duration = LiveSpeech.silence,
          askMicrophone: @escaping @Sendable () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
@@ -85,6 +87,21 @@ final class LiveSpeech {
         stop()
     }
 
+    /// "Erase": the microphone closes, and nothing of this talk is written down or sent.
+    func drop() {
+        token += 1
+        preparing = false
+        problem = nil
+        text = SpokenText()
+        if recorder.listening { recorder.cancel(); return }
+        guard live, let listener else { return }
+        dropped = true
+        live = false
+        finishing = true
+        rest(false)
+        Task { await listener.stop() }
+    }
+
     private func start() async {
         problem = nil
         preparing = true
@@ -125,7 +142,7 @@ final class LiveSpeech {
     private func follow(_ words: AsyncThrowingStream<Heard, any Error>) async {
         var failed = false
         do {
-            for try await heard in words {
+            for try await heard in words where !dropped {
                 let before = text.all
                 text.take(heard)
                 guard text.all != before else { continue }
@@ -144,6 +161,7 @@ final class LiveSpeech {
         live = false
         finishing = false
         listener = nil
+        if dropped { dropped = false; text = SpokenText(); return }
         // The phone could not after all, and nothing was lost yet: the recording takes over.
         if failed, cutShort, text.all.isEmpty { record(); return }
         if text.all.isEmpty { problem = String(localized: "food.voice.empty", defaultValue: "No speech detected · try again.") }

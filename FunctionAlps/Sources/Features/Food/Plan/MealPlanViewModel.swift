@@ -49,6 +49,8 @@ final class MealPlanViewModel {
     /// The ticked groceries were just put in the kitchen.
     private(set) var putAway = false
     private(set) var puttingAway = false
+    /// The added recipe on its way out of the list.
+    private(set) var takingOut: String?
     /// Portions cooked for a shared meal, as the stepper shows them before they are saved.
     private(set) var portionsDraft: Double?
     @ObservationIgnored private var portionsSave: Task<Void, Never>?
@@ -224,19 +226,29 @@ final class MealPlanViewModel {
         }
     }
 
-    /// The plan week this list belongs to, and something ticked in it.
+    /// Something ticked that the kitchen can take in. A line without a food of the catalogue stays a tick.
     func canPutAway(_ list: GroceryList) -> Bool {
-        guard list.planId != nil, list.periodStart != nil else { return false }
-        return list.aisles.contains { $0.items.contains { $0.checked && !$0.have } } || list.custom.contains(where: \.checked)
+        let foods = list.aisles.contains { $0.items.contains { $0.checked && !$0.have } }
+        return foods || list.custom.contains(where: \.checked)
+    }
+
+    /// Takes an added recipe out of the list; the list is read again when the kitchen says it changed.
+    func takeOut(_ extra: GroceryExtra) async {
+        guard takingOut == nil else { return }
+        takingOut = extra.id
+        defer { takingOut = nil }
+        do { _ = try await life.setBasket(extra.recipeId, portions: 0) } catch {
+            await handle(error, context: "groceries.takeOut", keepScreen: true)
+        }
     }
 
     /// Everything ticked goes into the kitchen; the server counts each line once.
     func putAllAway() async {
-        guard let list = groceries.value, let planId = list.planId, let start = list.periodStart, !puttingAway else { return }
+        guard let list = groceries.value, !puttingAway else { return }
         puttingAway = true
         defer { puttingAway = false }
         do {
-            try await life.stock(planId: planId, periodStart: start)
+            try await life.stock(planId: list.planId, periodStart: list.periodStart)
             putAway = true
         } catch {
             await handle(error, context: "groceries.putAway", keepScreen: true)

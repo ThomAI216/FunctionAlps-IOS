@@ -34,6 +34,34 @@ enum OrbiResult: Sendable, Equatable {
     case tips([OrbiTip])
     /// The app's own form about an ache. Its answers stay here: never in the history, never to a model.
     case ache(OrbiAche)
+    /// Recipes from what is at home. Nothing goes on the list or in the plan without a tap.
+    case kitchen(OrbiKitchen)
+    /// `gone` were taken off, `added` came in.
+    case pantry(added: [String], gone: [String])
+    case groceries(added: [String], already: [String])
+    /// Waits for a yes. Nothing takes it back afterwards: there is no such service.
+    case spent(OrbiSpent)
+    /// Waits for a yes.
+    case days(OrbiDays)
+    case short(OrbiShortSession)
+    /// Orbi's own answer, with the articles found for it.
+    case reply(OrbiAnswer, [LibraryArticle])
+    /// What the photo shows; the member says whether it is right.
+    case seen(OrbiSeen)
+    /// The foods the kitchen's service read on it, each to keep or not.
+    case fridge([OrbiFood])
+    case menu(OrbiMenu)
+    /// A shopping list proposed: waits for a yes, and stands with an Undo once it is on the groceries.
+    case shopList(OrbiShopList)
+    /// The list that is there, to tick. `names`: our foods in the member's language, by id.
+    case shopLive(GroceryList, names: [String: String])
+    /// Ticked, taken off, or put away.
+    case shopped(OrbiShop)
+    case household(OrbiHousehold)
+    /// A recipe to follow step by step.
+    case cook(OrbiCook, RecipeCard)
+    /// A recipe read on a photo: kept as their own after a yes.
+    case written(RecipeRead)
 }
 
 /// Orbi's own words of one turn.
@@ -167,17 +195,48 @@ struct OrbiConversation: Sendable, Equatable {
         items[i] = .card(card)
     }
 
+    /// The member changed the words of a message before sending it.
+    mutating func reword(_ ref: String, _ words: String) {
+        guard let i = index(ref), case .card(var card) = items[i] else { return }
+        card.act.words = words
+        items[i] = .card(card)
+    }
+
     /// What the server is told was already done, so "it was hard" completes it instead of adding another.
     var recent: [OrbiRecent] {
         // The ache form is nobody's to complete but the member's.
         allCards.filter { $0.act.type != .discomfort && ($0.state == .done || $0.state == .working || $0.state == .asks) }
             .suffix(Self.recentActs)
-            .map { OrbiRecent(ref: $0.ref, type: $0.act.type.rawValue, about: Self.about($0.act)) }
+            .map { OrbiRecent(ref: $0.ref, type: $0.act.type.rawValue, about: Self.about($0)) }
+    }
+
+    /// For the model: a list that is proposed can still be changed, one that is on the groceries cannot. No food and no dish of it is named.
+    static func about(_ card: OrbiCard) -> String {
+        var list: OrbiShopList?
+        if case .shopping(let shop) = card.act.payload { list = shop.list }
+        if case .shopList(let now) = card.result { list = now }
+        guard let list else { return about(card.act) }
+        let people = list.ask.people.map { ", \($0) people" } ?? ""
+        return (card.state == .asks ? "list proposed, waits for a yes" : "list put on the groceries") + ": from \(list.ask.from), \(list.ask.days) days" + people
     }
 
     static func about(_ act: OrbiAct) -> String {
-        let parts: [String?] = [act.words, act.name, act.kind, act.id, act.slot, act.at, act.minutes.map { "\($0) min" }, act.effort, act.page, act.query, act.of]
+        let parts: [String?] = [act.words, act.name, act.kind, act.id, act.slot, act.at, act.minutes.map { "\($0) min" }, act.effort, act.page, act.query, act.of, titles(act)]
         return String(parts.compactMap { $0 }.joined(separator: ", ").prefix(120))
+    }
+
+    /// So that "the second one" can be found again: recipes and dishes by name. What is at home, money and a photo's foods are never named here.
+    private static func titles(_ act: OrbiAct) -> String? {
+        switch act.payload {
+        case .kitchen(let kitchen): kitchen.recipes.map(\.card.title).joined(separator: "; ")
+        case .menu(let menu): menu.picks.map(\.dish.name).joined(separator: "; ")
+        case .short(let short): "\(short.minutes) min"
+        case .days(let days): "\(days.kind.rawValue) \(days.from)"
+        case .shopping(let shop): shop.step.rawValue
+        case .cook(let cook): cook.title
+        case .mealFix(let fix): fix.name
+        default: nil
+        }
     }
 
     /// The turns before what the member says now.
@@ -187,7 +246,10 @@ struct OrbiConversation: Sendable, Equatable {
             switch item {
             case .member(_, let text, false): turns.append(OrbiTurn(role: "member", text: String(text.prefix(600))))
             case .orbi(_, let words): turns.append(OrbiTurn(role: "orbi", text: [words.say, words.ask].compactMap { $0 }.joined(separator: " ")))
-            case .member, .fixed, .card: break
+            case .card(let card):
+                // His own answer is part of what was said.
+                if case .answer(let answer) = card.act.payload { turns.append(OrbiTurn(role: "orbi", text: String(answer.words.prefix(600)))) }
+            case .member, .fixed: break
             }
         }
         if case .member(_, _, false) = items.last, !turns.isEmpty { turns.removeLast() }

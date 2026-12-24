@@ -375,6 +375,12 @@ One conversation over the app: what the member says becomes a large card each (m
 question, offers, the ache form, photo). iOS only; no web or Expo counterpart. Detail and limits: `docs/orbi.md` → "The app". Written on
 Windows/Linux without a compiler: CI is its first build.
 
+### Orbi's page (2026-12-24, approved pictures, then the owner's corrections of the evening)
+On Home's living ground of the hour, one globe that goes from place to place; the opening with things to try, the listening with its words in
+colour, cards on the deep ground of their kind worked by touch, a camera inside, a shopping list, the last 24 hours. Nothing is done on another page:
+what needs a screen opens over him. iOS only, no Expo counterpart. Detail: `docs/orbi.md` → "The page". Written without a Mac: checked against stubs of
+SwiftUI and AVFoundation, the pure parts run; the camera, the microphone and the look wait for a phone.
+
 ### Orbi's globe (2026-12-23)
 While he listens and thinks, Orbi's globe takes the states of the website's orb (connected dots, Rubik's cube, wave) in place of the halo and
 rings: `OrbiGlobe`, `OrbiMood`, `OrbiMoodGlobe`. iOS only, no Expo counterpart. Detail: `docs/orbi.md` → "The globe". Written without a
@@ -393,5 +399,12 @@ compiler: CI is its first build. To check on a real iPhone: the voice's effect o
 - **First page** (`LibraryView`): on the dark green living ground; the reading of today (`LibraryReading.lead`: today's first unread read on the track; else the next one to read), "Your tracks" (personal tracks, what the practice sent, priority tracks), the Foundation Track's days, the reads tied to habits, one workout and the way to all, the videos, the themes. Search opens from the button beside the title; results stand on a cream sheet.
 - **Track page** (`TrackView`, `TrackLessonPath`): the lessons as a path. What is open is still `LibraryLogic.lessonAccess` (the sequential gate stays off).
 - **Article page** (`ReaderView`, `CoverPage` style `.melt`): the picture melts into the cream. Reading time is the practice's `minutes:N`, else counted at 200 words a minute.
-- **The same covers** on Home's reading card, the track's day, the About pages, an action's linked reading, a habit's reads and the care plan's reading. An action's photo shows for movement only; a resource card's picture only when it is a visual or has a description. Orbi's article cards still use `LibraryTopicArt`.
+- **The same covers** on Home's reading card, the track's day, the About pages, an action's linked reading, a habit's reads and the care plan's reading. An action's photo shows for movement only; a resource card's picture only when it is a visual or has a description. Orbi's reads are on the same covers since 2026-12-24. 
 - Showcase: `library`, `library-track` (new), `library-read`, `library-locked`, `library-search`.
+
+
+## The kitchen card, photos of the kitchen and of recipes, a recipe on the groceries (2026-12-23, owner; new in iOS, no Expo counterpart)
+
+- **The kitchen** (`KitchenGround`, `FridgeScene`): `Media/kitchen.webp`, darkened by a multiplied green so white words keep 5:1 anywhere, drifting slowly, with an open fridge in fine white lines in front. It is the card on the Food page (`KitchenCard`) and the top of "At home".
+- **Photos** (`Features/FoodLife/Kitchen`): `functionalps://nutrition/life/fridge` and `life/recipe-photo`. The recorded consent (`KitchenPhotoConsentView`, also in Profile, Consents), one to three photos, the list to check, then saved. Server: `kitchen-photo`, off until `KITCHEN_PHOTO_ENABLED`; until then the photo buttons do not show.
+- **The cart** on the recipe page (`RecipeBasketViews`) and "Recipes you added" on the groceries, also without a plan. Rules and shapes: `docs/FOOD_LIFE.md`.

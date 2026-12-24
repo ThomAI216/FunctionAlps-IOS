@@ -8,49 +8,112 @@ talks or types; each thing they said is done at once and becomes a large card in
 **Opening it to every member** (the owner's go of 2026-12-23) is two steps, in this order, on his approval of the text: 1. `review_status =
 'approved'` with `approved_by`/`approved_at` on both rows of `consent_definitions` `orbi_claude` v1; 2. the secret `ORBI_OPEN=true`. Then each
 member is asked once: yes = Orbi, on Claude (`claudeFor`, read on every request, so a withdrawal counts at once); no or nothing = the check-in
-talk as before. Infomaniak answers only when Claude cannot. 60 messages a day
-per member (`member_ai_take('orbi')`), 1000 AI calls a day for everybody together. To close it again: remove `ORBI_OPEN`.
+talk as before. Infomaniak answers only when Claude cannot. 60 calls a day
+per member (`member_ai_take('orbi')`; most messages take one, see "Calls"), 1000 AI calls a day for everybody together. To close it again: remove `ORBI_OPEN`.
+
+What he can do, section by section, and how acts go together: **`docs/orbi-capabilities.md`**.
 
 ## `supabase/functions/orbi`
-Request (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}],
-actions: [{id, name}], supplements: [{id, name}], workouts, exercises, articles, bank (same shape, at most 120 each), recent: [{ref, type, about}]}`. `menu` = the check-in's (`checkin-extract`).
-`recent` = the acts already done in this conversation, under the phone's own refs.
-Reply: `{say, ask, acts, fixed, referral}`. `referral` true = they asked for a diagnosis, a dose, a treatment or a reading: `say` is the fixed
-sentence, the phone adds "Write to your practitioner". `fixed` = `{kind: "emergency"|"referral", answer}` and nothing else (words that need a person; no model).
-403 `consent_required`/`ai_off`, 422 `unreadable`, 503 `unavailable`.
+`input` (bounds, closed lists) · `inside` (the rule below) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
+(completes an act from the member's data) · `photo` · `say` (what a sentence must pass) · `orbi` (the turn).
+
+**Request** (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}], actions, supplements, workouts, exercises,
+articles, bank (same shape, at most 120 each), recent: [{ref, type, about}], acts_version: 2, image?, photo_of?, kitchen_seen?, proposal?, recount?}`.
+- `menu` = the check-in's (`checkin-extract`). `recent` = the acts already done in this conversation, under the phone's own refs.
+- `acts_version` 2 = this build knows the acts marked ★. Without it the nearest older act comes instead (`kitchen` → `recipes`), and an answer inside `say`.
+- `image` = a JPEG in base64, 6 MB at most; `text` may then be empty. `photo_of: "menu"` = the member said it is a menu: it is read. Else Orbi only says what it is.
+- `proposal: {ref, ask, picks: [{id, date, slot}]}` = the shopping list that waits for a yes. `recount: true` = it was changed by touch: `text` is empty, no model is asked, the reply holds the new list.
+- `kitchen_seen: [{name, food_item_id?}]` = foods the kitchen's service read on a photo: they count as being at home for this question.
+
+**Reply**: `{say, ask, acts, fixed, referral, looked}`. `referral` true = they asked for a diagnosis, a dose, a treatment or a reading: `say` is the fixed
+sentence, the phone adds "Write to your practitioner", and no answer, recipe or exercise comes with it. `fixed` = `{kind: "emergency"|"referral", answer}` and nothing
+else (words that need a person; no model). `looked` = what was read for it (names of the reads).
+400 `bad_request`, 403 `consent_required`/`choice_required`/`ai_off`, 413 `too_large`, 422 `unreadable`, 429 `daily_limit`, 503 `unavailable`.
 
 | `type` | fields (absent = not said) | the phone does |
 |---|---|---|
 | `meal` | `slot`, `at`, `words` | logs the meal and analyses it live |
-| `drink` | `id`, `ml`, `count`, `at` | logs the drink |
+| `drink` | `id`, or `name` when it is not in the catalogue, `ml`, `count`, `at` | logs the drink |
 | `workout` | `kind` (strength, endurance, intervals, match, yoga, mobility, walk, snack), `name`, `minutes`, `at`, `effort` | puts it in today |
 | `moment` | `kind` (breath, mindful, journal), `minutes`, `at` | puts it in today |
 | `checkin` | `day`, `sliders: [{path, index}]`, `pills: [{path, keys}]` | fills those answers |
 | `supplement`, `action` | `ids` | ticks them |
 | `plan` | `scope` (today, usual), `words` | reads the words with `food-life-extract`, shows the circle, asks for a yes |
-| `question` | `words` | asks `nutrition-coach`, shows its cards |
-| `open` | `page` | opens it |
-| `message` | `words` | a draft; the member sends it |
+| `question` | `words` | a figure: asks `nutrition-coach`, shows its cards |
+| `open` | `page` | opens it, only for somebody who asked to see it |
+| `message` | `words` (lines kept, 900 characters, unsigned) | a letter to read, change and send (`sendLetter`) |
 | `note` | `words` | today's note |
 | `show_workouts` · `show_exercises` · `show_articles` | `ids` | cards that open them |
-| `suggest_actions` | `ids` (the action bank) | cards with "Add" |
+| `suggest_actions` | `ids` (the action bank) | cards with "Add"; only for somebody who wants a habit |
 | `recipes` | `query`, `slot`, `max_minutes`, `prep` | recipe cards |
 | `tips` | `ids` (closed list `TIPS`) | small cards, the app's own approved words |
-| `photo` | `of` (meal, menu, supplement) | a camera button |
+| `photo` | `of` (meal, menu, supplement, fridge, recipe) | a camera button |
 | `discomfort` | `area`, `words` | the fixed script below |
+| ★ `kitchen` | `slot`, `date`, `portions?`, `budget?: {weekly_chf, estimate_chf, spent_chf}` (absent = no amount set), `recipes: [1…3]`: a `RecipeSuggestion` + `uses: [names]`, `missing: [names]`, `reasons: [planned, at_home, budget, after_training, before_training, protein, light, quick]`, `why` (one or two sentences), `plan?: {slot_id, date, recipe_id, title}` (the planned meal it may replace; `recipe_id` = the dish there now) | recipe cards; "Add to my list" (`addMissing`), "Put it in my plan" (`putInPlan`, only with `plan`) |
+| ★ `pantry` | `add?: [{name, en, qty?, grams?, place?}]`, `remove?: [{id, name}]` | writes it at once, Undo |
+| ★ `groceries` | `add: [{name, qty?, grams?, food_item_id?}]` | on the list at once, Undo |
+| ★ `shopping` `do: "make"` | `ref?`, `ask` (sent back as it is), `recipes: [{id, title, date, slot (a meal, or dish), portions, to_add, planned, image_path?, minutes?, chf_per_portion?, asked?, pinned?}]`, `aisles: [{code, label, items: [{id, name, qty?, unit?, buy_count?, buy_label?, approx_pieces?, chf?, staple?, for}]}]`, `own: [{name, qty?, grams?, food_item_id?}]`, `at_home: [name]`, `dropped: [{id, name}]`, `total_chf?`, `not_found: [dish]` | the proposed list, one yes, Undo |
+| ★ `shopping` `do: "yes"` | `ref` | the same as the button |
+| ★ `shopping` `do: "read"` | `left`, `done`, `names: {food id: name}` | the live list, ticked here |
+| ★ `shopping` `do: "tick"`, `"untick"`, `"bought"` | `items: [{target (food, custom, loose), id, name}]`, `not_found?` | does it, Undo |
+| ★ `shopping` `do: "remove"` | `items: [{how (custom, line, recipe, tick), id, name, and what the way back needs}]`, `not_found?` | does it, Undo |
+| ★ `cook` | `recipe_id`, `title`, `portions` | the recipe step by step, on his page |
+| ★ `household` | `adults?`, `children?`, `cook_weekday?`, `cook_weekend?`, `budget_chf?` (for the week) | kept at once, Undo |
+| ★ `meal_fix` | `meal_id`, `name`, `at`, `slot`, `words` | a meal of today logged before, analysed again with the correction; Undo = as it was, never deleted |
+| ★ `spent` | `chf`, `label?` | waits for a yes (no way back afterwards) |
+| ★ `day_change` | `kind` (slept_badly, late_meeting, eating_out, no_time, travelling, guests), `from`, `to` (14 days at most), `at?`, `people?` | waits for a yes, Undo |
+| ★ `workout_short` | `wanted`, `minutes`, `full_minutes`, `session_id`, `entry_id`, `title`, `at?`, `blocks: [{id, name, name_fr, mode, reps, work_sec, sets, full_sets}]` | the shorter session; `shortened()` gives the player its `TrainingSession` |
+| ★ `answer` | `words` (follows `say`, its first sentence), `articles: [slug]`, `moments?: [{kind: wake, meal, caffeine or training, at, name?, minutes?}]` | the answer, today's hours, what to read |
+| ★ `seen` | `of` (meal, menu, supplement, fridge, recipe, other) | asks if that is right, then `confirmPhoto(ref, as:)` |
+| ★ `menu` | `picks: [0…3 {name, price, fit, marks, avoid, why}]`, `dishes` (the whole card, same shape without `why`), `nothing_noted?` | the dishes; `take(dish, ref:)` logs a meal; with `nothing_noted` "tell the restaurant about any allergy" |
 
 `ref` on an act = it completes the one already done ("it was hard" → `{type: "workout", ref, effort: "hard"}`); the phone changes that card.
-The model never writes: it sorts and copies, `orbi.ts` checks every value against what the phone offered, the phone acts as the member.
+The model never writes: it sorts, chooses and words; code checks every value against what the phone offered and fills the rest from the member's data; the phone acts as the member.
 There is no act for a dose, a treatment, a diagnosis, the practitioner's plan or a deletion.
 
+### The rule: everything happens inside him
+`open` is for "show me", "open", "where is" and nothing else: never a page in the place of an act, never "open the page to do it" in a sentence. The model is told; `inside.ts` makes sure: an `open` nobody
+asked for is dropped when Orbi has an act for that page, the groceries are always shown here, an action of the bank comes only to somebody who wants a habit, "faire les courses demain" becomes the list, and a
+sentence that sends them to a page is not shown. What stays a page, and why: `docs/orbi-capabilities.md`.
+
+### Reading, then answering
+The model may answer `{"needs": [names]}`: code reads them **as the member** (row level security, never the service role) and asks again, twice at most. Obvious requests
+are read before the first call (`guessNeeds`). A read that fails or takes 3.5 s is said to be missing, never guessed.
+- **Kitchen** = code. `member_recipes(p_pantry_first)` finds and ranks by what is at home and leaves out what the member must not eat; `kitchen.ts` adds the plan, the money, today's
+  amounts for that meal, the training, the time, and what was just said or seen. The model may choose among those and word `why`; a number that is not on the recipe's line is refused.
+  A main meal "fits the budget" when a portion costs at most 40 % of a day of the week's amount (20 % for breakfast and snacks): the prices are rough, "about" stays.
+- **A shorter session** = code: fewer sets first, then the last blocks whose movement another one works, then the last ones. Order, repetitions, rests stay. Nothing is added.
+- **An answer** that crosses a line is asked for once more in simpler words; then "I couldn't put that into words. Try asking another way." The coach does the same.
+
+### Calls
+| Request | Model calls |
+|---|---|
+| something they did, an obvious question, recipes, a shorter session | 1 |
+| something he has to read first, or an answer said again more simply | 2, never more than 3 |
+| a photo | 1 to say what it is, 1 more for a menu (counted as `menu`, 10 a day); a kitchen is read and counted by its own service |
+
+Each `orbi` call counts one of the 60. The turn stops at 26 s (the phone waits 30). When Claude does not answer, Infomaniak is asked in the same call's time.
+
+### What the model is shown, and the consent
+The accepted text `orbi_claude` v1 names: what they say, check-in answers, meals, drinks, supplements, actions, their day, and photos **of menus or meals**.
+It does **not** name a photo of a fridge, a supplement or a recipe, what is at home, the food money, the plan's dishes or the household. So, for a member on v1:
+- those reads are used by code for the cards and **not shown to Claude** (he is told they were read, not what is in them);
+- a photo nobody has named yet is looked at by **Infomaniak**; only a menu they confirmed goes to Claude;
+- a kitchen photo goes to `kitchen-photo` (OpenAI), which has **its own consent** (`kitchen_photo_ai`). Orbi's yes never stands in for it.
+
+To let Claude see the kitchen: a new version of the text that names it, approved and accepted, then that version in the secret `ORBI_KITCHEN_CONSENT` (`mayShowKitchen`).
+The owner's own account sees everything already. Never shown to any model: calories, a workout's title, a night's hours, anything from a watch.
+
 ## The barriers
-1. **Closed in.** The model has no tool, no database, no address. It sees the lists this member's phone sent, read under their own session (row
-   level security). Nobody else's data can be asked for, whatever the words say. Tests: `orbi/tests/orbi.test.ts`.
-2. **Closed list of acts.** Code drops any act, id, page or value that was not offered. A hidden instruction can at most pick a wrong item.
-3. **Before the model** (`guard.ts`): emergency, self-harm, eating disorder → the fixed answer, no model. Diagnosis, dose, treatment, labs → what
-   they did is still written down, the sentence is the fixed referral.
-4. **After the model**: a sentence that names a condition, a treatment, a dose, or says "nothing serious" is not shown.
-5. **Everything done has Undo; a plan or a message waits for a yes.**
+1. **Closed in.** The model has no tool, no database, no address. It sees the lists this member's phone sent and the reads above, all under their own session. Nobody else's data
+   can be asked for, whatever the words say. Tests: `orbi/tests/`.
+2. **Closed lists** of acts and of reads. Code drops any act, id, page, value or read that is not on them. Words hidden in a recipe's name, a food, a meal or a photo are data:
+   at most they pick a wrong item.
+3. **Before the model** (`guard.ts`): emergency, self-harm, eating disorder → the fixed answer, no model, and a photo sent with them goes nowhere. Diagnosis, dose, treatment, labs →
+   nothing is read, what they did is still written down, the sentence is the fixed referral.
+4. **After the model** (`say.ts`): a sentence that names a condition, a treatment, a dose, or says "nothing serious" is not shown; nor one with an hour, an amount or a price that was
+   neither read nor said.
+5. **Everything done has Undo; a plan, a changed day, money or a message waits for a yes.**
 
 ## An ache ("I have a bit of neck pain")
 CLINICAL `AI_WELLNESS_REGULATORY_ARCHITECTURE` §13-15: no symptom triage, no urgency classification in v1. So no model asks, reads or weighs
@@ -83,20 +146,78 @@ halo around him any more: the globe itself says what he does.
 screenshots); closing returns to the page beneath. Otherwise, and inside the check-in page, everything is as before. The conversation
 lives with the router: opening a page keeps it, the middle button brings it back (30 minutes).
 
-- `Core/Orbi/`: `OrbiModels` (request, reply; unknown acts skipped), `OrbiConversation` (the thread, refs, `recent`, history, folding),
+- `Core/Orbi/`: `OrbiModels` (request, reply; unknown acts skipped), `OrbiPayload` (what the ★ acts carry), `OrbiLog` (the last 24 hours), `OrbiConversation` (the thread, refs, `recent`, history, folding),
   `OrbiDayEntry` (act → today's day), `OrbiTip` (the approved words), `OrbiAche` (the form, its message, the mobility rule).
-- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers) does each act through the existing services; the views draw the cards.
+- `Features/Orbi/`: `OrbiModel` (+Food, +Day, +Body, +Offers, +Kitchen, +Answers, +KitchenPhoto, +Hearing, +Inside, +ShopList, +Home) does each act through the existing services; the
+  views only show it (see "The page").
 - **Undo**: meal (deleted), drink (removed), workout/moment (today as before), check-in (the earlier answers), note, supplement,
-  action, an accepted plan, an added workout or routine. An answer moved by hand on a card is never overwritten.
-- **Plan and message wait**: nothing of a plan is saved before "Yes, change it"; a message only opens in the composer.
+  action, an accepted plan, an added workout or routine, a shopping list put on the week's. An answer moved by hand on a card is never overwritten.
+- **Plan, days, money, a shopping list and a letter wait**: nothing is saved before the yes, and the letter leaves only by its own "Send".
 - **Barriers on the phone**: emergency, self-harm, eating disorder → fixed answer, never sent. An ordinary ache is sent (the server
   answers `discomfort`). The ache form's answers are in no history, no `recent`, no model; only "Send to my team" sends them.
-- Earlier cards fold to one line when the member speaks again.
+- **Everything happens inside him** (owner, 2026-12-24: "tout doit pouvoir se passer à l'intérieur de lui"). No card sends the member to a page to do something. A page opens when they ask to
+  see one (`open`), or by a quiet "see the page" once it is done. What needs a screen of its own opens **over** Orbi and closes back on him: `model.cover` (`OrbiCover`: an article, a
+  supplement's label, cooking ahead, a workout). "Show me my shopping list" shows it here (`readList`).
+- Under a card a key says how an offer stands: `added`, `busy`, `offerErrors`, taken back with `takeOff(key)` (`ref|list|<recipe>`, `ref|plan|<recipe>`, `ref|pantry`, `ref|sent`).
+
+### The page (owner, 2026-12-23 and 24; pictures approved, then two corrections)
+- **Ground**: Home's living ground of the moment he was opened, kept until he closes: light by day, in the evening the night with its stars (`CheckinPaint`, `.livingGround(paint.page)`, as the
+  check-in). Never his own black. Inks come from the ground a piece stands on (`groundInk`): the page's outside a card, white inside one (`OrbiDeepCard` says `.stands(on: .food)`).
+  What opens over him takes `.offGround()`.
+- **One globe** for the whole page (`OrbiSeat`): each part leaves a seat, the globe goes from one to the next. He is large at the opening and while he listens, beside his sentence afterwards.
+- **Opening** (`OrbiOpening`, pure): the greeting of the hour, four things to try (those of the page he was called from first). A tap says it, opens the microphone, or the camera.
+  The microphone may be open already: the opening stays until the first word.
+- **Listening** (`OrbiEar`, pure, on the phone): the words large, those he knows in the colour of their kind, the kind named under them. It says what they speak of, never how it was. Two signals
+  or more = the check-in's squares, filled at each breath by `checkin-extract` (three readings at most, a preview: only Orbi's answer writes). "By hand" = the same squares on their sliders.
+- **A turn** (`OrbiExchange`): what was said, his sentence, then the cards, each on the deep ground of its kind (`OrbiTone`, white words at 4.5 to 1) with its drawing. Several at once = slim cards.
+  Earlier turns fold to one line each and open with a tap; a menu whose dish was taken folds too.
+- **Worked by touch**, on the card: a meal's foods and amounts and "how was it", how many drinks and how much, how long and how hard, each food that came in, until when and for how many, the amount
+  paid, a recipe read for so many, a letter's words. `amend(ref) { $0.count = 3 }` goes the road of "it was three".
+- **Camera** (`OrbiLens`, `OrbiCameraView`): inside the page, one shutter, the photo library second; no permission = said, with Settings, the library still there. Then what he sees, already chosen.
+- **The shopping list** (`OrbiShopping`, a value; `OrbiModel+ShopList`; `OrbiShoppingCard`): a proposal (dishes, lines by aisle, for how many, about what it costs; tick = "I have it", another dish, cheaper,
+  add, remove, one yes "Put it on my list", Undo), then the week's list: what is left to buy, ticked here, and "Put what I bought in my kitchen". See "The shopping list".
+- **Cooking** (`OrbiCookCard`): the foods for so many, then one step at a time. **The home** (`OrbiHouseholdTools`): how many, how much, up and down.
+- **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.
+- Screenshots: `orbi-empty` (the opening), `-listening`, `-cards`, `-many`, `-photo`, `-menu`, `-kitchen`, `-shopping`, `-shopping-left`, `-workout`, `-answer`, `-offers`, `-plan`, `-days`, `-message`,
+  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`. Tests: `Tests/Core/OrbiLookTests.swift`.
+
+- **The last 24 hours** (`OrbiModel.log`, `clearLog()`): on this phone only, in a file unreadable while it is locked and in no backup; an entry goes after 24 hours (when Orbi or the app
+  opens) and all of it at sign-out. Newest first: `log.shown(now:)`. `done[].kind` is the act's name, for the colour. Never in it: a photo, words a barrier stopped, anything of the ache form but
+  "Something in your body". The end of it goes with the first words of a new conversation, eight turns in all.
 - Not done: a meal's time cannot be changed afterwards (its slot and words can); the day talk's own microphone is not closed when a
   link opens Orbi over it.
-- Screenshots: `orbi-empty`, `orbi-cards`, `orbi-plan`, `orbi-ache`, `orbi-offers`. Tests: `Tests/Core/OrbiTests.swift`.
+- Tests of the acts: `Tests/Core/OrbiTests.swift`, `OrbiBrainTests.swift`, `OrbiShopTests.swift`.
 - **Orbi with Claude** (`Core/Orbi/OrbiConsent`, `OrbiConsentView`): Orbi runs on Claude; without a yes there is no Orbi. The probe
   answers `{open, choice}`; the middle button opens Orbi when `open`, or when `choice` and the member has not answered. The page comes
   before the microphone: "I agree, let's start" or "Not now" (recorded as no; Orbi closes, the check-in talk stays). A yes that cannot be
   saved says so and does not open Orbi. The consents page accepts or withdraws later. 403 `choice_required` shows the page.
   Screenshot `orbi-choice` (sample words).
+
+## The shopping list
+Owner, 2026-12-24: "I tried to make the shopping list with Orbi … he told me to open the page … I need everything to happen INSIDE Orbi. No clinician is needed for that."
+Works with or without a meal plan and a practitioner. Picking, merging and counting are code (`shopping.ts`, `foods.ts`); the model only says what is wanted and words the sentence, and is never
+shown the list.
+
+**Making one** (`do: "make"`). What he asks from the words: `from`, `days` (7 at most, from today), `slots`, `people`, `dishes`, `without`, `have`, `add`, `cheap`, `max_minutes`. Then, for each meal: the
+plan's dish when there is one, else the first recipe of `member_recipes` (which leaves out their exclusions by itself) that suits the day, the budget, the time and what is at home, each dish once, none that
+holds a food of `without`. The lines are merged under the food they are bought as, less what the pantry holds, rounded as the groceries round them, by aisle, priced when 60 % of the weight has a price.
+- A **planned** dish is on the plan's own list already: `to_add` is 0, or the difference for more people. `isThere` = nothing to say yes to.
+- **Their own things** (`add`), food or not, stand apart (`own`). A weight goes with its food; "3 bricks" stays in words.
+- **Changed by words**: the phone sends the open list back (`proposal: {ref, ask, picks}`); the act comes with that `ref` and only what changes. The other dishes stay. "Cheaper" or less time chooses again.
+- **Changed by touch**: `changeList(ref, .people(6) | .drop(id) | .keep(id) | .another(dish) | .skip(dish) | .add | .removeOwn | .cheaper)` sends the same with `recount: true`: worked out again **without a
+  model**, not counted. "Make a shopping list" under recipes does so too (`ask.recipes` = those recipes).
+- **The yes** (the button, or `do: "yes"`, which passes only when their own words say yes): each dish goes on with `member_grocery_recipe`, beside the portions that are there; their own lines as below; a line
+  they took off is ticked. All or nothing. The card becomes the list itself; Undo puts every step back.
+
+**Using it**: `read` (the phone draws its live list), `tick`, `untick`, `remove`, `bought` (ticks what they bought and puts it in the kitchen, `member_pantry_stock`). Words are matched to real lines by code;
+what is on no line is said. A food of a dish or of the plan cannot leave it: it is ticked off, and the card says so.
+
+**Their own lines without a plan.** `member_grocery_state.custom_label` needs a plan. So they are kept as a small recipe of the member's own ("Liste de courses · 24 déc.", one portion) that is on the
+groceries, which the kitchen's migration already allows; a line without a food shows under "Your own items". `OrbiOwnList.isList` / `isList` (same names on both sides) keep it out of their recipes and of every
+proposal. It leaves with its last line, or with Undo; past ones stay in the database, unseen (one row a list, 200 recipes a member at most, 30 on a list at once). A cleaner way, when wanted: a table of free
+grocery lines without a plan.
+
+## The kitchen's photos
+Orbi has no reader of his own: a photo of a kitchen or of a written recipe goes to `kitchen-photo` (`OrbiModel+KitchenPhoto`), with its **own consent**, shown over his page the first time
+(`kitchenChoice` → `KitchenPhotoConsentView`; "Not now" writes nothing and he asks for the words). Foods → ticked → pantry, and the question that came with the photo is answered with them. A recipe → its
+title and foods, kept as their own after a yes, Undo. While the service is closed: "Tell me what you have."

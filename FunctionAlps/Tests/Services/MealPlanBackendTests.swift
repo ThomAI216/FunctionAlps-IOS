@@ -119,21 +119,42 @@ struct MealPlanBackendTests {
         #expect(untick[0]["checked_at"] is NSNull)   // an explicit null clears the tick and keeps the row
     }
 
-    @Test func ownItemsAreTickedByIdAndAFoodTickNeedsAPlan() async throws {
+    @Test func ownItemsAreTickedByIdAndAListWithoutAPlanHasItsOwnTicks() async throws {
         let transport = MockTransport()
         transport.enqueue(status: 204, json: "")
+        transport.enqueue(status: 200, json: #"{"ok":true}"#)
         let backend = make(transport)
         let list = GroceryList(planId: nil, periodStart: nil, periodEnd: nil, aisles: [], custom: [])
         try await backend.setGroceryChecked(patientId: "pat", list: list, target: .custom("c1"), checked: true)
         let patch = try #require(transport.requests.first)
         #expect(patch.method == .patch)
         #expect(patch.url.query?.contains("id=eq.c1") == true)
-        await #expect(throws: AppError.self) {
-            try await backend.setGroceryChecked(patientId: "pat", list: list, target: .food("f1"), checked: true)
-        }
+        try await backend.setGroceryChecked(patientId: "pat", list: list, target: .food("f1"), checked: true)
+        let tick = try #require(transport.requests.last)
+        #expect(tick.url.path.hasSuffix("/rest/v1/rpc/member_grocery_tick"))
+        let sent = try body(tick)
+        #expect(sent["p_ref"] as? String == "f1")
+        #expect(sent["p_on"] as? Bool == true)
     }
 
     @Test func aPlannedMealLogDecodesAsAPlanSourceAndRelogsAsText() {
         #expect(MealLog.Source(rawValue: "plan") == .plan)
+    }
+
+    @Test func aLineOfTheMembersOwnGoesOnTheWeeksListAndComesOff() async throws {
+        let transport = MockTransport()
+        transport.enqueue(status: 201, json: #"[{"id":"line-1"}]"#)
+        transport.enqueue(status: 204, json: "")
+        let backend = make(transport)
+        #expect(try await backend.addGroceryItem(patientId: "p1", planId: "plan-1", periodStart: "2026-11-16", label: "Lait", qty: "1 l") == "line-1")
+        let request = try #require(transport.requests.first)
+        #expect(request.url.path.hasSuffix("/rest/v1/member_grocery_state"))
+        let sent = try body(request)
+        #expect(sent["custom_label"] as? String == "Lait" && sent["custom_qty_text"] as? String == "1 l" && sent["period_start"] as? String == "2026-11-16")
+        #expect(sent["food_item_id"] == nil)
+        try await backend.removeGroceryItem(id: "line-1")
+        // Never a line of the plan, whatever the id.
+        #expect(transport.requests[1].method == .delete)
+        #expect(transport.requests[1].url.query?.contains("custom_label=not.is.null") == true)
     }
 }
