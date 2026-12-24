@@ -23,7 +23,7 @@ MAX = 20 * 1024 * 1024
 
 # The catalogue's key → a look; the second word is used while the first has no picture yet.
 KEYS = {
-    'water': 'water', 'sparkling_water': 'sparkling-water water',
+    'water': 'water', 'sparkling_water': 'sparkling-water sparkling water',
     'espresso': 'espresso', 'cafe_creme': 'espresso', 'americano': 'coffee filter', 'cappuccino': 'cappuccino', 'flat_white': 'flat-white cappuccino',
     'latte': 'latte', 'macchiato': 'macchiato espresso', 'cortado': 'cortado macchiato latte', 'latte_macchiato': 'latte-macchiato latte', 'mocha': 'hot-chocolate cappuccino',
     'filter_coffee': 'coffee filter', 'instant_coffee': 'coffee filter', 'decaf_coffee': 'coffee filter', 'iced_latte': 'iced-latte latte', 'iced_americano': 'iced-coffee coffee filter',
@@ -31,7 +31,7 @@ KEYS = {
     'mate': 'mate green-tea', 'black_tea': 'black-tea green-tea', 'green_tea': 'green-tea', 'matcha': 'matcha green-tea', 'matcha_latte': 'matcha-latte matcha green-tea',
     'herbal_tea': 'herbal-tea green-tea', 'iced_tea': 'iced-tea black-tea green-tea',
     'energy_drink': 'energy-drink soda-clear water', 'energy_drink_zero': 'energy-drink soda-clear water', 'cola': 'cola coffee filter', 'cola_zero': 'cola coffee filter',
-    'soft_drink': 'soda-clear lemonade sparkling-water water', 'orange_soda': 'soda-orange orange-juice beer', 'syrup': 'lemonade water', 'tonic': 'soda-clear sparkling-water water',
+    'soft_drink': 'soda-clear lemonade sparkling-water water', 'orange_soda': 'soda-orange orange-juice beer', 'syrup': 'juice lemonade water', 'tonic': 'soda-clear sparkling-water water',
     'virgin_mojito': 'mojito water',
     'orange_juice': 'orange-juice beer', 'apple_juice': 'apple-juice beer', 'fruit_juice': 'fruit-juice orange-juice beer', 'juice_spritzer': 'apple-juice beer',
     'vegetable_juice': 'vegetable-juice orange-juice beer', 'smoothie': 'smoothie milk',
