@@ -12,10 +12,21 @@ enum LivingTime {
         .publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main).eraseToAnyPublisher()
 }
 
-/// Draws its content a few times a second while it is seen. It rests off screen, under another page or tab, in the background, with
-/// Reduce Motion and in Low Power Mode; in the last two it shows one still moment.
+/// How often the grounds and their drawings are made again, in seconds between two pictures.
+enum LivingPace {
+    static let usual: Double = 1.0 / 12.0
+    /// Low Power Mode slows them down and never stops them (owner, 2026-12-24): every eighth frame of a screen at 60. Slower than this
+    /// a crest of the tide, up to 30 points a second, is seen to step.
+    static let slowest: Double = 1.0 / 7.5
+
+    static func interval(_ usual: Double, saving: Bool) -> Double { saving ? max(usual, min(usual * 2, slowest)) : usual }
+}
+
+/// Draws its content a few times a second while it is on screen, less often in Low Power Mode. It rests when scrolled away and in the
+/// background; with Reduce Motion it shows one still moment. Under another page or tab the system draws nothing, so there is nothing to
+/// do here: a rest of our own there, on `onDisappear`, could outlast the page's return (docs/LIVING_GROUND.md).
 struct LivingClock<Content: View>: View {
-    var interval: Double = 1.0 / 12.0
+    var interval: Double = LivingPace.usual
     /// Nothing in it moves at this hour.
     var calm = false
     /// It is there before it is seen. The drawings are not: a long page would hold the picture of each of them.
@@ -24,25 +35,31 @@ struct LivingClock<Content: View>: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @State private var appeared = false
     @State private var onScreen = false
     @State private var saving = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
-        let holds: Bool = reduceMotion || saving || calm
-        let rests: Bool = holds || !appeared || !onScreen || scenePhase != .active
+        let holds: Bool = reduceMotion || calm
+        // Not `!= .active`: behind the control centre or a system question the page is still seen.
+        let rests: Bool = holds || !onScreen || scenePhase == .background
         ZStack {
             if keeps || onScreen {
-                TimelineView(.animation(minimumInterval: interval, paused: rests)) { timeline in
+                TimelineView(.animation(minimumInterval: LivingPace.interval(interval, saving: saving), paused: rests)) { timeline in
                     content(holds ? LivingTime.still : LivingTime.seconds(timeline.date))
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(OnScreenModifier(visible: $onScreen))
-        .onAppear { appeared = true }
-        .onDisappear { appeared = false }
-        .onReceive(LivingTime.powerChanges) { _ in saving = ProcessInfo.processInfo.isLowPowerModeEnabled }
+        // Read again on the way back too: the change may have come while nobody listened.
+        .onAppear { readPower() }
+        .onChange(of: scenePhase) { readPower() }
+        .onReceive(LivingTime.powerChanges) { _ in readPower() }
+    }
+
+    private func readPower() {
+        let now = ProcessInfo.processInfo.isLowPowerModeEnabled
+        if saving != now { saving = now }
     }
 }
 

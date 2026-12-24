@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The Trends tab (approved pictures, 2026-12-23): Home's ring and Home's signal cards on the page's own ground, navy that turns light.
-/// Top to bottom: the functional score with its curve (its name is the page's title, owner, 2026-12-23), the tide, the way to its
-/// explanation, the six signals (a tap opens one in place), the plan, today's meals as on Food with the three food scores, what they ate
+/// Top to bottom: the functional score with its curve and the tide behind it (its name is the page's title, owner, 2026-12-23), the way to
+/// its explanation and close under it the six signals (a tap opens one in place), the plan, today's meals as on Food with the three food scores, what they ate
 /// and how they felt, and the ways on (order: owner, 2026-12-24). Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
 /// the one sentence per signal comes from a fixed, owner-approved set (`TrendSentence`). Nothing here scores or diagnoses.
 struct TrendsView: View {
@@ -72,7 +72,7 @@ struct TrendsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    title(page)
+                    title
                     if page.hasAnyLog {
                         sections(page)
                     } else {
@@ -104,21 +104,15 @@ struct TrendsView: View {
         }
     }
 
-    /// What the ring shows, and its average in a line: white on the darkest part of the page.
-    private func title(_ page: TrendsEngine.Page) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional Score"))
-                .font(FATypography.display(36, relativeTo: .largeTitle))
-                .contentTransition(.opacity)
-                .padding(.trailing, 56)   // the profile orb
-                .accessibilityAddTraits(.isHeader)
-            if page.hasAnyLog {
-                Text(page.line(picked.flatMap(TrendSignal.init)).averageLine)
-                    .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(LivingPage.trends.muted)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 8)
+    /// What the ring shows, its name alone (owner, 2026-12-24): white on the darkest part of the page.
+    private var title: some View {
+        Text(picked.map(SignalText.title) ?? String(localized: "trends.score.name", defaultValue: "Functional Score"))
+            .font(FATypography.display(36, relativeTo: .largeTitle))
+            .contentTransition(.opacity)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.trailing, 56)   // the profile orb
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 8)
     }
 
     /// The showcase pictures of an open signal start with it open (there is no finger in the simulator).
@@ -136,12 +130,10 @@ struct TrendsView: View {
 
     private func sections(_ page: TrendsEngine.Page) -> some View {
         VStack(alignment: .leading, spacing: 44) {
-            TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) }, onLearn: learn)
             VStack(alignment: .leading, spacing: 14) {
-                FuelHeading(String(localized: "trends.signals.title", defaultValue: "Your signals"))
-                TrendsSignalsBlock(page: page, open: $open, onDays: { router.push(.trendSignal($0)) }, onLearn: learn) { router.openCheckin(card: $0) }
+                TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) }, onLearn: learn)
+                signals(page).id("trends.signals")
             }
-            .id("trends.signals")
             TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
             VStack(alignment: .leading, spacing: 14) {
                 FoodDayCard(meals: page.mealsToday, profile: profile) { capture.openScan() }
@@ -150,6 +142,17 @@ struct TrendsView: View {
             .id("trends.meals")
             TrendsFoodBlock(page: page, profile: profile).id("trends.food")
             TrendsWays(page: page).id("trends.ways")
+        }
+    }
+
+    /// Close under the way to the explanation, without a title (owner, 2026-12-24): only VoiceOver has one, to jump to.
+    private func signals(_ page: TrendsEngine.Page) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.frame(height: 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "trends.signals.title", defaultValue: "Your signals"))
+                .accessibilityAddTraits(.isHeader)
+            TrendsSignalsBlock(page: page, open: $open, onDays: { router.push(.trendSignal($0)) }, onLearn: learn) { router.openCheckin(card: $0) }
         }
     }
 

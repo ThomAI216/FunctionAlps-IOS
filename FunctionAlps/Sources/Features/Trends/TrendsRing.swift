@@ -1,20 +1,23 @@
 import SwiftUI
 
-/// How high things stand at the top of Trends, in points: the ring, the days and the curve close under it, then the tide.
+/// How high things stand at the top of Trends, in points: the ring, then the days and the curve close under it.
 enum TrendsTop {
-    /// The ring's own room, its middle at half of it.
-    static let room: CGFloat = 310
+    /// The ring's own room, its middle at half of it: no more than the names around it take, right under the title (owner, 2026-12-24).
+    static let room: CGFloat = 268
     static let ring: CGFloat = 224
-    static let curve: CGFloat = 186
-    /// The tide starts under the curve (owner, 2026-12-24).
-    static let tide: CGFloat = 170
-    /// Its last points have faded out: the way to the explanation already stands there.
-    static let faded: CGFloat = 20
+    static let curve: CGFloat = 164
+    /// The tide lies behind the curve, from its first points on (owner, 2026-12-24), and goes out behind the way to the explanation. The
+    /// ring stays free of it.
+    static let tide: CGFloat = 250
+    /// It begins softly: its frame starts this much above the curve's.
+    static let shore: CGFloat = 16
+    /// A little fainter than on a free ground, so that the line and its figures stay in front.
+    static let behind: Double = 0.75
 }
 
 /// The top of Trends, all of it straight on the page's ground: Home's ring, large, with the number alone in it, each signal named around
-/// it; right under it the days to look at and the curve; then the tide, and a thin line to the explanation. A tap on a name puts that
-/// signal in the ring, in the curve and in the page's title; a tap in the middle brings the score back.
+/// it; right under it the days to look at, the curve with the tide behind it, and a thin line to the explanation. A tap on a name puts
+/// that signal in the ring, in the curve and in the page's title; a tap in the middle brings the score back.
 struct TrendsRing: View {
     let page: TrendsEngine.Page
     let window: TrendWindow
@@ -32,11 +35,10 @@ struct TrendsRing: View {
                 .frame(height: TrendsTop.room)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
             curve(line)
-            LivingTide(height: TrendsTop.tide)
             let key: SignalAboutKey = signal.flatMap { SignalAboutKey(rawValue: $0.rawValue) } ?? .score
             if let learn = onLearn(key) {
                 TrendsLearnCard(title: key.linkTitle, action: learn)
-                    .padding(.horizontal, 12).padding(.top, -TrendsTop.faded)
+                    .padding(.horizontal, 12).padding(.top, 6)
             }
         }
         // As wide as the page: the card brings its own margin.
@@ -47,9 +49,23 @@ struct TrendsRing: View {
     private func curve(_ line: TrendLine) -> some View {
         VStack(alignment: .leading, spacing: -8) {
             TrendWindowPicker(selection: window, onSelect: onWindow).padding(.leading, 26)
-            TrendLineChart(line: line, kind: picked, height: TrendsTop.curve, top: 30).allowsHitTesting(false)
+            TrendLineChart(line: line, kind: picked, height: TrendsTop.curve, top: 30, dated: false)
+                .background(alignment: .top) { LivingTide(height: TrendsTop.tide).opacity(TrendsTop.behind).offset(y: -TrendsTop.shore) }
+                .allowsHitTesting(false)
+                .overlay { spoken(line) }
         }
     }
+
+    /// No day is written under the curve: VoiceOver still reads them, each with its figure.
+    private func spoken(_ line: TrendLine) -> some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(picked.map(SignalText.title) ?? Self.scoreName)
+            .accessibilityValue(line.spoken)
+    }
+
+    private static var scoreName: String { String(localized: "trends.score.name", defaultValue: "Functional Score") }
 
     // MARK: The ring
 
@@ -81,7 +97,7 @@ struct TrendsRing: View {
             value = values[kind].map { TrendsFormat.whole(TrendsEngine.reading(signal, marker: Double(FeelingValues.stored($0)))) } ?? "–"
             unit = kind == .digestion ? Self.hundred : String(localized: "trends.score.outOfTen", defaultValue: "out of 10")
         } else {
-            title = String(localized: "trends.score.name", defaultValue: "Functional Score")
+            title = Self.scoreName
             value = score.value.map(String.init) ?? "–"
             unit = Self.hundred
             // The score belongs to the newest day with an answer: said when that is not today.

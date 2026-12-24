@@ -57,6 +57,17 @@ struct TrendLineTests {
         #expect(line([nil, 4, nil]).last == 1)
     }
 
+    @Test("VoiceOver reads the logged days with their figures: none is written under the curve of the score")
+    func spoken() {
+        let days = line([3, nil, 7]), nights = line([nil, 7.2], unit: .hours)
+        #expect(days.spoken.hasPrefix(days.averageLine))
+        #expect(days.spoken.contains(TrendsFormat.dayLabel("2026-11-01") + ": 3"))
+        #expect(days.spoken.contains(TrendsFormat.dayLabel("2026-11-03") + ": 7"))
+        #expect(!days.spoken.contains(TrendsFormat.dayLabel("2026-11-02")))
+        #expect(nights.spoken.hasSuffix(nights.dayText(7.2) + " h"))
+        #expect(line([nil, nil]).spoken == line([nil, nil]).averageLine)
+    }
+
     @Test("Out of 10 always draws on 1 to 10; the others sit a little inside their own days")
     func ranges() {
         #expect(line([5, 5]).range == 1...10)

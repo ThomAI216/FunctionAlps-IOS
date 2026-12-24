@@ -97,6 +97,14 @@ struct TrendLine: Sendable, Equatable {
         return String(localized: "trends.average.both", defaultValue: "Average \(now), \(before) the \(days.count) days before")
     }
 
+    /// The curve in words, for VoiceOver: the average, then every logged day with its figure. "Average 72. Mon 9: 70, Tue 10: 74"
+    var spoken: String {
+        let logged: [String] = zip(days, values).compactMap { day, value in
+            value.map { TrendsFormat.dayLabel(day) + ": " + dayText($0) + (unit == .hours ? " h" : "") }
+        }
+        return logged.isEmpty ? averageLine : averageLine + ". " + logged.joined(separator: ", ")
+    }
+
     /// The runs of days that follow each other, as indexes: the line is whole inside a run and only hinted between two.
     var runs: [[Int]] {
         var out: [[Int]] = []
