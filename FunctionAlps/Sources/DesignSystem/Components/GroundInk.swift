@@ -13,16 +13,6 @@ extension LivingPage {
         case .food: 0x4C0F1E
         }
     }
-
-    /// What the page sinks into under the bottom bar.
-    var barTone: UInt32 {
-        switch self {
-        case .home: 0x0F1548
-        case .trends: 0x14387B
-        case .library: 0x0E422E
-        case .food: 0x7D261F
-        }
-    }
 }
 
 private struct LivingPageKey: EnvironmentKey {

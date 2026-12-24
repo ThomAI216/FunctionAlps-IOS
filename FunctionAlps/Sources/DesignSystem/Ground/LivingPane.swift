@@ -55,6 +55,9 @@ struct LivingPane: View {
     let scroll: CGFloat
     let length: CGFloat
     let size: CGSize
+    /// Where the upper edge of this view stands on the screen, and whether the ground deepens towards the screen's foot.
+    let origin: CGFloat
+    let foot: Bool
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
@@ -74,15 +77,16 @@ struct LivingPane: View {
     private func shader(_ time: Double, shrink: CGFloat) -> Shader {
         let unit = Float(LivingPlan.width / Double(size.width) * Double(shrink))
         let down = Float(scroll / shrink), long = Float(length / shrink)
-        if case .home(let hour) = page { return home(LivingSky.at(hour), hour: hour, unit: unit, down: down, long: long, time: Float(time)) }
+        let deepens = deepening(shrink)
+        if case .home(let hour) = page { return home(LivingSky.at(hour), hour: hour, unit: unit, down: down, long: long, time: Float(time), deepens: deepens) }
         let tone: LivingTone = page.tone ?? .trends
         return ShaderLibrary.livingSection(
-            .float(unit), .float(down), .float(long), .float(Float(time)),
+            .float(unit), .float(down), .float(long), .float(Float(time)), deepens, Self.argument(page.foot),
             Self.argument(tone.deep), Self.argument(tone.middle), Self.argument(tone.low), Self.argument(tone.light), Self.argument(tone.corner)
         )
     }
 
-    private func home(_ sky: LivingSky, hour: Double, unit: Float, down: Float, long: Float, time: Float) -> Shader {
+    private func home(_ sky: LivingSky, hour: Double, unit: Float, down: Float, long: Float, time: Float, deepens: Shader.Argument) -> Shader {
         // Without the mountain the slope begins at the top, and there is no foot for the clouds to gather at.
         let points: Double = LivingPlan.width / Double(size.width)
         let melt = LivingMountain.at(hour, morning: hour < 10).melt
@@ -91,9 +95,16 @@ struct LivingPane: View {
         return ShaderLibrary.livingHome(
             .float(unit), .float(down), .float(long), .float(time), .float2(start, end),
             .float4(Float(sky.patches), Float(sky.veils), Float(sky.clouds), Float(sky.night)),
+            deepens, Self.argument(sky.foot),
             Self.argument(sky.deep), Self.argument(sky.middle), Self.argument(sky.low), Self.argument(sky.light),
             Self.argument(sky.corner), Self.argument(sky.veil), Self.argument(sky.shade)
         )
+    }
+
+    /// In dots of the picture: this view's upper edge on the screen, the screen's foot, how far up the deepening begins, and whether it does.
+    private func deepening(_ shrink: CGFloat) -> Shader.Argument {
+        let screen: CGFloat = UIScreen.main.bounds.height
+        return .float4(Float(origin / shrink), Float(screen / shrink), Float(CGFloat(LivingFoot.room) / shrink), foot ? Float(1) : Float(0))
     }
 
     private static func argument(_ color: SignalRGB) -> Shader.Argument { .float3(Float(color.r), Float(color.g), Float(color.b)) }

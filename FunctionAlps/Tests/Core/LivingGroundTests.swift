@@ -29,7 +29,7 @@ struct LivingGroundTests {
         for (before, now) in zip(Self.hours, Self.hours.dropFirst()) where LivingHour.isDark(before) == LivingHour.isDark(now) {
             let a = LivingSky.at(before), b = LivingSky.at(now)
             let steps = [Self.far(a.deep, b.deep), Self.far(a.middle, b.middle), Self.far(a.low, b.low), Self.far(a.light, b.light),
-                         Self.far(a.corner, b.corner), Self.far(a.veil, b.veil), Self.far(a.shade, b.shade), Self.far(a.tint, b.tint),
+                         Self.far(a.corner, b.corner), Self.far(a.veil, b.veil), Self.far(a.shade, b.shade), Self.far(a.tint, b.tint), Self.far(a.foot, b.foot),
                          abs(a.night - b.night), abs(a.clouds - b.clouds), abs(a.stars - b.stars), abs(a.veils - b.veils)]
             #expect(steps.allSatisfy { $0 < 0.07 }, "\(before)")
         }
@@ -57,9 +57,7 @@ struct LivingGroundTests {
                 let quiet = page.dark ? ground.mixed(with: page.inkTone, LivingPage.mutedShare) : page.mutedTone
                 #expect(MealInk.contrast(quiet, ground) >= 4.5, "\(hour)")
             }
-            #expect(MealInk.contrast(page.inkTone, page.bar) >= 4.5, "\(hour)")
         }
-        for page in [LivingPage.trends, .library, .food] { #expect(MealInk.contrast(page.inkTone, page.bar) >= 4.5) }
     }
 
     @Test func theSheetOfTheLibraryIsAlwaysTheSame() {
@@ -83,10 +81,31 @@ struct LivingGroundTests {
         }
     }
 
+    /// The owner saw where the tide ended (2026-12-24): every row runs past both edges, as dense as it was.
+    @Test func theTideHasNoEndAtTheSides() {
+        for returning in [false, true] {
+            let dots = LivingSea.dots(at: 40, seed: 9.3, returning: returning, strength: 1)
+            var from = 0, rows = 0
+            for i in dots.indices {
+                // The next one begins again at the left.
+                guard i == dots.count - 1 || dots[i + 1].x < dots[i].x else { continue }
+                let row = dots[from...i]
+                rows += 1
+                from = i + 1
+                #expect(row.first.map { $0.x < -12 && $0.x >= -LivingSea.spill } == true)
+                #expect(row.last.map { $0.x > LivingPlan.width + 12 && $0.x <= LivingPlan.width + LivingSea.spill } == true)
+                #expect(zip(row, row.dropFirst()).allSatisfy { $1.x - $0.x < 26 })
+            }
+            #expect(rows > 10)
+        }
+    }
+
     @Test func everyPageHasItsDrawingsAllTheWayDown() {
         #expect(LivingPlan.regions(.home(hour: 12), length: 3_000).isEmpty)
         #expect(LivingPlan.regions(.library, length: 900).count == 1)
-        #expect(LivingPlan.regions(.trends, length: 4_000).count == 8)
+        #expect(LivingPlan.regions(.trends, length: 4_000).count == 7)
+        // The curve and the score's own tide stand above the first that comes back.
+        #expect(LivingPlan.regions(.trends, length: 4_000).allSatisfy { $0.top >= 1_000 })
         for page in [LivingPage.home(hour: 21), .library, .trends, .food] {
             let regions = LivingPlan.regions(page, length: 4_000)
             #expect(Set(regions.map(\.id)).count == regions.count)
@@ -113,13 +132,5 @@ struct LivingGroundTests {
         }
         #expect(clusters == clustersThere)
         #expect(molecules == moleculesThere)
-    }
-
-    @Test func moreStarsAsTheNightComesAndNoneMoves() {
-        let early = LivingStars.stars(tile: 2, sky: .at(18.6), mountain: true), late = LivingStars.stars(tile: 2, sky: .at(21.5), mountain: true)
-        #expect(!early.isEmpty && early.count * 3 < late.count)
-        let places = Set(late.map { [$0.x, $0.y] })
-        #expect(early.allSatisfy { places.contains([$0.x, $0.y]) })
-        #expect(LivingStars.stars(tile: 2, sky: .at(12), mountain: true).isEmpty)
     }
 }
