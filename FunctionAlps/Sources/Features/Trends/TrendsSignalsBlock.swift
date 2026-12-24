@@ -13,6 +13,7 @@ struct TrendsSignalsBlock: View {
     /// A signal nobody answered in this window: its card asks, and opens the check-in.
     let onAnswer: (SignalKind) -> Void
     @Environment(\.groundInk) private var ground
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let rows: [[TrendSignal]] = [[.energy, .sleep], [.focus], [.mood, .digestion], [.stress]]
 
@@ -87,14 +88,11 @@ struct TrendsSignalsBlock: View {
 
     // MARK: Opened in place
 
+    /// Stacked as close as it reads (`TrendStack`).
     private func panel(_ signal: TrendSignal) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            TrendBand(line: page.line(signal), kind: signal.kind, window: window, onWindow: onWindow, opened: true)
-            VStack(alignment: .leading, spacing: 0) {
-                said(page.sentenceLines(signal)).padding(.top, 6)
-                ways(signal)
-            }
-            .padding(.horizontal, 26)
+            TrendBand(line: page.line(signal), kind: signal.kind, window: window, onWindow: onWindow, said: page.sentenceLines(signal))
+            ways(signal).padding(.horizontal, 26)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { TrendDusk() }
@@ -102,22 +100,16 @@ struct TrendsSignalsBlock: View {
         .padding(.horizontal, -12)
     }
 
-    /// Small and quiet, each sentence on a line of its own.
-    private func said(_ lines: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            ForEach(lines, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
-        }
-        .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(ground.muted)
-        .groundShade()
-        .accessibilityElement(children: .combine)
-    }
-
-    /// 44 points each to the finger, a little less to the eye.
+    /// One row, a way at each end; one under the other only with the accessibility sizes. 44 points to the finger, less to the eye.
     private func ways(_ signal: TrendSignal) -> some View {
-        VStack(alignment: .leading, spacing: -8) {
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             TrendTextLink(title: String(localized: "trends.detail.byDay", defaultValue: "Day by day"), thin: true) { onDays(signal) }
-            if let key = SignalAboutKey(rawValue: signal.rawValue), let learn = onLearn(key) { TrendTextLink(title: key.linkTitle, thin: true, action: learn) }
+            if !large { Spacer(minLength: 0) }
+            if let key = SignalAboutKey(rawValue: signal.rawValue), let learn = onLearn(key) { TrendTextLink(title: key.rowTitle, thin: true, action: learn) }
         }
         .groundShade()
+        .padding(.top, large ? 0 : -TrendStack.rise).padding(.bottom, large ? 0 : -TrendStack.air)
     }
 }

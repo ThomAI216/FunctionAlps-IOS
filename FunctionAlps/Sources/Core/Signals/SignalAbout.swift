@@ -42,6 +42,19 @@ enum SignalAboutKey: String, CaseIterable, Sendable, Hashable {
         case .score: String(localized: "signal.about.link.score", defaultValue: "Learn about your functional score")
         }
     }
+
+    /// The same where it shares a line with another way on, on a narrow phone too: shorter in French.
+    var rowTitle: String {
+        switch self {
+        case .sleep: String(localized: "signal.about.row.sleep", defaultValue: "Learn about sleep")
+        case .energy: String(localized: "signal.about.row.energy", defaultValue: "Learn about energy")
+        case .focus: String(localized: "signal.about.row.focus", defaultValue: "Learn about focus")
+        case .mood: String(localized: "signal.about.row.mood", defaultValue: "Learn about mood")
+        case .stress: String(localized: "signal.about.row.stress", defaultValue: "Learn about stress")
+        case .digestion: String(localized: "signal.about.row.digestion", defaultValue: "Learn about digestion")
+        case .score: linkTitle
+        }
+    }
 }
 
 // MARK: Evidence
