@@ -146,3 +146,25 @@ enum DrinkHour {
         return min(1, max(0, Double(minute - first) / Double(last - first)))
     }
 }
+
+/// Drinks of the list whose name may be written: "Shot" → "Tequila". The key stays, so its figures do.
+enum DrinkNaming {
+    static let open: Set<String> = ["shot", "spirits", "cocktail"]
+    private static let dark = ["whisky", "whiskey", "bourbon", "scotch", "rum", "rhum", "ron", "cognac", "armagnac", "brandy", "calvados", "amaro", "jager", "amber", "brun", "dark"]
+
+    /// Trimmed, 60 letters at most as the server takes them; nil when nothing is left.
+    static func clean(_ text: String) -> String? {
+        let name = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+        return name.isEmpty ? nil : name
+    }
+
+    /// A dark one stands amber in its glass.
+    static func isDark(_ name: String?) -> Bool {
+        guard let name else { return false }
+        let words = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en")).lowercased().split { !$0.isLetter }
+        return words.contains { word in dark.contains { word == $0 || ($0.count > 4 && word.hasPrefix($0)) } }
+    }
+
+    /// The key its picture goes by.
+    static func lookKey(_ key: String, name: String?) -> String { key == "shot" && isDark(name) ? "shot_dark" : key }
+}

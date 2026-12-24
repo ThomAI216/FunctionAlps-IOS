@@ -54,7 +54,7 @@ struct DrinkStage: View, Animatable {
             let side: CGFloat = item.look.handled ? -1 : 1
             let x: CGFloat = spot.x + side * (CGFloat(item.look.half) * spot.height + 36)
             DrinkGrip().position(x: x, y: spot.surface(item.level, look: item.look))
-            if pulling {
+            if pulling, item.look.seesLevel {
                 ForEach(sizes, id: \.ml) { size in
                     Text(verbatim: "\(size.ml)").font(FATypography.sans(size.ml == ml ? 18 : 15, size.ml == ml ? .semibold : .regular, relativeTo: .subheadline)).monospacedDigit()
                         .foregroundStyle(Color.white.opacity(size.ml == ml ? 1 : 0.8))
@@ -119,6 +119,7 @@ struct DrinkScene {
     /// The points between the lowest and the highest level of the drink in the middle.
     func travel(_ look: DrinkLooks.Look) -> CGFloat {
         let spot = spot(0, look: look)
+        guard look.seesLevel else { return spot.height * CGFloat(look.base - look.top) * 0.72 }
         return max(40, spot.surface(0, look: look) - spot.surface(1, look: look))
     }
 }

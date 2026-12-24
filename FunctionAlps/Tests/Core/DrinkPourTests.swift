@@ -144,6 +144,26 @@ struct DrinkPourTests {
         #expect(one.surface(0.1) > one.surface(0.9) && one.surface(1) > one.top)
     }
 
+    @Test("A gourd shows no level: nothing points at a surface, whatever the amount")
+    func opaque() {
+        let gourd = DrinkLooks.Look(aspect: 1, top: 0.2, base: 0.8, half: 0.2, height: 200, handled: false, ground: [], pictures: [.init(file: "a", place: 0.6, surface: 0.3)], opaque: true)
+        #expect(!gourd.seesLevel && gourd.surface(0) == 0.5 && gourd.surface(1) == 0.5 && gourd.around(0.2)?.low.file == "a")
+    }
+
+    @Test("A shot takes the name one writes; a dark one stands amber, and only a shot")
+    func naming() {
+        #expect(DrinkNaming.clean("  Tequila \n") == "Tequila" && DrinkNaming.clean("  ") == nil && DrinkNaming.clean(String(repeating: "a", count: 90))?.count == 60)
+        for name in ["Rhum brun", "WHISKY", "Jägermeister", "Cognac XO", "ron"] { #expect(DrinkNaming.isDark(name), "\(name)") }
+        for name in ["Tequila", "Vodka", "Grappa", "Baron vert", nil] { #expect(!DrinkNaming.isDark(name), "\(name ?? "")") }
+        #expect(DrinkNaming.lookKey("shot", name: "Rhum") == "shot_dark" && DrinkNaming.lookKey("shot", name: nil) == "shot" && DrinkNaming.lookKey("cocktail", name: "Rhum") == "cocktail")
+    }
+
+    @Test("Words: one is named, more are counted")
+    func words() {
+        #expect(DrinkWords.added("Espresso", 1).contains("Espresso") && DrinkWords.added("Espresso", 2).contains("2") && !DrinkWords.added("Espresso", 2).contains("Espresso"))
+        #expect(DrinkWords.protein(6.4).contains("6"))
+    }
+
     @Test("A drink newer than the app takes its group's look, their own the plain one")
     func fallback() {
         let look = DrinkLooks.Look(aspect: 1, top: 0, base: 1, half: 0, height: 1, handled: false, ground: [], pictures: [])
@@ -153,16 +173,17 @@ struct DrinkPourTests {
     }
 }
 
-/// The whole list as the database has it (20261223122000, 20261223160000, 20261224180000): key, percent of alcohol.
+/// The whole list as the database has it (20261223122000, 20261223160000, 20261224180000, 20261224190000): key, percent of alcohol.
 enum DrinkListFixture {
     static let plain = ["water", "sparkling_water", "espresso", "cafe_creme", "americano", "cappuccino", "flat_white", "latte", "macchiato", "cortado", "latte_macchiato", "mocha",
                         "filter_coffee", "instant_coffee", "decaf_coffee", "iced_latte", "iced_americano", "cold_brew", "iced_coffee", "mate", "black_tea", "green_tea", "matcha",
-                        "matcha_latte", "herbal_tea", "iced_tea", "energy_drink", "energy_drink_zero", "cola", "cola_zero", "soft_drink", "syrup", "tonic", "virgin_mojito", "orange_juice",
+                        "matcha_latte", "herbal_tea", "iced_tea", "energy_drink", "energy_drink_zero", "cola", "cola_zero", "soft_drink", "orange_soda", "syrup", "tonic", "virgin_mojito", "orange_juice",
                         "apple_juice", "fruit_juice", "juice_spritzer", "vegetable_juice", "smoothie", "milk", "oat_drink", "soy_drink", "almond_drink", "hot_chocolate", "sports_drink",
                         "coconut_water", "kombucha"]
     static let alcohol: [String: Double] = ["beer": 5, "beer_free": 0.4, "shandy": 1.6, "red_wine": 13.5, "white_wine": 12.5, "rose_wine": 11.8, "sparkling_wine": 11.5, "wine_spritzer": 6.5,
                                             "cider": 4, "spritz": 9.4, "gin_tonic": 10, "mojito": 9, "moscow_mule": 10.3, "margarita": 32.9, "negroni": 26.7, "espresso_martini": 19.1,
-                                            "cocktail": 12.5, "aperitif_wine": 15, "whisky": 40, "vodka": 40, "spirits": 40]
+                                            "cocktail": 12.5, "aperitif_wine": 15, "whisky": 40, "vodka": 40, "spirits": 40,
+                                            "whisky_sour": 15, "pisco_sour": 17.1, "shot": 40, "tequila": 40, "rum": 40, "gin": 40]
 }
 
 @Suite("What a drink does for the body's water")
@@ -172,8 +193,9 @@ struct DrinkHydrationTests {
         for key in DrinkListFixture.plain { #expect(DrinkHydration.of(key: key, percent: 0) == (key == "milk" ? .longer : .like), "\(key)") }
         let expected: [DrinkHydration: Set<String>] = [
             .like: ["beer", "beer_free", "shandy", "cider", "wine_spritzer"],
-            .less: ["red_wine", "white_wine", "rose_wine", "sparkling_wine", "spritz", "gin_tonic", "mojito", "moscow_mule", "margarita", "negroni", "espresso_martini", "cocktail", "aperitif_wine"],
-            .dehydrates: ["whisky", "vodka", "spirits"],
+            .less: ["red_wine", "white_wine", "rose_wine", "sparkling_wine", "spritz", "gin_tonic", "mojito", "moscow_mule", "margarita", "negroni", "espresso_martini", "cocktail", "aperitif_wine",
+                    "whisky_sour", "pisco_sour"],
+            .dehydrates: ["whisky", "vodka", "spirits", "shot", "tequila", "rum", "gin"],
         ]
         for (state, keys) in expected {
             #expect(Set(DrinkListFixture.alcohol.filter { DrinkHydration.of(key: $0.key, percent: $0.value) == state }.keys) == keys)

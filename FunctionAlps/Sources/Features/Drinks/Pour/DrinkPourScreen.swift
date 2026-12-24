@@ -11,6 +11,8 @@ struct DrinkPourScreen: View {
     @State private var pull: Pull?
     @State private var listing = false
     @State private var done = 0
+    @State private var asksName = false
+    @State private var written = ""
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -173,7 +175,7 @@ struct DrinkPourScreen: View {
         .accessibilityHidden(true)
     }
 
-    private var look: DrinkLooks.Look? { model.looks.look(key: model.kind?.key, group: model.group) }
+    private var look: DrinkLooks.Look? { model.look }
     private var sizes: [(ml: Int, level: Double)] { model.level.sizes.map { (ml: $0, level: model.level.place(of: $0)) } }
 
     /// The drink in the middle, and while the shelf slides its neighbours.
@@ -183,7 +185,7 @@ struct DrinkPourScreen: View {
         return (middle - 2...middle + 2).compactMap { index in
             guard model.shelf.contains(index) else { return nil }
             let kind = model.shelf.kinds[index]
-            guard let look = model.looks.look(key: kind.key, group: kind.group) else { return nil }
+            guard let look = model.look(kind) else { return nil }
             return DrinkStageItem(id: index, look: look, level: model.place(of: kind))
         }
     }
@@ -193,7 +195,7 @@ struct DrinkPourScreen: View {
         var files: [String] = look?.pictures.map(\.file) ?? []
         guard model.slides else { return files }
         for kind in model.shelf.near(model.index, reach: 2) where kind.key != model.kind?.key {
-            guard let around = model.looks.look(key: kind.key, group: kind.group)?.around(model.place(of: kind)) else { continue }
+            guard let around = model.look(kind)?.around(model.place(of: kind)) else { continue }
             files += [around.low.file] + (around.high.map { [$0.file] } ?? [])
         }
         return files
@@ -201,8 +203,7 @@ struct DrinkPourScreen: View {
 
     private func ground(_ index: Int) -> [String] {
         guard model.own == nil, model.shelf.contains(index) else { return look?.ground ?? [] }
-        let kind = model.shelf.kinds[index]
-        return model.looks.look(key: kind.key, group: kind.group)?.ground ?? []
+        return model.look(model.shelf.kinds[index])?.ground ?? []
     }
 
     private func finger(_ scene: DrinkScene) -> some Gesture {
@@ -270,7 +271,34 @@ struct DrinkPourScreen: View {
                     @unknown default: break
                     }
                 }
-            if model.kind?.countsEspressos == true, let shots = model.servings { espressos(shots) }
+            HStack(spacing: 2) {
+                if model.kind?.countsEspressos == true, let shots = model.servings { espressos(shots) }
+                if model.canName { naming }
+                if let grams = model.protein { Text(DrinkWords.protein(grams)).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.horizontal, 12) }
+            }
+            .frame(minHeight: 32)
+        }
+    }
+
+    /// A shot of what: the name is written, the figures stay those of a spirit.
+    private var naming: some View {
+        Button {
+            written = model.given ?? ""
+            asksName = true
+        } label: {
+            HStack(spacing: 6) {
+                Text(DrinkWords.whichOne).font(FATypography.sans(15, relativeTo: .subheadline))
+                Image(systemName: "pencil").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .alert(DrinkWords.whichOne, isPresented: $asksName) {
+            TextField(String(localized: "drinks.name.example", defaultValue: "Tequila, rum…"), text: $written)
+            Button(String(localized: "action.cancel", defaultValue: "Cancel"), role: .cancel) {}
+            Button(String(localized: "action.ok", defaultValue: "OK")) { model.call(written) }
         }
     }
 
@@ -321,7 +349,7 @@ struct DrinkPourScreen: View {
         VStack(spacing: 0) {
             if let message = model.service.message { PlanWarning(text: message, onDeep: true).padding(.bottom, 8) }
             FuelButton(title: model.editing == nil ? String(localized: "action.add", defaultValue: "Add") : String(localized: "action.save", defaultValue: "Save"),
-                       busy: model.saving, onDeep: true) { save() }
+                       busy: model.editing != nil && model.saving, onDeep: true) { save() }
             under.frame(minHeight: 44)
         }
         .padding(.horizontal, 24)
@@ -334,8 +362,7 @@ struct DrinkPourScreen: View {
             quiet(String(localized: "rhythm.meals.remove", defaultValue: "Remove")) { if await model.remove() { dismiss() } }
         } else if let tally = model.tally {
             HStack(spacing: 12) {
-                let name = (tally.count > 1 ? "\(tally.count) × " : "") + tally.name
-                Text(String(localized: "drinks.added", defaultValue: "\(name) added")).font(FATypography.sans(15, relativeTo: .subheadline))
+                Text(DrinkWords.added(tally.name, tally.count)).font(FATypography.sans(15, relativeTo: .subheadline))
                     .contentTransition(.numericText())
                 quiet(String(localized: "food.relog.undo", defaultValue: "Undo")) { await model.undo() }
             }
@@ -349,14 +376,14 @@ struct DrinkPourScreen: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(model.saving)
     }
 
     private func save() {
-        Task {
-            guard await model.save() else { return }
+        guard model.editing != nil else {
+            model.add()
             done += 1
-            if model.editing != nil { dismiss() }
+            return
         }
+        Task { if await model.change() { dismiss() } }
     }
 }

@@ -37,17 +37,19 @@ enum ShowcaseDrinks {
         kind("energy_drink", "energy", "Energy drink", "Boisson énergisante", [("can", 250), ("large", 355)]),
         kind("cola", "soft", "Cola", "Cola", [("can", 330), ("glass", 200)]),
         kind("orange_juice", "juice", "Orange juice", "Jus d'orange", [("glass", 200)]),
-        kind("milk", "milk", "Milk", "Lait", [("glass", 200)]),
+        kind("milk", "milk", "Milk", "Lait", [("glass", 200), ("large", 300)], protein: 3.2),
         kind("beer", "alcohol", "Beer", "Bière", [("glass", 330), ("small", 200), ("pint", 500)], alcohol: 5),
         kind("red_wine", "alcohol", "Red wine", "Vin rouge", [("glass", 125), ("small", 100), ("large", 200)], alcohol: 13.5),
         kind("spritz", "alcohol", "Spritz", "Spritz", [("glass", 180), ("large", 250)], alcohol: 9.4),
         kind("mojito", "alcohol", "Mojito", "Mojito", [("glass", 200), ("large", 300)], alcohol: 9),
+        kind("whisky_sour", "alcohol", "Whisky sour", "Whisky sour", [("glass", 120), ("large", 180)], alcohol: 15, protein: 2.8),
+        kind("shot", "alcohol", "Shot", "Shot", [("shot", 40), ("small", 20), ("large", 60)], alcohol: 40),
         kind("whisky", "alcohol", "Whisky", "Whisky", [("double", 40), ("shot", 20)], alcohol: 40),
     ]
 
-    private static func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, _ sizes: [(String, Int)], shots: [Double]? = nil, alcohol: Double = 0) -> DrinkKind {
+    private static func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, _ sizes: [(String, Int)], shots: [Double]? = nil, alcohol: Double = 0, protein: Double? = nil) -> DrinkKind {
         let list = sizes.enumerated().map { DrinkSize(key: $1.0, ml: $1.1, servings: shots?[$0]) }
-        return DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: list, caffeineMgPerServing: shots == nil ? nil : 80, alcoholPercent: alcohol)
+        return DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: list, caffeineMgPerServing: shots == nil ? nil : 80, alcoholPercent: alcohol, protein: protein)
     }
 
     static let favourites = [DrinkFavourite(key: "espresso", ml: 40), DrinkFavourite(key: "water", ml: 250), DrinkFavourite(key: "mate", ml: 500)]

@@ -28,6 +28,10 @@ struct DrinkLooks: Decodable, Sendable {
         let ground: [String]
         /// Lowest level first.
         let pictures: [Picture]
+        /// A gourd, a metal mug: nobody sees how full it is. Nothing points at a surface then, only the figure says the amount.
+        var opaque: Bool? = nil
+
+        var seesLevel: Bool { opaque != true }
 
         /// The two pictures around a level and how much of the upper one is seen.
         func around(_ place: Double) -> (low: Picture, high: Picture?, share: Double)? {
@@ -42,7 +46,7 @@ struct DrinkLooks: Decodable, Sendable {
 
         /// The surface's height at a level.
         func surface(_ place: Double) -> Double {
-            guard let around = around(place) else { return (top + base) / 2 }
+            guard seesLevel, let around = around(place) else { return (top + base) / 2 }
             guard let high = around.high else {
                 // One picture alone cannot follow the finger; the handle still does, along the vessel.
                 guard pictures.count == 1 else { return around.low.surface }

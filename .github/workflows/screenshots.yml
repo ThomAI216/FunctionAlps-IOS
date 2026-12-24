@@ -272,7 +272,7 @@ jobs:
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
             PAGE=life/drinks shoot l19-drinks nutrition-page 12
             PAGE=life/drinks/add shoot l20-drinks-add nutrition-page 13
-            for D in water.pull red_wine.time milk whisky; do PAGE=life/drinks/$D shootfr "l21-drinks-$D-fr" nutrition-page 13; done
+            for D in water.pull red_wine.time milk whisky whisky_sour mate; do PAGE=life/drinks/$D shootfr "l21-drinks-$D-fr" nutrition-page 13; done
             PAGE=life/drinks BOTTOM=1 shoot m-life-drinks nutrition-page 13
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
             # The supplements card, the page once its pill has opened, and the search.

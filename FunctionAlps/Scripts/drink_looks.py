@@ -3,12 +3,14 @@
 
   python3 Scripts/drink_looks.py mock <folder with the mockup's sprites and meta.json>
   python3 Scripts/drink_looks.py app  <folder with the final renders and looks.json>
+  python3 Scripts/drink_looks.py keys                                    only KEYS changed
 
 What `app` expects: <look>-<n>.webp or .png, n = 0 for the lowest level, all of one size, and in looks.json for each look
   {"low": 0.72, "high": 0.25,      where the surface stands in the lowest and the highest picture, as parts of the height from the top
                                    (or "surfaces": [...] with one for each picture),
    "top": 0.16, "base": 0.80,      the vessel's rim and foot, "half": half its width as part of the picture's height,
-   "ground": ["#deep", "#middle", "#light"], "handled": true for a cup, "height": points on the phone (left out: worked out from the vessel)}
+   "ground": ["#deep", "#middle", "#light"], "handled": true for a cup, "opaque": true for a gourd or a metal
+                                   mug (one picture, no surface), "height": points on the phone (left out: worked out from the vessel)}
 `volume` and anything else is let go: the natural sizes stand at even distances in the vessel, whatever it holds.
 
 A look that is not in the folder keeps the pictures it has. What each catalogue key looks like stands in KEYS below."""
@@ -21,25 +23,31 @@ MAX = 20 * 1024 * 1024
 
 # The catalogue's key → a look; the second word is used while the first has no picture yet.
 KEYS = {
-    'water': 'water', 'sparkling_water': 'sparkling water',
-    'espresso': 'espresso', 'cafe_creme': 'cafe-creme espresso', 'americano': 'filter', 'cappuccino': 'cappuccino', 'flat_white': 'flat-white cappuccino',
-    'latte': 'latte', 'macchiato': 'macchiato espresso', 'cortado': 'cortado latte', 'latte_macchiato': 'latte-macchiato latte', 'mocha': 'mocha cappuccino',
-    'filter_coffee': 'filter', 'instant_coffee': 'filter', 'decaf_coffee': 'filter', 'iced_latte': 'iced-latte latte', 'iced_americano': 'iced-coffee filter',
-    'cold_brew': 'iced-coffee filter', 'iced_coffee': 'iced-latte latte',
-    'mate': 'green-tea', 'black_tea': 'black-tea green-tea', 'green_tea': 'green-tea', 'matcha': 'matcha green-tea', 'matcha_latte': 'matcha-latte matcha green-tea',
+    'water': 'water', 'sparkling_water': 'sparkling-water water',
+    'espresso': 'espresso', 'cafe_creme': 'espresso', 'americano': 'coffee filter', 'cappuccino': 'cappuccino', 'flat_white': 'flat-white cappuccino',
+    'latte': 'latte', 'macchiato': 'macchiato espresso', 'cortado': 'cortado macchiato latte', 'latte_macchiato': 'latte-macchiato latte', 'mocha': 'hot-chocolate cappuccino',
+    'filter_coffee': 'coffee filter', 'instant_coffee': 'coffee filter', 'decaf_coffee': 'coffee filter', 'iced_latte': 'iced-latte latte', 'iced_americano': 'iced-coffee coffee filter',
+    'cold_brew': 'iced-coffee coffee filter', 'iced_coffee': 'iced-latte latte',
+    'mate': 'mate green-tea', 'black_tea': 'black-tea green-tea', 'green_tea': 'green-tea', 'matcha': 'matcha green-tea', 'matcha_latte': 'matcha-latte matcha green-tea',
     'herbal_tea': 'herbal-tea green-tea', 'iced_tea': 'iced-tea black-tea green-tea',
-    'energy_drink': 'energy white-wine water', 'energy_drink_zero': 'energy white-wine water', 'cola': 'cola filter', 'cola_zero': 'cola filter', 'soft_drink': 'sparkling water',
-    'syrup': 'syrup water', 'tonic': 'sparkling water', 'virgin_mojito': 'mojito water',
-    'orange_juice': 'orange-juice juice beer', 'apple_juice': 'apple-juice juice whisky beer', 'fruit_juice': 'juice orange-juice beer', 'juice_spritzer': 'apple-juice juice beer',
-    'vegetable_juice': 'vegetable-juice juice orange-juice beer', 'smoothie': 'smoothie juice orange-juice milk',
-    'milk': 'milk', 'oat_drink': 'oat milk', 'soy_drink': 'oat milk', 'almond_drink': 'oat milk', 'hot_chocolate': 'hot-chocolate cappuccino',
+    'energy_drink': 'energy-drink soda-clear water', 'energy_drink_zero': 'energy-drink soda-clear water', 'cola': 'cola coffee filter', 'cola_zero': 'cola coffee filter',
+    'soft_drink': 'soda-clear lemonade sparkling-water water', 'orange_soda': 'soda-orange orange-juice beer', 'syrup': 'lemonade water', 'tonic': 'soda-clear sparkling-water water',
+    'virgin_mojito': 'mojito water',
+    'orange_juice': 'orange-juice beer', 'apple_juice': 'apple-juice beer', 'fruit_juice': 'fruit-juice orange-juice beer', 'juice_spritzer': 'apple-juice beer',
+    'vegetable_juice': 'vegetable-juice orange-juice beer', 'smoothie': 'smoothie milk',
+    'milk': 'milk', 'oat_drink': 'milk', 'soy_drink': 'milk', 'almond_drink': 'milk', 'hot_chocolate': 'hot-chocolate cappuccino',
     'beer': 'beer', 'beer_free': 'beer', 'shandy': 'beer', 'red_wine': 'red-wine', 'white_wine': 'white-wine red-wine', 'rose_wine': 'rose-wine white-wine red-wine',
-    'sparkling_wine': 'sparkling-wine champagne white-wine red-wine', 'wine_spritzer': 'white-wine water', 'cider': 'cider beer',
+    'sparkling_wine': 'sparkling-wine white-wine red-wine', 'wine_spritzer': 'white-wine water', 'cider': 'cider beer',
     'spritz': 'spritz red-wine', 'gin_tonic': 'gin-tonic mojito water', 'mojito': 'mojito water', 'moscow_mule': 'moscow-mule mojito water', 'margarita': 'margarita white-wine water',
-    'negroni': 'negroni whisky', 'espresso_martini': 'espresso-martini espresso', 'cocktail': 'cocktail spritz red-wine', 'aperitif_wine': 'vermouth red-wine',
-    'whisky': 'whisky', 'vodka': 'vodka whisky', 'spirits': 'spirits whisky',
-    'sports_drink': 'energy water', 'coconut_water': 'coconut milk', 'kombucha': 'kombucha iced-tea black-tea green-tea',
+    'negroni': 'negroni whisky', 'espresso_martini': 'espresso-martini espresso', 'whisky_sour': 'sour whisky', 'pisco_sour': 'sour whisky', 'cocktail': 'spritz red-wine',
+    'aperitif_wine': 'negroni red-wine',
+    # `shot_dark` is no drink of the list: a shot the member called whisky, rum or another dark one.
+    'shot': 'shot vodka whisky', 'shot_dark': 'shot-amber whisky', 'whisky': 'whisky', 'vodka': 'vodka shot whisky', 'gin': 'shot vodka whisky', 'rum': 'shot-amber whisky',
+    'tequila': 'shot vodka whisky', 'spirits': 'shot vodka whisky',
+    'sports_drink': 'sports-drink energy-drink water', 'coconut_water': 'coconut-water water', 'kombucha': 'kombucha iced-tea black-tea green-tea',
 }
+# Nobody sees how full these are: no surface is drawn or pointed at, only the figure says it.
+OPAQUE = {'mate', 'moscow-mule'}
 GROUPS = {'water': 'water', 'coffee': 'filter', 'tea': 'green-tea', 'mate': 'green-tea', 'energy': 'water', 'soft': 'water', 'juice': 'beer', 'milk': 'milk',
           'alcohol': 'red-wine', 'other': 'water', 'own': 'water'}
 GROUND = {
@@ -49,7 +57,7 @@ GROUND = {
     'red-wine': ('#451A2A', '#7A3547', '#AF6B76'), 'whisky': ('#46260F', '#7D4B21', '#B68049'),
 }
 
-CUPS = {'espresso', 'cappuccino', 'green-tea', 'black-tea', 'filter', 'matcha', 'herbal-tea', 'hot-chocolate', 'macchiato', 'flat-white', 'mocha', 'cafe-creme'}
+CUPS = {'espresso', 'cappuccino', 'green-tea', 'black-tea', 'filter', 'matcha', 'herbal-tea', 'hot-chocolate', 'macchiato', 'flat-white', 'coffee', 'matcha-latte'}
 
 
 def save(looks):
@@ -118,7 +126,10 @@ def app(folder):
             print('no pictures yet:', name)
             continue
         n, pictures = len(found), []
-        surfaces = look.get('surfaces') or [look['low'] + (look['high'] - look['low']) * (i / (n - 1) if n > 1 else 0.6) for i in range(n)]
+        opaque = look.get('opaque', name in OPAQUE)
+        if opaque:
+            found, n, pictures = found[-1:], 1, []
+        surfaces = [(look['top'] + look['base']) / 2] if opaque else look.get('surfaces') or [look['low'] + (look['high'] - look['low']) * (i / (n - 1) if n > 1 else 0.6) for i in range(n)]
         assert len(surfaces) == n and all(a > b for a, b in zip(surfaces, surfaces[1:])), name
         for i, path in enumerate(found):
             file = f'drink-{name}-{i}'
@@ -131,8 +142,8 @@ def app(folder):
             pictures.append({'file': file, 'place': i / (n - 1) if n > 1 else 0.6, 'surface': round(surfaces[i], 4)})
         handled = look.get('handled', name in CUPS)
         looks[name] = {'aspect': image.width / image.height, 'top': look['top'], 'base': look['base'], 'half': look['half'], 'handled': handled,
-                       'height': look.get('height', 180 if handled else 236), 'ground': look.get('ground') or list(GROUND[name]), 'pictures': pictures}
+                       'height': look.get('height', 180 if handled else 236), 'opaque': look.get('opaque', name in OPAQUE), 'ground': look.get('ground') or list(GROUND[name]), 'pictures': pictures}
     save(looks)
 
 
-{'mock': mock, 'app': app}[sys.argv[1]](sys.argv[2])
+{'mock': mock, 'app': app, 'keys': lambda _: save({})}[sys.argv[1]]((sys.argv + [''])[2])

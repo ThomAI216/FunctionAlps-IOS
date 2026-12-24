@@ -28,6 +28,8 @@ final class DrinkPourModel {
     @ObservationIgnored private var click: Int?
     /// The amounts chosen in this visit, so that sliding there and back loses nothing.
     @ObservationIgnored private var chosen: [String: (ml: Int, servings: Double?)] = [:]
+    /// What the member calls a shot, by the key it belongs to.
+    private var names: [String: String] = [:]
 
     var day: String
     /// Minutes after midnight; nil = now.
@@ -35,6 +37,14 @@ final class DrinkPourModel {
     /// Added since the screen opened, for the count and the way back.
     private(set) var added: [Drink] = []
     private(set) var saving = false
+    /// Tapped and not written yet: a second tap never waits for the first.
+    private var waiting: [Waiting] = []
+
+    private struct Waiting {
+        let draft: DrinkDraft
+        let day: String
+        let name: String
+    }
 
     init(service: DrinksService, day: String, via: DrinkDraft.Via = .app, editing: Drink? = nil, looks: DrinkLooks = .bundled) {
         self.service = service
@@ -48,6 +58,7 @@ final class DrinkPourModel {
         if let editing {
             minute = DrinkLogic.minute(of: editing.takenAt)
             chosen[editing.key ?? ""] = (editing.ml, editing.servings)
+            if let key = editing.key { names[key] = editing.label }
             if let at = shelf.index(of: editing.key) { index = at } else { own = editing.label ?? editing.name(french: Kitchen.french) }
         } else {
             // Another day has no "now".
@@ -56,6 +67,7 @@ final class DrinkPourModel {
                 chosen[key] = (usual.ml, usual.servings)
                 index = shelf.index(of: key) ?? 0
             }
+            for usual in service.favourites { if let key = usual.key, DrinkNaming.open.contains(key), let label = usual.label { names[key] = label } }
         }
         fill()
     }
@@ -63,7 +75,23 @@ final class DrinkPourModel {
     // MARK: Which one
 
     var kind: DrinkKind? { own == nil && shelf.contains(index) ? shelf.kinds[index] : nil }
-    var name: String { own ?? kind?.name(french: Kitchen.french) ?? "" }
+    var name: String { own ?? kind.map(name) ?? "" }
+    private func name(_ kind: DrinkKind) -> String { names[kind.key] ?? kind.name(french: Kitchen.french) }
+
+    /// "Shot" may be a tequila. Not while a saved drink is changed: the server keeps the name it was written with.
+    var canName: Bool { editing == nil && kind.map { DrinkNaming.open.contains($0.key) } == true }
+    var given: String? { kind.flatMap { names[$0.key] } }
+    func call(_ text: String) {
+        guard let key = kind?.key else { return }
+        names[key] = DrinkNaming.clean(text)
+    }
+
+    func look(_ kind: DrinkKind) -> DrinkLooks.Look? { looks.look(key: DrinkNaming.lookKey(kind.key, name: names[kind.key]), group: kind.group) }
+    /// The one in the middle, also when it is their own.
+    var look: DrinkLooks.Look? { kind.map { look($0) } ?? looks.look(key: nil, group: nil) }
+
+    /// Grams of protein in the glass; nil where it is not worth a word.
+    var protein: Double? { kind?.protein.map { $0 * Double(ml) / 100 }.flatMap { $0 >= 0.5 ? $0 : nil } }
     var group: DrinkGroup? { kind?.group }
     var hydration: DrinkHydration? { kind.flatMap { Self.hydration($0) } }
 
@@ -183,19 +211,33 @@ final class DrinkPourModel {
 
     // MARK: Saving
 
-    /// Adds it once more each time, or saves the change. True when it was written.
-    func save() async -> Bool {
-        guard !saving else { return false }
+    /// Saves the change of a drink they had.
+    func change() async -> Bool {
+        guard let editing, !saving else { return false }
         saving = true
         defer { saving = false }
-        if let editing {
-            let same = ml == editing.ml && servings == editing.servings
-            return await service.update(editing, ml: ml, servings: same ? nil : servings, at: at ?? editing.takenAt, day: editedDay, to: day)
+        let same = ml == editing.ml && servings == editing.servings
+        return await service.update(editing, ml: ml, servings: same ? nil : servings, at: at ?? editing.takenAt, day: editedDay, to: day)
+    }
+
+    /// Adds what stands there, once more with each tap. It counts at once and is written behind, one after the other; what the server refuses
+    /// leaves the count again.
+    func add() {
+        waiting.append(Waiting(draft: DrinkDraft(key: kind?.key, label: own ?? given, ml: ml, servings: servings, at: at, via: via), day: day, name: name))
+        guard !saving else { return }
+        saving = true
+        Task {
+            while let next = waiting.first {
+                let known = Set((service.days[next.day]?.drinks ?? []).map(\.id))
+                guard await service.add([next.draft], day: next.day) else {
+                    waiting = []
+                    break
+                }
+                added += (service.days[next.day]?.drinks ?? []).filter { drink in !known.contains(drink.id) && drink.key == next.draft.key }.suffix(1)
+                if !waiting.isEmpty { waiting.removeFirst() }
+            }
+            saving = false
         }
-        let known = Set((service.days[day]?.drinks ?? []).map(\.id))
-        guard await service.add([DrinkDraft(key: kind?.key, label: own, ml: ml, servings: servings, at: at, via: via)], day: day) else { return false }
-        added += (service.days[day]?.drinks ?? []).filter { drink in !known.contains(drink.id) && drink.key == kind?.key && !added.contains { $0.id == drink.id } }
-        return true
     }
 
     func remove() async -> Bool {
@@ -203,16 +245,19 @@ final class DrinkPourModel {
         return await service.remove(editing)
     }
 
+    /// The last one goes again. The first in the row is already on its way to the server: it is taken back once it is there.
     func undo() async {
+        if waiting.count > 1 { waiting.removeLast(); return }
+        for _ in 0..<100 where saving { try? await Task.sleep(for: .milliseconds(50)) }
         guard let last = added.last, await service.remove(last) else { return }
         added.removeAll { $0.id == last.id }
     }
 
-    /// "Espresso", 2: the last drink added and how often in a row.
+    /// Added in this visit, and the name of the last one.
     var tally: (name: String, count: Int)? {
-        guard let last = added.last else { return nil }
-        let run = added.reversed().prefix { $0.key == last.key && $0.label == last.label }
-        return (last.name(french: Kitchen.french), run.count)
+        let count = added.count + waiting.count
+        guard count > 0 else { return nil }
+        return (waiting.last?.name ?? added.last?.name(french: Kitchen.french) ?? "", count)
     }
 
     /// The day it goes to, as far as it is known.

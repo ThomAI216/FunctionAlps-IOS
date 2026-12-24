@@ -38,6 +38,19 @@ enum DrinkWords {
         }
     }
 
+    /// "3.4 g of protein"
+    static func protein(_ g: Double) -> String {
+        let amount = figure(g)
+        return String(localized: "drinks.protein", defaultValue: "\(amount) g of protein")
+    }
+
+    static var whichOne: String { String(localized: "drinks.name.which", defaultValue: "Which one?") }
+
+    /// "Espresso added", then "2 added".
+    static func added(_ name: String, _ count: Int) -> String {
+        count > 1 ? String(localized: "drinks.added.many", defaultValue: "\(count) added") : String(localized: "drinks.added", defaultValue: "\(name) added")
+    }
+
     static var waterToday: String { String(localized: "drinks.hydration.today", defaultValue: "Hydration today") }
     static var waterYesterday: String { String(localized: "drinks.hydration.yesterday", defaultValue: "Hydration yesterday") }
     static var now: String { String(localized: "drinks.time.now", defaultValue: "Now") }
