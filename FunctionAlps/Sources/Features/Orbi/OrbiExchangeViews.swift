@@ -4,6 +4,8 @@ import SwiftUI
 struct OrbiNowView: View {
     let model: OrbiModel
     let turn: OrbiExchange
+    /// He is here; else his place is kept while he listens at the end.
+    var seated = true
     /// What the photo of this turn is, once the member changed it.
     @State private var subject: OrbiSeen.Subject?
     @Environment(AppRouter.self) private var router
@@ -97,7 +99,7 @@ struct OrbiNowView: View {
         let words = question?.text ?? sentence
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
         return layout {
-            OrbiSeat(size: globe(words))
+            OrbiSeat(size: globe(words), taken: seated)
             VStack(alignment: .leading, spacing: 5) {
                 if let question {
                     OrbiQuestion(asks: question, before: turn.words?.say)

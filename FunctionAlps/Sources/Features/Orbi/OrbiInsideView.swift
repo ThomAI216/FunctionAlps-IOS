@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// What is open in the conversation: one large card over it, on the ground of its kind. The conversation stays behind, where it was. The last one opened is in
 /// front; the others wait under it as they were left.
@@ -14,6 +13,7 @@ struct OrbiInsideStack: View {
             ForEach(model.inside) { opened in
                 let front = opened.id == model.inside.last?.id
                 OrbiInsideCard(model: model, opened: opened, lowered: lowered, front: front)
+                    .environment(\.orbiSounds, OrbiSounds(halts: model.halts) { model.sounding.insert(opened.id) })
                     .opacity(front ? 1 : 0)
                     .allowsHitTesting(front)
                     .accessibilityHidden(!front)
@@ -21,9 +21,6 @@ struct OrbiInsideStack: View {
             }
         }
         .accessibilityAction(.escape) { model.close() }
-        // It is watched or followed, not touched.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
 
@@ -124,7 +121,7 @@ struct OrbiPageTitle: View {
 /// Beside him in the lower right corner, while something is open: what he hears, that he thinks, or what he answered. A tap on his answer goes to it.
 struct OrbiAside: View {
     enum Line: Equatable {
-        case hears(String), thinks, said(String), trouble(String)
+        case hears(String), thinks, said(String), rests(String), trouble(String)
     }
 
     let line: Line
@@ -137,6 +134,7 @@ struct OrbiAside: View {
             switch line {
             case .hears(let words): text(words.isEmpty ? String(localized: "orbi.bar.listening", defaultValue: "I'm listening") : "…" + words.suffix(90)).accessibilityAddTraits(.updatesFrequently)
             case .thinks: text(String(localized: "orbi.working", defaultValue: "One moment…"))
+            case .rests(let words): text(words)
             case .said(let words):
                 Button(action: onOpen) { text(words) }
                     .buttonStyle(.plain)

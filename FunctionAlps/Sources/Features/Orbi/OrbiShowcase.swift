@@ -14,13 +14,13 @@ extension OrbiModel {
         for (item, result) in zip(work, results) { conversation.set(item.ref, state: state, result: result) }
     }
 
-    func showcase(_ ear: LiveSpeech) async {
+    func showcase(_ talk: OrbiTalk) async {
         guard conversation.isEmpty else { return }
         await prepare()
         switch Showcase.screen {
-        case .orbiListening: ear.showcase(french ? "J'ai mangé un saumon avec du riz et du broc" : "I had salmon with some rice and some brocc", listening: true)
+        case .orbiListening: talk.showcase(french ? "J'ai mangé un saumon avec du riz et du broc" : "I had salmon with some rice and some brocc")
         case .orbiCheckin:
-            ear.showcase(french ? "J'ai bien dormi, je suis en forme, de bonne humeur, je suis concentré" : "I slept well, full of energy, in a good mood, and focused", listening: true)
+            talk.showcase(french ? "J'ai bien dormi, je suis en forme, de bonne humeur, je suis concentré" : "I slept well, full of energy, in a good mood, and focused")
             hearing = [.sleep: 8, .energy: 8, .mood: 10]
         case .orbiCards, .orbiMany, .orbiCheckinDone: told()
         case .orbiPhoto, .orbiMenu, .orbiKitchen: shown()
@@ -29,6 +29,7 @@ extension OrbiModel {
         case .orbiAche: ached()
         case .orbiHistory: day()
         case .orbiShopping, .orbiShoppingLeft: shops()
+        case .orbiVoice, .orbiAway: talks(talk)
         case .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading: unfolds()
         default: break
         }

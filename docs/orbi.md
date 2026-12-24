@@ -215,9 +215,23 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - **His question** (`OrbiQuestion`, `OrbiAsks`) has the place of his sentence, beside the globe, in large serif words; small strokes for "1 of 3"; under it the answers as pills and the way out. Said or written words answer too. **"How was it?"** stands over the card of what was just
   used (a minute at least, or to its end): breathing, guided rest, video. A workout has asked it itself, a read is not asked.
 - **One thing is one large card** (`OrbiBigCard`), two are two; more wait behind "See n more" (`OrbiPile`), whatever acts they came with. What was written is never held back.
+- **The conversation by voice** (owner, 2026-12-24: "an ambient voice mode … I don't want to click again and again on talking"). One tap, or opening him by voice, starts it; then it goes on by itself.
+  - **Where he is**: large in the middle only before the first message. Later the conversation keeps its place, its cards stay usable, and their words grow at its end (`OrbiLiveTurn`) with him under them. Once
+    they scrolled away nothing pulls them back: he waits in the lower right corner with what he hears or answered beside him; a tap goes to the end.
+  - **Turns** (`SpokenTurns`, `LiveSpeech(turns: true)`; the check-in's own ear is unchanged): the microphone stays open; 1.4 s of rest ends a turn, 2.5 s after "and", a comma, a number, "I want". An "um" is
+    no turn. Each turn settles the recogniser and begins the five minutes again; a word begun at that moment is kept, one handed over never comes twice.
+  - **Joined**: said while he still thinks, it belongs to the same sentence (`model.add`): the question is asked again with all of it, the first answer is dropped before anything of it is done. Each time
+    counts one of the 60. Said after his answer, it is the next turn. With no network the words wait for "Try again" or for the next words; nothing is sent by itself.
+  - **Settled on the phone** (`OrbiSpoken`, `OrbiInView`), only when it is all they said: yes, no, the nth (an answer to tap, else a workout, a read, an action or the one thing), close, next, back (a recipe's
+    steps), pause. The rest goes to him; `recent` names what he offered, in its order. A spoken yes needs exactly one thing that waits, standing there as it is before they began to speak. What was paid takes a
+    finger (no way back), and so do a letter and every consent.
+  - **When he does not listen** (`OrbiVoiceMode`, `OrbiTalk`): a tap pauses, another resumes; 60 s without a word and he rests; over something that sounds he rests by himself (a tap: one turn over it) and goes on
+    when it is closed; the same behind the camera, the last 24 hours, a consent. Over at once when he closes, the app is left, a call takes the microphone, the keyboard opens. With VoiceOver one tap is one turn.
+    A small line says "Listening", "Paused", or what a tap does. The screen stays lit while he listens.
+  - The sound stays on the phone, as before; only the words go to him. A phone without live words keeps tap to talk and says so. He answers in writing.
 - **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.
 - Screenshots: `orbi-empty` (the opening), `-listening`, `-cards`, `-many`, `-photo`, `-menu`, `-kitchen`, `-shopping`, `-shopping-left`, `-workout`, `-answer`, `-offers`, `-plan`, `-days`, `-message`,
-  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`, `-question`, `-play`, `-inside`, `-cooking`, `-reading`. Tests: `Tests/Core/OrbiLookTests.swift`, `OrbiInsideTests.swift`.
+  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`, `-question`, `-play`, `-inside`, `-voice`, `-away`; by hand only (the workflow's list is at its length limit): `-cooking`, `-reading`. Tests: `Tests/Core/OrbiLookTests.swift`, `OrbiInsideTests.swift`, `OrbiVoiceTests.swift`, `SpokenCheckinTests.swift` (the ear), `Tests/Services/OrbiJoinTests.swift`.
 
 - **The last 24 hours** (`OrbiModel.log`, `clearLog()`): on this phone only, in a file unreadable while it is locked and in no backup; an entry goes after 24 hours (when Orbi or the app
   opens) and all of it at sign-out. Newest first: `log.shown(now:)`. `done[].kind` is the act's name, for the colour. Never in it: a photo, words a barrier stopped, anything of the ache form but

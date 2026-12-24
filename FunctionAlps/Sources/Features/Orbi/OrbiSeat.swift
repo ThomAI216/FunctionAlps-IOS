@@ -10,10 +10,12 @@ struct OrbiSeatKey: PreferenceKey {
 /// Where the globe stands now. There is one on the page at a time.
 struct OrbiSeat: View {
     let size: CGFloat
+    /// False: the place is kept, he is somewhere else on the page.
+    var taken = true
 
     var body: some View {
         Color.clear.frame(width: size, height: size)
-            .anchorPreference(key: OrbiSeatKey.self, value: .bounds) { $0 }
+            .anchorPreference(key: OrbiSeatKey.self, value: .bounds) { taken ? $0 : nil }
             .accessibilityHidden(true)
     }
 }
@@ -55,8 +57,8 @@ private struct OrbiSeated: ViewModifier {
     }
 }
 
-/// While something is open in the conversation: small, alive, over everything, in the lower right corner. He comes from his seat and goes back to it. He is the
-/// only way to speak there, so VoiceOver has him as a button.
+/// While something is open in the conversation, or when they scrolled away from him: small, alive, over everything, in the lower right corner. He comes from his seat and goes back to it. VoiceOver has
+/// him as a button there.
 struct OrbiCorner: View {
     static let size: CGFloat = 84
     static let flight: Double = 0.55
@@ -64,13 +66,16 @@ struct OrbiCorner: View {
     /// Where he sits in the conversation, if he can be found.
     let seat: CGRect?
     let page: CGSize
+    /// From the foot of the page.
+    let bottom: CGFloat
     let mood: OrbiMood
     let tone: FAOrbMark.Tone
     let level: @MainActor () -> Double
+    let label: String
     let onTap: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var place: CGPoint { CGPoint(x: page.width - 12 - Self.size / 2, y: page.height - 6 - Self.size / 2) }
+    private var place: CGPoint { CGPoint(x: page.width - 12 - Self.size / 2, y: page.height - bottom - Self.size / 2) }
 
     var body: some View {
         OrbiMoodGlobe(mood: mood, size: Self.size, tone: tone, level: level)
@@ -78,7 +83,7 @@ struct OrbiCorner: View {
             .onTapGesture(perform: onTap)
             .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(mood == .listening ? String(localized: "note.voice.stop", defaultValue: "Stop and write it down") : String(localized: "life.talk.talk", defaultValue: "Talk to Orbi"))
+            .accessibilityLabel(label)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { onTap() }
             .position(place)

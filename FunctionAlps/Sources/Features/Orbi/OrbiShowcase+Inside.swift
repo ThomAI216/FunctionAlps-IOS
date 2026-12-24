@@ -20,6 +20,19 @@ extension OrbiModel {
         return conversation.card(ref)
     }
 
+    /// By voice: their words at the end of the conversation, the cards still there; and scrolled away, he waits in the corner.
+    func talks(_ talk: OrbiTalk) {
+        conversation.said(words("I'd like to move a bit.", "J'aimerais bouger un peu."))
+        let far = Showcase.screen == .orbiAway
+        let first = proposes(("Here are two.", "En voici deux."), OrbiAct(type: .showWorkouts), .workouts(Array(workouts.prefix(2))))
+        if far {
+            if let first { unfolded.insert(first.ref) }
+            conversation.said(words("And something to read?", "Et quelque chose à lire ?"))
+            _ = proposes(("This one is short.", "Celui-ci est court."), OrbiAct(type: .showArticles), .articles(Array((articles ?? []).prefix(1))))
+        }
+        talk.showcase(words("The second one, but a bit shorter", "La deuxième, mais un peu plus courte"))
+    }
+
     func unfolds() {
         switch Showcase.screen {
         case .orbiQuestion:

@@ -1,6 +1,25 @@
 import AVKit
 import SwiftUI
 
+/// Between what sounds and the conversation it stands in.
+struct OrbiSounds {
+    /// Raised to pause it from outside ("pause", said).
+    var halts = 0
+    /// It sounds, until it is closed.
+    var began: @MainActor () -> Void = {}
+}
+
+private struct OrbiSoundsKey: EnvironmentKey {
+    static var defaultValue: OrbiSounds { OrbiSounds() }
+}
+
+extension EnvironmentValues {
+    var orbiSounds: OrbiSounds {
+        get { self[OrbiSoundsKey.self] }
+        set { self[OrbiSoundsKey.self] = newValue }
+    }
+}
+
 /// A video or a sound in the conversation: its picture, play and pause, where one is, fifteen seconds back or on, and the whole screen when asked.
 struct OrbiMediaView: View {
     let media: OrbiMedia
@@ -12,6 +31,7 @@ struct OrbiMediaView: View {
     let onEnd: () -> Void
     @State private var player: OrbiPlayer
     @State private var whole = false
+    @Environment(\.orbiSounds) private var sounds
 
     init(media: OrbiMedia, starts: Bool, lowered: Bool, front: Bool, onEnd: @escaping () -> Void = {}) {
         self.media = media
@@ -31,6 +51,8 @@ struct OrbiMediaView: View {
             player.onEnd = onEnd
             if starts, !player.started { player.start() }
         }
+        .onChange(of: player.started) { _, on in if on { sounds.began() } }
+        .onChange(of: sounds.halts) { _, _ in player.pause() }
         .onChange(of: lowered) { _, on in player.lower(on) }
         .onChange(of: front) { _, front in if !front { player.pause() } }
         .onDisappear { if !whole { player.end() } }
