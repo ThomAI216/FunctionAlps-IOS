@@ -220,6 +220,88 @@ struct SupplementSearchFlowTests {
     }
 }
 
+/// A product was found fourteen seconds after the app was left, and nobody asked for it again (owner, 2026-12-25).
+@Suite("A supplement search goes on without its page", .serialized)
+@MainActor
+struct SupplementSearchesTests {
+    private final class Server {
+        var answers: [SupplementLookup?]
+        var asked = 0, told = 0
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        var member: String? = "m1"
+        init(_ answers: [SupplementLookup?]) { self.answers = answers }
+        func next() throws -> SupplementLookup {
+            asked += 1
+            guard let answer = answers.count > 1 ? answers.removeFirst() : answers[0] else { throw AppError.offline }
+            return answer
+        }
+    }
+
+    private let looking = SupplementLookup(id: "l1", status: .searching)
+    private let done = SupplementLookup(id: "l1", status: .done, product: .typed(name: "Found it"))
+
+    private func make(_ server: Server, _ defaults: UserDefaults) -> SupplementSearches {
+        SupplementSearches(defaults: defaults, now: { Date(timeIntervalSince1970: 1_800_000_000) }, member: { server.member },
+                           ask: { _ in try server.next() }, tell: { server.told += 1 })
+    }
+
+    private func store() throws -> UserDefaults { try #require(UserDefaults(suiteName: "searches-\(UUID().uuidString)")) }
+
+    private func wait(_ done: () -> Bool) async { for _ in 0..<300 where !done() { try? await Task.sleep(for: .milliseconds(10)) } }
+
+    @Test("While the page asks nobody else does; once it is left the product is found, kept, and said once")
+    func left() async throws {
+        let server = Server([done]), searches = make(server, try store())
+        searches.begin(id: "l1", name: "Rare one")
+        try await Task.sleep(for: .milliseconds(40))
+        #expect(server.asked == 0)
+        searches.page(false)
+        await wait { searches.found != nil }
+        #expect(searches.found?.name == "Found it" && searches.kept?.name == "Rare one" && server.told == 1)
+        searches.forget()
+        #expect(searches.kept == nil && searches.found == nil)
+    }
+
+    @Test("The app was closed: opened again, it asks at once and finds it")
+    func closed() async throws {
+        let defaults = try store(), server = Server([done])
+        make(server, defaults).begin(id: "l1", name: "Rare one")
+        let again = make(server, defaults)
+        #expect(again.kept == nil)
+        again.resume()
+        await wait { again.found != nil }
+        #expect(again.found?.name == "Found it")
+    }
+
+    @Test("Somebody else on this phone never sees it; before anybody is known it stays")
+    func member() throws {
+        let defaults = try store(), server = Server([looking])
+        make(server, defaults).begin(id: "l1", name: "Rare one")
+        server.member = nil
+        make(server, defaults).resume()
+        server.member = "m2"
+        let other = make(server, defaults)
+        other.resume()
+        #expect(other.kept == nil)
+        server.member = "m1"
+        let gone = make(server, defaults)
+        gone.resume()
+        #expect(gone.kept == nil, "it was let go")
+    }
+
+    @Test("A lost answer is asked again; no product at the end lets the search go")
+    func ends() async throws {
+        let lost = Server([nil, nil, looking, done]), searches = make(lost, try store())
+        searches.begin(id: "l1", name: "Rare one")
+        await searches.follow(try #require(searches.kept), pause: .milliseconds(1))
+        #expect(lost.asked == 4 && searches.found != nil)
+        let none = Server([looking, SupplementLookup(id: "l1", status: .notFound)]), second = make(none, try store())
+        second.begin(id: "l1", name: "Rare one")
+        await second.follow(try #require(second.kept), pause: .milliseconds(1))
+        #expect(second.kept == nil && none.told == 0)
+    }
+}
+
 @Suite("The pill that opens")
 struct PillOpeningTests {
     private let pill = PillOpening(field: CGSize(width: 393, height: 446), clear: CGRect(x: 4, y: 96, width: 385, height: 300))

@@ -84,3 +84,12 @@ Approved by delegation: Thomas asked for all of them to be approved without read
 citations with PubMed (title, year, DOI, no retraction), added 17 cautions from official pages, and took valerian's hours away, as its
 study followed a marker in the blood and not an effect. `supplement_decisions.note` says so on each row. Any card can be decided again in the
 clinical dashboard (`/substances/review`). Differences from the first seed: `supabase/seed/supplement_timings_review.sql`.
+
+## A search outlives its page (2026-12-25)
+
+What happened: a product was found 40 seconds after it was asked for; the app had been left after 25, and on coming back nobody asked again. `SupplementSearches` (in `SupplementService.searches`) now keeps the search:
+
+- While the waiting page is on screen it asks by itself, every three seconds (`followHunt`), also under the "Add it now" sheet: the answer waits until the sheet is closed.
+- The page is left, or the app is: `SupplementSearches` goes on, in the background for as long as iOS allows, and again whenever the list is read (`load()`: the app is back, or was opened again). Written on the phone: the search's id, the typed name, whose it is and when; it goes on sign-out and after a day.
+- Found: a notification without the product's name (only when notifications are allowed), and `SupplementSearchCard` on the supplements page and on Food. Opening the scan again (`resumeKept`) shows the product, or the waiting page once more.
+- Only the server's answer ends a search. Too long or no connection ends the page's waiting, not the search.

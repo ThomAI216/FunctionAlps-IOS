@@ -54,8 +54,9 @@ final class SupplementScanModel {
     /// The web search on its way, or the one that ended.
     private(set) var hunt: SupplementHunt?
     private(set) var miss: Miss?
-    /// A sheet is open over the waiting page: no answer may take the page away under it.
-    var holdsHunt = false
+    /// A sheet is open over the waiting page: no answer may take the page away under it. The questions go on, and what came waits here.
+    var holdsHunt = false { didSet { if !holdsHunt { takeWaiting() } } }
+    private var waiting: SupplementLookup?
     /// The products were found by their name: a list to choose from, to come back to.
     private(set) var hasResults = false
     /// What was saved, for the last page.
@@ -196,6 +197,12 @@ final class SupplementScanModel {
 
     // MARK: The web
 
+    /// Found after this page had given up waiting.
+    var isFoundAfterAll: Bool { service.searches.found != nil && !holdsHunt }
+
+    /// When the search began, for the clock on the waiting page.
+    var huntSince: Date? { service.searches.kept?.startedAt }
+
     var canSearchWeb: Bool { finding?.canSearch == true }
 
     /// "None of these": the web, for the name that was typed.
@@ -230,7 +237,10 @@ final class SupplementScanModel {
         do {
             let start = try await service.research(question)
             guard run == mine else { return }
-            hunt = SupplementHunt(start)
+            let hunt = SupplementHunt(start)
+            self.hunt = hunt
+            waiting = nil
+            if hunt.isOpen { service.searches.begin(id: hunt.id, name: query ?? question.barcode ?? "") }
             endHunt()
         } catch {
             guard run == mine else { return }
@@ -242,10 +252,13 @@ final class SupplementScanModel {
     /// Asks every three seconds while the page is on screen; its task is cancelled when it leaves and starts again when it is back.
     func followHunt(pause: Duration = SupplementHunt.pause) async {
         while step == .hunting, let id = hunt?.id, !Task.isCancelled {
-            if !holdsHunt {
+            // Out of sight, `searches` asks instead, and says so when it has found it.
+            if waiting == nil, service.searches.pageAsks || service.searches.kept == nil {
                 let answer = try? await service.lookup(id: id)
                 guard !Task.isCancelled, step == .hunting, hunt?.id == id else { return }
-                if !holdsHunt {
+                if holdsHunt {
+                    if let answer, !answer.status.isOpen { waiting = answer }
+                } else {
                     if let answer { hunt?.answered(answer) } else { hunt?.missed() }
                     endHunt()
                 }
@@ -255,15 +268,47 @@ final class SupplementScanModel {
         }
     }
 
+    /// What came while the sheet was open.
+    private func takeWaiting() {
+        guard let answer = waiting else { return }
+        waiting = nil
+        guard step == .hunting, hunt?.id == answer.id else { return }
+        hunt?.answered(answer)
+        endHunt()
+    }
+
+    /// The page came on screen, or left it while something was being looked for: the search goes on without it.
+    func huntIsOnScreen(_ shown: Bool) {
+        guard step == .hunting || !shown else { return }
+        service.searches.page(shown)
+    }
+
+    /// Opened again after a search that outlived its page: what it found, or the waiting page once more.
+    func resumeKept() {
+        guard step == .start || (step == .notFound && service.searches.found != nil), !holdsHunt, let kept = service.searches.kept else { return }
+        cameraOffered = true
+        query = kept.name.isEmpty ? nil : kept.name
+        if let product = service.searches.found {
+            service.searches.forget()
+            show(SupplementFinding(products: [product]))
+        } else {
+            hunt = SupplementHunt(SupplementLookup(id: kept.id, status: .searching))
+            step = .hunting
+        }
+    }
+
     /// "Stop looking": back to where the search was asked for.
     func stopHunt() {
+        service.searches.forget()
         stop()
         hunt = nil
         step = back
     }
 
     private func endHunt() {
-        guard let end = hunt?.end else { return }
+        guard let hunt, let end = hunt.end else { return }
+        // Only an answer closes the search. Too long, or no connection: it is still asked for, behind this page.
+        if !hunt.status.isOpen { service.searches.forget() } else { service.searches.page(false) }
         switch end {
         case .found(let product): show(SupplementFinding(products: [product]))
         case .notFound: missed(.unknown)
@@ -355,6 +400,8 @@ final class SupplementScanModel {
         defer { saving = false }
         do {
             try await service.save(draft)
+            // Added by its name: the server completes it, the list shows it.
+            if draft.lookupId != nil { service.searches.forget() }
             added = Added(name: name, linked: draft.planId != nil, reminds: draft.remind, completedLater: draft.lookupId != nil)
             return nil
         } catch {
@@ -382,6 +429,8 @@ final class SupplementScanModel {
         notice = nil
         needsConsent = false
         hunt = nil
+        waiting = nil
+        service.searches.forget()
         miss = nil
         hasResults = false
         back = .start

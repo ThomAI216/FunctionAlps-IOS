@@ -209,6 +209,12 @@ final class NotificationService {
         await local.clearSupplementReminders(moment: moment.rawValue, day: day)
     }
 
+    /// The web search ended after its page was left. Its name is not said on the lock screen.
+    func supplementFound() async {
+        guard authorization == .authorized || authorization == .provisional else { return }
+        await local.supplementFound()
+    }
+
     /// "Later" on a supplement reminder: the same text again in half an hour, unless that lands in quiet hours.
     func snoozeSupplements(moment: SupplementMoment, day: String, ids: [String]) async {
         guard authorization == .authorized || authorization == .provisional else { return }

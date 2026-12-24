@@ -68,6 +68,7 @@ struct SupplementsPage: View {
         case .failed(let message):
             KitchenProblem(title: String(localized: "supp.error.title", defaultValue: "Couldn't load your supplements"), message: message) { Task { await service.retry() } }
         case .loaded(let list):
+            SupplementSearchCard(service: service)
             if service.ownFailed { ownFailed }
             if list.isEmpty {
                 if !service.ownFailed { KitchenNote(String(localized: "supp.food.empty", defaultValue: "Take a picture of the ones you already take. You will see what is inside and can tick them each day.")) }

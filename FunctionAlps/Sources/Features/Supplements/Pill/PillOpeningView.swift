@@ -224,7 +224,7 @@ struct PillSearching: View {
 
     var body: some View {
         GeometryReader { geo in
-            let length: Double = min(Double(geo.size.width) * 0.86, Double(geo.size.height) * 1.5)
+            let length: Double = min(Double(geo.size.width) * 0.86, Double(geo.size.height) * 1.36)
             let drawing = PillDrawing(PillOpening(center: CGPoint(x: geo.size.width / 2, y: geo.size.height / 2), length: length))
             TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduceMotion || !onScreen || scenePhase == .background)) { timeline in
                 let time: Double = reduceMotion ? 1.9 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
