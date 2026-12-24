@@ -91953,6 +91953,22 @@
           }
         }
       }
+    },
+    "orbi.knows.habits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As usual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’habitude"
+          }
+        }
+      }
     }
   }
 }

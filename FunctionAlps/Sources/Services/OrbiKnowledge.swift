@@ -14,7 +14,9 @@ final class OrbiKnowledge {
     @discardableResult
     func forget(_ id: String) async throws -> OrbiKnown.Kept? { try await backend.forgetOrbiNote(id: id) }
 
-    func putBack(_ kept: OrbiKnown.Kept) async throws { try await backend.keepOrbiNote(kept) }
+    func putBack(_ kept: OrbiKnown.Kept) async throws {
+        if kept.note.kind == OrbiKnown.Note.habit { try await backend.countOrbiHabitAgain(id: kept.note.id) } else { try await backend.keepOrbiNote(kept) }
+    }
 
     /// Returns what it was before.
     @discardableResult

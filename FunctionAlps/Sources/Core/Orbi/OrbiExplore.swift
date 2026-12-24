@@ -21,20 +21,24 @@ struct OrbiAsk: Sendable, Equatable {
     /// Which question of at most how many. 1 of 1 = it belongs to no exploration.
     var step = 1
     var of = 1
-    /// The card it belongs to. TO JOIN: read by the brain's decoder.
+    /// The card it belongs to.
     var forRef: String?
+    /// The same for a card that is made by this very reply: its place among the acts (`received` gives it its ref).
+    var forAct: Int?
 
     init(_ text: String, choices: [Choice] = [], step: Int = 1, of: Int = 1) { self.text = text; self.choices = choices; self.step = step; self.of = of }
 }
 
 extension OrbiAsk: Decodable {
-    private enum CodingKeys: String, CodingKey { case text, choices, step, of }
+    private enum CodingKeys: String, CodingKey { case text, choices, step, of, forRef, forAct }
 
     init(from decoder: any Decoder) throws {
         if let plain = try? decoder.singleValueContainer().decode(String.self) { self.init(plain); return }
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(try c.decode(String.self, forKey: .text), choices: (try? c.decodeIfPresent([Choice].self, forKey: .choices)) ?? [],
                   step: (try? c.decodeIfPresent(Int.self, forKey: .step)) ?? 1, of: (try? c.decodeIfPresent(Int.self, forKey: .of)) ?? 1)
+        forRef = (try? c.decodeIfPresent(String.self, forKey: .forRef)) ?? nil
+        forAct = (try? c.decodeIfPresent(Int.self, forKey: .forAct)) ?? nil
     }
 }
 

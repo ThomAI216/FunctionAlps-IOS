@@ -41,6 +41,10 @@ final class OrbiModel {
     var aim: OrbiAim?
     /// The photo that waits for his answer, to show it meanwhile. In memory only.
     private(set) var looking: Data?
+    /// What he is looking at in their own days, in words, while he does.
+    private(set) var lookingFor: String?
+    /// The paragraph they are telling (`OrbiModel+Live`).
+    @ObservationIgnored var telling = OrbiTelling()
     /// Who they are: the greeting's name, and the profile the signs of a meal are read against.
     private(set) var member: Member?
     var checkins: [String: CheckinPageModel] = [:]
@@ -79,7 +83,7 @@ final class OrbiModel {
     private(set) var log: OrbiLog
     @ObservationIgnored private let shelf: OrbiLogStore
     @ObservationIgnored private var logged: [String: UUID] = [:]
-    @ObservationIgnored private let began = Date()
+    @ObservationIgnored let began = Date()
 
     /// What goes to the server: words, a photo, or both. Kept until it is answered, so "Try again" can send it.
     struct Outgoing: Sendable {
@@ -91,6 +95,10 @@ final class OrbiModel {
         var key: String?
         /// The foods of a kitchen photo, for this question.
         var foods: [OrbiFood] = []
+        /// A paragraph told aloud, over: its id (`OrbiModel+Live`).
+        var talk: String?
+        /// What he looks at before he answers (`looking`).
+        var look: [OrbiLook] = []
     }
 
     /// A conversation left this long starts again.
@@ -123,13 +131,14 @@ final class OrbiModel {
         await send(Outgoing(text: words, foods: foods))
     }
 
-    private func say(_ raw: String, photo: Data?, of: String? = nil, key: String? = nil) async {
+    private func say(_ raw: String, photo: Data?, of: String? = nil, key: String? = nil, talk: String? = nil) async {
         let text = String(raw.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000))
         guard text.count >= 2 || photo != nil, !waiting else { return }
         lastUsed = Date()
         problem = nil
         if let reason = Self.stops(text) {
             // Neither the words nor the photo leave the phone, and nothing of it is kept.
+            conversation.endLive()
             conversation.said(text, stopped: true)
             conversation.fixed(CoachCopy.reply(for: reason, to: text))
             focus = conversation.items.last?.id
@@ -138,8 +147,11 @@ final class OrbiModel {
         conversation.said(text.isEmpty ? OrbiTitles.kind(.photo) : text)
         focus = conversation.items.last?.id
         rating = nil
-        await send(Outgoing(text: text, jpeg: photo, photoOf: of, key: key))
+        await send(Outgoing(text: text, jpeg: photo, photoOf: of, key: key, talk: talk))
     }
+
+    /// The end of a paragraph: its cards go with it.
+    func say(_ paragraph: String, talk: String) async { await say(paragraph, photo: nil, talk: talk) }
 
     /// What they said is not answered yet, or could not be sent: what they say now belongs to it. Nothing was done with it, so nothing is done twice.
     var joins: Bool {
@@ -163,7 +175,7 @@ final class OrbiModel {
             return
         }
         conversation.reword(said: text)
-        await send(Outgoing(text: text, key: first.key))
+        await send(Outgoing(text: text, key: first.key, talk: first.talk))
     }
 
     /// After a failure: the words are still on the page.
@@ -177,16 +189,27 @@ final class OrbiModel {
         asking += 1
         let mine = asking
         waiting = true
-        defer { if mine == asking { waiting = false } }
+        defer { if mine == asking { waiting = false; lookingFor = nil } }
         unsent = out
         looking = out.jpeg
         await prepare()
         guard mine == asking else { return }
         do {
             let request = self.request(out), backend = dependencies.backend
+            conversation.asksLive()
             let question = Task { try await backend.orbi(request) }
             self.question = question
-            let reply = try await question.value
+            var reply = try await question.value
+            // He looks further first: said on the page, then the same question with what he wanted to see. Two rounds at most, the server's own rule.
+            for _ in 0..<2 {
+                guard mine == asking, let looks = reply.looking else { break }
+                lookingFor = looks.text
+                var again = request
+                again.look = looks.look
+                let further = again, next = Task { try await backend.orbi(further) }
+                self.question = next
+                reply = try await next.value
+            }
             // They said more meanwhile: this answer is to half a sentence, and none of it is done.
             guard mine == asking else { return }
             unsent = nil
@@ -326,51 +349,6 @@ final class OrbiModel {
     }
 
     var french: Bool { ConsentLogic.locale() == "fr" }
-
-    private func named(_ id: String, _ name: String) -> OrbiNamed { OrbiNamed(id: id, name: String(name.prefix(70))) }
-
-    private func request(_ out: Outgoing) -> OrbiRequest {
-        let locale = ConsentLogic.locale()
-        let kind: CheckinSheet.Kind = MomentSlot.current(hour: HomeClock.hour()) == .morning ? .morning : .daily
-        let actions = dependencies.habits.actions(band: nil).map { named($0.id, $0.title) }
-        var request = OrbiRequest(
-            text: out.text, locale: locale, timeZone: TimeZone.current.identifier, page: page, menu: CheckinSheet.menu(kind),
-            history: history,
-            drinks: dependencies.drinks.catalogue.prefix(Self.listMost).map { named($0.key, $0.name(french: french)) },
-            actions: Array(actions.prefix(Self.listMost)),
-            supplements: dependencies.supplements.supplements.filter(\.isActive).prefix(Self.listMost).map { named($0.id, $0.name) },
-            recent: conversation.recent)
-        request.image = out.jpeg?.base64EncodedString()
-        request.photoOf = out.photoOf
-        request.proposal = proposal
-        request.thread = conversation.thread
-        request.thread?.key = out.key
-        request.daySaid = log.said(now: Date())
-        request.asked = log.asked(now: Date())
-        request.heard = spoken
-        request.workout = conversation.workout
-        request.recapped = conversation.recapped
-        request.play = OrbiPlayItem.list(bank, locale: locale)
-        if !out.foods.isEmpty { request.kitchenSeen = out.foods.map { OrbiKitchenFood(name: $0.name, foodItemId: $0.foodItemId) } }
-        request.workouts = workouts.prefix(Self.listMost).map { item in
-            let detail: [String?] = [WorkoutShelf.title(item.title), item.estMinutes.map { "\($0) min" }, item.level]
-            return named(item.id, detail.compactMap { $0 }.joined(separator: ", "))
-        }
-        request.exercises = (exercises ?? []).prefix(Self.listMost).compactMap { exercise in
-            guard let name = ActionCardLogic.pick(exercise.name, exercise.nameFr, locale: locale) else { return nil }
-            return named(exercise.id, name)
-        }
-        // The server keeps 60 characters of an id: a longer slug would come back cut.
-        request.articles = (articles ?? []).filter { $0.slug.count <= 60 }.prefix(Self.listMost).map { named($0.slug, $0.title) }
-        request.bank = bank.prefix(Self.listMost).map { named($0.id, ActionCardLogic.pick($0.title, $0.titleFr, locale: locale) ?? $0.title) }
-        return request
-    }
-
-    /// This conversation; when it has just begun, the end of the day's earlier ones before it.
-    private var history: [OrbiTurn] {
-        let now = conversation.history
-        return log.turns(before: began, now: Date(), limit: OrbiConversation.historyTurns - now.count) + now
-    }
 
     // MARK: Doing
 

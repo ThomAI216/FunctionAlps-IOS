@@ -9,8 +9,8 @@ extension OrbiModel {
     func heard(_ words: String, began: Date) -> Bool {
         lastUsed = Date()
         // He still thinks about what they said a moment ago: these words belong to it.
-        if joins { Task { await self.add(words) }; return false }
-        if waiting { later = later.isEmpty ? words : later + " " + words; return false }
+        if joins { telling.end(); Task { await self.add(words) }; return false }
+        if waiting { telling.end(); later = later.isEmpty ? words : later + " " + words; return false }
         switch inView.settle(words, began: began) {
         case .confirm(let ref): yes(ref)
         case .decline(let ref): leaveIt(ref)

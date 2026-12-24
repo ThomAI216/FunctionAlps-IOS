@@ -70,7 +70,11 @@ extension OrbiModel {
     func setStep(_ card: OrbiCard, _ signal: SignalKind, _ step: Int) {
         if card.state == .live {
             let path = CheckinSheet.path(signal, checkinKind)
-            changeLive(card.ref) { $0.answers.sliders[path] = OrbiSignalRead.index(step); $0.score = signal.shown(step) }
+            changeLive(card.ref) { act in
+                act.answers.sliders[path] = OrbiSignalRead.index(step)
+                // The figure belongs to the first of a card's answers.
+                act.score = act.answers.sliders.keys.min() == path ? signal.shown(step) : nil
+            }
             return
         }
         guard case .checkin(let day, _) = card.result, let page = checkins[day] else { return }

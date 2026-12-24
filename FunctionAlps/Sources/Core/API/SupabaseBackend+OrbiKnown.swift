@@ -3,7 +3,7 @@ import Foundation
 // What Orbi knows (`orbi_contexts`) and the member's own workouts (`member_workouts`), docs/orbi.md. Every call runs as the member.
 extension SupabaseBackend {
     private struct Nothing: Encodable, Sendable {}
-    private struct KnownBody: Encodable, Sendable { let text = "", known = true, actsVersion = 4; let locale: String; let timeZone: String }
+    private struct KnownBody: Encodable, Sendable { let text = "", known = true, actsVersion = 5; let locale: String; let timeZone: String }
 
     /// The function words the figures, in the member's language. No model is asked and nothing is counted.
     func orbiKnown(locale: String, timeZone: String) async throws -> [OrbiKnown.Part] {
@@ -36,6 +36,8 @@ extension SupabaseBackend {
 
     func forgetAllOrbiKnows() async throws { _ = try await rest.rpcRaw("member_orbi_forget_all", body: Nothing()) }
 
+    func countOrbiHabitAgain(id: String) async throws { _ = try await rest.rpcRaw("member_orbi_habit_back", body: NoteId(pId: id)) }
+
     // MARK: Their own workouts
 
     private struct WorkoutBody: Encodable, Sendable {
@@ -54,7 +56,7 @@ extension SupabaseBackend {
 
     func saveWorkout(_ log: OrbiWorkoutLog, id: String?) async throws -> MemberWorkout {
         // The last time stands in its own workout already.
-        let exercises = log.exercises.map { exercise in var own = exercise; own.last = nil; return own }
+        let exercises = log.exercises.map { exercise in var own = exercise; own.last = nil; own.en = nil; return own }
         return try await rest.rpc("member_workout_save", body: WorkoutBody(pWorkout: .init(id: id, title: log.title, kind: log.kind, day: log.date, at: log.at, minutes: log.minutes, effort: log.effort, exercises: exercises)))
     }
 

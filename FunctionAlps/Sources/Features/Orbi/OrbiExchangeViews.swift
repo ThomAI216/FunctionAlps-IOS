@@ -71,6 +71,7 @@ struct OrbiNowView: View {
     private var sentence: String {
         if hushed { return "" }
         if model.waiting {
+            if let words = model.lookingFor { return words }
             return model.looking == nil ? String(localized: "story.extracting", defaultValue: "Reading what you said…") : String(localized: "orbi.looking", defaultValue: "I'm looking…")
         }
         if let seen = turn.seen, case .seen(let what) = seen.result, model.photo(seen.ref) != nil { return OrbiCardWords.sees(subject ?? what.of) }

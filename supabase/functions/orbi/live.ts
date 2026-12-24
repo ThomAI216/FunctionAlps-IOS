@@ -26,7 +26,7 @@ CARDS (only what they clearly said they did, ate, drank, took or felt; never som
 - {"type":"workout","kind":"${WORKOUTS.join("|")}","name":"short name","minutes":30,"at":"HH:mm","effort":"easy|medium|hard"}
 - {"type":"workout_log","title":"short name","kind":"strength","minutes":50,"exercises":[{"name":"their word","en":"usual English name","sets":3,"reps":8,"weight_kg":60,"seconds":60,"distance_m":4000,"side":"left|right|each"}]} when they name exercises, in the place of "workout"
 - {"type":"moment","kind":"breath|mindful|journal","minutes":5,"at":"HH:mm"}
-- {"type":"checkin","sliders":{"<path>":0},"scores":{"<path>":7},"pills":{"<path>":["<key>"]},"ticks":["read before bed"]} how they slept or feel, from CHECK-IN: the index 0 to 4 of the word that fits, or in "scores" the figure out of ten they gave; "ticks" = a few of their own words for what no question has, 4 at most. One card for sleep, one for each other subject.
+- {"type":"checkin","sliders":{"<path>":0},"scores":{"<path>":7},"pills":{"<path>":["<key>"]},"ticks":["read before bed"]} how they slept or feel, from CHECK-IN: the index 0 to 4 of the word that fits, or in "scores" the figure out of ten they gave, as they said it (for stress.calm: how stressed); "ticks" = a few of their own words for what no question has, 4 at most. One card for sleep, one for each other subject.
 - {"type":"supplement","ids":["<id>"]} · {"type":"action","ids":["<id>"]}
 - {"type":"note","words":"a few words"} something else they did or that happened, such as a shower or a visit
 Times in 24 hours. Only values they gave; "this morning" without an hour → "part":"morning|midday|afternoon|evening". "my usual breakfast", "my supplements" → "usual":true.

@@ -366,8 +366,8 @@ struct OrbiVoice: ViewModifier {
         case .working: String(localized: "orbi.working", defaultValue: "One moment…")
         case .done: card.canUndo ? String(localized: "orbi.noted", defaultValue: "Noted") : ""
         case .asks: ""
-        case .live: String(localized: "orbi.live.soon", defaultValue: "I'll note it when you've finished")
         case .declined: String(localized: "orbi.declined", defaultValue: "Left as it was.")
+        case .live: String(localized: "orbi.live.soon", defaultValue: "I'll note it when you've finished")
         case .undone: String(localized: "orbi.undone", defaultValue: "Taken back.")
         case .failed(let message): message
         }
