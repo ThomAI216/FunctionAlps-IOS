@@ -1095,10 +1095,10 @@ vérifie le contenu. Les tags de durée (`minutes:N`) sont omis de la colonne «
 | Éditeur et aperçu iPhone | `clinical-dashboard/components/action-cards/` |
 | Page wiki du flux | `clinical-dashboard/docs/wiki/flows/action-cards.md` |
 | Push du care plan vers l'app (`pushHabit`) | `clinical-dashboard/lib/care-plan/translator.ts` |
-| Rendu iOS de la carte | `FunctionAlps-IOS/FunctionAlps/Sources/Features/Plan/ActionCardView.swift` |
+| Rendu iOS de la carte | `FunctionAlps-IOS/FunctionAlps/Sources/Features/Actions/ActionCardView.swift` |
 | Modèle iOS (repli de langue, étapes, liens) | `FunctionAlps-IOS/FunctionAlps/Sources/Models/ActionCards.swift` |
 | Fréquences RRULE comprises par l'app | `FunctionAlps-IOS/FunctionAlps/Sources/Models/Habits.swift` (`parseRule`, `isDue`) |
-| Banque « Actions de base » | `FunctionAlps-IOS/FunctionAlps/Sources/Features/Plan/ActionBankView.swift`, `Models/PlanAccess.swift` |
+| Banque « Actions de base » | `FunctionAlps-IOS/FunctionAlps/Sources/Features/Actions/ActionBankView.swift`, `Models/PlanAccess.swift` |
 | Focus du jour (priorités vers catégories) | `FunctionAlps-IOS/supabase/functions/_shared/focus/engine.ts` |
 | Focus du jour (lecture des cartes publiées) | `FunctionAlps-IOS/supabase/functions/member-daily-focus/index.ts` |
 | Sélecteur de carte des habitudes du patient (`CardSelect`) | `clinical-dashboard/components/patients/habits/habit-panel.tsx` |

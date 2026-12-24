@@ -160,16 +160,17 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
         // A lead has no prescribed plan: the track's own actions are the day's actions.
         // A Foundation Track member who also has a plan (`focus-track-home`): the plan's habits sit in the routine card, the track's own in theirs.
         if ShowcaseTrack.isOn && screen != .focusTrackHome { return HabitPlan(day: day, header: nil, phases: [], habits: [], completions: []) }
-        return ShowcaseData.habitPlan(day: day)
+        return ShowcaseActions.isOn ? ShowcaseActions.plan(day: day) : ShowcaseData.habitPlan(day: day)
     }
     func completeHabit(patientId: String, habitId: String, day: String, at: Date) async throws -> String { "c-1" }
     func actionBank() async throws -> [ActionCardRow] {
+        if ShowcaseActions.isOn { return ShowcaseActions.cards }
         let cards = Array(ShowcaseData.cards.values) + (ShowcaseFocus.isOn ? ShowcaseFocus.cards : [])
         return cards.filter { $0.memberCanAdd == true }.sorted { ($0.pillar ?? "", $0.title) < ($1.pillar ?? "", $1.title) }
     }
     func addOwnHabit(_ habit: OwnHabitInsert) async throws -> String { "h-own" }
     func removeOwnHabit(id: String) async throws {}
-    func ladderCards() async throws -> [ActionCardRow] { ShowcaseLibrary.isOn ? ShowcaseLibrary.cards : Array(ShowcaseData.cards.values) }
+    func ladderCards() async throws -> [ActionCardRow] { ShowcaseActions.isOn ? ShowcaseActions.cards : ShowcaseLibrary.isOn ? ShowcaseLibrary.cards : Array(ShowcaseData.cards.values) }
     func levelUp(habitId: String) async throws {}
     func trainingSession(id: String) async throws -> TrainingSession? { ShowcaseTraining.session(id: id) }
     func logTrainingRun(_ run: TrainingRunWrite) async throws -> String { "showcase-run" }

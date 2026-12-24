@@ -14,6 +14,10 @@ enum Showcase {
         case messages, sentTrack = "sent-track", personalTrack = "personal-track"
         /// The action-card anatomy for the content brief: one complete card from the top, middle and bottom, a breathing card, the bank.
         case card, cardMiddle = "card-middle", cardBottom = "card-bottom", cardBreath = "card-breath", bank
+        /// The approved pictures of the action cards (2026-12-24): the day, a card open, one being done, just ticked, an action's own page,
+        /// choosing one, and the fifteen drawings.
+        case actionToday = "action-today", actionOpen = "action-open", actionDoing = "action-doing", actionDone = "action-done"
+        case actionLevel = "action-level", actionPick = "action-pick", actionSigns = "action-signs"
         /// The Foundation Track, screen by screen, on real content (`ShowcaseTrack`): Home on a day, a questionnaire step,
         /// a track action's card, the day's read, the approved day-7 summary.
         case track, trackQuestionnaire = "track-q", trackCard = "track-card", trackRead = "track-read", trackSummary = "track-summary"
@@ -47,8 +51,8 @@ enum Showcase {
         case libraryLocked = "library-locked", librarySearch = "library-search", libraryRead = "library-read", libraryWatch = "library-watch"
         /// Inside a track: its lessons as a path (approved mockup "Library", 2026-12-23).
         case libraryTrack = "library-track"
-        /// The habit screens (2026-11-10): the moment card, a row opened a little, a habit's page with a streak, a page on its first day.
-        case habits, habitOpen = "habit-open", habitPage = "habit-page", habitFirst = "habit-first"
+        /// The habit screens (2026-11-10): the track's actions of the day, a habit's page with a streak, a page on its first day.
+        case habits, habitPage = "habit-page", habitFirst = "habit-first"
         /// The new MORNING check-in (owner-validated 2026-11-12): the top (sleep + "Feeling for the day"), the bottom (reveal row,
         /// the note, the yesterday prompt) and the two old end screens.
         /// The check-in on Home's ground at three hours (owner, 2026-12-23): dawn, the open cards at noon, the day's one at night.
@@ -168,6 +172,7 @@ enum Showcase {
         case .checkinDawn: 6
         case .homeDay: 8
         case .supplementWheel: 14
+        case .actionToday, .actionOpen, .actionDoing, .actionDone: 13
         case .checkinNoon, .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
         case .homeTraining: 17
         case .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight: homeClock.map { clock in Int(clock) }
@@ -200,7 +205,8 @@ enum Showcase {
     static var hasFeeling: Bool {
         switch screen {
         case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom,
-             .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight: true
+             .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight,
+             .actionToday, .actionOpen, .actionDoing, .actionDone: true
         default: false
         }
     }
@@ -275,7 +281,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .actionSigns: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiMany, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout,
              .orbiAnswer, .orbiCheckin, .orbiCheckinDone, .orbiMessage, .orbiDays, .orbiHistory, .orbiShopping, .orbiShoppingLeft,
              .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading: "functionalps://orbi"
@@ -318,7 +324,9 @@ enum Showcase {
             default: "functionalps://nutrition/macro/protein"
             }
         case .trends, .trendsMiddle, .trendsBottom, .trendsEnergyOpen, .trendsStressOpen, .trendsSupplements, .trendsMeals, .trendsEnd, .scorePage, .scoreScience: "functionalps://trends"
-        case .supplementsHome, .habits, .habitOpen, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
+        case .actionLevel: "functionalps://action/\(ShowcaseActions.levelHabitId)"
+        case .actionPick: "functionalps://bank"
+        case .supplementsHome, .actionToday, .actionOpen, .actionDoing, .actionDone, .habits, .focusHome, .focusHomeDone, .focusHomeMissed, .focusHomeLate, .focusTrackHome: "functionalps://actions"
         case .feel, .feelEvening: "functionalps://checkin/feel"
         case .movementLab, .movementReview: "functionalps://movement"
         case .workoutPage: "functionalps://training/\(ShowcaseTraining.sessionId)"

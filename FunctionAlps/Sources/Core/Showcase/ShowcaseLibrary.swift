@@ -12,7 +12,7 @@ enum ShowcaseLibrary {
     static var isOn: Bool {
         switch Showcase.screen {
         case .library?, .libraryLocked?, .librarySearch?, .libraryRead?, .libraryWatch?, .libraryTrack?: true
-        case .habits?, .habitOpen?, .habitPage?, .habitFirst?: true   // the same sample library: the reads' days soft-lock the habit page's reads
+        case .habits?, .habitPage?, .habitFirst?: true   // the same sample library: the reads' days soft-lock the habit page's reads
         default: false
         }
     }

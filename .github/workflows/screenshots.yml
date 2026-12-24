@@ -482,7 +482,6 @@ jobs:
           shoot 05-food-day food 12
           shoot 06-trends trends 12
           shoot 07-care-plan careplan
-          shoot 07b-action-card action 10
           shoot 08-library library 14
           shoot 09-symptoms symptoms
           # The new Library and the habit screens (Foundation Track v2, 2026-11-10).
@@ -493,7 +492,6 @@ jobs:
           shoot 34-library-watch library-watch 12
           shoot 34b-library-track library-track 12
           shoot 35-habits habits 12
-          shoot 36-habit-open habit-open 12
           shoot 37-habit-page habit-page 12
           shoot 38-habit-first habit-first 12
           shoot 11-article article 10
@@ -506,12 +504,11 @@ jobs:
           shoot 21-card-middle card-middle 10
           shoot 22-card-bottom card-bottom 10
           shoot 23-card-breath card-breath 10
-          shoot 24-bank bank 10
           shootfr 20-card-top-fr card 10
           shootfr 21-card-middle-fr card-middle 10
           shootfr 22-card-bottom-fr card-bottom 10
           shootfr 23-card-breath-fr card-breath 10
-          shootfr 24-bank-fr bank 10
+          for a in today open doing done level pick signs; do shootfr "25-$a-fr" "action-$a" 14; done
           ls -la shots
 
       # The same widgets where they live: added to the simulator's Home Screen by a small UI test. Signed "to run locally", because
