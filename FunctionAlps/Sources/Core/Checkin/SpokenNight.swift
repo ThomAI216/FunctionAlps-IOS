@@ -1,7 +1,7 @@
 import Foundation
 
-/// The hours of last night in the member's own words, found on the phone: "I slept from 5 to 9:30", "couché à 5 h, levé à 9 h 30". Orbi's
-/// check-in cards carry how a night was, never its hours (docs/orbi.md), so until they do this is where the day's circle hears them.
+/// The hours of last night in the member's own words, found on the phone: "I slept from 5 to 9:30", "couché à 5 h, levé à 9 h 30". Orbi
+/// puts them into the check-in himself (`OrbiNight`); this hears what did not get there: an older server, or words he could not place.
 /// Strict on purpose: a sentence it is not sure of gives nothing. French and English; "from … to …" in German and Italian too.
 enum SpokenNight {
     struct Hours: Equatable, Sendable {

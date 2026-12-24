@@ -38,6 +38,7 @@ extension OrbiModel {
         guard let model = await checkin(yesterday: card.act.day == "yesterday") else { fail(ref, Self.couldNot); return }
         let fills = model.orbiFill(work.change.answers, score: work.change.score)
         memory[ref, default: OrbiMemory()].fills += fills
+        if let told = work.change.night { putNight(told, ref: ref, in: model) }
         // What no question has stands in the day's note, each line once.
         for tick in work.change.ticks { model.orbiNote(remove: tick); model.orbiNote(add: tick) }
         var shown: [SignalKind] = []
@@ -57,15 +58,24 @@ extension OrbiModel {
         finish(ref)
     }
 
+    /// One Undo takes back all of it, however often it was corrected.
+    func putNight(_ told: OrbiNight, ref: String, in model: CheckinPageModel) {
+        let before = model.orbiNight(told), kept = memory[ref]?.night
+        memory[ref, default: OrbiMemory()].night = (kept?.told.merging(told) ?? told, kept?.before ?? before)
+        keepsNight(ref)
+    }
+
     func removeCheckin(_ ref: String) async -> Bool {
         guard case .checkin(let day, _) = conversation.card(ref)?.result, let model = checkins[day], let fills = memory[ref]?.fills else { return true }
         model.orbiUndo(fills)
+        if let night = memory[ref]?.night { model.orbiNight(undo: night.told, before: night.before) }
         for tick in conversation.card(ref)?.act.ticks ?? [] { model.orbiNote(remove: tick) }
         guard await model.flush() else {
             fail(ref, Self.couldNot)
             return false
         }
         memory[ref]?.fills = []
+        memory[ref]?.night = nil
         return true
     }
 

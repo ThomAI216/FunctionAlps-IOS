@@ -113,7 +113,7 @@ final class LiveDayService {
 
     // MARK: The night
 
-    /// Everything the member said about last night today: the check-in's clock, what they told Orbi, and the words in the check-in's note.
+    /// Everything the member said about last night today: the check-in's clock (what Orbi understood is in it), what they told him that did not get there, and the words in the check-in's note.
     private func told(_ moments: [CheckinMoment], member: String, day: String, now: Date) -> [LastNight.Word] {
         var out: [LastNight.Word] = []
         // The morning owns the night; an older version kept it in the evening's row.
@@ -123,7 +123,7 @@ final class LiveDayService {
             if let word = LastNight.Word(moment, since: clock?.since) { out.append(word) }
         }
         let minute = DrinkLogic.minute(of: now)
-        for entry in words.read(userId: member, now: now).entries where PlanLogic.dayKey(entry.at) == day && !entry.isTakenBack {
+        for entry in words.read(userId: member, now: now).entries where PlanLogic.dayKey(entry.at) == day && !entry.isTakenBack && entry.night != true {
             guard let said = entry.said, let hours = SpokenNight.hours(in: said, now: minute) else { continue }
             out.append(LastNight.Word(bed: hours.bed, wake: hours.wake, at: entry.at))
         }

@@ -394,8 +394,14 @@ struct OrbiConversation: Sendable, Equatable {
     }
 
     static func about(_ act: OrbiAct) -> String {
-        let parts: [String?] = [act.words, act.name, act.kind, act.id, act.slot, act.at, act.minutes.map { "\($0) min" }, act.effort, act.page, act.query, act.of, titles(act)]
+        let parts: [String?] = [act.words, act.name, act.kind, act.id, act.slot, act.at, act.minutes.map { "\($0) min" }, act.effort, act.page, act.query, act.of, night(act), titles(act)]
         return String(parts.compactMap { $0 }.joined(separator: ", ").prefix(120))
+    }
+
+    /// The hours they told, so that "no, at six" finds its card.
+    private static func night(_ act: OrbiAct) -> String? {
+        guard let night = act.night else { return nil }
+        return [night.bed.map { "to bed \($0)" }, night.wake.map { "up \($0)" }].compactMap { $0 }.joined(separator: " ")
     }
 
     /// So that "the second one" can be found again: recipes and dishes by name. What is at home, money and a photo's foods are never named here.

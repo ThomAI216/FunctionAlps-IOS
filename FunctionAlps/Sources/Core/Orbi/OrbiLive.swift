@@ -17,6 +17,7 @@ struct OrbiLiveCard: Encodable, Sendable, Equatable {
         let ids, ticks, asUsual: [String]?
         let sliders: [Slider]?
         let pills: [Pills]?
+        let night: OrbiNight?
         let exercises: [OrbiWorkoutLog.Exercise]?
     }
     private enum CodingKeys: String, CodingKey { case ref, act, touched }
@@ -34,7 +35,7 @@ struct OrbiLiveCard: Encodable, Sendable, Equatable {
         try c.encode(touched, forKey: .touched)
         try c.encode(Act(type: act.type.rawValue, slot: act.slot, at: log?.at ?? act.at, words: act.words, id: act.id, name: act.name, kind: log?.kind ?? act.kind, effort: log?.effort ?? act.effort, day: act.day, about: act.about,
                          title: log.flatMap { $0.title.isEmpty ? nil : $0.title }, date: log?.date, ml: act.ml, count: act.count, minutes: log?.minutes ?? act.minutes, ids: some(act.ids), ticks: some(act.ticks), asUsual: some(act.asUsual),
-                         sliders: checkin ? sliders : nil, pills: checkin ? pills : nil, exercises: log?.exercises), forKey: .act)
+                         sliders: checkin ? sliders : nil, pills: checkin ? pills : nil, night: act.night, exercises: log?.exercises), forKey: .act)
     }
 }
 
