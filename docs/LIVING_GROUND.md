@@ -45,3 +45,5 @@ Nothing stands behind the bar: no band, blur or gradient. Two things happen inst
 - `FineArt` had none of these faults: it starts moving, has no `onDisappear`, and only stops for `!= .active`.
 
 Pictures: `home-dawn`, `home-copper`, `home-noon`, `home-green`, `home-dusk`, `home-night` in the showcase; `-FAPage 2` for further down the page.
+
+**Home's top (owner, 2026-12-24):** no veil over the mountain. A breath of shade under the clock and a soft patch behind the words and the ring (`LivingMountainView.shade`), nothing else. The late morning goes from copper by way of rose to a clear blue by ten; at night the picture keeps more of its light (`LivingSky.tints`).

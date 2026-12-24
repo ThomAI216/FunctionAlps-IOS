@@ -68,7 +68,8 @@ struct HomeHero: View {
             }
         }
         .foregroundStyle(Color.white)
-        .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 6, y: 1)
+        .shadow(color: Color(hex: 0x0E2018, opacity: 0.5), radius: 2, y: 1)
+        .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 10)
     }
 
     /// Today's answers as arcs, their average in the middle; before any answer, the question. A tap opens the quick check-in.
@@ -90,7 +91,8 @@ struct HomeHero: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .foregroundStyle(Color.white)
-            .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 6, y: 1)
+            .shadow(color: Color(hex: 0x0E2018, opacity: 0.5), radius: 2, y: 1)
+        .shadow(color: Color(hex: 0x0E2018, opacity: 0.45), radius: 10)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)

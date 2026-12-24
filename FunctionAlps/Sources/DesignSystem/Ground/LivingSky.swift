@@ -71,8 +71,10 @@ struct LivingSky: Sendable, Equatable {
     private static let days: [Hour] = [
         Hour(at: 6.4, colors: [0xF8A8BE, 0xFBBDB2, 0xFFD3B4, 0xFFF3E6, 0xE3A6E0, 0xFFF4F2, 0xE98BA6]),
         Hour(at: 8, colors: [0xFFB07C, 0xFFC890, 0xFFDDA6, 0xFFF3D4, 0xFF938C, 0xFFFFFF, 0xF09468]),
-        // Straight from orange to blue the middle of the morning turned to a dull beige.
-        Hour(at: 10.2, colors: [0xC4DEF6, 0xDCEAF4, 0xF8EAD4, 0xFFFBEE, 0xF6C6B6, 0xFFFFFF, 0x94C0E8]),
+        // Straight from orange to blue the middle of the morning turned to a dull beige: it goes by way of rose, and is blue by ten (owner, 2026-12-24: it was
+        // nearly white for an hour, under a bar already blue).
+        Hour(at: 9, colors: [0xF6C3B4, 0xE6D2DC, 0xC6DFF6, 0xFFF6EA, 0xF3A9B4, 0xFFFFFF, 0xB7A6D8]),
+        Hour(at: 10, colors: [0x93C6F4, 0xB0D8F8, 0xC9E6F6, 0xFBFDFF, 0xB9B4F4, 0xFFFFFF, 0x66A4E2]),
         Hour(at: 12.5, colors: [0x82C2F4, 0xA2D6F6, 0xBAE8EC, 0xF4FEFF, 0x9AA6F6, 0xFFFFFF, 0x4C93DA]),
         Hour(at: 16, colors: [0x80D6B0, 0xA6E0AC, 0xCDEBA4, 0xF8FFD8, 0x6EC6D8, 0xFFFFFF, 0x66C09A]),
     ]
@@ -106,7 +108,7 @@ struct LivingSky: Sendable, Equatable {
     private static let tints: [(at: Double, light: SignalRGB)] = [
         (5.5, SignalRGB(r: 0.86, g: 0.86, b: 1)), (7, SignalRGB(r: 1.04, g: 1, b: 1)), (9.5, SignalRGB(r: 1.08, g: 1.06, b: 1.04)),
         (12.5, SignalRGB(r: 1, g: 1, b: 1)), (16, SignalRGB(r: 1.02, g: 1, b: 0.96)), (18.5, SignalRGB(r: 1, g: 1, b: 1)),
-        (21, SignalRGB(r: 0.8, g: 0.72, b: 0.76)), (23.5, SignalRGB(r: 0.36, g: 0.4, b: 0.64)),
+        (21, SignalRGB(r: 0.92, g: 0.86, b: 0.92)), (23.5, SignalRGB(r: 0.62, g: 0.66, b: 0.92)),
     ]
 
     private static func tint(_ hour: Double) -> SignalRGB {

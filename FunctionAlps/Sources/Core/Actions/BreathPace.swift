@@ -141,7 +141,11 @@ extension BreathPace {
     }
 
     private static func leavesPace(_ steps: [String]) -> Bool {
-        steps.map(fold).contains { has("\\b(?:your own\\b[^.]{0,20}\\bpace|votre (?:propre )?rythme)\\b", $0) }
+        steps.map(fold).contains {
+            has("\\b(?:your own\\b[^.]{0,20}\\bpace|votre (?:propre )?rythme)\\b", $0)
+                // "Hold as long as is comfortable": a circle that goes on would say the opposite.
+                || has("\\b(?:hold\\b[^.]{0,20}\\bas long as|(?:retenez|tenez)\\b[^.]{0,30}\\b(?:tant que|aussi longtemps))\\b", $0)
+        }
     }
 
     // MARK: Text
