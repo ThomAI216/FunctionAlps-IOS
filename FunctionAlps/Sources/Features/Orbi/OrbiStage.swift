@@ -23,6 +23,8 @@ struct OrbiStage: View {
     /// Raised to go to the end.
     @State private var toEnd = 0
     @State private var footHeight: CGFloat = 0
+    /// While they speak: the turn that was answered when they began. What he answers since then waits.
+    @State private var answered: String?
     @Environment(\.orbiPaint) private var paint
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.groundInk) private var inks
@@ -167,9 +169,15 @@ struct OrbiStage: View {
             .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in if !touched { touched = true } })
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: model.focus) { _, focus in
-                if let focus, !inside, !away { go(to: focus, proxy) }
+                // Nothing jumps in front of them while they speak.
+                if let focus, !inside, !away, !live { go(to: focus, proxy) }
             }
-            .onChange(of: live) { _, on in if on, !away, !far { follow(proxy) } }
+            .onChange(of: live) { _, on in
+                guard on else { return }
+                answered = model.conversation.exchanges.last.flatMap { $0.words == nil ? nil : $0.id }
+                if !away, !far { follow(proxy) }
+            }
+            .onChange(of: model.conversation.items.count) { _, _ in if live, !away, !touched { follow(proxy) } }
             .onChange(of: words) { _, _ in if live, !away, !touched { follow(proxy) } }
             .onChange(of: toEnd) { _, _ in
                 away = false
@@ -199,7 +207,7 @@ struct OrbiStage: View {
         return VStack(spacing: 22) {
             ForEach(turns) { turn in
                 Group {
-                    if turn.id == turns.last?.id { OrbiNowView(model: model, turn: turn, seated: !live) } else { OrbiEarlierView(model: model, turn: turn) }
+                    if turn.id == turns.last?.id { OrbiNowView(model: model, turn: turn, seated: !live, hushed: live && turn.words != nil && answered != turn.id) } else { OrbiEarlierView(model: model, turn: turn) }
                 }
                 .id(turn.id)
             }
@@ -290,7 +298,8 @@ struct OrbiStage: View {
 
     /// Asked for by name: it begins. While something else is open it waits as the next card.
     private func begin(_ ref: String?) {
-        guard let ref, let card = model.conversation.card(ref) else { return }
+        // While they speak it stands ready, no more.
+        guard !said, let ref, let card = model.conversation.card(ref) else { return }
         if inside { model.started.insert(ref) } else { model.begin(card) }
     }
 

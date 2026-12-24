@@ -6,6 +6,8 @@ struct OrbiNowView: View {
     let turn: OrbiExchange
     /// He is here; else his place is kept while he listens at the end.
     var seated = true
+    /// They are speaking: what he answered meanwhile waits until they have stopped. The cards come without a word.
+    var hushed = false
     /// What the photo of this turn is, once the member changed it.
     @State private var subject: OrbiSeen.Subject?
     @Environment(AppRouter.self) private var router
@@ -33,9 +35,10 @@ struct OrbiNowView: View {
                 if let words = turn.words { OrbiAsks(model: model, words: words) }
             } else {
                 says
-                if let words = turn.words { OrbiAsks(model: model, words: words, beside: question != nil) }
+                if let words = turn.words, !hushed { OrbiAsks(model: model, words: words, beside: question != nil) }
                 if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
                 cards
+                OrbiAgain(model: model, cards: turn.again)
                 // Used while they went on talking: its card is further up.
                 if let ref = model.rating, !turn.cards.contains(where: { $0.ref == ref }) { OrbiHowWasIt(model: model, ref: ref) }
             }
@@ -55,7 +58,7 @@ struct OrbiNowView: View {
         let hidden = OrbiPile.proposed(turn.cards) - shown.values.reduce(0, +)
         ForEach(turn.cards) { card in
             if shown[card.ref] != 0 {
-                OrbiCardView(model: model, card: card, slim: slim, most: shown[card.ref] ?? .max, subject: $subject).id(card.ref)
+                OrbiCardView(model: model, card: card, most: shown[card.ref] ?? .max, subject: $subject).id(card.ref)
                     .environment(\.orbiAlone, shown.values.reduce(0, +) == 1)
             }
         }
@@ -68,11 +71,12 @@ struct OrbiNowView: View {
 
     /// His question has the place of his line: with answers to tap, or when he says nothing else.
     private var question: OrbiAsk? {
-        guard !model.waiting, turn.seen == nil, let asks = turn.words?.asks, !asks.choices.isEmpty || turn.words?.say == nil else { return nil }
+        guard !model.waiting, !hushed, turn.seen == nil, let asks = turn.words?.asks, !asks.choices.isEmpty || turn.words?.say == nil else { return nil }
         return asks
     }
 
     private var sentence: String {
+        if hushed { return "" }
         if model.waiting {
             return model.looking == nil ? String(localized: "story.extracting", defaultValue: "Reading what you said…") : String(localized: "orbi.looking", defaultValue: "I'm looking…")
         }
@@ -135,7 +139,17 @@ struct OrbiSaidLine: View {
     }
 }
 
-/// An earlier turn: what was said, and a line for each thing that came of it.
+/// Corrected in this turn: whole and up to date, as it stands in its own place too.
+struct OrbiAgain: View {
+    let model: OrbiModel
+    let cards: [OrbiCard]
+
+    var body: some View {
+        ForEach(cards) { card in OrbiCardView(model: model, card: card, subject: .constant(nil)).id("again|" + card.ref) }
+    }
+}
+
+/// An earlier turn: what was said, what he answered, and everything that was written down, whole.
 struct OrbiEarlierView: View {
     let model: OrbiModel
     let turn: OrbiExchange
@@ -154,12 +168,13 @@ struct OrbiEarlierView: View {
         VStack(alignment: .leading, spacing: 8) {
             if let said = turn.said { OrbiSaidLine(words: said, lines: 2) }
             if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
-            if turn.cards.isEmpty, let say = turn.words?.say {
+            if let say = turn.words?.say {
                 Text(say).font(FATypography.display(18, relativeTo: .headline)).foregroundStyle(inks.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(cards) { card in
-                OrbiCardView(model: model, card: card, slim: true, subject: $subject).id(card.ref)
+                OrbiCardView(model: model, card: card, subject: $subject).id(card.ref)
             }
+            OrbiAgain(model: model, cards: turn.again)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

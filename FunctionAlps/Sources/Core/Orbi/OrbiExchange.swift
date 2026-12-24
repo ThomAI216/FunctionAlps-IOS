@@ -8,11 +8,24 @@ struct OrbiExchange: Equatable, Sendable, Identifiable {
     var words: OrbiWords?
     var fixed: CoachReply?
     var cards: [OrbiCard] = []
+    /// Cards of earlier turns that were corrected here, as they stand now.
+    var again: [OrbiCard] = []
 
     /// The first thing that was not done: a photo waiting to be named.
     var seen: OrbiCard? {
         cards.first { card in
             if case .seen = card.result { card.state == .done } else { false }
+        }
+    }
+}
+
+extension OrbiCard {
+    /// Something of theirs that was written down, or waits to be: it stays whole in the conversation (owner, 2026-12-24: "I want the cards to stay complete").
+    var isKept: Bool {
+        switch result {
+        case .meal, .drinks, .entry, .checkin, .ticked, .plan, .days, .pantry, .groceries, .spent, .household, .written, .shopList, .shopped: true
+        case .nothing: act.type == .note
+        default: false
         }
     }
 }
@@ -32,6 +45,7 @@ extension OrbiConversation {
             case .orbi(_, let words): out[last].words = words
             case .fixed(_, let reply): out[last].fixed = reply
             case .card(let card): out[last].cards.append(card)
+            case .again(_, let ref): if let card = card(ref) { out[last].again.append(card) }
             }
         }
         return out

@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// One card of the conversation. Earlier ones, and those taken back, are one line that opens again with a tap.
+/// One card of the conversation, whole. Earlier offers, and what was taken back, are one line that opens again with a tap.
 struct OrbiCardView: View {
     let model: OrbiModel
     let card: OrbiCard
-    /// Several things were said at once: every card is slim.
-    var slim = false
     /// How many of the things it proposes show (`OrbiPile`).
     var most = Int.max
     @Binding var subject: OrbiSeen.Subject?
@@ -37,18 +35,13 @@ struct OrbiCardView: View {
         case .shopLive(let list, let names): OrbiShoppingCard(list: OrbiShopping(list: list, names: names), touch: .live(model, card, list))
         case .play(let play, let thing): OrbiPlayCard(model: model, card: card, play: play, thing: thing)
         case .cook(let cook, let recipe): OrbiCookCard(model: model, card: card, cook: cook, recipe: recipe)
-        case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days, .shopped, .household, .written: OrbiWrittenCard(model: model, card: card, slim: slim)
+        case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days, .shopped, .household, .written: OrbiWrittenCard(model: model, card: card)
         case .nothing: bare
         }
     }
 
-    @ViewBuilder
     private func meal(_ id: String?, _ row: MealLog?) -> some View {
-        if slim, !model.unfolded.contains(card.ref) {
-            OrbiSlimCard(model: model, card: card, title: row?.name ?? card.act.words ?? OrbiTitles.kind(.meal), detail: OrbiTitles.kind(.meal), tone: .meal, figure: .art(.cloud), open: unfold)
-        } else {
-            OrbiMealCard(model: model, card: card, id: id, row: row)
-        }
+        OrbiMealCard(model: model, card: card, id: id, row: row)
     }
 
     /// Before anything came back, and the cards that only wait for the member.
@@ -90,7 +83,6 @@ private struct OrbiOfferCards: View {
 private struct OrbiWrittenCard: View {
     let model: OrbiModel
     let card: OrbiCard
-    let slim: Bool
 
     private var tone: OrbiTone { OrbiTone(card.act.type) }
     private var figure: OrbiFigure { OrbiCardWords.figure(card.act.type) }
@@ -103,7 +95,7 @@ private struct OrbiWrittenCard: View {
         case .entry(let entry):
             OrbiSlimCard(model: model, card: card, title: OrbiTitles.entryTitle(entry, name: card.act.name), detail: OrbiCardWords.entry(entry),
                          tone: OrbiCardWords.tone(entry), figure: OrbiCardWords.figure(entry)) { OrbiEntryTools(model: model, card: card, entry: entry) }
-        case .checkin(let day, let signals): OrbiCheckinCard(model: model, card: card, day: day, signals: signals, slim: slim)
+        case .checkin(let day, let signals): OrbiCheckinCard(model: model, card: card, day: day, signals: signals)
         case .ticked(let names, let already): ticked(names, already)
         case .pantry(let added, _) where added.isEmpty: simple(OrbiTitles.kind(.pantry), OrbiTitles.detail(card), tone, figure)
         case .pantry(let added, _):

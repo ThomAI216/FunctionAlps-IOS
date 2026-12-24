@@ -100,10 +100,12 @@ enum OrbiItem: Sendable, Equatable, Identifiable {
     case orbi(number: Int, words: OrbiWords)
     case fixed(number: Int, reply: CoachReply)
     case card(OrbiCard)
+    /// A card of an earlier turn that was corrected: it is up to date there, and shown whole here once more.
+    case again(number: Int, ref: String)
 
     var id: String {
         switch self {
-        case .member(let n, _, _), .orbi(let n, _), .fixed(let n, _): "t\(n)"
+        case .member(let n, _, _), .orbi(let n, _), .fixed(let n, _), .again(let n, _): "t\(n)"
         case .card(let card): card.ref
         }
     }
@@ -155,7 +157,8 @@ struct OrbiConversation: Sendable, Equatable {
     mutating func fixed(_ reply: CoachReply) { items.append(.fixed(number: next(), reply: reply)) }
 
     /// A reply: its words, then one card per new act. An act with a known ref changes its card where it stands.
-    mutating func received(_ reply: OrbiReply) -> [OrbiWork] {
+    /// `byTouch`: they changed it where it stands, and are looking at it.
+    mutating func received(_ reply: OrbiReply, byTouch: Bool = false) -> [OrbiWork] {
         if let fixedReply = reply.fixed {
             fixed(CoachReply(answer: fixedReply.answer, suggestions: [], kind: fixedReply.kind == "emergency" ? .emergency : .referral))
             return []
@@ -169,6 +172,8 @@ struct OrbiConversation: Sendable, Equatable {
                 card.act = card.act.merging(act)
                 card.state = .working
                 items[i] = .card(card)
+                let shown = new.contains { if case .again(_, ref) = $0 { true } else { false } }
+                if !byTouch, !shown, card.isKept, earlierCards.contains(ref) { new.append(.again(number: next(), ref: ref)) }
                 work.append(OrbiWork(ref: ref, isUpdate: true, change: act))
             } else {
                 cards += 1
@@ -289,7 +294,7 @@ struct OrbiConversation: Sendable, Equatable {
             case .card(let card):
                 // His own answer is part of what was said.
                 if case .answer(let answer) = card.act.payload { turns.append(OrbiTurn(role: "orbi", text: String(answer.words.prefix(600)))) }
-            case .member, .fixed: break
+            case .member, .fixed, .again: break
             }
         }
         if case .member(_, _, false) = items.last, !turns.isEmpty { turns.removeLast() }

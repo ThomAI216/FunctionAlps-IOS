@@ -55,7 +55,7 @@ extension OrbiModel {
         guard let card = conversation.card(ref), card.state != .working else { return }
         var act = OrbiAct(type: card.act.type, ref: ref)
         change(&act)
-        let work = conversation.received(OrbiReply(acts: [act]))
+        let work = conversation.received(OrbiReply(acts: [act]), byTouch: true)
         if !work.isEmpty { run(work) }
     }
 

@@ -111,13 +111,12 @@ struct OrbiMealCard: View {
     }
 }
 
-/// A check-in: one signal is a slim card, two or three are squares, four or more are the whole check-in (`OrbiCheckinSaved`).
+/// A check-in: one signal is a slim card, more are squares; four or more alone in the newest turn are the whole check-in (`OrbiCheckinSaved`).
 struct OrbiCheckinCard: View {
     let model: OrbiModel
     let card: OrbiCard
     let day: String
     let signals: [SignalKind]
-    let slim: Bool
     @Environment(\.groundInk) private var inks
 
     private func correct() { model.corrects.insert(card.ref) }
@@ -129,9 +128,6 @@ struct OrbiCheckinCard: View {
             OrbiCheckinHand(model: model, card: card, day: day, signals: signals)
         } else if signals.count == 1, let signal = signals.first {
             OrbiSlimCard(model: model, card: card, title: SignalText.title(signal), detail: word(signal), tone: OrbiTone(signal), figure: OrbiCardWords.figure(signal), open: correct)
-        } else if slim {
-            OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(.checkin), detail: signals.map { SignalText.title($0) }.joined(separator: ", "),
-                         tone: .sleep, figure: .art(.sleep), open: correct)
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 OrbiSignalGrid(signals: signals, step: step, near: [])
