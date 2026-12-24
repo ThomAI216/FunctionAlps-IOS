@@ -1,13 +1,17 @@
 import SwiftUI
 
 /// "Your day so far", the first card of Food (approved picture `OwnFood`, 2026-12-23) and, on Trends, the one above the food scores: how
-/// many meals the day holds and their energy, the five instruments with what they brought, and the way to the camera. Its ground is a
-/// neutral grey glass, so that each drawing keeps its own colour on both pages (owner, 2026-12-24).
+/// many meals the day holds and their energy, the five instruments with what they brought, and the way to the camera. Wherever it is
+/// touched it opens the day's page; from there one goes on to a nutrient. Only "Your targets" and the camera keep a touch of their own.
+/// Its ground is a neutral grey glass, so that each drawing keeps its own colour on both pages (owner, 2026-12-24).
 struct FoodDayCard: View {
     /// Today's meals.
     let meals: [MealLog]
     let profile: MemberProfile?
     let onScan: () -> Void
+
+    private static let radius: CGFloat = 34
+
     @Environment(AppRouter.self) private var router
 
     private var title: String { String(localized: "coach.card.today", defaultValue: "Your day so far") }
@@ -16,22 +20,36 @@ struct FoodDayCard: View {
     private var lacksBody: Bool { profile.map { !$0.hasBodyData } ?? false }
 
     var body: some View {
+        let shares = FuelShare.all(meals: meals, profile: profile)
         VStack(alignment: .leading, spacing: 18) {
-            Button { router.push(lacksBody ? .nutritionTargets : .macros) } label: { words }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken)
-                .accessibilityAddTraits(.isButton)
-            FuelInstrumentRow(shares: FuelShare.all(meals: meals, profile: profile), large: true, onOpen: { router.push($0.route) })
-                .padding(.horizontal, -6)
+            // Only shown: the touch goes through to the button behind, and VoiceOver reads that one.
+            VStack(alignment: .leading, spacing: 18) {
+                words
+                FuelInstrumentRow(shares: shares, large: true).padding(.horizontal, -6)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
             targets
             FuelButton(title: FoodScanTop.scan(at: HomeClock.hour()), onDeep: true, action: onScan)
         }
         .foregroundStyle(Color.white)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .groundPane(radius: 34, grey: true)
+        .background { wholeCard(shares) }
+        .groundPane(radius: Self.radius, grey: true)
+        .accessibilityElement(children: .contain)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    /// As large as the card, behind what it shows and behind the two touches of their own.
+    private func wholeCard(_ shares: [FuelShare]) -> some View {
+        Button { router.push(.macros) } label: {
+            Color.clear.contentShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+        }
+        .buttonStyle(FoodDayPress(radius: Self.radius))
+        .accessibilityLabel(spoken)
+        .accessibilityValue(shares.map(\.spoken).joined(separator: ". "))
+        .accessibilitySortPriority(1)
     }
 
     private var spoken: String {
@@ -53,7 +71,6 @@ struct FoodDayCard: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .contentShape(Rectangle())
     }
 
     /// One quiet line, 44 points high to the finger and less to the eye.
@@ -69,5 +86,16 @@ struct FoodDayCard: View {
         }
         .buttonStyle(.plain)
         .padding(.vertical, -14)
+    }
+}
+
+/// The card has nothing of its own to dim under the finger: it lightens a little.
+private struct FoodDayPress: ButtonStyle {
+    let radius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.overlay {
+            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color.white.opacity(configuration.isPressed ? 0.07 : 0))
+        }
     }
 }

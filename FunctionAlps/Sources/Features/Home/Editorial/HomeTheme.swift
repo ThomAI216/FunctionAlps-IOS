@@ -52,16 +52,22 @@ struct HomeGlass: ViewModifier {
     }
 }
 
-/// Says whether a view is near the screen, so a moving drawing rests while it is scrolled away.
+/// Says whether a view is near the screen, so a moving drawing rests while it is scrolled away. The geometry speaks only when the answer
+/// changes: a page that comes back stands where it stood, so the last answer is given again then. Without that, a drawing that puts
+/// itself to rest in `onDisappear` stayed still after another tab or page, until it was scrolled away and back.
 struct OnScreenModifier: ViewModifier {
     @Binding var visible: Bool
+    /// The last answer; nil before the first.
+    @State private var last: Bool?
 
     func body(content: Content) -> some View {
         content.onGeometryChange(for: Bool.self) { proxy in
             let frame = proxy.frame(in: .global)
             return frame.maxY > -40 && frame.minY < 1100
         } action: { near in
+            last = near
             visible = near
         }
+        .onAppear { if let last { visible = last } }
     }
 }

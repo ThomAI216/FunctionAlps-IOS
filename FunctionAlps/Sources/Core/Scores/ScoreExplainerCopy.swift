@@ -126,6 +126,7 @@ struct ScoreExplainerCopy: Sendable {
 
 /// The mandatory wording. Verbatim from the legal pack (07_SAFETY_ACCURACY_DISCLAIMERS.md) — do not paraphrase,
 /// shorten or reword. `aboutBody` must appear on EVERY surface that shows a score, not only in Terms.
+/// On a card that opens the score's page it is in VoiceOver's hint and stands on that page (owner's decision, 2026-12-24).
 enum ScoreLegal {
     static var aboutTitle: String { String(localized: "score.about.title", defaultValue: "About this score") }
     static var aboutBody: String {

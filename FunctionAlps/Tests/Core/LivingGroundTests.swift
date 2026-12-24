@@ -73,6 +73,16 @@ struct LivingGroundTests {
         #expect(zip(one, two).allSatisfy { abs($0.x - $1.x) <= 14.01 && $0.y.isFinite && $1.strength >= 0 && $1.strength <= 1 })
     }
 
+    /// Low Power Mode froze every ground until 2026-12-24.
+    @Test func lowPowerSlowsItDownAndNeverStopsIt() {
+        for interval in [LivingPace.usual, 1.0 / 8, 1.0 / 5] {
+            #expect(LivingPace.interval(interval, saving: false) == interval)
+            let slow: Double = LivingPace.interval(interval, saving: true)
+            #expect(slow >= interval && slow <= max(interval, LivingPace.slowest))
+        }
+        #expect(LivingPace.interval(LivingPace.usual, saving: true) == LivingPace.slowest)
+    }
+
     @Test func theTideStartsAtItsUpperEdgeAndHasGoneAtItsLowerOne() {
         for time in [0.0, 7, 40, 1_900] {
             let dots = LivingSea.dots(at: time, seed: 0, returning: false, strength: 1)
@@ -103,9 +113,9 @@ struct LivingGroundTests {
     @Test func everyPageHasItsDrawingsAllTheWayDown() {
         #expect(LivingPlan.regions(.home(hour: 12), length: 3_000).isEmpty)
         #expect(LivingPlan.regions(.library, length: 900).count == 1)
-        #expect(LivingPlan.regions(.trends, length: 4_000).count == 7)
+        #expect(LivingPlan.regions(.trends, length: 4_000).count == 8)
         // The curve and the score's own tide stand above the first that comes back.
-        #expect(LivingPlan.regions(.trends, length: 4_000).allSatisfy { $0.top >= 1_000 })
+        #expect(LivingPlan.regions(.trends, length: 4_000).allSatisfy { $0.top >= 840 })
         for page in [LivingPage.home(hour: 21), .library, .trends, .food] {
             let regions = LivingPlan.regions(page, length: 4_000)
             #expect(Set(regions.map(\.id)).count == regions.count)

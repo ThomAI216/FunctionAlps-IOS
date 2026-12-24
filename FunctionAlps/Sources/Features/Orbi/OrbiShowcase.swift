@@ -29,6 +29,7 @@ extension OrbiModel {
         case .orbiAche: ached()
         case .orbiHistory: day()
         case .orbiShopping, .orbiShoppingLeft: shops()
+        case .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading: unfolds()
         default: break
         }
         focus = nil

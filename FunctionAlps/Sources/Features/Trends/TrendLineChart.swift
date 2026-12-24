@@ -10,11 +10,14 @@ struct TrendLineChart: View {
     var height: CGFloat = 168
     /// Room above the highest day, for its figure.
     var top: CGFloat = 34
+    /// The days written under the curve.
+    var dated = true
 
     @Environment(\.groundInk) private var ground
 
     private static let inset: CGFloat = 26
-    private static let foot: CGFloat = 34
+    /// Room under the lowest day.
+    private var foot: CGFloat { dated ? 34 : 12 }
 
     var body: some View {
         GeometryReader { geo in
@@ -40,7 +43,7 @@ struct TrendLineChart: View {
         Self.inset + CGFloat(i) * (width - 2 * Self.inset) / CGFloat(max(1, line.days.count - 1))
     }
 
-    private func y(_ value: Double) -> CGFloat { top + CGFloat(1 - line.fraction(value)) * (height - top - Self.foot) }
+    private func y(_ value: Double) -> CGFloat { top + CGFloat(1 - line.fraction(value)) * (height - top - foot) }
 
     private func points(width: CGFloat) -> [CGPoint?] {
         line.values.enumerated().map { i, value in value.map { CGPoint(x: x(i, width: width), y: y($0)) } }
@@ -52,6 +55,7 @@ struct TrendLineChart: View {
     }
 
     private var ticks: [Int] {
+        guard dated else { return [] }
         let n = line.days.count
         return n < 28 ? Array(line.days.indices) : line.days.indices.filter { (n - 1 - $0) % 7 == 0 }
     }
@@ -77,7 +81,7 @@ struct TrendLineChart: View {
         let average: CGFloat? = line.average.map(y)
         let inset = Self.inset
         let level = ground.tint.opacity(ground.onDark ? 0.5 : 0.28)
-        let floor: CGFloat = height - Self.foot + 8
+        let floor: CGFloat = height - foot + 8
         let onDark = ground.onDark
         // With one figure alone, every other day keeps a small dot.
         let days: [CGPoint] = onDark && marked.count < 2 ? points.compactMap { $0 } : []
