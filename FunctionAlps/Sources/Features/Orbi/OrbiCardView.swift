@@ -55,7 +55,8 @@ struct OrbiCardView: View {
         case .recipes(let recipes): OrbiRecipes(recipes: recipes, prep: card.act.prep == true, theme: theme)
         case .tips(let tips): OrbiTips(tips: tips, theme: theme)
         case .ache(let form): OrbiAcheView(model: model, ref: card.ref, form: form, theme: theme)
-        case .kitchen, .pantry, .groceries, .spent, .days, .short, .reply, .seen, .fridge, .menu: OrbiFallbackCard(model: model, card: card, theme: theme)
+        case .kitchen, .pantry, .groceries, .spent, .days, .short, .reply, .seen, .fridge, .menu,
+             .shopList, .shopLive, .shopped, .household, .cook, .written: OrbiFallbackCard(model: model, card: card, theme: theme)
         case .nothing: bare
         }
     }
@@ -105,7 +106,7 @@ struct OrbiCardView: View {
 
     private var canUndo: Bool {
         switch card.result {
-        case .meal, .drinks, .entry, .checkin, .plan, .pantry, .days: true
+        case .meal, .drinks, .entry, .checkin, .plan, .pantry, .days, .shopList, .shopped, .household, .written: true
         case .groceries(let added, _): !added.isEmpty
         case .ticked(let names, _): !names.isEmpty
         case .nothing: card.act.type == .note
@@ -154,8 +155,10 @@ enum OrbiTitles {
         case .kitchen(let kitchen): kitchen.recipes.map(\.card.title).joined(separator: ", ")
         case .menu(let menu): menu.picks.first?.dish.name ?? kind(.menu)
         case .short(let short): "\(short.title), \(short.minutes) min"
-        case .pantry, .groceries, .days, .spent: detail(card) ?? kind(card.act.type)
+        case .pantry, .groceries, .days, .spent, .shopList, .shopLive, .shopped, .household: detail(card) ?? kind(card.act.type)
         case .fridge(let foods): foods.map(\.name).joined(separator: ", ")
+        case .cook(let cook, _): cook.title
+        case .written(let read): read.title
         default: card.act.type == .question || card.act.type == .plan ? card.act.words ?? kind(card.act.type) : kind(card.act.type)
         }
     }
@@ -168,8 +171,46 @@ enum OrbiTitles {
         case .spent(let spent): ["\(GroceryLogic.number(spent.chf)) CHF", spent.label].compactMap { $0 }.joined(separator: ", ")
         case .days(let days): self.days(days)
         case .short(let short): String(localized: "orbi.short.instead", defaultValue: "\(short.minutes) min instead of \(short.fullMinutes)")
+        case .shopList(let list): shopList(list)
+        case .shopLive(let list, _):
+            GroceryLogic.counts(list).toBuy == 0 ? String(localized: "orbi.shop.none", defaultValue: "Nothing left to buy")
+                : String(localized: "orbi.shop.left", defaultValue: "\(GroceryLogic.counts(list).toBuy) left to buy")
+        case .shopped(let shop): shopped(shop)
+        case .household(let told): household(told)
         default: card.act.words
         }
+    }
+
+    /// "Baked salmon, Bean chili", else the things they named.
+    static func shopList(_ list: OrbiShopList) -> String {
+        (list.recipes.isEmpty ? list.own.map(\.name) : list.recipes.map(\.title)).joined(separator: ", ")
+    }
+
+    private static func shopped(_ shop: OrbiShop) -> String? {
+        let names = shop.lines.map(\.name).joined(separator: ", ")
+        switch shop.step {
+        case .bought:
+            return String(localized: "orbi.shop.away", defaultValue: "Your shopping is in your kitchen")
+        case .remove where !names.isEmpty:
+            // A food of a dish or of the plan stays in it: it is ticked off, and that is said.
+            let kept = shop.lines.filter { $0.how == .tick }.map(\.name).joined(separator: ", "), gone = shop.lines.filter { $0.how != .tick }.map(\.name).joined(separator: ", ")
+            var parts: [String] = []
+            if !gone.isEmpty { parts.append(String(localized: "orbi.shop.removed", defaultValue: "Taken off: \(gone)")) }
+            if !kept.isEmpty { parts.append(String(localized: "orbi.shop.kept", defaultValue: "Ticked off, it belongs to a dish: \(kept)")) }
+            return parts.joined(separator: " · ")
+        case .untick where !names.isEmpty: return String(localized: "orbi.shop.back", defaultValue: "Back on the list: \(names)")
+        default: return names.isEmpty ? nil : String(localized: "orbi.shop.basket", defaultValue: "In the basket: \(names)")
+        }
+    }
+
+    private static func household(_ told: OrbiHousehold) -> String {
+        var parts: [String] = []
+        if let adults = told.adults { parts.append(String(localized: "orbi.home.adults", defaultValue: "Adults: \(adults)")) }
+        if let children = told.children { parts.append(String(localized: "orbi.home.children", defaultValue: "Children: \(children)")) }
+        if let minutes = told.cookWeekday { parts.append(String(localized: "orbi.home.weekday", defaultValue: "\(minutes) min to cook on weekdays")) }
+        if let minutes = told.cookWeekend { parts.append(String(localized: "orbi.home.weekend", defaultValue: "\(minutes) min at the weekend")) }
+        if let chf = told.budgetChf { parts.append(String(localized: "orbi.home.budget", defaultValue: "\(chf) CHF a week for food")) }
+        return parts.joined(separator: ", ")
     }
 
     private static func pantry(_ added: [String], _ gone: [String]) -> String {
@@ -207,6 +248,10 @@ enum OrbiTitles {
     static func kind(_ type: OrbiAct.Kind) -> String {
         switch type {
         case .kitchen: String(localized: "orbi.kind.kitchen", defaultValue: "From your kitchen")
+        case .shopping: String(localized: "orbi.kind.groceries", defaultValue: "Your shopping list")
+        case .household: String(localized: "orbi.kind.household", defaultValue: "Your home")
+        case .cook: String(localized: "orbi.kind.cook", defaultValue: "Step by step")
+        case .mealFix: String(localized: "orbi.kind.mealFix", defaultValue: "Your meal, corrected")
         case .pantry: String(localized: "orbi.kind.pantry", defaultValue: "Your kitchen")
         case .groceries: String(localized: "orbi.kind.groceries", defaultValue: "Your shopping list")
         case .spent: String(localized: "orbi.kind.spent", defaultValue: "What you paid")

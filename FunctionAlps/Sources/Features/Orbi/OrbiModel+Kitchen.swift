@@ -25,19 +25,24 @@ extension OrbiModel {
         let before = try await life.loadPantry().items
         if !foods.isEmpty {
             try await life.add(foods.map { $0.draft(source: source) })
-            for item in life.pantry?.items ?? [] {
-                if let old = before.first(where: { $0.id == item.id }) {
-                    // The same food was there: its row holds more now. An amount nobody had measured cannot be put back.
-                    if let grams = old.grams, grams != item.grams { memory[key, default: OrbiMemory()].stock.append(.more(id: item.id, grams: grams)) }
-                } else {
-                    memory[key, default: OrbiMemory()].stock.append(.new(id: item.id))
-                }
-            }
+            noteStock(before, key: key)
         }
         for id in gone {
             guard let item = before.first(where: { $0.id == id }) else { continue }
             try await life.update(id, finished: true)
             memory[key, default: OrbiMemory()].stock.append(.finished(item))
+        }
+    }
+
+    /// What has come into the pantry since `before`, to take it out again.
+    func noteStock(_ before: [PantryItem], key: String) {
+        for item in dependencies.foodLife.pantry?.items ?? [] {
+            if let old = before.first(where: { $0.id == item.id }) {
+                // The same food was there: its row holds more now. An amount nobody had measured cannot be put back.
+                if let grams = old.grams, grams != item.grams { memory[key, default: OrbiMemory()].stock.append(.more(id: item.id, grams: grams)) }
+            } else {
+                memory[key, default: OrbiMemory()].stock.append(.new(id: item.id))
+            }
         }
     }
 
@@ -89,10 +94,8 @@ extension OrbiModel {
         let ref = work.ref
         guard let card = conversation.card(ref), card.state != .undone, case .groceries(let list) = card.act.payload else { return }
         do {
-            let (new, already) = try await shop(list.add.map { ($0.name, $0.qty) }, key: ref)
+            let (new, already) = try await shop(list.add, key: ref)
             finish(ref, .groceries(added: new, already: already))
-        } catch AppError.notFound {
-            fail(ref, Self.noList)
         } catch {
             await fail(ref, error)
         }
@@ -106,29 +109,31 @@ extension OrbiModel {
                 try await self.putOnList(recipe, key: key)
                 self.added.insert(key)
                 self.changed()
-            } catch AppError.notFound {
-                self.offerErrors[key] = Self.noList
             } catch {
                 self.offerErrors[key] = await self.words(error)
             }
         }
     }
 
-    /// Each once: what stands on the list already is not written again.
-    func shop(_ wanted: [(name: String, qty: String?)], key: String) async throws -> (new: [String], already: [String]) {
+    /// Each once: what stands on the list already is not written again. Without a meal plan they are a small list of the member's own.
+    func shop(_ wanted: [OrbiFood], key: String) async throws -> (new: [String], already: [String]) {
         let plan = dependencies.mealPlan
         let list = try await plan.groceries()
-        guard list.planId != nil else { throw AppError.notFound }
         let member = try await dependencies.members.currentMember()
         let bought: [String] = list.aisles.flatMap(\.items).filter { !$0.have }.map(\.name)
-        var there = Set((bought + list.custom.map(\.label)).map { $0.lowercased() })
-        var new: [String] = [], already: [String] = []
+        var there = Set((bought + list.custom.map(\.label) + list.loose.filter { !$0.checked }.map(\.label)).map { $0.lowercased() })
+        var new: [String] = [], already: [String] = [], own: [OwnRecipeLine] = []
         for item in wanted {
             guard there.insert(item.name.lowercased()).inserted else { already.append(item.name); continue }
+            new.append(item.name)
+            guard list.planId != nil else {
+                own.append(OrbiShopList.Own(name: item.name, qty: item.qty, grams: item.grams, foodItemId: item.foodItemId).line)
+                continue
+            }
             let id = try await plan.addItem(patientId: member.patientId, to: list, label: item.name, qty: item.qty)
             memory[key, default: OrbiMemory()].lines.append(id)
-            new.append(item.name)
         }
+        try await putOwn(own, key: key)
         return (new, already)
     }
 
@@ -142,11 +147,7 @@ extension OrbiModel {
             }
             memory[key]?.lines.removeLast()
         }
-        return true
-    }
-
-    static var noList: String {
-        String(localized: "orbi.list.none", defaultValue: "The shopping list comes with your meal plan, and there is none at the moment.")
+        return await takeOffGroceries(key)
     }
 
     // MARK: Into the plan
@@ -172,7 +173,7 @@ extension OrbiModel {
     /// Undo of anything under a card: the missing foods, the plan, a photo's foods. The key is the one it was added with.
     func takeOff(_ key: String) {
         chain {
-            var done = await self.takeOffList(key)
+            var done = await self.removeLines(key)
             if done { done = await self.removeStock(key) }
             if done, let offer = self.memory[key]?.planned {
                 do {

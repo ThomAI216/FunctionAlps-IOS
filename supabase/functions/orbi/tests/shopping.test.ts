@@ -60,7 +60,7 @@ Deno.test("a list for tomorrow without a plan: lunch and dinner, one line a food
   assert.deepEqual(act.aisles.map((a: { code: string; label: string }) => [a.code, a.label]), [["produce", "Fruits et légumes"], ["meat_fish", "Viande et poisson"], ["grains_pasta", "Pâtes, riz et céréales"], ["tins_jars", "Conserves et légumineuses"]])
   const rice = items(act).find((i) => i.id === "f-rice"), tomato = items(act).find((i) => i.id === "f-tom"), beans = items(act).find((i) => i.id === "f-bean")
   assert.deepEqual(rice, { id: "f-rice", name: "Riz", qty: 100, unit: "g", chf: 1, for: ["Baked salmon"] })
-  assert.deepEqual([tomato.qty, tomato.approx_pieces, beans.buy_count, beans.buy_label], [300, 3, 2, "tin (400 g)"])
+  assert.deepEqual([tomato.qty, tomato.approx_pieces, beans.buy_count, beans.buy_label], [300, 3, 2, "boîte (400 g)"])
   assert.deepEqual([act.at_home, act.total_chf, act.not_found], [["Sel"], 11, []])
 })
 

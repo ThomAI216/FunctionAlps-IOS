@@ -100,6 +100,41 @@ extension OrbiModel {
         }
     }
 
+    /// "There was no rice at lunch": a meal of today they logged before, read again with the correction.
+    func fixMeal(_ work: OrbiWork) async {
+        let ref = work.ref
+        guard let card = conversation.card(ref), card.state != .undone, case .mealFix(let fix) = card.act.payload else { return }
+        do {
+            guard let row = try await dependencies.meals.meal(id: fix.mealId) else { fail(ref, Self.couldNot); return }
+            // Tried again, or corrected once more: the first one stays the way back.
+            if memory[ref]?.mealBefore == nil { memory[ref, default: OrbiMemory()].mealBefore = row }
+            memory[ref]?.mealId = row.id
+            conversation.set(ref, result: .meal(id: row.id, row: nil))
+            await dependencies.meals.reanalyze(row, description: fix.description(of: row))
+            watchMeal(ref, id: row.id)
+        } catch {
+            await fail(ref, error)
+        }
+    }
+
+    /// The meal as it was. It is never deleted here: it was there before Orbi.
+    func restoreMeal(_ ref: String) async -> Bool {
+        watchers[ref]?.stop()
+        guard let before = memory[ref]?.mealBefore else { return true }
+        do {
+            if let draft = MealDraft(meal: before) {
+                try await dependencies.meals.updateAnalysis(mealId: before.id, draft: draft)
+            } else {
+                await dependencies.meals.reanalyze(before, description: before.name)
+            }
+            memory[ref]?.mealBefore = nil
+            return true
+        } catch {
+            await fail(ref, error)
+            return false
+        }
+    }
+
     func removeMeal(_ ref: String) async -> Bool {
         watchers[ref]?.stop()
         guard let id = memory[ref]?.mealId else { return true }
@@ -118,7 +153,8 @@ extension OrbiModel {
     /// The meal logged from words that this photo can stand for: the latest one without a photo.
     private var wordedMeal: (ref: String, id: String)? {
         for card in conversation.allCards.reversed() where card.state != .undone {
-            guard case .meal(let id, let row) = card.result, row?.photoPaths.isEmpty != false else { continue }
+            // One they logged before and only corrected here is not this one.
+            guard case .meal(let id, let row) = card.result, card.act.type != .mealFix, row?.photoPaths.isEmpty != false else { continue }
             return (card.ref, id)
         }
         return nil
@@ -154,27 +190,29 @@ extension OrbiModel {
         guard let card = conversation.card(ref), card.state != .undone else { return }
         let drinks = dependencies.drinks
         if drinks.catalogue.isEmpty { await drinks.load() }
-        guard let kind = drinks.kind(card.act.id) else {
-            fail(ref, String(localized: "orbi.drink.unknown", defaultValue: "I don't know this drink yet. You can add it on the drinks page."))
+        // One that is not in the catalogue is written down under its own name.
+        let kind = drinks.kind(card.act.id), own = kind == nil ? card.act.name : nil
+        guard let name = kind?.name(french: french) ?? own else {
+            fail(ref, String(localized: "orbi.drink.unknown", defaultValue: "I didn't catch which drink. Tell me its name?"))
             return
         }
         // Completed: what was added goes, and it is added as it is now.
         if work.isUpdate, !(memory[ref]?.drinks.isEmpty ?? true), !(await removeDrinks(ref)) { return }
-        let ml = card.act.ml ?? drinks.quick.first { $0.key == kind.key }?.ml ?? kind.usualMl
+        let ml = card.act.ml ?? kind.map { kind in drinks.quick.first { $0.key == kind.key }?.ml ?? kind.usualMl } ?? 250
         let count = min(12, max(1, card.act.count ?? 1))
         let at = card.act.at.map { OrbiClock.date($0, now: Date()) }
         let have = memory[ref]?.drinks.count ?? 0
         if count > have {
             let before = Set(drinks.today?.drinks.map(\.id) ?? [])
-            let drafts = Array(repeating: DrinkDraft(key: kind.key, label: nil, ml: ml, at: at, via: .voice), count: count - have)
+            let drafts = Array(repeating: DrinkDraft(key: kind?.key, label: own, ml: ml, at: at, via: .voice), count: count - have)
             guard await drinks.add(drafts, day: drinks.todayKey) else {
                 fail(ref, drinks.message ?? Self.couldNot)
                 return
             }
-            let new = (drinks.today?.drinks ?? []).filter { !before.contains($0.id) && $0.key == kind.key }
+            let new = (drinks.today?.drinks ?? []).filter { !before.contains($0.id) && $0.key == kind?.key }
             memory[ref, default: OrbiMemory()].drinks.append(contentsOf: new)
         }
-        finish(ref, .drinks(name: kind.name(french: french), ml: ml, count: count))
+        finish(ref, .drinks(name: name, ml: ml, count: count))
     }
 
     func removeDrinks(_ ref: String) async -> Bool {

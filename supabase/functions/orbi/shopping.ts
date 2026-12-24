@@ -5,7 +5,7 @@ import { addDays, oneOf, type Slot, SLOTS, validDate } from "../food-day/life.ts
 import { num } from "../nutrition-coach/food.ts"
 import { normalise } from "../nutrition-coach/guard.ts"
 import { foods } from "./acts.ts"
-import { aisleLabel, aisleOrder, catalogue, foodFor, gramsOf, toBuy } from "./foods.ts"
+import { aisleLabel, aisleOrder, catalogue, foodFor, gramsOf, type Info, toBuy } from "./foods.ts"
 import { type Act, isObject, type Raw } from "./input.ts"
 import { type Ask, choose, factsFor, type Food, isList, mealOf, names, nextSlot } from "./kitchen.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
@@ -68,13 +68,13 @@ export function holds(food: Food, written: string): boolean {
   return group ? group[1].test(text) : names(food.en, written) || names(food.name, written)
 }
 
-export type Recipe = { id: string; title: string; date: string; slot: string; portions: number; to_add: number; planned: boolean; image_path: string | null; minutes: number | null; chf_per_portion: number | null }
+export type Recipe = { id: string; title: string; date: string; slot: string; portions: number; to_add: number; planned: boolean; image_path: string | null; minutes: number | null; chf_per_portion: number | null; /** The word a dish was asked for with. */ asked?: string }
 type Chosen = Recipe & { servings: number | null }
 export type Line = { id: string; name: string; for: string[]; staple?: true; chf?: number; [amount: string]: unknown }
+/** A thing they named, food or not. With its weight it is our food; any other amount ("3 bricks") stays in words, or the list would lose it. */
+export type Own = { name: string; qty?: string; grams?: number; food_item_id?: string }
 export type List = {
-  ask: ShopAsk; recipes: Recipe[]; aisles: { code: string; label: string; items: Line[] }[]
-  /** Their own lines: things they named, food or not. */
-  own: { name: string; qty?: string; grams?: number; food_item_id?: string }[]
+  ask: ShopAsk; recipes: Recipe[]; aisles: { code: string; label: string; items: Line[] }[]; own: Own[]
   at_home: string[]; dropped: { id: string; name: string }[]; total_chf: number | null; not_found: string[]
 }
 
@@ -108,7 +108,7 @@ async function pickMeals(ask: ShopAsk, before: Picked[], people: number, reads: 
     if (!best) notFound.push(dish.name)
     else {
       used.add(best.id as string)
-      recipes.push(card(best, ask.from, "dish", people))
+      recipes.push({ ...card(best, ask.from, "dish", people), asked: dish.name })
     }
   }
   if (!ask.meals) return { recipes, notFound }
@@ -136,6 +136,17 @@ async function pickMeals(ask: ShopAsk, before: Picked[], people: number, reads: 
     }
   }
   return { recipes, notFound }
+}
+
+function ownLine(f: Wanted, id: string | null, food: Info | undefined): Own {
+  const grams = f.grams ?? gramsOf(f.qty, food), linked = id !== null && (grams !== null || !f.qty)
+  return { name: f.name, ...(f.qty ? { qty: f.qty } : {}), ...(grams && linked ? { grams: Math.round(grams) } : {}), ...(linked ? { food_item_id: id } : {}) }
+}
+/** The same for what goes straight on the groceries. */
+export async function ownLines(add: Wanted[], reads: Reads): Promise<Own[]> {
+  const known = await reads.foodNames(), found = add.map((f) => (isObject(known) ? foodFor(f, known) : null))
+  const { shop, info } = await catalogue(found.filter((id) => id !== null), reads)
+  return add.map((f, i) => ownLine(f, found[i], found[i] ? info.get(shop(found[i]!)) : undefined))
 }
 
 /** Null = nothing to put on a list. */
@@ -189,11 +200,9 @@ export async function makeList(ask: ShopAsk, before: Picked[], reads: Reads): Pr
     }
   }
   const lines = own.map((f) => {
-    const food = f.food ? info.get(shop(f.food)) : undefined, grams = f.grams ?? gramsOf(f.qty, food)
-    if (food && grams) cost(grams, food.chf_per_kg)
-    // An amount nobody can weigh ("3 bricks") stays in words, without the food: the list would lose it.
-    const linked = f.food && (grams || !f.qty)
-    return { name: f.name, ...(f.qty ? { qty: f.qty } : {}), ...(grams && linked ? { grams: Math.round(grams) } : {}), ...(linked ? { food_item_id: f.food! } : {}) }
+    const food = f.food ? info.get(shop(f.food)) : undefined, line = ownLine(f, f.food, food)
+    if (food && line.grams) cost(line.grams, food.chf_per_kg)
+    return line
   })
   return {
     ask, recipes: recipes.map(({ servings: _, ...r }) => r), own: lines, at_home: [...new Set(atHome)], dropped, not_found: notFound,

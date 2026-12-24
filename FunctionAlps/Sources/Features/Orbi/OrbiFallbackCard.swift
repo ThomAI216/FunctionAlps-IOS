@@ -17,6 +17,7 @@ struct OrbiFallbackCard: View {
             case .seen(let seen): self.seen(seen)
             case .fridge(let foods): fridge(foods)
             case .menu(let menu): self.menu(menu)
+            case .shopList, .shopLive, .cook, .written: OrbiShopFallback(model: model, card: card, theme: theme)
             default: plain
             }
         }

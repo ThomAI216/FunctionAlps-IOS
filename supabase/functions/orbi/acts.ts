@@ -168,7 +168,7 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
           act = shopping({ do: "make", add: a.add }, input.proposal.ref, input, today, minute)
           break
         }
-        const add = foods(a.add, LIMITS.foods).map((f) => ({ name: f.name, qty: f.qty ?? (f.grams ? `${f.grams} g` : null) })).map((f) => compact(f as unknown as Act))
+        const add = foods(a.add, LIMITS.foods).map((f) => ({ name: f.name, en: f.en, qty: f.qty ?? (f.grams ? `${f.grams} g` : null), grams: f.grams }))
         if (add.length > 0) act = { type, add }
         break
       }

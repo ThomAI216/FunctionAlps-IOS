@@ -180,7 +180,7 @@ final class FoodLifeService {
 
     // MARK: Recipes, money, the cooking hour, menus
 
-    func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] { try await backend.recipes(query) }
+    func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] { try await backend.recipes(query).filter { !OrbiOwnList.isList($0.title) } }
     func setFavourite(_ id: String, on: Bool) async throws { try await backend.setRecipeFavourite(id: id, on: on) }
     func budget() async throws -> FoodBudgetWeek { try await backend.foodBudget() }
     func addPaid(_ draft: PaidDraft) async throws -> FoodBudgetWeek { try await backend.addPaid(draft) }
@@ -234,7 +234,8 @@ final class FoodLifeService {
 
     @discardableResult
     func loadOwnRecipes() async throws -> [OwnRecipe] {
-        let list = try await backend.ownRecipes()
+        // Orbi's small shopping lists are kept the same way and are no recipes.
+        let list = try await backend.ownRecipes().filter { !OrbiOwnList.isList($0.title) }
         ownRecipes = list
         return list
     }
@@ -250,6 +251,17 @@ final class FoodLifeService {
     func deleteOwnRecipe(_ id: String) async throws {
         try await backend.deleteOwnRecipe(id: id)
         ownRecipes?.removeAll { $0.id == id }
+        version += 1
+    }
+
+    /// One line of a small shopping list of Orbi's; the last one takes the list with it.
+    func removeOwnLine(_ id: String, of recipeId: String) async throws {
+        if let card = try await backend.recipeCard(id: recipeId), !card.ingredients.contains(where: { $0.id != id }) {
+            _ = try await backend.recipeBasket(id: recipeId, portions: 0)
+            try await backend.deleteOwnRecipe(id: recipeId)
+        } else {
+            try await backend.deleteOwnRecipeLine(id: id, recipeId: recipeId)
+        }
         version += 1
     }
 

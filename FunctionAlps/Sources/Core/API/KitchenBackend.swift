@@ -14,6 +14,8 @@ protocol KitchenBackend: Sendable {
     func saveOwnRecipe(_ draft: OwnRecipeDraft) async throws -> String
     func ownRecipes() async throws -> [OwnRecipe]
     func deleteOwnRecipe(id: String) async throws
+    /// One ingredient line of a recipe of the member's own.
+    func deleteOwnRecipeLine(id: String, recipeId: String) async throws
     /// `member_grocery_recipe`: nil portions = only look, 0 = take it out, else that many portions on the list.
     func recipeBasket(id: String, portions: Double?) async throws -> RecipeBasket
 }
@@ -27,5 +29,6 @@ extension KitchenBackend {
     func saveOwnRecipe(_ draft: OwnRecipeDraft) async throws -> String { throw absent() }
     func ownRecipes() async throws -> [OwnRecipe] { [] }
     func deleteOwnRecipe(id: String) async throws { throw absent() }
+    func deleteOwnRecipeLine(id: String, recipeId: String) async throws { throw absent() }
     func recipeBasket(id: String, portions: Double?) async throws -> RecipeBasket { throw absent() }
 }

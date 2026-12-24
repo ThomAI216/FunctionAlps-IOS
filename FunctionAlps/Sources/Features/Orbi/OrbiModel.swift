@@ -25,6 +25,11 @@ struct OrbiMemory {
     var stock: [OrbiStock] = []
     /// The lines this card put on the shopping list.
     var lines: [String] = []
+    /// What it did to the groceries (OrbiModel+ShopList).
+    var shop: [OrbiShopStep] = []
+    /// As it was before the correction, and the week before what they told about their home.
+    var mealBefore: MealLog?
+    var lifeBefore: FoodLife?
     /// The dish that was planned before this one.
     var planned: OrbiPlanOffer?
     /// Each date as it was before the change.
@@ -32,6 +37,8 @@ struct OrbiMemory {
     /// The photo this card is about, and the words that came with it: in memory only, gone once they are used.
     var photo: Data?
     var photoWords = ""
+    /// A written recipe, not a kitchen: what goes on after their yes to such photos.
+    var photoIsRecipe = false
 }
 
 /// What a card did to the pantry, to take it back.
@@ -287,6 +294,7 @@ final class OrbiModel {
             recent: conversation.recent)
         request.image = out.jpeg?.base64EncodedString()
         request.photoOf = out.photoOf
+        request.proposal = proposal
         if !out.foods.isEmpty { request.kitchenSeen = out.foods.map { OrbiKitchenFood(name: $0.name, foodItemId: $0.foodItemId) } }
         request.workouts = workouts.prefix(Self.listMost).map { item in
             let detail: [String?] = [WorkoutShelf.title(item.title), item.estMinutes.map { "\($0) min" }, item.level]
@@ -346,6 +354,10 @@ final class OrbiModel {
         case .pantry: await pantry(work)
         case .groceries: await groceries(work)
         case .spent, .dayChange: askFirst(work.ref)
+        case .shopping: await shopping(work)
+        case .mealFix: Task { await self.fixMeal(work) }
+        case .household: await household(work)
+        case .cook: await cook(work)
         }
     }
 
@@ -363,6 +375,13 @@ final class OrbiModel {
         guard let card = conversation.card(ref) else { return }
         let done: Bool
         switch card.result {
+        case .meal where card.act.type == .mealFix: done = await restoreMeal(ref)
+        case .shopList: done = await takeOffGroceries(ref)
+        case .shopped:
+            let away = await removeStock(ref)
+            done = away ? await takeOffGroceries(ref) : false
+        case .household: done = await restoreHousehold(ref)
+        case .written: done = await removeWritten(ref)
         case .meal: done = await removeMeal(ref)
         case .drinks: done = await removeDrinks(ref)
         case .entry: done = await removeEntry(ref)

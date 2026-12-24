@@ -65,6 +65,11 @@ extension SupabaseBackend {
         try await rest.delete("recipes", query: [PG.eq("id", id), PG.eq("source_kind", "member")])
     }
 
+    /// RLS lets a member delete lines of their own recipes only.
+    func deleteOwnRecipeLine(id: String, recipeId: String) async throws {
+        try await rest.delete("recipe_ingredients", query: [PG.eq("id", id), PG.eq("recipe_id", recipeId)])
+    }
+
     func recipeBasket(id: String, portions: Double?) async throws -> RecipeBasket {
         try await rest.rpc("member_grocery_recipe", body: BasketBody(pRecipe: id, pPortions: portions))
     }

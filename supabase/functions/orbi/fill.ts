@@ -4,7 +4,7 @@ import { askFrom, type Food, isList, type Kitchen, mealOf, names, pickRecipes } 
 import { label, type Reads, rows, uuid } from "./reads.ts"
 import { liveList } from "./list.ts"
 import { invents, leftWords, readSay, WORDS } from "./say.ts"
-import { makeList, proposal, type ShopAsk } from "./shopping.ts"
+import { makeList, ownLines, proposal, type ShopAsk, type Wanted } from "./shopping.ts"
 import { shortSession } from "./workout.ts"
 
 /** What was picked before the model was asked, and what it could read of it. */
@@ -121,6 +121,7 @@ export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: 
         return done
       }
       case "pantry": return await pantryAct(act, reads)
+      case "groceries": return { type: "groceries", add: await ownLines(act.add as Wanted[], reads) }
       case "meal_fix": {
         const done = await mealFixAct(act, reads)
         if (!done) sayInstead ??= WORDS.noMeal[input.locale]

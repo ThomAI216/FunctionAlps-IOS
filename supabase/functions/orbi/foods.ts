@@ -27,6 +27,10 @@ export function shortName(raw: unknown): string {
   return text ? text[0].toUpperCase() + text.slice(1) : ""
 }
 
+const PACKS: Record<string, string> = { tin: "boîte", can: "boîte", pack: "paquet", packet: "paquet", bag: "sachet", jar: "pot", bottle: "bouteille", bunch: "botte", box: "boîte", carton: "brique", head: "pièce", piece: "pièce", loaf: "pain" }
+/** "tin (400 g)" → "boîte (400 g)": the catalogue has the English only. */
+const packWord = (text: string, french: boolean) => (french ? text.replace(/^[a-z]+/i, (w) => PACKS[w.toLowerCase()] ?? w) : text)
+
 export type Info = {
   id: string; en: string; name: string; aisle: string; staple: boolean
   /** Grams in one piece; g per ml when it is sold by volume; the pack one buys. */
@@ -56,7 +60,7 @@ export async function catalogue(ids: string[], reads: Reads): Promise<Catalogue>
     info.set(id, {
       id, en, name: (reads.locale === "fr" && shortName(item.name_fr)) || en,
       aisle: label(m?.aisle_code, 24) || label((aisles ?? []).find((a) => a.source === item.source && a.category === item.category)?.aisle_code, 24) || "other", staple: m?.is_staple === true,
-      piece: unit("piece"), density: m?.sold_by_volume === true ? unit("ml") : null, pack: num(pack?.grams) ? { grams: num(pack!.grams)!, label: label(pack!.buy_label_en, 60) || label(pack!.unit_code, 20) } : null,
+      piece: unit("piece"), density: m?.sold_by_volume === true ? unit("ml") : null, pack: num(pack?.grams) ? { grams: num(pack!.grams)!, label: packWord(label(pack!.buy_label_en, 60) || label(pack!.unit_code, 20), reads.locale === "fr") } : null,
       chf_per_kg: priced.length > 0 ? priced.reduce((a, b) => a + b, 0) / priced.length : null,
     })
   }
