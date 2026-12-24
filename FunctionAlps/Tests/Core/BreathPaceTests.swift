@@ -40,7 +40,7 @@ struct BreathPaceTests {
             "Choose a calm moment in your day, sit comfortably and start the 5-minute timer.",
             "Breathe in through the nose, then add a second, shorter breath in through the nose to fill the lungs.",
             "Breathe out slowly and fully through the mouth, taking longer than the two breaths in.",
-            "Repeat — in, in, long out — at your own relaxed pace rather than following the circle.",
+            "Repeat: in, in, long out. Follow the circle, without effort.",
         ]))
         #expect(en == .sigh(inhale: 2, topUp: 2, exhale: 3))
         let fr = BreathPace.guide(content("Cinq minutes de soupirs cycliques", [
@@ -58,6 +58,10 @@ struct BreathPaceTests {
                      "Keep to 3 to 5 minutes in all."]
         #expect(BreathPace.guide(content("Brisk breathing", brisk)) == nil)
         #expect(BreathPace.guide(content("x", ["Suivez votre propre rythme, soutenu, plutôt que le cercle."])) == nil)
+        // The bank's own morning round: a hold that lasts as long as it lasts has no beat.
+        #expect(BreathPace.guide(content("5 minutes of breathing, once a day", ["Sit or lie down; never in water or while driving", "30 deep breaths, then breathe out slowly",
+                                                                                 "Hold as long as is comfortable; 2 rounds to start"])) == nil)
+        #expect(BreathPace.guide(content("x", ["30 respirations profondes, puis expirez", "Retenez votre souffle tant que c’est confortable"])) == nil)
         #expect(BreathPace.guide(content("Slow breathing before bed", ["Breathe in gently through your nose as the circle grows."])) == .steady)
         #expect(BreathPace.guide(content("A walk", ["In for 4", "Out for 4"], kind: .movement)) == nil)
     }

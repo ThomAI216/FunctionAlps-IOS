@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// A breathing circle with its own button, where a card is used in the middle of something else (Orbi). `pace` is the rhythm of the card's
-/// words (`BreathPace.guide`) and is said under the circle; without it the circle keeps its slow even breath and says nothing.
+/// words (`BreathPace.guide`) and is said under the circle; nil: the card leaves the pace to them, and the circle
+/// beats no time.
 struct BreathPacer: View {
     let minutes: Int?
-    var pace: BreathPace? = nil
+    let pace: BreathPace?
     @State private var running = false
     @State private var remaining = 0
     @State private var part: BreathPace.Part = .inhale
@@ -15,7 +16,7 @@ struct BreathPacer: View {
     var body: some View {
         VStack(spacing: 8) {
             ZStack {
-                BreathCircle(pace: pace ?? .steady, began: began.map(LivingTime.seconds))
+                BreathCircle(pace: pace, began: began.map(LivingTime.seconds))
                 button
             }
             .frame(height: 290)
@@ -25,13 +26,15 @@ struct BreathPacer: View {
         .task(id: running) { await run() }
     }
 
+    private var own: String { String(localized: "breath.own", defaultValue: "At your own pace") }
+
     @ViewBuilder
     private var words: some View {
         if running {
-            if pace != nil { Text(part.word).font(FATypography.display(28, relativeTo: .title2)) }
-            Text(Countdown.clock(remaining)).font(FATypography.display(pace == nil ? 26 : 19, relativeTo: .title2)).monospacedDigit()
+            Text(pace == nil ? own : part.word).font(FATypography.display(28, relativeTo: .title2))
+            Text(Countdown.clock(remaining)).font(FATypography.display(19, relativeTo: .title2)).monospacedDigit()
         } else {
-            Text(String(localized: "action.breath.follow", defaultValue: "Follow the steps with the circle"))
+            Text(pace == nil ? own : String(localized: "action.breath.follow", defaultValue: "Follow the steps with the circle"))
                 .font(FATypography.sans(15, relativeTo: .subheadline))
                 .multilineTextAlignment(.center)
         }

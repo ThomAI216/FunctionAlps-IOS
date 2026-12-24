@@ -40,7 +40,7 @@ struct OrbiPractice: View {
         let content = self.content
         VStack(alignment: .leading, spacing: 22) {
             OrbiPageTitle(line: line(content), title: title(content))
-            if breath { BreathPacer(minutes: minutes, pace: content.flatMap(BreathPace.guide)) } else if let video = content?.video { player(video, starts: opened.starts) }
+            if breath { BreathPacer(minutes: minutes, pace: content.map { BreathPace.guide($0) } ?? .steady) } else if let video = content?.video { player(video, starts: opened.starts) }
             if let content { words(content) }
         }
     }
