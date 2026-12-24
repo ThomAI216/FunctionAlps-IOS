@@ -12,16 +12,6 @@ enum FoodScanTop {
         }
     }
 
-    /// The colour of the day's card, by the meal this hour is for: brown, green, teal, indigo, as on the meals under it.
-    static func ground(at hour: Int) -> MealGround {
-        switch meal(at: hour) {
-        case .breakfast: .breakfast
-        case .lunch: .lunch
-        case .snack: .snack
-        case .dinner, .other: .dinner
-        }
-    }
-
     static func scan(at hour: Int) -> String {
         switch meal(at: hour) {
         case .breakfast: String(localized: "home.scan.breakfast", defaultValue: "Scan breakfast")

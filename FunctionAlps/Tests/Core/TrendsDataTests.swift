@@ -173,6 +173,12 @@ struct TrendsDataTests {
         #expect(days[0].meals[1].photoPath == "p/lunch.jpg")
         #expect(days[1].meals[0].words == [String(localized: "meal.felt.watch", defaultValue: "A bit off")])
         #expect(!days.flatMap(\.meals).contains { $0.id == "old" })
+        // The day's card on Trends: today's meals alone.
+        var read = TrendsRaw(today: today)
+        read.meals = meals
+        #expect(TrendsEngine.page(read, window: .week, calendar: utc).mealsToday.map(\.id) == ["breakfast", "lunch"])
+        read.meals = [meals[0]]
+        #expect(TrendsEngine.page(read, window: .week, calendar: utc).mealsToday.isEmpty)
     }
 
     // MARK: Pills

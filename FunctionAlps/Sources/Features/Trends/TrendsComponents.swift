@@ -15,38 +15,52 @@ struct TrendLabel: View {
     }
 }
 
-/// 7 / 14 / 28 days: three words, a soft light behind the chosen one; on a page's own ground the chosen one is white.
+/// 7 / 14 / 28 days: three words, a soft light behind the chosen one. On a page's own ground they are small and faded, the chosen one only
+/// a little clearer (owner, 2026-12-24): the curve under them is what is looked at.
 struct TrendWindowPicker: View {
     let selection: TrendWindow
     let onSelect: (TrendWindow) -> Void
     @Environment(\.groundInk) private var ground
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// How white the days that are not chosen are, and the chosen one.
+    nonisolated static let faded: Double = 0.7
+    nonisolated static let chosen: Double = 0.94
+
+    private var side: CGFloat { ground.onDark ? 10 : 14 }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: ground.onDark ? 0 : 4) {
             ForEach(TrendWindow.allCases) { window in
                 let on = selection == window
                 Button { onSelect(window) } label: {
                     Text(window.label)
-                        .font(FATypography.sans(15, on ? .semibold : .regular, relativeTo: .subheadline))
-                        .foregroundStyle(on ? HomeTheme.day.ink : (ground.onDark ? Color.white : HomeTheme.day.muted))
+                        .font(FATypography.sans(ground.onDark ? 13 : 15, on ? .semibold : .regular, relativeTo: .subheadline))
+                        .foregroundStyle(ink(on))
                         .lineLimit(1).fixedSize()
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, side)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background { if on { chosen } }
+                        .background { if on { light } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.leading, -14)
+        .padding(.leading, -side)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
+    private func ink(_ on: Bool) -> Color {
+        guard ground.onDark else { return on ? HomeTheme.day.ink : HomeTheme.day.muted }
+        if contrast == .increased { return Color.white }
+        return Color.white.opacity(on ? Self.chosen : Self.faded)
+    }
+
     @ViewBuilder
-    private var chosen: some View {
+    private var light: some View {
         if ground.onDark {
-            Capsule().fill(Color.white).padding(.vertical, 4)
+            Capsule().fill(Color.white.opacity(0.1)).padding(.vertical, 9)
         } else {
             EllipticalGradient(stops: [.init(color: HomeTheme.day.tint.opacity(0.13), location: 0), .init(color: HomeTheme.day.tint.opacity(0.09), location: 0.6), .init(color: HomeTheme.day.tint.opacity(0), location: 1)],
                                center: .center)

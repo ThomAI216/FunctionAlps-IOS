@@ -42,6 +42,11 @@ extension TrendsEngine {
     }
 }
 
+extension TrendsEngine.Page {
+    /// Today's meals as Food counts them, from what the page already read.
+    var mealsToday: [MealLog] { food.first { $0.day == today }?.meals.compactMap(\.log) ?? [] }
+}
+
 /// One curve over the window's days, with the figures written beside it.
 struct TrendLine: Sendable, Equatable {
     enum Unit: Sendable, Equatable { case outOfTen, outOfHundred, hours }

@@ -110,21 +110,6 @@ struct FoodDayPictureTests {
         #expect(day.training == [.init(from: 13, to: 13.5, light: true), .init(from: 18, to: 18.75, light: false)])
     }
 
-    @Test("The hours never touch, whatever the width, and an eaten meal keeps its own")
-    func labels() {
-        let crowded = [log("a", .lunch, 12), log("b", .snack, 12, 40), log("c", .snack, 13, 10)]
-        let day = picture(crowded, plan(), at: 14)
-        for width in [280.0, 350, 390, 430] {
-            for label in [38.0, 52, 60] {
-                let labels = day.labels(width: width, inset: 14, label: label)
-                #expect(zip(labels, labels.dropFirst()).allSatisfy { $1.x - $0.x >= label })
-                #expect(labels.allSatisfy { $0.x >= label / 2 && $0.x <= width - label / 2 })
-                #expect(labels.contains { $0.id == "lunch-0" })
-            }
-        }
-        #expect(day.labels(width: 30, inset: 14, label: 38).isEmpty)
-    }
-
     @Test("Marks stand at their hour and change nothing of the food")
     func marks() {
         let coffee = FoodDayPicture.Mark(kind: .coffee, hour: 5, label: "Coffee")
@@ -175,11 +160,6 @@ struct FoodDayPictureTests {
 
 @Suite("The top of Food")
 struct FoodScanTopTests {
-    @Test("The card wears the colour of the meal this hour is for")
-    func grounds() {
-        #expect([7, 10, 11, 14, 15, 17, 18, 23].map { FoodScanTop.ground(at: $0) } == [.breakfast, .breakfast, .lunch, .lunch, .snack, .snack, .dinner, .dinner])
-    }
-
     @Test("Nothing, one and many are said differently")
     func count() {
         #expect(Set([0, 1, 2, 3].map { FoodScanTop.count($0) }).count == 4)

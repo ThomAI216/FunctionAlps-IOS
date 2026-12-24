@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The kitchen and the recipes on the food tab, one line each in a glass pane. The member's day stands on top of the page (`YourDayCard`).
+/// The kitchen and the recipes on the food tab, one line each in a glass pane.
 struct FoodLifeSection: View {
     let life: FoodLifeService
 

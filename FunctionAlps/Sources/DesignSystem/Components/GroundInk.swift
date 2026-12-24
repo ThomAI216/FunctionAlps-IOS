@@ -57,31 +57,38 @@ struct GroundInk: Equatable, Sendable {
     var inset: CGFloat { onDark ? 8 : 0 }
 }
 
-/// How much of the page's dark colour lies under a glass pane.
+/// How much dark lies under a glass pane, so that small words read on it anywhere on the page, also where the ground is at its lightest.
 enum PaneDepth {
-    /// A chart near the top, where the ground is dark by itself.
-    static let clear: Double = 0.3
-    /// Small words anywhere on the page, also where the ground is at its lightest.
+    /// Of the page's own dark colour.
     static let deep: Double = 0.58
+    /// Of a neutral grey, a touch deeper: things in several colours stand out on it, on the red of Food as on the blue of Trends.
+    static let grey: Double = 0.7
+    static let greyTone: UInt32 = 0x24262B
+
+    static func tone(_ page: LivingPage, grey: Bool) -> UInt32 { grey ? greyTone : page.deepTone }
+    static func share(grey: Bool) -> Double { grey ? Self.grey : deep }
 
     /// The colour the eye sees through a pane: the ground, the dark under the glass, the white of the glass (`LivingPage.glass`).
-    static func seen(over ground: SignalRGB, page: LivingPage, depth: Double) -> SignalRGB {
+    static func seen(over ground: SignalRGB, page: LivingPage, grey: Bool = false) -> SignalRGB {
         let white = SignalRGB(r: 1, g: 1, b: 1)
-        return ground.mixed(with: SignalRGB(hex: page.deepTone), depth).mixed(with: white, page.dark ? 0.13 : 0.5)
+        return ground.mixed(with: SignalRGB(hex: tone(page, grey: grey)), share(grey: grey)).mixed(with: white, page.dark ? 0.13 : 0.5)
     }
 }
 
-/// The glass pane with the page's own dark under it, so that small words read on it. On cream it is nothing.
+/// The glass pane with the page's own dark, or a neutral grey, under it, so that small words read on it. On cream it is nothing.
 private struct GroundPane: ViewModifier {
     let radius: CGFloat
-    let depth: Double
+    let grey: Bool
     @Environment(\.livingPage) private var page
 
     func body(content: Content) -> some View {
         if let page {
             content
                 .groundGlass(page, radius: radius)
-                .background { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color(hex: page.deepTone, opacity: page.dark ? depth : 0)) }
+                .background {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(Color(hex: PaneDepth.tone(page, grey: grey), opacity: page.dark ? PaneDepth.share(grey: grey) : 0))
+                }
         } else {
             content
         }
@@ -108,7 +115,7 @@ extension View {
     /// On what a page on a ground opens as a sheet: a sheet keeps its own look.
     func offGround() -> some View { environment(\.livingPage, nil) }
 
-    func groundPane(radius: CGFloat = 30, depth: Double = PaneDepth.deep) -> some View { modifier(GroundPane(radius: radius, depth: depth)) }
+    func groundPane(radius: CGFloat = 30, grey: Bool = false) -> some View { modifier(GroundPane(radius: radius, grey: grey)) }
 
     func groundShade() -> some View { modifier(GroundShade()) }
 }
