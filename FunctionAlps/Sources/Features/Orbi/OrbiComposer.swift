@@ -7,6 +7,9 @@ struct OrbiComposer: View {
     let listening: Bool
     /// The words are on their way: nothing more is sent until they are answered.
     let busy: Bool
+    /// The microphone can be tapped, also while he thinks.
+    let talks: Bool
+    let talkLabel: String
     let onSend: () -> Void
     let onCamera: () -> Void
     let onTalk: () -> Void
@@ -61,8 +64,8 @@ struct OrbiComposer: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .disabled(busy)
-        .accessibilityLabel(listening ? String(localized: "note.voice.stop", defaultValue: "Stop and write it down") : String(localized: "life.talk.talk", defaultValue: "Talk to Orbi"))
+        .disabled(!talks)
+        .accessibilityLabel(talkLabel)
     }
 
     private var send: some View {

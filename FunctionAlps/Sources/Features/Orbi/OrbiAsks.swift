@@ -1,16 +1,45 @@
 import SwiftUI
 
-/// What he asks back, large, with answers to tap; their own words, said or written, are an answer at any time. And the way to a person.
+/// His question beside the globe, large; what he says before it, small over it; and where it stands among the few he asks.
+struct OrbiQuestion: View {
+    let asks: OrbiAsk
+    let before: String?
+
+    var body: some View {
+        if asks.of > 1 { steps.padding(.bottom, 3) }
+        if let before { Text(before).font(FATypography.sans(16, relativeTo: .body)) }
+        Text(asks.text).font(FATypography.display(asks.text.count > 60 ? 25 : 29, relativeTo: .title)).lineSpacing(2)
+            .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(asks.text)"))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var steps: some View {
+        HStack(spacing: 6) {
+            ForEach(1...max(1, asks.of), id: \.self) { step in Capsule().opacity(step <= asks.step ? 1 : 0.28).frame(width: 22, height: 4) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "orbi.ask.step", defaultValue: "Question \(asks.step) of \(asks.of) at most"))
+    }
+}
+
+/// Under his sentence: a question that came with it, the answers to tap, and the way to a person. Their own words, said or written, are an answer at any time.
 struct OrbiAsks: View {
     let model: OrbiModel
     let words: OrbiWords
-    @Environment(\.orbiPaint) private var paint
+    /// The question stands beside the globe already.
+    var beside = false
     @Environment(\.groundInk) private var inks
 
+    private var choices: [OrbiAsk.Choice] { words.asks?.choices ?? [] }
+
     var body: some View {
-        if let asks = words.asks, !asks.choices.isEmpty { question(asks) } else if words.ask != nil || words.referral {
+        if words.ask != nil && !beside || !choices.isEmpty || words.effort || words.referral {
             VStack(alignment: .leading, spacing: 12) {
-                if let ask = words.ask { text(ask, 30) }
+                if let ask = words.ask, !beside {
+                    Text(ask).font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(inks.ink).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(ask)"))
+                }
+                if !choices.isEmpty { answers }
                 if words.effort { effort }
                 if words.referral {
                     FuelButton(title: String(localized: "coach.toMessages", defaultValue: "Write to your practitioner")) { model.writeLetter() }
@@ -19,43 +48,18 @@ struct OrbiAsks: View {
         }
     }
 
-    private func text(_ words: String, _ size: CGFloat) -> some View {
-        Text(words).font(FATypography.display(size, relativeTo: .largeTitle)).lineSpacing(3).foregroundStyle(inks.ink)
-            .fixedSize(horizontal: false, vertical: true)
-            .modifier(CheckinHush(paint: paint))
-            .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(words)"))
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    // MARK: An exploration
-
-    private func question(_ asks: OrbiAsk) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if asks.of > 1 { steps(asks) }
-            text(asks.text, 34)
+    private var answers: some View {
+        VStack(alignment: .leading, spacing: 8) {
             FuelFlow(spacing: 10) {
-                ForEach(asks.choices.filter { $0.key != OrbiAsk.pick }) { choice in
+                ForEach(choices.filter { $0.key != OrbiAsk.pick }) { choice in
                     OrbiPill(title: choice.label, on: false, large: true) { Task { await model.answer(choice) } }
                 }
             }
             // The way out: he chooses.
-            if let pick = asks.choices.first(where: { $0.key == OrbiAsk.pick }) { OrbiLink(title: pick.label) { Task { await model.answer(pick) } } }
+            if let pick = choices.first(where: { $0.key == OrbiAsk.pick }) { OrbiLink(title: pick.label) { Task { await model.answer(pick) } } }
         }
         .disabled(model.waiting)
-        .padding(.top, 4)
     }
-
-    private func steps(_ asks: OrbiAsk) -> some View {
-        HStack(spacing: 6) {
-            ForEach(1...max(1, asks.of), id: \.self) { step in
-                Capsule().fill(inks.ink.opacity(step <= asks.step ? 1 : 0.28)).frame(width: 26, height: 4)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "orbi.ask.step", defaultValue: "Question \(asks.step) of \(asks.of) at most"))
-    }
-
-    // MARK: How hard it was
 
     /// The answer goes through the server like any other, which completes the workout just noted.
     private var effort: some View {
@@ -67,7 +71,7 @@ struct OrbiAsks: View {
     }
 
     private func answer(_ title: String, _ said: String) -> some View {
-        OrbiPill(title: title, on: false, large: true) { Task { await model.say(said) } }
+        OrbiPill(title: title, on: false) { Task { await model.say(said) } }
     }
 }
 

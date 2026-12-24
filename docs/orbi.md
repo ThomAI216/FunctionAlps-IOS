@@ -189,10 +189,9 @@ lives with the router: opening a page keeps it, the middle button brings it back
 - **Ground**: Home's living ground of the moment he was opened, kept until he closes: light by day, in the evening the night with its stars (`CheckinPaint`, `.livingGround(paint.page)`, as the
   check-in). Never his own black. Inks come from the ground a piece stands on (`groundInk`): the page's outside a card, white inside one (`OrbiDeepCard` says `.stands(on: .food)`).
   What opens over him takes `.offGround()`.
-- **One globe** for the whole page (`OrbiStand`, pure; `OrbiStanding` draws it; owner after build 93: "bigger, really going up to the limit at the top … a little higher, so I can have more text and
-  bigger cards"). He begins 8 points over the upper edge of the screen, as large as fits without touching the close and 24 h buttons (338 of 393 points on an iPhone 16; he was 311), and keeps that size at the
-  opening, while he listens and while he thinks; a little less with a sentence or a question alone, 210 with cards under it. He gives way (84, between the buttons) only when they read on or write. The
-  conversation scrolls under him and is gone before it reaches him. "Orbi is an AI." stands under the field.
+- **One globe** for the whole page (`OrbiSeat`): each part leaves a seat, the globe goes from one to the next. He is large at the opening and while he listens, under the member's words and beside his
+  sentence afterwards. The owner asked for it larger and at the upper edge, then took that back on build 93: "How it is under my text. Way, way better than before." So the sizes and seats are those of
+  build 93. One place more: the lower right corner while something is open (`OrbiCorner`), from his seat and back to it.
 - **Opening** (`OrbiOpening`, pure): the greeting of the hour, four things to try (those of the page he was called from first). A tap says it, opens the microphone, or the camera.
   The microphone may be open already: the opening stays until the first word.
 - **Listening** (`OrbiEar`, pure, on the phone): the words large, those he knows in the colour of their kind, the kind named under them. It says what they speak of, never how it was. Two signals
@@ -213,12 +212,26 @@ lives with the router: opening a page keeps it, the middle button brings it back
   Words that need a person close it at once. A `play` with `start` begins by itself, once; while something is open it waits as a card.
 - **Its sound** (`OrbiPlayer`, `SharedSound`): while something plays the microphone opens beside it (`playAndRecord`, mixed) and the sound goes down to 8 %; a YouTube page has no volume on a phone, it is muted and
   goes on. Alone, the microphone takes the sound for itself as before. A call pauses it and it comes back after. Locked, it stops as the app's other players do (no background audio is declared).
-- **His question** (`OrbiAsks`): 34 points, the answers as pills, the way out under them, small strokes for "1 of 3". Said or written words answer too. **"How was it?"** stands over the card of what was just
+- **His question** (`OrbiQuestion`, `OrbiAsks`) has the place of his sentence, beside the globe, in large serif words; small strokes for "1 of 3"; under it the answers as pills and the way out. Said or written words answer too. **"How was it?"** stands over the card of what was just
   used (a minute at least, or to its end): breathing, guided rest, video. A workout has asked it itself, a read is not asked.
 - **One thing is one large card** (`OrbiBigCard`), two are two; more wait behind "See n more" (`OrbiPile`), whatever acts they came with. What was written is never held back.
+- **The conversation by voice** (owner, 2026-12-24: "an ambient voice mode … I don't want to click again and again on talking"). One tap, or opening him by voice, starts it; then it goes on by itself.
+  - **Where he is**: large in the middle only before the first message. Later the conversation keeps its place, its cards stay usable, and their words grow at its end (`OrbiLiveTurn`) with him under them. Once
+    they scrolled away nothing pulls them back: he waits in the lower right corner with what he hears or answered beside him; a tap goes to the end.
+  - **Turns** (`SpokenTurns`, `LiveSpeech(turns: true)`; the check-in's own ear is unchanged): the microphone stays open; 1.4 s of rest ends a turn, 2.5 s after "and", a comma, a number, "I want". An "um" is
+    no turn. Each turn settles the recogniser and begins the five minutes again; a word begun at that moment is kept, one handed over never comes twice.
+  - **Joined**: said while he still thinks, it belongs to the same sentence (`model.add`): the question is asked again with all of it, the first answer is dropped before anything of it is done. Each time
+    counts one of the 60. Said after his answer, it is the next turn. With no network the words wait for "Try again" or for the next words; nothing is sent by itself.
+  - **Settled on the phone** (`OrbiSpoken`, `OrbiInView`), only when it is all they said: yes, no, the nth (an answer to tap, else a workout, a read, an action or the one thing), close, next, back (a recipe's
+    steps), pause. The rest goes to him; `recent` names what he offered, in its order. A spoken yes needs exactly one thing that waits, standing there as it is before they began to speak. What was paid takes a
+    finger (no way back), and so do a letter and every consent.
+  - **When he does not listen** (`OrbiVoiceMode`, `OrbiTalk`): a tap pauses, another resumes; 60 s without a word and he rests; over something that sounds he rests by himself (a tap: one turn over it) and goes on
+    when it is closed; the same behind the camera, the last 24 hours, a consent. Over at once when he closes, the app is left, a call takes the microphone, the keyboard opens. With VoiceOver one tap is one turn.
+    A small line says "Listening", "Paused", or what a tap does. The screen stays lit while he listens.
+  - The sound stays on the phone, as before; only the words go to him. A phone without live words keeps tap to talk and says so. He answers in writing.
 - **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.
 - Screenshots: `orbi-empty` (the opening), `-listening`, `-cards`, `-many`, `-photo`, `-menu`, `-kitchen`, `-shopping`, `-shopping-left`, `-workout`, `-answer`, `-offers`, `-plan`, `-days`, `-message`,
-  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`, `-question`, `-play`, `-inside`, `-cooking`, `-reading`. Tests: `Tests/Core/OrbiLookTests.swift`, `OrbiInsideTests.swift`.
+  `-ache`, `-checkin`, `-checkin-done`, `-history`, `-choice`, `-question`, `-play`, `-inside`, `-voice`, `-away`; by hand only (the workflow's list is at its length limit): `-cooking`, `-reading`. Tests: `Tests/Core/OrbiLookTests.swift`, `OrbiInsideTests.swift`, `OrbiVoiceTests.swift`, `SpokenCheckinTests.swift` (the ear), `Tests/Services/OrbiJoinTests.swift`.
 
 - **The last 24 hours** (`OrbiModel.log`, `clearLog()`): on this phone only, in a file unreadable while it is locked and in no backup; an entry goes after 24 hours (when Orbi or the app
   opens) and all of it at sign-out. Newest first: `log.shown(now:)`. `done[].kind` is the act's name, for the colour. Never in it: a photo, words a barrier stopped, anything of the ache form but

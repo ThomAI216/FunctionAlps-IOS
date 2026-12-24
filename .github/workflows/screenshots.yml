@@ -386,8 +386,8 @@ jobs:
           shootfr 00o8a-orbi-question-fr orbi-question 14
           shootfr 00o8b-orbi-play-fr orbi-play 14
           shootfr 00o8c-orbi-inside-fr orbi-inside 14
-          shootfr 00o8d-orbi-cooking-fr orbi-cooking 16
-          shootfr 00o8e-orbi-reading-fr orbi-reading 16
+          shootfr 00o8d-orbi-voice-fr orbi-voice 14
+          shootfr 00o8e-orbi-away-fr orbi-away 14
           shoot 00o6-orbi-choice orbi-choice 14
           shootfr 00o6-orbi-choice-fr orbi-choice 14
           shoot 00g3-morning-rest morning-bottom 13

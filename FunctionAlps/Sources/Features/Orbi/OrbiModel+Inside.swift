@@ -19,6 +19,7 @@ extension OrbiModel {
     /// Back to what was under it: the thing it was opened from, or the conversation.
     func close() {
         guard let gone = inside.popLast() else { return }
+        sounding.remove(gone.id)
         if let ref = gone.ref, asksHow(gone, ref) { playDone(ref) }
     }
 

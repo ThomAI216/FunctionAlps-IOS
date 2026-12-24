@@ -33,6 +33,10 @@ final class OrbiModel {
     @ObservationIgnored var openings = 0
     /// Where they are in a recipe they cook, by its id.
     var steps: [String: Int] = [:]
+    /// What sounds now, by its opening: he does not listen over it by himself.
+    var sounding: Set<Int> = []
+    /// Bumped by "pause": what plays stops.
+    var halts = 0
     /// The camera is asked for, and what for.
     var aim: OrbiAim?
     /// The photo that waits for his answer, to show it meanwhile. In memory only.
@@ -68,6 +72,11 @@ final class OrbiModel {
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private var preparing: Task<Void, Never>?
     @ObservationIgnored private var unsent: Outgoing?
+    /// Each question to the server has a number: only the answer to the last one counts.
+    @ObservationIgnored private var asking = 0
+    /// Said while he looks at a photo: it goes when he has answered.
+    @ObservationIgnored var later = ""
+    @ObservationIgnored private var question: Task<OrbiReply, any Error>?
     /// The last 24 hours, on this phone only.
     private(set) var log: OrbiLog
     @ObservationIgnored private let shelf: OrbiLogStore
@@ -134,6 +143,31 @@ final class OrbiModel {
         await send(Outgoing(text: text, jpeg: photo, photoOf: of, key: key))
     }
 
+    /// What they said is not answered yet, or could not be sent: what they say now belongs to it. Nothing was done with it, so nothing is done twice.
+    var joins: Bool {
+        guard let unsent, unsent.jpeg == nil, unsent.foods.isEmpty, waiting || problem != nil, case .member(_, _, false) = conversation.items.last else { return false }
+        return true
+    }
+
+    /// More words for the question under way: it is asked again with all of them, and the first answer is not waited for.
+    func add(_ words: String) async {
+        guard joins, let first = unsent else { await say(words); return }
+        let text = String((first.text + " " + words).prefix(2000))
+        asking += 1
+        question?.cancel()
+        waiting = false
+        problem = nil
+        if let reason = Self.stops(text) {
+            unsent = nil
+            conversation.reword(said: text, stopped: true)
+            conversation.fixed(CoachCopy.reply(for: reason))
+            focus = conversation.items.last?.id
+            return
+        }
+        conversation.reword(said: text)
+        await send(Outgoing(text: text, key: first.key))
+    }
+
     /// After a failure: the words are still on the page.
     func sendAgain() async {
         guard let unsent, !waiting else { return }
@@ -142,13 +176,21 @@ final class OrbiModel {
     }
 
     private func send(_ out: Outgoing) async {
+        asking += 1
+        let mine = asking
         waiting = true
-        defer { waiting = false }
+        defer { if mine == asking { waiting = false } }
         unsent = out
         looking = out.jpeg
         await prepare()
+        guard mine == asking else { return }
         do {
-            let reply = try await dependencies.backend.orbi(request(out))
+            let request = self.request(out), backend = dependencies.backend
+            let question = Task { try await backend.orbi(request) }
+            self.question = question
+            let reply = try await question.value
+            // They said more meanwhile: this answer is to half a sentence, and none of it is done.
+            guard mine == asking else { return }
             unsent = nil
             looking = nil
             conversation.explored(reply, said: out.text)
@@ -160,6 +202,8 @@ final class OrbiModel {
             keep(out, reply, work)
             focus = work.first?.ref ?? conversation.items.last?.id
             if !work.isEmpty { run(work) }
+        } catch where mine != asking {
+            return
         } catch OrbiError.choiceRequired {
             choiceSettled = false
             CoachFeature.isOpenForMember = false
@@ -171,6 +215,11 @@ final class OrbiModel {
         } catch {
             problem = await words(error)
         }
+        guard mine == asking, !later.isEmpty, problem == nil else { return }
+        let words = later
+        later = ""
+        waiting = false
+        await say(words)
     }
 
     /// An act the member asked for by a tap on a card ("I'll have the trout"): the same road as one they said, in the same line of the day.

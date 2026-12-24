@@ -8,6 +8,12 @@ import Speech
 protocol SpeechListener: Sendable {
     func listen() async throws -> AsyncThrowingStream<Heard, any Error>
     func stop() async
+    /// A turn of a conversation is over: what was said is settled, and what comes is a new phrase, on the same microphone.
+    func turn() async
+}
+
+extension SpeechListener {
+    func turn() async {}
 }
 
 enum SpeechListeners {
@@ -100,6 +106,12 @@ final class AnalyzerListener: SpeechListener, @unchecked Sendable {
         return stream
     }
 
+    /// The phrase's last form comes, then the next one begins.
+    func turn() async {
+        guard !lock.withLock({ stopped }) else { return }
+        do { try await analyzer.finalize(through: nil) } catch { Log.data.error("speech.turn: \(String(describing: error), privacy: .public)") }
+    }
+
     func stop() async {
         guard lock.withLock({ defer { stopped = true }; return !stopped }) else { return }
         let (microphone, sound, words) = lock.withLock { (self.microphone, self.sound, self.words) }
@@ -134,6 +146,9 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
     private var failures = 0
     private var last = ""
     private var stopped = false
+    /// The last instants of sound: a new round starts with them, so that a word begun at the change is not lost.
+    private var recent: [CMSampleBuffer] = []
+    private static let overlap = 0.6
 
     private init(_ recognizer: SFSpeechRecognizer) { self.recognizer = recognizer }
 
@@ -181,16 +196,36 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
     }
 
     private func append(_ sample: CMSampleBuffer) {
-        lock.withLock { request }?.appendAudioSampleBuffer(sample)
+        lock.withLock { () -> SFSpeechAudioBufferRecognitionRequest? in
+            recent.append(sample)
+            let now = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+            recent.removeAll { now - CMSampleBufferGetPresentationTimeStamp($0).seconds > Self.overlap }
+            return request
+        }?.appendAudioSampleBuffer(sample)
     }
 
-    private func begin() {
+    /// A round lasts a minute or so at most: each turn begins a new one. What the old one still says was handed over already.
+    func turn() async {
+        let (old, task, words) = lock.withLock { () -> (SFSpeechAudioBufferRecognitionRequest?, SFSpeechRecognitionTask?, AsyncThrowingStream<Heard, any Error>.Continuation?) in
+            guard !stopped else { return (nil, nil, nil) }
+            round += 1
+            return (request, self.task, self.words)
+        }
+        guard let words else { return }
+        words.yield(.turn)
+        begin(withRecent: true)
+        old?.endAudio()
+        task?.cancel()
+    }
+
+    private func begin(withRecent: Bool = false) {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
         request.taskHint = .dictation
         let round = lock.withLock {
+            if withRecent { for sample in recent { request.appendAudioSampleBuffer(sample) } }
             self.request = request
             self.round += 1
             began = Date()
