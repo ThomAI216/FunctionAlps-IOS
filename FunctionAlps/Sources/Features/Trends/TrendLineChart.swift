@@ -13,12 +13,14 @@ struct TrendLineChart: View {
     var top: CGFloat = 34
     /// The days written under the curve.
     var dated = true
+    /// The thin band of an opened signal (`TrendStack`): as high as its days are apart, the lowest one close to the floor.
+    var low = false
 
     @Environment(\.groundInk) private var ground
 
     private static let inset: CGFloat = 26
     /// Room under the lowest day.
-    private var foot: CGFloat { dated ? 34 : 12 }
+    private var foot: CGFloat { low ? TrendStack.foot : (dated ? 34 : 12) }
 
     var body: some View {
         GeometryReader { geo in
@@ -44,7 +46,10 @@ struct TrendLineChart: View {
         Self.inset + CGFloat(i) * (width - 2 * Self.inset) / CGFloat(max(1, line.days.count - 1))
     }
 
-    private func y(_ value: Double) -> CGFloat { top + CGFloat(1 - line.fraction(value)) * (height - top - foot) }
+    private func y(_ value: Double) -> CGFloat {
+        let share: Double = low ? line.share(value) : line.fraction(value)
+        return top + CGFloat(1 - share) * (height - top - foot)
+    }
 
     private func points(width: CGFloat) -> [CGPoint?] {
         line.values.enumerated().map { i, value in value.map { CGPoint(x: x(i, width: width), y: y($0)) } }
@@ -87,7 +92,7 @@ struct TrendLineChart: View {
         let average: CGFloat? = line.average.map(y)
         let inset = Self.inset
         let level = ground.tint.opacity(ground.onDark ? 0.5 : 0.28)
-        let floor: CGFloat = height - foot + 8
+        let floor: CGFloat = low ? height : height - foot + 8
         let onDark = ground.onDark
         // With one figure alone, every other day keeps a small dot.
         let days: [TonedDay] = onDark && marked.count < 2 ? points.indices.compactMap { i in points[i].map { TonedDay(at: $0, color: tint(i)) } } : []
@@ -182,11 +187,11 @@ struct TrendLineChart: View {
             }
             Circle().fill(tint).frame(width: size, height: size).position(point)
             Text(line.dayText(value))
-                .font(FATypography.sans(13, last ? .semibold : .regular, relativeTo: .footnote))
+                .font(FATypography.sans(low ? 12 : 13, last ? .semibold : .regular, relativeTo: .footnote))
                 .foregroundStyle(ground.ink)
                 .groundShade()
                 .fixedSize()
-                .position(x: point.x, y: point.y - 18)
+                .position(x: point.x, y: point.y - (low ? 15 : 18))
         }
     }
 

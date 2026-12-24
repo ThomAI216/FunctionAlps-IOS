@@ -8,20 +8,31 @@ struct TrendBand: View {
     let kind: SignalKind?
     let window: TrendWindow
     let onWindow: (TrendWindow) -> Void
-    /// Opened under its card: with the average of the chosen days at the right. Otherwise the tide lies behind.
-    var opened = false
+    /// Opened under its card: with the average of the chosen days at the right, what is to say about them under it, and a thinner curve
+    /// (`TrendStack`). nil: the block at the top of the page, where the tide lies behind the curve.
+    var said: [String]?
 
     @Environment(\.groundInk) private var ground
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// The days are 44 points high to the finger and look half of that: the curve comes up under them.
+    /// The days are 44 points high to the finger and look half of that: what follows comes up under them.
     var body: some View {
-        VStack(alignment: .leading, spacing: -8) {
-            head
-            if line.logged > 0 || !opened { curve }
+        if let said {
+            VStack(alignment: .trailing, spacing: 0) {
+                head(opened: true)
+                words(said).padding(.top, -TrendStack.under)
+                if line.logged > 0 { curve(opened: true) }
+            }
+            .padding(.top, -TrendStack.air)
+        } else {
+            VStack(alignment: .leading, spacing: -8) {
+                head(opened: false)
+                curve(opened: false)
+            }
         }
     }
 
-    private var head: some View {
+    private func head(opened: Bool) -> some View {
         HStack(spacing: 8) {
             TrendWindowPicker(selection: window, onSelect: onWindow)
             if opened {
@@ -32,6 +43,20 @@ struct TrendBand: View {
         .groundShade()
         .padding(.horizontal, 26)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    /// Small, at the right under the average, over the free place under the days. Two sentences take a line each, one alone may take two.
+    private func words(_ lines: [String]) -> some View {
+        let most: Int? = typeSize.isAccessibilitySize ? nil : (lines.count > 1 ? 1 : 2)
+        return VStack(alignment: .trailing, spacing: 0) {
+            ForEach(lines, id: \.self) { Text($0).lineLimit(most).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true) }
+        }
+        .font(FATypography.sans(TrendStack.words, relativeTo: .footnote)).foregroundStyle(ground.muted)
+        .multilineTextAlignment(.trailing)
+        .groundShade()
+        .padding(.horizontal, 26)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
     }
 
     /// VoiceOver has it with the curve.
@@ -47,8 +72,9 @@ struct TrendBand: View {
         }
     }
 
-    private var curve: some View {
-        TrendLineChart(line: line, kind: kind, height: TrendsTop.curve, top: 30, dated: false)
+    private func curve(opened: Bool) -> some View {
+        TrendLineChart(line: line, kind: kind, height: opened ? TrendStack.curve(line) : TrendsTop.curve, top: opened ? TrendStack.over : 30,
+                       dated: false, low: opened)
             .background(alignment: .top) { if !opened { tide } }
             .allowsHitTesting(false)
             .overlay { spoken }

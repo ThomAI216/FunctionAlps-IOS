@@ -78,6 +78,25 @@ struct TrendLine: Sendable, Equatable {
 
     func fraction(_ value: Double) -> Double { (value - range.lowerBound) / (range.upperBound - range.lowerBound) }
 
+    /// The lowest and the best day.
+    private var ends: (low: Double, high: Double)? {
+        let present = values.compactMap { $0 }
+        guard let low = present.min(), let high = present.max() else { return nil }
+        return (low, high)
+    }
+
+    /// How far apart they are, 0 to 1: four steps out of ten, forty points or four hours are a lively stretch.
+    var liveliness: Double {
+        guard let ends else { return 0 }
+        return min(1, (ends.high - ends.low) / (unit == .outOfHundred ? 40 : 4))
+    }
+
+    /// Where a day stands between the lowest one (0) and the best (1): the low band of an opened signal has no empty scale under its days.
+    func share(_ value: Double) -> Double {
+        guard let ends, ends.high > ends.low else { return 0 }
+        return (value - ends.low) / (ends.high - ends.low)
+    }
+
     /// "8" · "80" · "7.4": a day beside its dot.
     func dayText(_ value: Double) -> String { unit == .hours ? TrendsFormat.oneDecimal(value) : TrendsFormat.whole(value) }
 
