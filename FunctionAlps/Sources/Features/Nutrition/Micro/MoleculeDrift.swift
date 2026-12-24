@@ -1,43 +1,8 @@
 import SwiftUI
 
-/// The top of a micronutrient page: real molecules and elements that draw themselves in, line by line, then float at their own
-/// depth. It keeps `zone` points clear in the page and reaches out to the sides, up beside the title and down beside the number.
-/// Decorative: hidden from VoiceOver, never in the way of a touch, still and complete with Reduce Motion.
-struct MoleculeDrift: View {
-    let cast: MoleculeDriftCast
-    var zone: CGFloat = 236
-    /// The lines the page's title takes at the usual text size.
-    var titleLines = 1
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// Very large words need the room, and they push the title's edge where it cannot be guessed.
-    private var large: Bool { typeSize.isAccessibilitySize }
-    private var above: CGFloat { large ? 0 : 52 + CGFloat(titleLines) * 44 }
-    private var below: CGFloat { large ? 0 : 50 }
-
-    var body: some View {
-        Color.clear
-            .frame(maxWidth: .infinity)
-            .frame(height: large ? min(zone, 190) : zone)
-            .overlay {
-                GeometryReader { geo in
-                    MoleculeDriftField(cast: cast, field: field(geo.size))
-                }
-                // Out to the screen's edges: the page's own margin is 20.
-                .padding(.horizontal, -20)
-                .padding(.top, -above)
-                .padding(.bottom, -below)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    private func field(_ size: CGSize) -> MoleculeDriftLayout.Field {
-        Self.field(size, above: above, below: below, titleLines: titleLines, large: large)
-    }
-
-    /// The field of a page's top: `above` reaches up beside the title, `below` down beside the number.
-    static func field(_ size: CGSize, above: CGFloat, below: CGFloat, titleLines: Int, large: Bool) -> MoleculeDriftLayout.Field {
+extension MoleculeDriftLayout.Field {
+    /// The field at the top of a supplement page: `above` reaches up beside the title, `below` down beside the number.
+    static func top(_ size: CGSize, above: CGFloat, below: CGFloat, titleLines: Int, large: Bool) -> MoleculeDriftLayout.Field {
         let clear = CGRect(x: 4, y: above, width: max(0, size.width - 8), height: max(0, size.height - above - below))
         let title = CGRect(x: 0, y: above - CGFloat(titleLines) * 44 - 8, width: size.width * (titleLines > 1 ? 0.86 : 0.8), height: CGFloat(titleLines) * 44 + 4)
         let back = CGRect(x: 0, y: 0, width: size.width * 0.55, height: 44)
@@ -46,38 +11,8 @@ struct MoleculeDrift: View {
     }
 }
 
-/// The moving part: one canvas for all of them.
-private struct MoleculeDriftField: View {
-    let cast: MoleculeDriftCast
-    let field: MoleculeDriftLayout.Field
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var appeared = false
-    @State private var onScreen = false
-    @State private var stage = MoleculeStage()
-
-    private var rests: Bool { reduceMotion || !appeared || !onScreen || scenePhase != .active }
-
-    var body: some View {
-        let figures = stage.figures(cast, in: field)
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: rests)) { timeline in
-            let moment = reduceMotion ? MoleculeStage.Moment.still : stage.moment(timeline.date)
-            Canvas { context, _ in
-                for figure in figures { figure.draw(moment, in: context) }
-            }
-        }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.frame(in: .global).minY
-        } action: { top in
-            stage.scrolled(to: top)
-        }
-        .modifier(OnScreenModifier(visible: $onScreen))
-        .onAppear { appeared = true }
-        .onDisappear { appeared = false }
-    }
-}
-
-/// What a field keeps between two frames: its figures, ready to stroke, its own clock and the scroll. Not observed: the timeline reads it.
+/// What the molecules of a supplement page keep between two frames: their figures, ready to stroke, their own clock and the scroll. Not
+/// observed: the timeline reads it. The micronutrient pages have their own (`NutrientFieldView`).
 @MainActor
 final class MoleculeStage {
     struct Moment {

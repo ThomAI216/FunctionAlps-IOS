@@ -17,7 +17,7 @@ struct FuelCurve: View {
     @State private var onScreen = false
 
     var body: some View {
-        FuelFrames(moving: !reduceMotion && onScreen && scenePhase == .active) { date in
+        FuelFrames(moving: !reduceMotion && onScreen && scenePhase != .background) { date in
             let time: Double = reduceMotion ? 0 : date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
             Canvas { context, size in
                 let shape = FuelCurveShape(values: values, width: Double(size.width), height: Double(size.height), minSpan: minSpan, joinFrom: joinFrom)
@@ -25,7 +25,6 @@ struct FuelCurve: View {
             }
         }
         .modifier(OnScreenModifier(visible: $onScreen))
-        .onDisappear { onScreen = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
