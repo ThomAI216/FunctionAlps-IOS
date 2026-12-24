@@ -18,7 +18,11 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
                            contentHash: nil, accepted: false, decided: false)
     }
 
-    func meals(patientId: String, since: Date) async throws -> [MealLog] { ShowcaseData.meals(since: since) }
+    func meals(patientId: String, since: Date) async throws -> [MealLog] {
+        let meals = ShowcaseData.meals(since: since)
+        // `-FAPage fasting`: a day on which nothing was eaten, on Home's fuel card and on the day's page.
+        return Showcase.nutritionPage == "fasting" ? meals.filter { !Calendar.current.isDateInToday($0.loggedAt) } : meals
+    }
     func dailyCheckin(patientId: String, day: String) async throws -> DailyCheckin? {
         // The morning shots catch up a MISSED yesterday: its day row must not exist.
         if Showcase.isMorningShot { return nil }

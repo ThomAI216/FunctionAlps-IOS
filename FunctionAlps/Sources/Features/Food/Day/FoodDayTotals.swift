@@ -39,15 +39,18 @@ struct FoodDayCounts: Equatable, Sendable {
 
     var isEmpty: Bool { coffees == nil && planned == 0 }
 
+    static func coffees(_ count: Int) -> String {
+        switch count {
+        case 0: String(localized: "food.coffees.none", defaultValue: "No coffee yet")
+        case 1: String(localized: "food.coffees.one", defaultValue: "One coffee")
+        default: String(localized: "food.coffees.many", defaultValue: "\(count) coffees")
+        }
+    }
+
     /// Both in words, for VoiceOver.
     var spoken: [String] {
         var lines: [String] = []
-        switch coffees {
-        case nil: break
-        case 0: lines.append(String(localized: "food.coffees.none", defaultValue: "No coffee yet"))
-        case 1: lines.append(String(localized: "food.coffees.one", defaultValue: "One coffee"))
-        case let count?: lines.append(String(localized: "food.coffees.many", defaultValue: "\(count) coffees"))
-        }
+        if let coffees { lines.append(Self.coffees(coffees)) }
         if planned > 0 { lines.append(String(localized: "life.dial.a11y.supplements", defaultValue: "Supplements today: \(taken) of \(planned) taken.")) }
         return lines
     }

@@ -104,6 +104,16 @@ enum DrinkWords {
         return ml(drink.ml) + " · " + caffeine(mg)
     }
 
+    /// "2 coffees · One tea · Water 750 ml": what is not there is left out.
+    static func sums(_ sums: DrinkLogic.Sums) -> String {
+        var parts: [String] = []
+        if sums.coffees > 0 { parts.append(FoodDayCounts.coffees(sums.coffees)) }
+        if sums.teas == 1 { parts.append(String(localized: "drinks.teas.one", defaultValue: "One tea")) }
+        if sums.teas > 1 { parts.append(String(localized: "drinks.teas.many", defaultValue: "\(sums.teas) teas")) }
+        if sums.waterMl > 0 { parts.append(group(.water) + " " + ml(sums.waterMl)) }
+        return parts.joined(separator: " · ")
+    }
+
     static func unknown(_ count: Int) -> String {
         count == 1
             ? String(localized: "drinks.unknown.one", defaultValue: "One of them has no caffeine figure, so it is not in this number.")

@@ -205,6 +205,7 @@ jobs:
             shoot h06-home-large-text home-midday 13
             xcrun simctl ui "$UDID" content_size large
             shoot f00-home-fuel home-midday 13
+            PAGE=fasting shoot f00b-home-fasting home-midday 13
             if [ "$ONLY_HOME" = "1" ]; then trends; about; ls -la shots; exit 0; fi
             shoot f01-food food 12
             shoot f01b-food-today food-today 13
@@ -217,7 +218,7 @@ jobs:
             shoot f05-groceries food-groceries 12
             shoot f06-macros macros 12
             shoot f06c-macros-curve macros-curve 14
-            shootfr f06c-macros-curve-fr macros-curve 14
+            PAGE=fasting shootfr f06d-macros-fasting-fr macros-curve 14
             shoot f06b-macros-quality macros-quality 13
             shoot f07-macros-bottom macros-bottom 13
             shoot f08-protein macro-protein 12

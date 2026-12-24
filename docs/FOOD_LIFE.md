@@ -156,6 +156,17 @@ On the day's page (`Route.macros`, opened by "Your day so far"): `FoodDayCurveSe
 - **Supplements**: a capsule at the time of each tick. A band only when `member_supplement_day` sends an approved course (`SupplementEffect.Course`), with the dial's light; what builds up over weeks, or is not approved, is a mark alone.
 - **In the head of "Your day so far"** (`FoodDaySigns`, `FoodDayCounts`): the coffees of the day (a double is one; a decaf is none) and the supplements taken of those due today. Nothing due: no capsule. Drinks not known: no bean.
 
+- **Home's "Fuel today"** shows the same lanes on the same hours, lower (`FoodDayLanesDrawing(small:)`). Both places read through `FoodDayLive`.
+
+### Only what was eaten (owner, 2026-12-25: "it stays flat")
+`Core/FoodLife/MealTruth.swift` is the one rule for every drawing of the day: the past is only what was logged; a planned meal counts while its hour is to come and for 45 minutes after (`grace`), then it leaves nothing, no mark and no digestion. A meal logged late stands at its real hour and takes the planned one's place (same kind within 5 hours, a snack 2.5, a log without a kind the nearest within 1.5).
+- What is still ahead is a faint dashed hill: no amounts, no lines of protein, carbs and fats, no digestion.
+- Nothing logged: a flat line up to now and "Nothing logged yet." Nobody is said to have skipped a meal or to be fasting.
+- Before, a planned meal was drawn with its amounts and digestion until an hour and a half after its time, and kept a ring on the line afterwards.
+
+### Today's drinks on the day's page
+`TodayDrinksSection`, under the quality of the plate: coffees (no decafs), teas, water, the caffeine small; each drink with time and size, a touch opens it as on the drinks page.
+
 ### When something is written (why the day stood still)
 - `DataFreshness` was a number pages compared in `onAppear` only. Orbi is a cover over the app, so closing him makes no page appear: Food and the day's page kept the old meals. It is observable now, and Food, Trends and the day's page read again at once.
 - A meal said so when its row was created, never when it had been read: the page showed it without numbers. `MealService.analyze`, `updateAnalysis`, `setMealType` and a `MealWatcher` that saw a meal finish now say so; `FoodViewModel.followWorking` looks after one the server's worker holds.

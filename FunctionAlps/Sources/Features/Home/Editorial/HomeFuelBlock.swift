@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "Fuel today" (owner, 2026-12-23): the food day drawn in small, then protein, carbs, fats, fibre and micronutrients, each filled to its
-/// share. The drawing opens Food, each instrument its page, the glass pill the camera.
+/// share, with the caffeine and the supplements under it on the same hours. The drawing opens Food, each instrument its page, the glass pill the camera.
 struct HomeFuelBlock: View {
     let scanTitle: String
     /// Today's meals.
@@ -9,8 +9,6 @@ struct HomeFuelBlock: View {
     let profile: MemberProfile?
     /// Nutrients today's ticked supplements brought: said beside the food, never counted in it. 0 = nothing to say.
     var supplementNutrients = 0
-    /// Supplements, coffees and energy at their hours, and the meals' digestion estimates.
-    var extras = FoodDayPicture.Extras()
     let onScan: () -> Void
     @Environment(AppRouter.self) private var router
 
@@ -56,16 +54,21 @@ struct HomeFuelBlock: View {
     }
 
     private var day: some View {
-        FoodDayReader(meals: meals, extras: extras) { picture in
+        FoodDayLive(meals: meals) { picture, lanes in
             Button { router.tab = .food } label: {
-                FoodDayDrawing(picture: picture)
-                    .frame(height: Self.drawing)
-                    .padding(.horizontal, 4)
-                    .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 0) {
+                    FoodDayDrawing(picture: picture).frame(height: Self.drawing)
+                    // The same lanes and hours as on the day's page; nothing drunk or taken yet: the drawing alone, as before.
+                    if !lanes.hours.isEmpty { FoodDayLanesDrawing(picture: picture, lanes: lanes, inset: FoodDayPainter.inset(Double(Self.drawing)), small: true) }
+                    if picture.nothingEaten { FoodDayQuiet().padding(.horizontal, 14).padding(.vertical, 6) }
+                }
+                .padding(.horizontal, 4)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(FoodDayWords.spoken(picture))
+            .accessibilityValue(lanes.spoken)
             .accessibilityHint(String(localized: "home.fuel.openHint", defaultValue: "Opens Food"))
             .accessibilityAddTraits(.isButton)
         }
