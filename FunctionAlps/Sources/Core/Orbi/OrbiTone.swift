@@ -28,7 +28,6 @@ enum OrbiTone: String, CaseIterable, Sendable {
         case .action, .suggestActions: .action
         case .plan, .dayChange, .message, .note, .open: .plan
         case .question, .answer, .showArticles, .tips: .answer
-        case .play: .quiet
         case .showExercises, .discomfort: .mobility
         case .recipes, .kitchen, .pantry, .groceries, .spent, .shopping, .cook, .household: .kitchen
         }

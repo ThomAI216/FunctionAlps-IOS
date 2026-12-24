@@ -30,13 +30,8 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var photoOf: String?
     /// The foods of a kitchen photo, read by the kitchen's own service: they count as being at home for this question.
     var kitchenSeen: [OrbiKitchenFood]?
-    /// The acts this build knows (docs/orbi.md). 3 = also a question with answers to tap, and `play`.
-    let actsVersion = 3
-    /// What can start inside the conversation.
-    var play: [OrbiPlayItem]?
-    /// The exploration under way, and their sentences of the last 24 hours.
-    var thread: OrbiThread?
-    var daySaid: [String]?
+    /// The acts this build knows (docs/orbi.md). 2 = those of 2026-12-23.
+    let actsVersion = 2
     /// The shopping list that waits for a yes, and whether it only has to be worked out again (a change by touch: no model is asked).
     var proposal: OrbiProposal?
     var recount: Bool?
@@ -50,7 +45,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         case recipes, tips, photo, discomfort
         case kitchen, pantry, groceries, spent, answer, seen, menu
         case dayChange = "day_change", workoutShort = "workout_short"
-        case shopping, household, cook, play, mealFix = "meal_fix"
+        case shopping, household, cook, mealFix = "meal_fix"
     }
 
     let type: Kind
@@ -150,24 +145,19 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     struct Fixed: Decodable, Sendable, Equatable { let kind: String; let answer: String }
 
     let say: String?
-    let asks: OrbiAsk?
-    /// His question's words.
-    var ask: String? { asks?.text }
+    let ask: String?
     let acts: [OrbiAct]
     let fixed: Fixed?
     /// They asked what only a practitioner may answer: `say` is the fixed sentence, with the way to write.
     let referral: Bool
     /// What the app read for this answer (pantry, budget, meals…), by the server's names.
     let looked: [String]
-    /// The exploration goes on (`OrbiThread`); nil = over, or none.
-    let topic: String?
 
-    init(say: String? = nil, ask: String? = nil, asks: OrbiAsk? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false, looked: [String] = [], topic: String? = nil) {
-        self.topic = topic
-        self.say = say; self.asks = asks ?? ask.map { OrbiAsk($0) }; self.acts = acts; self.fixed = fixed; self.referral = referral; self.looked = looked
+    init(say: String? = nil, ask: String? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false, looked: [String] = []) {
+        self.say = say; self.ask = ask; self.acts = acts; self.fixed = fixed; self.referral = referral; self.looked = looked
     }
 
-    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic }
+    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked }
     /// An act this build does not know is skipped, never a failed reply.
     private struct Lossy: Decodable {
         let act: OrbiAct?
@@ -177,8 +167,7 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         say = try c.decodeIfPresent(String.self, forKey: .say)
-        asks = try c.decodeIfPresent(OrbiAsk.self, forKey: .ask)
-        topic = (try? c.decodeIfPresent(String.self, forKey: .topic)) ?? nil
+        ask = try c.decodeIfPresent(String.self, forKey: .ask)
         acts = (try c.decodeIfPresent([Lossy].self, forKey: .acts) ?? []).compactMap(\.act)
         fixed = try c.decodeIfPresent(Fixed.self, forKey: .fixed)
         referral = try c.decodeIfPresent(Bool.self, forKey: .referral) ?? false

@@ -15,8 +15,7 @@ import { type Db, must } from "../food-day/member.ts"
 import { fixedAnswer, precheck } from "../nutrition-coach/guard.ts"
 import { forOlder, NOT_UNDER_A_REFERRAL, readActs } from "./acts.ts"
 import { fillActs, type Picked, shoppingAct } from "./fill.ts"
-import { type Act, type Ask, type Input, isObject, LIMITS, type Raw, validInput } from "./input.ts"
-import { type Mind, mindText, readMind, shape } from "./explore.ts"
+import { type Act, type Input, isObject, LIMITS, type Raw, validInput } from "./input.ts"
 import { inside, sendsAway } from "./inside.ts"
 import { askFrom, type Food, pickRecipes, recipesText, seenFoods } from "./kitchen.ts"
 import { checkImage, look, readMenu, seenAct, seenWords } from "./photo.ts"
@@ -37,10 +36,10 @@ const CALL_NEEDS_MS = 8_000
 
 /** `kitchen`: the accepted text names the kitchen, so the model may see it (mayShowKitchen). `counted: false` = an account without a daily count. */
 export type OrbiOptions = AiOptions & { counted?: boolean; kitchen?: boolean }
-type Turn = { say: string | null; ask: Ask | null; acts: Act[]; looked: Need[]; topic: string | null }
+type Turn = { say: string | null; ask: string | null; acts: Act[]; looked: Need[] }
 
-const reply = (body: Partial<Record<"say" | "ask" | "acts" | "fixed" | "referral" | "looked" | "topic", unknown>>): Result =>
-  ({ status: 200, body: { say: null, ask: null, acts: [], fixed: null, referral: false, topic: null, ...body } })
+const reply = (body: Partial<Record<"say" | "ask" | "acts" | "fixed" | "referral" | "looked", unknown>>): Result =>
+  ({ status: 200, body: { say: null, ask: null, acts: [], fixed: null, referral: false, ...body } })
 const refused = (status: number, error: string): Result => ({ status, body: { error } })
 
 /** One more call against the member's day. False = the day is used up. */
@@ -56,10 +55,10 @@ async function counted(db: Db, input: Input, options: OrbiOptions): Promise<bool
 /** The words → what to do. At most MAX_CALLS calls, the reads between them. A Result = no answer. */
 async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOptions, until: number, medical: boolean): Promise<Turn | Result> {
   const shown = options.kitchen === true, looked = new Set<Need>()
-  const left = () => until - Date.now(), mind: Mind = readMind(input), about = medical ? "" : mindText(mind, input)
+  const left = () => until - Date.now()
   let picked: Picked | null = null, note: string | undefined, kept: Raw | null = null
   // A question for the practitioner gets no answer here: nothing is read for it.
-  let wanted = medical ? [] : [...new Set([...guessNeeds(input.text), ...(mind.topic && mind.step === 0 ? ["day" as const, "checkins" as const] : [])])]
+  let wanted = medical ? [] : guessNeeds(input.text)
   if (seen.length > 0 && !medical && !wanted.includes("recipes")) wanted = [...wanted, "recipes"]
   let facts = seen.length === 0 ? "" : shown ? `SEEN ON A PHOTO OF THEIR KITCHEN: ${seen.map((f) => f.name).join(", ")}` : "A PHOTO OF THEIR KITCHEN was read by the app. The cards use its foods; you were not shown them."
 
@@ -73,7 +72,7 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
       fresh.forEach((n) => looked.add(n))
     }
     const last = call === MAX_CALLS || left() < CALL_NEEDS_MS * 2
-    const answer = await askModel({ name: "orbi", system: systemPrompt(input.locale), user: userMessage(input, reads.now, facts, { last, note, about }), maxTokens: 1800 }, { ...options, budgetMs: Math.max(1_000, left()) })
+    const answer = await askModel({ name: "orbi", system: systemPrompt(input.locale), user: userMessage(input, reads.now, facts, { last, note }), maxTokens: 1800 }, { ...options, budgetMs: Math.max(1_000, left()) })
     if (answer.kind !== "json" || !isObject(answer.value)) {
       // The acts of an earlier call stand; only the answer they were asked again for is missing.
       if (kept) return finish(kept, null)
@@ -108,36 +107,17 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     return [facts, input.text, ...input.history.map((t) => t.text), `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}`].join("\n")
   }
   async function finish(value: Raw, spoken: string | null): Promise<Turn | Result> {
-    const all = readActs(inside(rawActs(value) as Act[], input, reads.now), input, reads.now.date, reads.now.minute).filter((a) => !medical || !NOT_UNDER_A_REFERRAL.includes(a.type))
-    // A question or one thing, never both and never a pile (explore.ts). An ache keeps its own form, a referral its own sentence.
-    const own = medical || all.some((a) => a.type === "discomfort")
-    const shaped = own ? { acts: all, ask: null, topic: null, unsaid: false } : shape(all, value.ask, mind, input)
-    const asked = shaped.acts.flatMap((a) => (a.type === "play" ? [{ ...a, start: mind.topic === null && mind.wants !== null }] : [a])).flatMap((a) => (input.talks ? [a] : withoutPlay(a, input)))
+    const asked = readActs(inside(rawActs(value) as Act[], input, reads.now), input, reads.now.date, reads.now.minute).filter((a) => !medical || !NOT_UNDER_A_REFERRAL.includes(a.type))
     const unsaid = asked.some((a) => a.type === "answer") && spoken === null
     const whole = asked.flatMap((a) => (a.type !== "answer" ? [a] : spoken ? [{ ...a, words: spoken }] : []))
     const { acts, sayInstead } = await fillActs(input.newer ? whole : whole.flatMap((a) => forOlder(a, input.text)), input, reads, picked, seen)
     const fixed = sayInstead ?? (unsaid ? WORDS.unsaid[input.locale] : null)
     const said = [readSay(value.say, LIMITS.say), input.newer ? null : spoken].filter(Boolean).join(" ")
-    const say = fixed ?? (said && !invents(said, known()) && (!sendsAway(said) || acts.some((a) => a.type === "open")) && !shaped.unsaid ? said : shaped.unsaid && !shaped.ask && acts.length > 0 ? WORDS.one[input.locale] : null)
-    const ask = fixed ? null : effortChoices(shaped.ask, acts, input)
+    const say = fixed ?? (said && !invents(said, known()) && (!sendsAway(said) || acts.some((a) => a.type === "open")) ? said : null), ask = fixed ? null : readSay(value.ask, 140)
     // Not a word and nothing to do: the phone asks them to say it another way.
     if (!medical && say === null && ask === null && acts.length === 0) return refused(422, "unreadable")
-    return { say, ask, acts, looked: [...looked], topic: ask || acts.length > 0 ? shaped.topic : null }
+    return { say, ask, acts, looked: [...looked] }
   }
-}
-/** A build that cannot play inside: the nearest card it has. */
-function withoutPlay(a: Act, input: Input): Act[] {
-  if (a.type !== "play") return [a]
-  if (a.kind === "workout") return [{ type: "show_workouts", ids: [a.id] }]
-  if (a.kind === "article") return [{ type: "show_articles", ids: [a.id] }]
-  const card = String(a.id).split("#")[0]
-  return input.bank.some((b) => b.id === card) ? [{ type: "suggest_actions", ids: [card] }] : []
-}
-/** "How hard was it?" after a workout: the three answers, when the model gave none. */
-function effortChoices(ask: Ask | null, acts: Act[], input: Input): Ask | null {
-  if (!ask || ask.choices.length > 0 || !acts.some((a) => a.type === "workout" && !a.effort)) return ask
-  const fr = input.locale === "fr"
-  return { ...ask, choices: [{ key: "easy", label: fr ? "Facile" : "Easy" }, { key: "medium", label: fr ? "Moyen" : "Medium" }, { key: "hard", label: fr ? "Dur" : "Hard" }] }
 }
 const rawActs = (value: Raw): Raw[] => (Array.isArray(value.acts) ? value.acts.filter(isObject) : [])
 function answerWords(value: Raw): string | null {
@@ -194,5 +174,5 @@ export async function runOrbi(raw: unknown, db: Db, options: OrbiOptions = {}): 
   if (reason) return reply({ say: fixedAnswer(reason, input.locale).answer, acts, referral: true, looked: turn.looked })
   // The app's script asks its own questions about an ache.
   const aches = acts.some((a) => a.type === "discomfort")
-  return reply({ say: turn.say, ask: aches || !turn.ask ? null : input.talks ? turn.ask : turn.ask.text, acts, looked: turn.looked, topic: turn.topic })
+  return reply({ say: turn.say, ask: aches ? null : turn.ask, acts, looked: turn.looked })
 }

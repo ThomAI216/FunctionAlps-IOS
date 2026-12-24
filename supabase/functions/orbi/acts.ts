@@ -4,7 +4,7 @@ import { filterAnswers } from "../checkin-extract/extract.ts"
 import { addDays, bounded, EFFORTS, oneOf, SLOTS, validDate } from "../food-day/life.ts"
 import { parseTime } from "../food-life-extract/words.ts"
 import { precheck } from "../nutrition-coach/guard.ts"
-import { type Act, AREAS, CHANGES, type Input, isObject, LIMITS, MOMENTS, type Named, PAGES, PHOTOS, PLACES, PLAYS, type Raw, SCOPES, SHOPPING, TIPS, WORKOUTS } from "./input.ts"
+import { type Act, AREAS, CHANGES, type Input, isObject, LIMITS, MOMENTS, type Named, PAGES, PHOTOS, PLACES, type Raw, SCOPES, SHOPPING, TIPS, WORKOUTS } from "./input.ts"
 import type { Food } from "./kitchen.ts"
 import { isYes } from "./list.ts"
 import { line } from "./say.ts"
@@ -188,14 +188,6 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
       case "photo": { const of = oneOf(PHOTOS, a.of); if (of) act = { type, of }; break }
       case "discomfort": act = { type, area: oneOf(AREAS, a.area) ?? "other", words }; break
       case "plan": if (words) act = { type, scope: oneOf(SCOPES, a.scope) ?? "today", words }; break
-      case "play": {
-        const kind = oneOf(PLAYS, a.kind), id = typeof a.id === "string" ? line(a.id, 60) : ""
-        const play = input.plays.find((p) => p.id === id), found = play ?? (kind === "workout" ? input.workouts : kind === "article" ? input.articles : []).find((r) => r.id === id)
-        // The kind is the list's. A recipe is cooked step by step: `cook`.
-        if (kind === "recipe") act = { type: "cook", id: id || null, query: foodName(a.query), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }
-        else if (found) act = { type, kind: play?.kind ?? kind, id, title: found.name, minutes: play ? play.minutes : Number(found.name.match(/(\d{1,3}) min/)?.[1] ?? 0) || null }
-        break
-      }
       case "open": { const page = oneOf(PAGES, a.page); if (page) act = { type, page }; break }
       case "message": {
         // A letter keeps its lines.
@@ -214,9 +206,9 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
   // An ache is the app's own script and nothing beside it: no exercise, no tip and no answer in the same breath.
   return acts.some((a) => a.type === "discomfort") ? acts.filter((a) => !BESIDE_AN_ACHE.includes(a.type)) : acts
 }
-const BESIDE_AN_ACHE = ["show_workouts", "show_exercises", "suggest_actions", "tips", "question", "answer", "workout_short", "play"]
+const BESIDE_AN_ACHE = ["show_workouts", "show_exercises", "suggest_actions", "tips", "question", "answer", "workout_short"]
 /** Asked for what only a practitioner may answer: nothing that could stand for an answer, a list of dishes "for" an illness included. */
-export const NOT_UNDER_A_REFERRAL = ["question", "answer", "tips", "show_exercises", "kitchen", "recipes", "shopping", "cook", "workout_short", "play"]
+export const NOT_UNDER_A_REFERRAL = ["question", "answer", "tips", "show_exercises", "kitchen", "recipes", "shopping", "cook", "workout_short"]
 
 /** For a build that does not know the newer acts, the nearest one it does. An `answer` goes into its sentence (orbi.ts). */
 export function forOlder(act: Act, said: string): Act[] {

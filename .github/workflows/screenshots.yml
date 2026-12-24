@@ -391,12 +391,6 @@ jobs:
           shootfr 00o7l-orbi-message-fr orbi-message 14
           shootfr 00o7m-orbi-days-fr orbi-days 14
           shootfr 00o7n-orbi-history-fr orbi-history 14
-          # He asks first; the one thing; it is open and he waits beside it.
-          shootfr 00o8a-orbi-question-fr orbi-question 14
-          shootfr 00o8b-orbi-play-fr orbi-play 14
-          shootfr 00o8c-orbi-inside-fr orbi-inside 14
-          shootfr 00o8d-orbi-cooking-fr orbi-cooking 16
-          shootfr 00o8e-orbi-reading-fr orbi-reading 16
           shoot 00o6-orbi-choice orbi-choice 14
           shootfr 00o6-orbi-choice-fr orbi-choice 14
           shoot 00g3-morning-rest morning-bottom 13

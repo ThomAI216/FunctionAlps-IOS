@@ -38,10 +38,6 @@ extension OrbiModel {
     func cook(_ work: OrbiWork) async {
         let ref = work.ref
         guard let card = conversation.card(ref), case .cook(let cook) = card.act.payload else { return }
-        await self.cook(ref, cook)
-    }
-
-    func cook(_ ref: String, _ cook: OrbiCook) async {
         do {
             guard let recipe = try await dependencies.mealPlan.recipe(id: cook.recipeId) else { fail(ref, Self.couldNot); return }
             ready(ref, .cook(cook, recipe))

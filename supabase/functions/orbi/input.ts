@@ -4,7 +4,7 @@ import { lang } from "../food-day/ai.ts"
 import { line } from "./say.ts"
 import type { Picked } from "./shopping.ts"
 
-export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 10, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60, plays: 60 }
+export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 10, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60 }
 
 export const WORKOUTS = ["strength", "endurance", "intervals", "match", "yoga", "mobility", "walk", "snack"] as const
 export const MOMENTS = ["breath", "mindful", "journal"] as const
@@ -26,12 +26,6 @@ export type Named = { id: string; name: string }
 export type Recent = { ref: string; type: string; about: string }
 export type Act = { type: string; ref?: string } & Record<string, unknown>
 export type Raw = Record<string, unknown>
-/** What can start inside the conversation. */
-export const PLAYS = ["breath", "nsdr", "video", "workout", "article", "recipe"] as const
-export type Play = { id: string; name: string; kind: "breath" | "nsdr" | "video"; minutes: number | null }
-export type Choice = { key: string; label: string }
-/** One question, with answers to tap. */
-export type Ask = { text: string; choices: Choice[]; step: number; of: number }
 export type Input = {
   text: string; locale: "en" | "fr"; timeZone: unknown; page: string; menu: Menu | null; history: { role: "member" | "orbi"; text: string }[]
   drinks: Named[]; actions: Named[]; supplements: Named[]; workouts: Named[]; exercises: Named[]; articles: Named[]; bank: Named[]; recent: Recent[]
@@ -41,13 +35,6 @@ export type Input = {
   seen: Named[]
   /** `acts_version` 2: this phone knows the acts of 2026-12-23 (kitchen, answer…). A build before them gets what it knows. */
   newer: boolean
-  /** 3: it knows a question with answers to tap and the act `play`. */
-  talks: boolean
-  plays: Play[]
-  /** The exploration under way, as the phone keeps it (explore.ts). */
-  thread: { topic: string; step: number; asking: boolean; said: string[]; shown: string[]; key: string | null } | null
-  /** Their sentences of the last 24 hours, for what they do not like. */
-  daySaid: string[]
   /** The shopping list proposed and not yet on the groceries, as the phone holds it. Read again here like everything it sends. */
   proposal: { ref: string; ask: Raw; picks: Picked[] } | null
   /** They changed that list by touch: it is only worked out again, no model is asked. */
@@ -57,9 +44,6 @@ export type Input = {
 export const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v)
 const named = (v: unknown): Named[] =>
   (Array.isArray(v) ? v : []).filter(isObject).map((r) => ({ id: line(r.id, 60), name: line(r.name, 80) })).filter((r) => r.id && r.name).slice(0, LIMITS.list)
-
-const texts = (v: unknown, most: number, chars: number) => (Array.isArray(v) ? v : []).map((t) => line(t, chars)).filter(Boolean).slice(-most)
-const count = (v: unknown, most: number): number | null => (typeof v === "number" && v >= 1 ? Math.min(most, Math.round(v)) : null)
 
 export function validInput(raw: unknown): Input | null {
   if (!isObject(raw) || (raw.text != null && typeof raw.text !== "string")) return null
@@ -82,13 +66,7 @@ export function validInput(raw: unknown): Input | null {
     workouts: named(raw.workouts), exercises: named(raw.exercises), articles: named(raw.articles), bank: named(raw.bank),
     recent: (Array.isArray(raw.recent) ? raw.recent : []).filter(isObject).map((r) => ({ ref: line(r.ref, 40), type: line(r.type, 20), about: line(r.about, 120) }))
       .filter((r) => r.ref && r.type).slice(-LIMITS.acts),
-    image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: raw.acts_version === 2 || raw.acts_version === 3, talks: raw.acts_version === 3, seen,
-    plays: (Array.isArray(raw.play) ? raw.play : []).filter(isObject).map((p) => ({ id: line(p.id, 60), name: line(p.name, 80), kind: ["breath", "nsdr", "video"].includes(String(p.kind)) ? p.kind as Play["kind"] : null, minutes: count(p.minutes, 600) }))
-      .filter((p): p is Play => p.id !== "" && p.name !== "" && p.kind !== null).slice(0, LIMITS.plays),
-    thread: isObject(raw.thread) && raw.thread.topic ? {
-      topic: line(raw.thread.topic, 20), step: count(raw.thread.step, 3) ?? 0, asking: raw.thread.asking === true, said: texts(raw.thread.said, 8, 300), shown: texts(raw.thread.shown, 20, 60), key: line(raw.thread.key, 24) || null,
-    } : null,
-    daySaid: texts(raw.day_said, 20, 160),
+    image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: raw.acts_version === 2, seen,
     proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true,
   }
 }

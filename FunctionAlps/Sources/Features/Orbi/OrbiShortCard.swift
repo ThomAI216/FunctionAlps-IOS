@@ -70,7 +70,7 @@ struct OrbiShortCard: View {
         opening = true
         Task {
             // It cannot be read, or has changed since: the whole one.
-            if let session = await model.shortened(short) { model.open(.training(session, entryId: short.entryId), from: card.ref) } else { whole() }
+            if let session = await model.shortened(short) { model.cover = .training(session, entryId: short.entryId) } else { whole() }
             opening = false
         }
     }

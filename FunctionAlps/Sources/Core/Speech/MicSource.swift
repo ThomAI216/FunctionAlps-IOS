@@ -36,7 +36,9 @@ final class MicSource: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
     }
 
     private func open() throws {
-        try SharedSound.openMicrophone()
+        let audio = AVAudioSession.sharedInstance()
+        try audio.setCategory(.record, mode: .default)
+        try audio.setActive(true, options: .notifyOthersOnDeactivation)
         guard let microphone = AVCaptureDevice.default(for: .audio) else { throw Failure.noMicrophone }
         let input = try AVCaptureDeviceInput(device: microphone)
         let output = AVCaptureAudioDataOutput()
@@ -62,7 +64,7 @@ final class MicSource: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
         VoiceMeter.shared.rest()
         for input in session.inputs { session.removeInput(input) }
         for output in session.outputs { session.removeOutput(output) }
-        SharedSound.closeMicrophone()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {

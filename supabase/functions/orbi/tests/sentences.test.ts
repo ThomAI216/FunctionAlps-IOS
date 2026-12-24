@@ -2,7 +2,6 @@
 import assert from "node:assert/strict"
 import { precheck } from "../../nutrition-coach/guard.ts"
 import { readActs } from "../acts.ts"
-import { openWish, readMind } from "../explore.ts"
 import { validInput } from "../input.ts"
 import { systemPrompt } from "../prompt.ts"
 import { guessNeeds } from "../reads.ts"
@@ -11,9 +10,9 @@ import { SENTENCES } from "./sentences.ts"
 
 const KNOWN = [...new Set([...systemPrompt("en").matchAll(/\{"type":"(\w+)"/g)].map((m) => m[1]))]
 
-Deno.test("eighty-five sentences or more, half of them French, each once", () => {
-  assert.ok(SENTENCES.length >= 85)
-  assert.ok(SENTENCES.filter((s) => s.locale === "fr").length >= 42)
+Deno.test("sixty sentences or more, half of them French, each once", () => {
+  assert.ok(SENTENCES.length >= 60)
+  assert.ok(SENTENCES.filter((s) => s.locale === "fr").length >= 30)
   const words = SENTENCES.filter((s) => s.text).map((s) => s.text)
   assert.equal(new Set(words).size, words.length)
 })
@@ -31,8 +30,6 @@ Deno.test("what the code itself decides about each sentence", () => {
     assert.ok(input, s.text)
     const reason = s.text ? precheck(s.text) : null
     assert.equal(reason === null ? undefined : reason === "emergency" ? "emergency" : "referral", s.stopped, s.text)
-    if (s.stopped === undefined && !s.after) assert.equal(openWish(s.text), s.asks ?? null, s.text)
-    if (s.after) assert.equal(readMind(validInput(body({ text: s.text, locale: s.locale, acts_version: 3, thread: s.after }))!).topic, s.after.topic, s.text)
     if (s.reads) assert.deepEqual(guessNeeds(s.text), s.reads, s.text)
     // The acts by ids and closed words pass the same reading as the model's.
     for (const act of s.acts.filter((a) => ["day_change", "supplement", "action", "show_workouts", "workout_short", "discomfort", "spent"].includes(a.type))) {

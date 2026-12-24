@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Before anything is said, under the globe: a greeting of the moment, and a few things to try.
+/// Before anything is said: large, a greeting of the moment, and a few things to try.
 struct OrbiOpeningView: View {
     let name: String?
     let page: String
+    /// The keyboard is up: he makes room.
+    let small: Bool
     let onTry: (OrbiTry) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.orbiPaint) private var paint
@@ -11,8 +13,16 @@ struct OrbiOpeningView: View {
 
     private var hour: Double { Double(HomeClock.minuteOfDay()) / 60 }
 
+    private var globe: CGFloat {
+        if small { return 120 }
+        if typeSize.isAccessibilitySize { return 160 }
+        let screen: CGSize = UIScreen.main.bounds.size
+        return min(312, screen.width * 0.8, screen.height * 0.365)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
+            OrbiSeat(size: globe).padding(.top, 8)
             Text(OrbiOpening.greeting(hour: hour, name: name)).font(FATypography.display(32, relativeTo: .largeTitle))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -75,6 +85,7 @@ struct OrbiListeningView: View {
         let marks = OrbiEar.marks(in: shown, french: model.french), all = OrbiEar.marks(in: words, french: model.french)
         let signals = OrbiEar.signals(all), checkin = signals.count >= OrbiModel.fewest
         VStack(spacing: 20) {
+            OrbiSeat(size: checkin || typeSize.isAccessibilitySize ? 132 : 252).padding(.top, checkin ? 0 : 20)
             Text(tinted(shown, marks)).font(FATypography.display(checkin ? min(size, 26) : size, relativeTo: .largeTitle)).lineSpacing(4)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)

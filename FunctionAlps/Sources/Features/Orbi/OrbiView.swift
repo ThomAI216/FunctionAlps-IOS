@@ -44,8 +44,13 @@ struct OrbiView: View {
     @ViewBuilder
     private func cover(_ cover: OrbiCover) -> some View {
         switch cover {
+        case .read(let slug): ReaderView(slug: slug)
         case .scan: SupplementScanView()
         case .prep: LifePrepView()
+        case .training(let session, let entryId): TrainingRunFlow(session: session, entryId: entryId) {
+            model?.cover = nil
+            model?.changed()
+        }
         }
     }
 
@@ -112,11 +117,7 @@ struct OrbiView: View {
 
     /// Closed: nothing more is listened to, and what was said but not finished is not sent. Under the camera he is only covered.
     private func gone() {
-        if !router.orbiShown {
-            speech?.onFinal = { _ in }
-            // What was open does not begin again by itself when he comes back.
-            model?.inside = []
-        }
+        if !router.orbiShown { speech?.onFinal = { _ in } }
         speech?.leave()
         if let model {
             model.lastUsed = Date()

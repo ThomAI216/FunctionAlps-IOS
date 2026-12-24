@@ -62,7 +62,7 @@ enum OrbiCardWords {
         case .meal, .mealFix, .menu, .seen, .photo, .recipes: .art(.cloud)
         case .drink: .sketch(.cups(1))
         case .workout, .workoutShort, .showWorkouts, .showExercises, .discomfort: .art(.move)
-        case .moment, .play: .art(.breath)
+        case .moment: .art(.breath)
         case .checkin: .art(.sleep)
         case .supplement: .sketch(.pill)
         case .action, .suggestActions: .art(.bloom)

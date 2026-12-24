@@ -51,7 +51,6 @@ export const WORDS = {
   // The same two sentences as the coach's when it cannot put something into words.
   unsaid: { en: "I couldn't put that into words. Try asking another way.", fr: "Je n'ai pas su le formuler. Essayez de le demander autrement." },
   noRecipe: { en: "I found no recipe that fits all of that. Give me a little more time, or another food?", fr: "Je n'ai pas trouvé de recette qui aille avec tout cela. Un peu plus de temps, ou un autre aliment ?" },
-  one: { en: "One thing for now.", fr: "Une seule chose, pour maintenant." },
   noMeal: { en: "I don't see that meal today. Tell me what you ate and I'll write it down.", fr: "Je ne vois pas ce repas aujourd'hui. Dites-moi ce que vous avez mangé et je le note." },
   noCook: { en: "I don't have that recipe. Which dish are you making?", fr: "Je n'ai pas cette recette. Quel plat préparez-vous ?" },
   noList: { en: "I found nothing to put on a list. Tell me what you want to cook, or what you need.", fr: "Je n'ai rien trouvé à mettre sur une liste. Dites-moi ce que vous voulez cuisiner, ou ce qu'il vous faut." },
