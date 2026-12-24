@@ -70,7 +70,8 @@ enum GroceryLogic {
     static func counts(_ list: GroceryList) -> Counts {
         let items = list.aisles.flatMap(\.items)
         let inBasket = items.filter { !isToBuy($0) }.count + list.custom.filter(\.checked).count
-        return Counts(total: items.count + list.custom.count, inBasket: inBasket)
+        let loose = list.loose.filter(\.checked).count
+        return Counts(total: items.count + list.custom.count + list.loose.count, inBasket: inBasket + loose)
     }
 
     /// A list with one line's tick changed (optimistic; the server write follows).
@@ -88,13 +89,21 @@ enum GroceryLogic {
                     )
                 })
             }
-            return GroceryList(planId: list.planId, periodStart: list.periodStart, periodEnd: list.periodEnd, aisles: aisles, custom: list.custom)
+            return copy(list, aisles: aisles, custom: list.custom, loose: list.loose)
         case .custom(let id):
             let custom = list.custom.map { item in
                 item.id == id ? GroceryCustomItem(id: item.id, label: item.label, qtyText: item.qtyText, aisleCode: item.aisleCode, checked: checked) : item
             }
-            return GroceryList(planId: list.planId, periodStart: list.periodStart, periodEnd: list.periodEnd, aisles: list.aisles, custom: custom)
+            return copy(list, aisles: list.aisles, custom: custom, loose: list.loose)
+        case .loose(let id):
+            var loose = list.loose
+            for index in loose.indices where loose[index].id == id { loose[index].checked = checked }
+            return copy(list, aisles: list.aisles, custom: list.custom, loose: loose)
         }
+    }
+
+    private static func copy(_ list: GroceryList, aisles: [GroceryAisle], custom: [GroceryCustomItem], loose: [GroceryLooseItem]) -> GroceryList {
+        GroceryList(planId: list.planId, periodStart: list.periodStart, periodEnd: list.periodEnd, aisles: aisles, custom: custom, extras: list.extras, loose: loose)
     }
 
     // MARK: Row text
@@ -106,6 +115,11 @@ enum GroceryLogic {
     }
 
     static func line(_ item: GroceryCustomItem) -> String {
+        if let qty = item.qtyText?.nonBlank { return "\(item.label), \(qty)" }
+        return item.label
+    }
+
+    static func line(_ item: GroceryLooseItem) -> String {
         if let qty = item.qtyText?.nonBlank { return "\(item.label), \(qty)" }
         return item.label
     }
@@ -126,7 +140,7 @@ enum GroceryLogic {
 
     // MARK: Export
 
-    /// The sections of a shared copy: aisle by aisle in store order, then the member's own lines.
+    /// The sections of a shared copy: aisle by aisle in store order, then the added recipes' other lines and the member's own.
     /// `.stillToBuy` leaves out what is ticked or already at home, and any aisle that ends up empty.
     static func sections(_ list: GroceryList, scope: GroceryShareScope, locale: Locale = .current) -> [GroceryShareSection] {
         var out: [GroceryShareSection] = []
@@ -134,6 +148,10 @@ enum GroceryLogic {
             let items = scope == .whole ? aisle.items : aisle.items.filter(isToBuy)
             if items.isEmpty { continue }
             out.append(GroceryShareSection(title: aisle.label, lines: items.map { line($0, locale: locale) }))
+        }
+        let loose = scope == .whole ? list.loose : list.loose.filter { !$0.checked }
+        if !loose.isEmpty {
+            out.append(GroceryShareSection(title: String(localized: "grocery.loose", defaultValue: "Also for your recipes"), lines: loose.map(line)))
         }
         let own = scope == .whole ? list.custom : list.custom.filter { !$0.checked }
         if !own.isEmpty {

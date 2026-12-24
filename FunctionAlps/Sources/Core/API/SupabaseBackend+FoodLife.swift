@@ -9,7 +9,7 @@ extension SupabaseBackend {
     private struct TalkBody: Encodable, Sendable { let text: String; let life: FoodLife; let asked: [String]; let locale: String }
     private struct PutBody: Encodable, Sendable { let pItems: [PantryDraft] }
     private struct ItemBody: Encodable, Sendable { let pId: String; let pGrams: Double?; let pPortions: Double?; let pPlace: String?; let pFinished: Bool }
-    private struct StockBody: Encodable, Sendable { let pPlan: String; let pPeriodStart: String }
+    private struct StockBody: Encodable, Sendable { let pPlan: String?; let pPeriodStart: String? }
     private struct CookedBody: Encodable, Sendable { let pRecipe: String; let pPortions: Double; let pKept: Double; let pPlace: String }
     private struct RecipesBody: Encodable, Sendable {
         let pQuery: String?; let pMeal: String?; let pTags: [String]?; let pMaxMinutes: Int?; let pNutrient: String?; let pPantryFirst: Bool; let pLimit: Int
@@ -63,7 +63,7 @@ extension SupabaseBackend {
         try await rest.rpc("member_pantry_update", body: ItemBody(pId: id, pGrams: grams, pPortions: portions, pPlace: place?.rawValue, pFinished: finished))
     }
 
-    func stockPantry(planId: String, periodStart: String) async throws -> Pantry {
+    func stockPantry(planId: String?, periodStart: String?) async throws -> Pantry {
         try await rest.rpc("member_pantry_stock", body: StockBody(pPlan: planId, pPeriodStart: periodStart))
     }
 

@@ -391,3 +391,10 @@ compiler: CI is its first build. To check on a real iPhone: the voice's effect o
 - **Article page** (`ReaderView`, `CoverPage` style `.melt`): the picture melts into the cream. Reading time is the practice's `minutes:N`, else counted at 200 words a minute.
 - **The same covers** on Home's reading card, the track's day, the About pages, an action's linked reading, a habit's reads and the care plan's reading. An action's photo shows for movement only; a resource card's picture only when it is a visual or has a description. Orbi's article cards still use `LibraryTopicArt`.
 - Showcase: `library`, `library-track` (new), `library-read`, `library-locked`, `library-search`.
+
+
+## The kitchen card, photos of the kitchen and of recipes, a recipe on the groceries (2026-12-23, owner; new in iOS, no Expo counterpart)
+
+- **The kitchen** (`KitchenGround`, `FridgeScene`): `Media/kitchen.webp`, darkened by a multiplied green so white words keep 5:1 anywhere, drifting slowly, with an open fridge in fine white lines in front. It is the card on the Food page (`KitchenCard`) and the top of "At home".
+- **Photos** (`Features/FoodLife/Kitchen`): `functionalps://nutrition/life/fridge` and `life/recipe-photo`. The recorded consent (`KitchenPhotoConsentView`, also in Profile, Consents), one to three photos, the list to check, then saved. Server: `kitchen-photo`, off until `KITCHEN_PHOTO_ENABLED`; until then the photo buttons do not show.
+- **The cart** on the recipe page (`RecipeBasketViews`) and "Recipes you added" on the groceries, also without a plan. Rules and shapes: `docs/FOOD_LIFE.md`.

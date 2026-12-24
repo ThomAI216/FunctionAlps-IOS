@@ -20,6 +20,16 @@ final class RecipesViewModel {
         self.auth = auth
     }
 
+    var own: [OwnRecipe] { service.ownRecipes ?? [] }
+
+    /// The book is there without them: a failed read is only logged.
+    func loadOwn() async {
+        do { try await service.loadOwnRecipes() } catch {
+            guard !Task.isCancelled else { return }
+            Log.error(Kitchen.appError(error), in: Log.data, context: "recipes.own")
+        }
+    }
+
     func isFavourite(_ recipe: RecipeSuggestion) -> Bool { hearts[recipe.id] ?? recipe.favourite }
 
     /// More may exist when the page came back full.

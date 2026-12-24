@@ -7,6 +7,8 @@ enum FoodLifePage: String, Hashable, CaseIterable {
     case prep, budget, menu
     case pantry, recipes
     case drinks
+    /// A photo of the kitchen, a photo of a recipe.
+    case fridge, recipePhoto = "recipe-photo"
 }
 
 struct FoodLifePageView: View {
@@ -31,6 +33,8 @@ struct FoodLifePageView: View {
         case .pantry: PantryView()
         case .recipes: RecipesView()
         case .drinks: DrinksPage()
+        case .fridge: KitchenPhotoView(kind: .fridge)
+        case .recipePhoto: KitchenPhotoView(kind: .recipe)
         }
     }
 }

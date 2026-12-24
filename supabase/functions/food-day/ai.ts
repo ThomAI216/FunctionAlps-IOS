@@ -1,4 +1,5 @@
 // The two AI helpers of the food pages (food-life-extract, menu-scan): the gates before the model, and the call itself.
+// kitchen-photo takes the gates with its own switch, and has its own call.
 //
 // SOVEREIGN: Infomaniak only (same product, key and model variables as checkin-extract and analyze-meal). Never OpenAI. The one exception
 // is the owner's own account, and any member who said yes to Claude, only where a caller passes `claude`: see ../_shared/orbi-anthropic.ts.
@@ -51,7 +52,7 @@ export async function memberMayUseAi(db: Db, locale: string): Promise<Result | n
  * `open`: another feature's own switch.
  */
 export async function passGates(
-  db: Db, feature: "talk" | "menu" | "supplement_web" | "orbi", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
+  db: Db, feature: "talk" | "menu" | "kitchen" | "recipe" | "supplement_web" | "orbi", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
   open: () => boolean = foodOpen,
 ): Promise<Gate> {
   const who = await member(db, locale)

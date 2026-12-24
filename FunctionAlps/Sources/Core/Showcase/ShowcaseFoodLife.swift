@@ -173,7 +173,7 @@ extension ShowcaseBackend {
     func pantry() async throws -> Pantry { ShowcaseFoodLife.pantry }
     func addToPantry(_ drafts: [PantryDraft]) async throws -> Pantry { ShowcaseFoodLife.pantry }
     func updatePantryItem(id: String, grams: Double?, portions: Double?, place: PantryItem.Place?, finished: Bool) async throws -> Pantry { ShowcaseFoodLife.pantry }
-    func stockPantry(planId: String, periodStart: String) async throws -> Pantry { ShowcaseFoodLife.pantry }
+    func stockPantry(planId: String?, periodStart: String?) async throws -> Pantry { ShowcaseFoodLife.pantry }
     func cooked(recipeId: String, portions: Double, kept: Double, place: PantryItem.Place) async throws -> Pantry { ShowcaseFoodLife.pantry }
     func homeGroceries() async throws -> GroceryList { try await groceryList() }
     func recipes(_ query: RecipeQuery) async throws -> [RecipeSuggestion] {
