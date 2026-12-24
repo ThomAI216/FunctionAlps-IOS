@@ -19,8 +19,8 @@ struct TodayDrinksSection: View {
                 DrinkAddedLine(service: service)
             }
         }
-        .sheet(isPresented: $adding) { DrinkAddSheet(service: service, day: service.todayKey) }
-        .sheet(item: $open) { drink in DrinkEditSheet(drink: drink, day: service.todayKey, service: service) }
+        .fullScreenCover(isPresented: $adding) { DrinkPourScreen(service: service, day: service.todayKey) }
+        .fullScreenCover(item: $open) { drink in DrinkPourScreen(service: service, day: service.todayKey, editing: drink) }
     }
 
     private var empty: some View {

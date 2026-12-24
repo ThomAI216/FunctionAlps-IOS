@@ -19,6 +19,37 @@ enum DrinkWords {
         }
     }
 
+    /// In the row over the drinks: one or two short words.
+    static func short(_ group: DrinkGroup) -> String {
+        switch group {
+        case .milk: String(localized: "drinks.group.milk.short", defaultValue: "Milk")
+        case .energy: String(localized: "drinks.group.energy.short", defaultValue: "Energy")
+        case .soft: String(localized: "drinks.group.soft.short", defaultValue: "Sodas")
+        default: self.group(group)
+        }
+    }
+
+    static func hydration(_ state: DrinkHydration) -> String {
+        switch state {
+        case .longer: String(localized: "drinks.hydration.longer", defaultValue: "Hydrates longer than water")
+        case .like: String(localized: "drinks.hydration.like", defaultValue: "Hydrates like water")
+        case .less: String(localized: "drinks.hydration.less", defaultValue: "Hydrates a little less than water")
+        case .dehydrates: String(localized: "drinks.hydration.dehydrates", defaultValue: "Dehydrates")
+        }
+    }
+
+    static var waterToday: String { String(localized: "drinks.hydration.today", defaultValue: "Hydration today") }
+    static var waterYesterday: String { String(localized: "drinks.hydration.yesterday", defaultValue: "Hydration yesterday") }
+    static var now: String { String(localized: "drinks.time.now", defaultValue: "Now") }
+    static var today: String { String(localized: "day.today", defaultValue: "Today") }
+    static var yesterday: String { String(localized: "day.yesterday", defaultValue: "Yesterday") }
+
+    /// ("1.17", "l"): the day's sum moves with every glass.
+    static func exact(_ ml: Int) -> (value: String, unit: String) {
+        guard ml >= 1000 else { return (String(ml), "ml") }
+        return ((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...2))), "l")
+    }
+
     /// The size in words; an unknown one has only its amount.
     static func size(_ key: String) -> String? {
         switch key {

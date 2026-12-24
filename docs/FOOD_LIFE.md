@@ -139,7 +139,7 @@ Switches (server secrets, off until the owner says so): `NUTRITION_COACH_ENABLED
 
 - **What the member sees.** One card on the Food page (`DrinksCard`): the day's level rising, a warm drop at each coffee, one tap for their usual ones, "+" for any other. The page `functionalps://nutrition/life/drinks`: today or yesterday, each drink with its time and amount, change or remove. `HomeDrinksRow` is ready for Home and not placed.
 - **Rules.** Caffeine, sugar and alcohol are plain numbers with "about", all in the same ink. Nothing scores and no limit or goal is stated. What matters is the hour (owner): the day's caffeine is a quiet line at the bottom, and only a late one is spoken of, in one plain sentence against the member's own bedtime (`late`, from `_drink_late()`; none when they never told us their bedtime). The hours (9) and the smallest amount spoken of (20 mg) stand in `_drink_rules()` with their sources, **to be checked by the clinician**: EFSA's opinion says "close to bedtime" and gives no number of hours; the 9 are those of the "Last coffee" line (`food-day/rhythm.ts`).
-- **Coffee is counted in espressos.** `member_drinks.servings` keeps how many are in the cup; more water or milk changes the ml and not the caffeine. The form has plus and minus (20 ml up to 200, then 50), the rolling wheel (`RollingWheel`), the espressos, and up to 12 of the same at once with a time each.
+- **Coffee is counted in espressos.** `member_drinks.servings` keeps how many are in the cup; more water or milk changes the ml and not the caffeine. The amount and the time are chosen on the drinks screen (below).
 - **`drink_catalogue`** (reference): name, group, usual sizes, caffeine per 100 ml or per serving (drinks made from espresso), sugar per 100 ml, vol%. Every row names its public source and is `checked = false` until the practice has looked at it; a checked row is never written over by the migration. A null figure is "no figure found" and is never counted as zero (kombucha). `caffeine_is_average` marks the middle of a range measured in studies: maté 20 mg/100 ml, matcha 55 mg a bowl, cold brew 58 mg/100 ml; the articles and DOIs are in the rows. Maté is a group of its own; `aliases` holds the other words people search by.
 - **`member_drinks`**: what, how much, when, and the three figures as they were when it was written. `operational`: erased with the member, in their data copy as `drinks`. The clinic can read it, as it reads meals.
 - **RPCs** (each answers the whole day): `member_drinks(p_day)`, `member_drinks_add(p_drinks, p_day, p_via)` (1 to 12, all or none), `member_drink_change(p_id, p_ml, p_at, p_day, p_servings)`, the older `member_drink_add` and `member_drink_update` for builds up to 86, `member_drink_remove(p_id)`; and `member_drink_favourites()`, up to 4 of the last 60 days. Times from the last 7 days up to now. `p_day` is the phone's day, taken when it is at most one day from the member's own time zone.
@@ -147,6 +147,28 @@ Switches (server secrets, off until the owner says so): `NUTRITION_COACH_ENABLED
 - **A coffee inside a meal** stays with the meal; it is not copied to the drinks.
 - **For the dial**: `DrinksService.caffeineTimes` (minute, mg) and `DrinkLogic.caffeineMarks`, which puts them on the dial's grid with a weight from 0 to 1.
 - **Not built.** Saying or typing a drink: no function recognises drinks today (`food-life-extract` only reads the time of the last coffee of an ordinary week); it needs an intent that answers key, ml and time, then `member_drink_add(p_via 'voice')`. Apple Health: the app only reads Health and says so in its permission texts; writing water and caffeine needs a new permission, new texts and a way not to count twice.
+
+## The drinks screen (owner, 2026-12-24, approved mockup)
+`Features/Drinks/Pour/DrinkPourScreen`: one large drink on a ground of its own colours. It opens from every "+" and from a drink that is touched (to change its amount or time, or take it out). A full screen cover and not a sheet: a sheet would take the finger that pulls the level down.
+- **Left and right** is another drink (`DrinkShelf`: coffee, tea, maté, water, milk, juice, sodas, energy, alcohol, other; a group's word jumps to their usual one in it). **Up and down** is the amount: `DrinkLevel` puts the natural sizes at even distances, they click in under the finger; beyond the smallest and the largest there is room for a little less or more.
+- It opens at what they have most at this time of day (`DrinkUsual`, from the last six days read once, `DrinksService.loadPast`), else what they drink most, else a coffee in the morning and water later.
+- "Add" adds one more each time and counts, with Undo. "Boissons" with the lens lists every drink and keeps a name the list does not know. A coffee's espressos are one touch under its amount. VoiceOver: the name and the amount are each adjustable.
+- **Pictures**: `Sources/Resources/Drinks/drink-<look>-<n>.webp` and `drink-looks.json`, written by `FunctionAlps/Scripts/drink_looks.py` (which key has which look stands there; a drink newer than the app takes its group's look). Unpacked off the main thread, only the ones beside the middle stay in memory, under 20 MB together (the script stops above).
+
+### Hydration
+One rule, `DrinkHydration`, tested for every key of the list; a halo beside its sentence, and the sources behind the small "i".
+| State | When | From |
+|---|---|---|
+| Longer, a turn and a half | cow's milk, oral rehydration | index 1.50 to 1.58 at two hours, 72 men, one litre: Maughan 2016, doi 10.3945/ajcn.115.114769 |
+| Like water, a full turn | everything else up to 8 % of alcohol | the same study: coffee, tea, cola, orange juice, sports drink and lager did not differ from water |
+| A little less, open | 8 to 35 % | wine of 13.5 %: 71 to 88 ml more urine than without alcohol in the first two hours, of 240 ml of water it brought: Polhuis 2017, doi 10.3390/nu9070660, 30 g of alcohol, 20 men of 60 to 75 |
+| Dehydrates, against the clock and warm | from 35 % | the same trial: 108 ml of spirits at 35 % brought 70 ml of water and took 81 ml more out after one hour, 74 after two, 31 after four; over the day no difference |
+- **"Dehydrates" is about the first two hours** and only where the sum is below zero (`balance`). Short strong cocktails (negroni 26.7 %, margarita 32.9 %, espresso martini 19 %) bring more than they take in that sum: "a little less".
+- The older "10 ml a gram of alcohol" is Eggleton 1942 (doi 10.1113/jphysiol.1942.sp003973). Polhuis writes that it rests on one person; the paper itself could only be found as page images and was not read. With it every drink above 11 %, wine too, would lose more than it brings. Not used.
+- The day's total is what was drunk except from 8 % on. No target. **To be checked by the clinician**, words included.
+
+### Cocktails
+`20261224180000_drinks_cocktails.sql` (written, not applied): spritz, gin_tonic, mojito, moscow_mule, margarita, negroni, espresso_martini, whisky, vodka, virgin_mojito. Figures from the IBA recipes, melted ice not counted; gin and tonic is not an IBA recipe and is ours. An older app is safe with them. The app reads `alcohol_percent` from the list, a column that is live since the first migration.
 
 ## The day's curve (owner, 2026-12-24)
 On the day's page (`Route.macros`, opened by "Your day so far"): `FoodDayCurveSection`, the food day's drawing with its digestion, and under it, on the same hours, one lane for caffeine and one for supplements (`FoodDayLanes`, pure and tested; `FoodDayLanesPainter`).

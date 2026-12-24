@@ -9,7 +9,7 @@ extension SupabaseBackend {
     private struct RemoveBody: Encodable, Sendable { let pId: String }
 
     func drinkCatalogue() async throws -> [DrinkKind] {
-        try await rest.select("drink_catalogue", query: [PG.select("key,grp,name_en,name_fr,sizes,aliases,caffeine_mg_per_serving"), PG.eq("active", "true"), PG.order("sort"), PG.limit(200)])
+        try await rest.select("drink_catalogue", query: [PG.select("key,grp,name_en,name_fr,sizes,aliases,caffeine_mg_per_serving,alcohol_percent"), PG.eq("active", "true"), PG.order("sort"), PG.limit(200)])
     }
 
     func drinks(day: String) async throws -> DrinkDay { try await rest.rpc("member_drinks", body: DayBody(pDay: day)) }

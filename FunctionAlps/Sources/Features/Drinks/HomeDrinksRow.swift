@@ -20,7 +20,7 @@ struct HomeDrinksRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task { await service.load() }
-        .sheet(isPresented: $choosing) { DrinkAddSheet(service: service, day: service.todayKey, via: .home) }
+        .fullScreenCover(isPresented: $choosing) { DrinkPourScreen(service: service, day: service.todayKey, via: .home) }
     }
 
     private var line: some View {

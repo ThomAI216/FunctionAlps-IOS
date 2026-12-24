@@ -1,19 +1,15 @@
 #if DEBUG
 import Foundation
 
-/// The sample day of drinks, at 17:20 whatever the phone's clock says. `-FAPage life/drinks`, `life/drinks/add` (the list),
-/// `life/drinks/size` (size and time), `life/drinks/several` (three flat whites at once), `life/drinks/mate` (its sizes).
+/// The sample day of drinks, at 17:20 whatever the phone's clock says. `-FAPage life/drinks`; the drinks screen with `life/drinks/add` (their usual
+/// drink), `life/drinks/<key>` (that one), `life/drinks/<key>.pull` (its sizes, as under a finger), `life/drinks/<key>.time` (at half past three).
 enum ShowcaseDrinks {
     static var opensSheet: Bool { Showcase.nutritionPage?.hasPrefix("life/drinks/") == true }
-    static var opensSeveral: Bool { Showcase.nutritionPage == "life/drinks/several" }
-    /// The drink whose amount stands open.
-    static var opens: String? {
-        switch Showcase.nutritionPage {
-        case "life/drinks/size": "cappuccino"
-        case "life/drinks/several": "flat_white"
-        case "life/drinks/mate": "mate"
-        default: nil
-        }
+
+    static var pour: (key: String?, minute: Int?, pulls: Bool)? {
+        guard opensSheet, let name = Showcase.nutritionPage?.split(separator: "/").last else { return nil }
+        let parts = name.split(separator: ".").map(String.init)
+        return (parts.first, parts.last == "time" ? 930 : nil, parts.last == "pull")
     }
 
     static func clock() -> @Sendable () -> Date {
@@ -42,12 +38,16 @@ enum ShowcaseDrinks {
         kind("cola", "soft", "Cola", "Cola", [("can", 330), ("glass", 200)]),
         kind("orange_juice", "juice", "Orange juice", "Jus d'orange", [("glass", 200)]),
         kind("milk", "milk", "Milk", "Lait", [("glass", 200)]),
-        kind("red_wine", "alcohol", "Red wine", "Vin rouge", [("glass", 125), ("small", 100)]),
+        kind("beer", "alcohol", "Beer", "Bière", [("glass", 330), ("small", 200), ("pint", 500)], alcohol: 5),
+        kind("red_wine", "alcohol", "Red wine", "Vin rouge", [("glass", 125), ("small", 100), ("large", 200)], alcohol: 13.5),
+        kind("spritz", "alcohol", "Spritz", "Spritz", [("glass", 180), ("large", 250)], alcohol: 9.4),
+        kind("mojito", "alcohol", "Mojito", "Mojito", [("glass", 200), ("large", 300)], alcohol: 9),
+        kind("whisky", "alcohol", "Whisky", "Whisky", [("double", 40), ("shot", 20)], alcohol: 40),
     ]
 
-    private static func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, _ sizes: [(String, Int)], shots: [Double]? = nil) -> DrinkKind {
+    private static func kind(_ key: String, _ grp: String, _ en: String, _ fr: String, _ sizes: [(String, Int)], shots: [Double]? = nil, alcohol: Double = 0) -> DrinkKind {
         let list = sizes.enumerated().map { DrinkSize(key: $1.0, ml: $1.1, servings: shots?[$0]) }
-        return DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: list, caffeineMgPerServing: shots == nil ? nil : 80)
+        return DrinkKind(key: key, grp: grp, nameEn: en, nameFr: fr, sizes: list, caffeineMgPerServing: shots == nil ? nil : 80, alcoholPercent: alcohol)
     }
 
     static let favourites = [DrinkFavourite(key: "espresso", ml: 40), DrinkFavourite(key: "water", ml: 250), DrinkFavourite(key: "mate", ml: 500)]

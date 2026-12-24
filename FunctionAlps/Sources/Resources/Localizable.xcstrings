@@ -77554,22 +77554,6 @@
         }
       }
     },
-    "drinks.when": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quand"
-          }
-        }
-      }
-    },
     "explain.foodDay.title": {
       "localizations": {
         "en": {
@@ -84626,54 +84610,6 @@
         }
       }
     },
-    "drinks.all": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All drinks"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toutes les boissons"
-          }
-        }
-      }
-    },
-    "drinks.addAnother": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add, then another drink"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter, puis une autre boisson"
-          }
-        }
-      }
-    },
-    "drinks.exact": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exact amount"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quantité exacte"
-          }
-        }
-      }
-    },
     "drinks.espressos": {
       "localizations": {
         "en": {
@@ -84734,38 +84670,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ expressos"
-          }
-        }
-      }
-    },
-    "drinks.howMany": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How many"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Combien"
-          }
-        }
-      }
-    },
-    "drinks.time.number": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Time of number %lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heure du numéro %lld"
           }
         }
       }
@@ -92206,6 +92110,342 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld thés"
+          }
+        }
+      }
+    },
+    "drinks.hydration.longer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydrates longer than water"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydrate plus longtemps que l’eau"
+          }
+        }
+      }
+    },
+    "drinks.hydration.like": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydrates like water"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydrate comme l’eau"
+          }
+        }
+      }
+    },
+    "drinks.hydration.less": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydrates a little less than water"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydrate un peu moins que l’eau"
+          }
+        }
+      }
+    },
+    "drinks.hydration.dehydrates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dehydrates"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déshydrate"
+          }
+        }
+      }
+    },
+    "drinks.hydration.today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydration today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydratation aujourd’hui"
+          }
+        }
+      }
+    },
+    "drinks.hydration.yesterday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydration yesterday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydratation hier"
+          }
+        }
+      }
+    },
+    "drinks.hydration.about": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How a drink hydrates"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment une boisson hydrate"
+          }
+        }
+      }
+    },
+    "drinks.hydration.about.a11y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where this comes from"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’où vient cette information"
+          }
+        }
+      }
+    },
+    "drinks.hydration.about.average": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next to the same amount of water, on average. It is not a measurement of you."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par rapport à la même quantité d’eau, en moyenne. Ce n’est pas une mesure sur vous."
+          }
+        }
+      }
+    },
+    "drinks.hydration.about.longer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milk and drinks for oral rehydration stay longer: about one and a half times what stays of water after two hours. Coffee, tea, cola, orange juice, a sports drink and lager did not differ from water."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le lait et les solutions de réhydratation orale restent plus longtemps : après deux heures, il en reste environ une fois et demie ce qui reste de l’eau. Le café, le thé, le cola, le jus d’orange, une boisson pour le sport et la bière blonde ne se distinguaient pas de l’eau."
+          }
+        }
+      }
+    },
+    "drinks.hydration.source.maughan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maughan and colleagues, 2016, 72 men"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maughan et collègues, 2016, 72 hommes"
+          }
+        }
+      }
+    },
+    "drinks.hydration.about.alcohol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine made men of 60 to 75 pass a little more water for a few hours than the same wine without alcohol. Spirits at 35 percent took a little more water out in the first two hours than the glass brought in. After four hours little of it was left, and over the whole day no difference was found."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chez des hommes de 60 à 75 ans, le vin a fait éliminer un peu plus d’eau pendant quelques heures que le même vin sans alcool. Un alcool fort à 35 pour cent a fait sortir, dans les deux premières heures, un peu plus d’eau que le verre n’en apportait. Après quatre heures, il en restait peu, et sur la journée entière aucune différence n’a été trouvée."
+          }
+        }
+      }
+    },
+    "drinks.hydration.source.polhuis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polhuis and colleagues, 2017, 20 men"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polhuis et collègues, 2017, 20 hommes"
+          }
+        }
+      }
+    },
+    "drinks.hydration.about.ours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We say “a little less” from about 8 percent of alcohol and “dehydrates” from 35 percent. Between the strengths that were measured, that is our reading. The day’s total leaves out wine and anything stronger."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nous disons « un peu moins » à partir d’environ 8 pour cent d’alcool et « déshydrate » à partir de 35 pour cent. Entre les teneurs mesurées, c’est notre lecture. Le total du jour laisse de côté le vin et tout ce qui est plus fort."
+          }
+        }
+      }
+    },
+    "drinks.time.now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenant"
+          }
+        }
+      }
+    },
+    "drinks.time.change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the time"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer l’heure"
+          }
+        }
+      }
+    },
+    "drinks.search.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search all drinks, or add one of your own"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cherchez parmi toutes les boissons, ou ajoutez la vôtre"
+          }
+        }
+      }
+    },
+    "drinks.a11y.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe up or down for another drink"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balayez vers le haut ou le bas pour une autre boisson"
+          }
+        }
+      }
+    },
+    "drinks.group.milk.short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milk"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lait"
+          }
+        }
+      }
+    },
+    "drinks.group.energy.short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Énergie"
+          }
+        }
+      }
+    },
+    "drinks.group.soft.short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sodas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sodas"
           }
         }
       }

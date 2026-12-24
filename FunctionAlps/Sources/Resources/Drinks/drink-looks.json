@@ -1,0 +1,338 @@
+{
+ "groups": {
+  "alcohol": "red-wine",
+  "coffee": "filter",
+  "energy": "water",
+  "juice": "beer",
+  "mate": "green-tea",
+  "milk": "milk",
+  "other": "water",
+  "own": "water",
+  "soft": "water",
+  "tea": "green-tea",
+  "water": "water"
+ },
+ "keys": {
+  "almond_drink": "milk",
+  "americano": "filter",
+  "aperitif_wine": "red-wine",
+  "apple_juice": "whisky",
+  "beer": "beer",
+  "beer_free": "beer",
+  "black_tea": "green-tea",
+  "cafe_creme": "espresso",
+  "cappuccino": "cappuccino",
+  "cider": "beer",
+  "cocktail": "red-wine",
+  "coconut_water": "milk",
+  "cola": "filter",
+  "cola_zero": "filter",
+  "cold_brew": "filter",
+  "cortado": "latte",
+  "decaf_coffee": "filter",
+  "energy_drink": "water",
+  "energy_drink_zero": "water",
+  "espresso": "espresso",
+  "espresso_martini": "espresso",
+  "filter_coffee": "filter",
+  "flat_white": "cappuccino",
+  "fruit_juice": "beer",
+  "gin_tonic": "water",
+  "green_tea": "green-tea",
+  "herbal_tea": "green-tea",
+  "hot_chocolate": "cappuccino",
+  "iced_americano": "filter",
+  "iced_coffee": "latte",
+  "iced_latte": "latte",
+  "iced_tea": "green-tea",
+  "instant_coffee": "filter",
+  "juice_spritzer": "beer",
+  "kombucha": "green-tea",
+  "latte": "latte",
+  "latte_macchiato": "latte",
+  "macchiato": "espresso",
+  "margarita": "water",
+  "matcha": "green-tea",
+  "matcha_latte": "green-tea",
+  "mate": "green-tea",
+  "milk": "milk",
+  "mocha": "cappuccino",
+  "mojito": "water",
+  "moscow_mule": "water",
+  "negroni": "whisky",
+  "oat_drink": "milk",
+  "orange_juice": "beer",
+  "red_wine": "red-wine",
+  "rose_wine": "red-wine",
+  "shandy": "beer",
+  "smoothie": "milk",
+  "soft_drink": "water",
+  "soy_drink": "milk",
+  "sparkling_water": "water",
+  "sparkling_wine": "red-wine",
+  "spirits": "whisky",
+  "sports_drink": "water",
+  "spritz": "red-wine",
+  "syrup": "water",
+  "tonic": "water",
+  "vegetable_juice": "beer",
+  "virgin_mojito": "water",
+  "vodka": "whisky",
+  "water": "water",
+  "whisky": "whisky",
+  "white_wine": "red-wine",
+  "wine_spritzer": "water"
+ },
+ "looks": {
+  "beer": {
+   "aspect": 0.8333333333333334,
+   "base": 0.804,
+   "ground": [
+    "#4C3110",
+    "#85601F",
+    "#BE9748"
+   ],
+   "half": 0.1112,
+   "handled": false,
+   "height": 250,
+   "pictures": [
+    {
+     "file": "drink-beer-0",
+     "place": 0.0,
+     "surface": 0.5588
+    },
+    {
+     "file": "drink-beer-1",
+     "place": 0.3333333333333333,
+     "surface": 0.4516
+    },
+    {
+     "file": "drink-beer-2",
+     "place": 0.6666666666666666,
+     "surface": 0.3392
+    },
+    {
+     "file": "drink-beer-3",
+     "place": 1.0,
+     "surface": 0.2051
+    }
+   ],
+   "top": 0.1572
+  },
+  "cappuccino": {
+   "aspect": 0.8333333333333334,
+   "base": 0.6231,
+   "ground": [
+    "#4A2C1E",
+    "#835539",
+    "#BA8B67"
+   ],
+   "half": 0.1823,
+   "handled": true,
+   "height": 164,
+   "pictures": [
+    {
+     "file": "drink-cappuccino-0",
+     "place": 0.6,
+     "surface": 0.4815
+    }
+   ],
+   "top": 0.3398
+  },
+  "espresso": {
+   "aspect": 0.8333333333333334,
+   "base": 0.6505,
+   "ground": [
+    "#3A2116",
+    "#6B4029",
+    "#A2714C"
+   ],
+   "half": 0.1789,
+   "handled": true,
+   "height": 178,
+   "pictures": [
+    {
+     "file": "drink-espresso-0",
+     "place": 0.0,
+     "surface": 0.5074
+    },
+    {
+     "file": "drink-espresso-1",
+     "place": 0.3333333333333333,
+     "surface": 0.4929
+    },
+    {
+     "file": "drink-espresso-2",
+     "place": 0.6666666666666666,
+     "surface": 0.4711
+    },
+    {
+     "file": "drink-espresso-3",
+     "place": 1.0,
+     "surface": 0.3882
+    }
+   ],
+   "top": 0.3124
+  },
+  "filter": {
+   "aspect": 0.8333333333333334,
+   "base": 0.7279,
+   "ground": [
+    "#33190B",
+    "#5E3820",
+    "#946544"
+   ],
+   "half": 0.1645,
+   "handled": true,
+   "height": 205,
+   "pictures": [
+    {
+     "file": "drink-filter-0",
+     "place": 0.6,
+     "surface": 0.481
+    }
+   ],
+   "top": 0.2341
+  },
+  "green-tea": {
+   "aspect": 0.8333333333333334,
+   "base": 0.6346,
+   "ground": [
+    "#26402A",
+    "#4C6C40",
+    "#86A068"
+   ],
+   "half": 0.1823,
+   "handled": true,
+   "height": 160,
+   "pictures": [
+    {
+     "file": "drink-green-tea-0",
+     "place": 0.6,
+     "surface": 0.4815
+    }
+   ],
+   "top": 0.3283
+  },
+  "latte": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8012,
+   "ground": [
+    "#4A2C1E",
+    "#835539",
+    "#BA8B67"
+   ],
+   "half": 0.1823,
+   "handled": false,
+   "height": 222,
+   "pictures": [
+    {
+     "file": "drink-latte-0",
+     "place": 0.6,
+     "surface": 0.4808
+    }
+   ],
+   "top": 0.1604
+  },
+  "milk": {
+   "aspect": 0.8333333333333334,
+   "base": 0.804,
+   "ground": [
+    "#363A5E",
+    "#62688F",
+    "#9BA1BF"
+   ],
+   "half": 0.1823,
+   "handled": false,
+   "height": 232,
+   "pictures": [
+    {
+     "file": "drink-milk-0",
+     "place": 0.6,
+     "surface": 0.4806
+    }
+   ],
+   "top": 0.1572
+  },
+  "red-wine": {
+   "aspect": 0.8333333333333334,
+   "base": 0.804,
+   "ground": [
+    "#451A2A",
+    "#7A3547",
+    "#AF6B76"
+   ],
+   "half": 0.1823,
+   "handled": false,
+   "height": 248,
+   "pictures": [
+    {
+     "file": "drink-red-wine-0",
+     "place": 0.6,
+     "surface": 0.4806
+    }
+   ],
+   "top": 0.1572
+  },
+  "water": {
+   "aspect": 0.8333333333333334,
+   "base": 0.804,
+   "ground": [
+    "#123A5C",
+    "#2A6C94",
+    "#5C9CBC"
+   ],
+   "half": 0.202,
+   "handled": false,
+   "height": 232,
+   "pictures": [
+    {
+     "file": "drink-water-0",
+     "place": 0.0,
+     "surface": 0.6395
+    },
+    {
+     "file": "drink-water-1",
+     "place": 0.25,
+     "surface": 0.5526
+    },
+    {
+     "file": "drink-water-2",
+     "place": 0.5,
+     "surface": 0.4702
+    },
+    {
+     "file": "drink-water-3",
+     "place": 0.75,
+     "surface": 0.3916
+    },
+    {
+     "file": "drink-water-4",
+     "place": 1.0,
+     "surface": 0.3166
+    }
+   ],
+   "top": 0.1572
+  },
+  "whisky": {
+   "aspect": 0.8333333333333334,
+   "base": 0.7821,
+   "ground": [
+    "#46260F",
+    "#7D4B21",
+    "#B68049"
+   ],
+   "half": 0.1823,
+   "handled": false,
+   "height": 186,
+   "pictures": [
+    {
+     "file": "drink-whisky-0",
+     "place": 0.6,
+     "surface": 0.4812
+    }
+   ],
+   "top": 0.1803
+  }
+ }
+}
