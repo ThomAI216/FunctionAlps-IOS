@@ -14,7 +14,7 @@ per member (`member_ai_take('orbi')`; most messages take one, see "Calls"), 1000
 What he can do, section by section, and how acts go together: **`docs/orbi-capabilities.md`**.
 
 ## `supabase/functions/orbi`
-`input` (bounds, closed lists) · `inside` (the rule below) · `explore` (curious first, then one thing) · `live` (cards while they talk) · `calm`, `triggers` (nothing offered while they tell, one question that matters) · `contexts`, `notes`, `habits` (what he knows) · `look` (looking further) · `logbook` (workouts with exercises) · `recall` (recap, memory) · `tongues` (four languages) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
+`input` (bounds, closed lists) · `inside` (the rule below) · `explore` (curious first, then one thing) · `live` (cards while they talk) · `calm`, `triggers` (nothing offered while they tell, one question that matters) · `contexts`, `notes`, `habits` (what he knows) · `look` (looking further) · `logbook` (workouts with exercises) · `night` (the hours of a night) · `recall` (recap, memory) · `tongues` (four languages) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
 (completes an act from the member's data) · `photo` · `say` (what a sentence must pass) · `orbi` (the turn).
 
 **Request** (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}], actions, supplements, workouts, exercises,
@@ -126,10 +126,16 @@ Without `mode` (typed words, a tap) everything is as before.
 changes them with `model.changeLive(ref) { $0.minutes = 40 }` (`OrbiAct`), `model.dropLive(ref)` takes one away. At the end they become the cards of the turn, with the same refs, so nothing moves.
 `OrbiAsk.forRef: String?` = draw the question on that card or just under it.
 
-**Quick and cheap by construction** (`live.ts`, `_shared/orbi-anthropic.ts`): a prompt of its own, a sixth of the usual one, and the lists of the member behind it, both in the cache for five minutes (each
-breath renews it); only what changed comes back; no second provider and no second try, seven seconds at most. The log line `[orbi-live] answered by Anthropic {new, written, cached, out}` gives the tokens of each
-call, no word. `ORBI_LIVE_MODEL` names a quicker model if the owner wants one; without it the usual one is asked. Counts: `member_ai_take('orbi_live')`, 400 a day for a member (the owner's account too) and 4000 for
-everybody together, apart from all others: migration `20261224160000_orbi_live_limit.sql`. Until it is applied every live call answers 429 and nothing else changes.
+### ● The hours of a night (`acts_version` 6)
+"I slept from 5 to 9:30" is stored now. `checkin` with `about: "sleep"` has `night?: {bed?: "HH:mm", wake?: "HH:mm", minutes?}`, live and at the end, on their own clock of 24 hours.
+- **Only what was said** (`night.ts`): the model writes the clock, code holds each hour against the words in the four languages ("couché à 5 h", "half past eleven", "halb zwölf", "le sette e mezza"); an hour nobody
+  spoke of is dropped, two that cannot be one night (under 1 h, over 16 h) both are, and an answer to tap such as "before 11 pm" is no hour. `minutes` only when they said how long; else the length follows from the two.
+- **Written with the check-in** into `sleep_bed_time`, `sleep_wake_time`, `sleep_duration_min` (`OrbiNight.into`); an end they did not name keeps what stood there; Undo puts all three back.
+- **On the sleep card** the two hours stand under the scale and move by quarters (`OrbiNightTools`, `model.setNight`).
+- **The circle** reads the check-in: words whose hours got there (`OrbiLog.Entry.night`) are not read again by `SpokenNight`, which stays for an older server.
+- **As usual**: told nights are kept with their day in `orbi_contexts` and make the usual hours of bed and waking (five nights). The check-in's columns are not read for it, because a watch may have filled them.
+  An hour moved with a finger afterwards, or an Undo, changes the check-in and not that note.
+A build before 6 never gets the field, and no empty sleep card either.
 
 ### ● Habits, learnt
 "If in the morning I always have espressos, he notes it as an espresso … that he really learns from the person." Counted by code (`habits.ts`) from their own logs of the last three weeks, never by a model: the usual drink of
@@ -212,7 +218,7 @@ It does **not** name a photo of a fridge, a supplement or a recipe, what is at h
 - a kitchen photo goes to `kitchen-photo` (OpenAI), which has **its own consent** (`kitchen_photo_ai`). Orbi's yes never stands in for it.
 
 To let Claude see the kitchen: a new version of the text that names it, approved and accepted, then that version in the secret `ORBI_KITCHEN_CONSENT` (`mayShowKitchen`).
-The owner's own account sees everything already. Never shown to any model: calories, a workout's title, a night's hours, anything from a watch.
+The owner's own account sees everything already. Never shown to any model: calories, a workout's title, the hours of a night they did not tell him themselves, anything from a watch.
 
 ## The barriers
 1. **Closed in.** The model has no tool, no database, no address. It sees the lists this member's phone sent and the reads above, all under their own session. Nobody else's data

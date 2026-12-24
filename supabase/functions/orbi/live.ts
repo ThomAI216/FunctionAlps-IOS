@@ -10,6 +10,7 @@ import { readActs } from "./acts.ts"
 import { Knowledge } from "./contexts.ts"
 import { asUsual, type Habit, holds } from "./habits.ts"
 import { type Act, type Card, type Input, isObject, type Named, type Raw, WORKOUTS } from "./input.ts"
+import { type Night, onNight } from "./night.ts"
 import type { Moment, Reads } from "./reads.ts"
 import { line } from "./say.ts"
 
@@ -26,7 +27,7 @@ CARDS (only what they clearly said they did, ate, drank, took or felt; never som
 - {"type":"workout","kind":"${WORKOUTS.join("|")}","name":"short name","minutes":30,"at":"HH:mm","effort":"easy|medium|hard"}
 - {"type":"workout_log","title":"short name","kind":"strength","minutes":50,"exercises":[{"name":"their word","en":"usual English name","sets":3,"reps":8,"weight_kg":60,"seconds":60,"distance_m":4000,"side":"left|right|each"}]} when they name exercises, in the place of "workout"
 - {"type":"moment","kind":"breath|mindful|journal","minutes":5,"at":"HH:mm"}
-- {"type":"checkin","sliders":{"<path>":0},"scores":{"<path>":7},"pills":{"<path>":["<key>"]},"ticks":["read before bed"]} how they slept or feel, from CHECK-IN: the index 0 to 4 of the word that fits, or in "scores" the figure out of ten they gave, as they said it (for stress.calm: how stressed); "ticks" = a few of their own words for what no question has, 4 at most. One card for sleep, one for each other subject.
+- {"type":"checkin","sliders":{"<path>":0},"scores":{"<path>":7},"pills":{"<path>":["<key>"]},"ticks":["read before bed"],"night":{"bed":"05:00","wake":"09:30"}} how they slept or feel, from CHECK-IN: the index 0 to 4 of the word that fits, or in "scores" the figure out of ten they gave, as they said it (for stress.calm: how stressed); "ticks" = a few of their own words for what no question has, 4 at most; "night" = the hour they went to bed or fell asleep and the hour they woke or got up, 24 hours, only the one or two they said ("minutes" when they said how long), never worked out. One card for sleep, one for each other subject.
 - {"type":"supplement","ids":["<id>"]} · {"type":"action","ids":["<id>"]}
 - {"type":"note","words":"a few words"} something else they did or that happened, such as a shower or a visit
 Times in 24 hours. Only values they gave; "this morning" without an hour → "part":"morning|midday|afternoon|evening". "my usual breakfast", "my supplements" → "usual":true.
@@ -62,11 +63,11 @@ type Pills = { path: string; keys: string[] }
 /** One card for each subject: sleep on its own, with what was ticked. */
 export function bySubject(act: Act): Act[] {
   if (act.type !== "checkin" || act.ref) return [act]
-  const sliders = act.sliders as Slider[] ?? [], pills = act.pills as Pills[] ?? [], subjects = SUBJECTS.filter((x) => [...sliders, ...pills].some((s) => subjectOf(s.path) === x)), ticks = act.ticks as string[] | undefined
+  const sliders = act.sliders as Slider[] ?? [], pills = act.pills as Pills[] ?? [], subjects = SUBJECTS.filter((x) => (x === "sleep" && act.night) || [...sliders, ...pills].some((s) => subjectOf(s.path) === x)), ticks = act.ticks as string[] | undefined
   // Ticks alone are about the night when nothing else was said: that is what the ticks are for.
   if (subjects.length === 0) return ticks ? [{ ...act, about: "sleep", sliders: [], pills: [] }] : []
   const home = subjects.includes("sleep") ? "sleep" : subjects[0]
-  return subjects.map((about) => ({ ...act, about, sliders: sliders.filter((s) => subjectOf(s.path) === about), pills: pills.filter((p) => subjectOf(p.path) === about), ticks: about === home ? ticks : undefined }))
+  return subjects.map((about) => ({ ...act, about, sliders: sliders.filter((s) => subjectOf(s.path) === about), pills: pills.filter((p) => subjectOf(p.path) === about), ticks: about === home ? ticks : undefined, night: about === "sleep" ? act.night : undefined }))
     .map((a) => Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)) as Act)
 }
 
@@ -80,6 +81,8 @@ export function onCard(card: Card, now: Act): Act {
     out.pills = join(before.pills as Pills[] ?? [], now.pills as Pills[] ?? [])
     const ticks = [...new Set([...(before.ticks as string[] ?? []), ...(now.ticks as string[] ?? [])])].slice(0, 4)
     if (ticks.length > 0) out.ticks = ticks
+    const night = onNight(before.night as Night | undefined, now.night as Night | undefined)
+    if (night) out.night = night
     if (before.about) out.about = before.about
   }
   if (now.type === "supplement" || now.type === "action") out.ids = [...new Set([...(before.ids as string[] ?? []), ...(now.ids as string[] ?? [])])]

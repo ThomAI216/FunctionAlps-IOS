@@ -295,6 +295,16 @@ struct TrackActivityItem: Sendable, Hashable {
     let kind: Kind
     /// The action key, or `day` for the video / read.
     let itemKey: String
+    /// When it was done. Never part of what the item is: a tick is the same tick whenever it was given.
+    var at: Date? = nil
+
+    static func == (a: TrackActivityItem, b: TrackActivityItem) -> Bool { a.day == b.day && a.kind == b.kind && a.itemKey == b.itemKey }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(day)
+        hasher.combine(kind)
+        hasher.combine(itemKey)
+    }
 }
 
 /// The write for one questionnaire: answers saved as they are, or submitted (frozen) with them.

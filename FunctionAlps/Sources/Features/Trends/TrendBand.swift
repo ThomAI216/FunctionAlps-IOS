@@ -64,7 +64,7 @@ struct TrendBand: View {
     private var average: some View {
         if let text = line.average.map(line.averageText) {
             Text(String(localized: "trends.average.only", defaultValue: "Average \(text)"))
-                .font(FATypography.sans(13, relativeTo: .subheadline)).monospacedDigit()
+                .font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit()
                 .foregroundStyle(ground.muted)
                 .contentTransition(.numericText())
                 .lineLimit(1).minimumScaleFactor(0.75)
@@ -73,7 +73,7 @@ struct TrendBand: View {
     }
 
     private func curve(opened: Bool) -> some View {
-        TrendLineChart(line: line, kind: kind, height: opened ? TrendStack.curve(line) : TrendsTop.curve, top: opened ? TrendStack.over : 30,
+        TrendLineChart(line: line, kind: kind, height: opened ? TrendStack.curve : TrendsTop.curve, top: opened ? TrendStack.over(line) : 30,
                        dated: false, low: opened)
             .background(alignment: .top) { if !opened { tide } }
             .allowsHitTesting(false)

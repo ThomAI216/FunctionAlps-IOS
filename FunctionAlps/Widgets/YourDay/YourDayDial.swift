@@ -52,25 +52,39 @@ struct YourDayDial: View {
     }
 
     private func look(_ at: Int, _ index: Int) -> Look {
-        let passed = YourDayNow.span(day.wake, minute), place = YourDayNow.span(day.wake, at)
+        let along = YourDayNow.span(day.wake, minute), place = YourDayNow.span(day.wake, at)
         let whole = YourDayNow.span(day.wake, day.bed)
-        let asleep = passed >= whole
-        if place >= whole {
+        let asleep = along >= whole
+        // Before waking the whole day is still ahead; from bed on all of it is gone.
+        let passed = !asleep ? along : (YourDayNow.span(minute, day.wake) < YourDayNow.span(day.bed, minute) ? 0 : whole)
+        // Last night where it really was; without it, the usual one from bed to waking.
+        let part: NightRing.Part? = day.night.map { $0.at(minute).part(at: at + Self.step / 2) } ?? (place >= whole ? .asleep : nil)
+        if part == .tonight {
+            return Look(color: tint(0xC3A6FF), length: 0.075, alpha: 0.55)
+        }
+        if part == .asleep {
             // The night breathes: its bars stand a little differently at each entry.
             let wave: Double = 0.18 + 0.06 * sin(Double(index) * 0.62 + Double(minute) / 15 * 0.8)
-            let gone = asleep && place < passed
+            let gone = asleep && place < along
             return Look(color: tint(0xC3A6FF), length: wave, alpha: gone ? 0.7 : 1)
         }
-        let stop = day.stops.first { YourDayNow.span($0.minute - 7, at) < max(30, $0.length) }
-        if let stop {
-            let light = asleep ? YourDayNow.Light.past : YourDayNow.light(minute: stop.minute, length: stop.length, now: minute, wake: day.wake)
-            if light == .past, stop.done != true { return Look(color: tint(0xC9D1CC), length: 0.17, alpha: 0.5) }
-            return Look(color: tint(color(stop.kind)), length: 0.29, alpha: 1)
+        if let stop = day.stops.first(where: { YourDayNow.span($0.minute - 7, at) < max(30, $0.length) && light($0, asleep, passed) != nil }), let light = light(stop, asleep, passed) {
+            if light == .past { return Look(color: tint(0xC9D1CC), length: 0.17, alpha: 0.5) }
+            // What is still to come stands there softer than what happened.
+            return Look(color: tint(color(stop.kind)), length: 0.29, alpha: light == .ahead ? 0.62 : 1)
         }
-        let past = asleep || place < passed
+        let past = place < passed || part == .lived
         if past { return Look(color: tint(0xC9D1CC), length: 0.075, alpha: 0.4) }
-        let along: Double = Double(place) / Double(max(1, whole))
-        return Look(color: green(along), length: 0.115 + 0.02 * sin(Double(index) * 0.9), alpha: plain ? 0.5 : 0.95)
+        let share: Double = Double(place) / Double(max(1, whole))
+        return Look(color: green(share), length: 0.115 + 0.02 * sin(Double(index) * 0.9), alpha: plain ? 0.5 : 0.95)
+    }
+
+    /// Nil: a meal whose hour is over without having been logged leaves nothing.
+    private func light(_ stop: YourDaySnapshot.Stop, _ asleep: Bool, _ passed: Int) -> YourDayNow.Light? {
+        if stop.done == true { return .now }
+        if asleep, passed == 0 { return .ahead }
+        let light = asleep ? YourDayNow.Light.past : YourDayNow.light(minute: stop.minute, length: stop.length, now: minute, wake: day.wake, open: stop.open)
+        return light == .past && stop.open != nil ? nil : light
     }
 
     /// From a morning lime to an evening sea green.
@@ -94,7 +108,9 @@ struct YourDayDial: View {
     private func dot(_ action: YourDaySnapshot.Action, _ context: inout GraphicsContext, _ center: Double, _ radius: Double, _ side: Double) {
         let grace = action.timed ? YourDayNow.grace : YourDayNow.looseGrace
         let late = YourDayNow.span(day.wake, minute) > YourDayNow.span(day.wake, action.minute) + grace
-        guard action.done || !late else { return }
+        // An hour that was slept through is no hour of this day.
+        let slept = YourDayNow.span(day.wake, action.minute) >= YourDayNow.span(day.wake, day.bed)
+        guard action.done || !(late || slept) else { return }
         let place = point(angle(Double(action.minute)), radius + side * 0.03, center)
         let half: Double = max(1.8, side * 0.013)
         let path = Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2))

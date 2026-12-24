@@ -21,13 +21,13 @@
   "baby_guinness": "whisky",
   "beer": "beer",
   "beer_free": "beer",
-  "black_tea": "green-tea",
+  "black_tea": "black-tea",
   "bloody_mary": "beer",
   "cafe_creme": "espresso",
   "caipirinha": "water",
   "cappuccino": "cappuccino",
   "cider": "beer",
-  "cocktail": "red-wine",
+  "cocktail": "spritz",
   "coconut_water": "water",
   "cola": "filter",
   "cola_zero": "filter",
@@ -51,16 +51,16 @@
   "iced_americano": "filter",
   "iced_coffee": "latte",
   "iced_latte": "latte",
-  "iced_tea": "green-tea",
+  "iced_tea": "black-tea",
   "instant_coffee": "filter",
   "juice_spritzer": "beer",
   "kamikaze": "whisky",
-  "kombucha": "green-tea",
+  "kombucha": "black-tea",
   "latte": "latte",
   "latte_macchiato": "latte",
   "lemon_drop": "whisky",
   "macchiato": "espresso",
-  "margarita": "water",
+  "margarita": "white-wine",
   "matcha": "green-tea",
   "matcha_latte": "green-tea",
   "mate": "green-tea",
@@ -76,7 +76,7 @@
   "pina_colada": "milk",
   "pisco_sour": "whisky",
   "red_wine": "red-wine",
-  "rose_wine": "red-wine",
+  "rose_wine": "white-wine",
   "rum": "whisky",
   "shandy": "beer",
   "shot": "whisky",
@@ -85,10 +85,10 @@
   "soft_drink": "water",
   "soy_drink": "milk",
   "sparkling_water": "water",
-  "sparkling_wine": "red-wine",
+  "sparkling_wine": "white-wine",
   "spirits": "whisky",
   "sports_drink": "water",
-  "spritz": "red-wine",
+  "spritz": "spritz",
   "syrup": "water",
   "tequila": "whisky",
   "tonic": "water",
@@ -98,64 +98,177 @@
   "water": "water",
   "whisky": "whisky",
   "whisky_sour": "whisky",
-  "white_wine": "red-wine",
-  "wine_spritzer": "water"
+  "white_wine": "white-wine",
+  "wine_spritzer": "white-wine"
  },
  "looks": {
   "beer": {
    "aspect": 0.8333333333333334,
-   "base": 0.804,
+   "base": 0.848,
    "ground": [
     "#4C3110",
     "#85601F",
     "#BE9748"
    ],
-   "half": 0.1112,
+   "half": 0.156,
    "handled": false,
-   "height": 250,
+   "height": 262,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-beer-0",
      "place": 0.0,
-     "surface": 0.5588
+     "surface": 0.7119
     },
     {
      "file": "drink-beer-1",
-     "place": 0.3333333333333333,
-     "surface": 0.4516
+     "place": 0.14285714285714285,
+     "surface": 0.6348
     },
     {
      "file": "drink-beer-2",
-     "place": 0.6666666666666666,
-     "surface": 0.3392
+     "place": 0.2857142857142857,
+     "surface": 0.5578
     },
     {
      "file": "drink-beer-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4807
+    },
+    {
+     "file": "drink-beer-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4036
+    },
+    {
+     "file": "drink-beer-5",
+     "place": 0.7142857142857143,
+     "surface": 0.3266
+    },
+    {
+     "file": "drink-beer-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2495
+    },
+    {
+     "file": "drink-beer-7",
      "place": 1.0,
-     "surface": 0.2051
+     "surface": 0.1725
     }
    ],
-   "top": 0.1572
+   "top": 0.152
+  },
+  "black-tea": {
+   "aspect": 0.8333333333333334,
+   "base": 0.6735,
+   "ground": [
+    "#4A2616",
+    "#7E4626",
+    "#B4794A"
+   ],
+   "half": 0.2513,
+   "handled": true,
+   "height": 158,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-black-tea-0",
+     "place": 0.0,
+     "surface": 0.5964
+    },
+    {
+     "file": "drink-black-tea-1",
+     "place": 0.14285714285714285,
+     "surface": 0.5617
+    },
+    {
+     "file": "drink-black-tea-2",
+     "place": 0.2857142857142857,
+     "surface": 0.527
+    },
+    {
+     "file": "drink-black-tea-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4922
+    },
+    {
+     "file": "drink-black-tea-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4575
+    },
+    {
+     "file": "drink-black-tea-5",
+     "place": 0.7142857142857143,
+     "surface": 0.4228
+    },
+    {
+     "file": "drink-black-tea-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3881
+    },
+    {
+     "file": "drink-black-tea-7",
+     "place": 1.0,
+     "surface": 0.3534
+    }
+   ],
+   "top": 0.3265
   },
   "cappuccino": {
    "aspect": 0.8333333333333334,
-   "base": 0.6231,
+   "base": 0.6574,
    "ground": [
     "#4A2C1E",
     "#835539",
     "#BA8B67"
    ],
-   "half": 0.1823,
+   "half": 0.2526,
    "handled": true,
-   "height": 164,
+   "height": 158,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-cappuccino-0",
-     "place": 0.6,
-     "surface": 0.4815
+     "place": 0.0,
+     "surface": 0.5525
+    },
+    {
+     "file": "drink-cappuccino-1",
+     "place": 0.14285714285714285,
+     "surface": 0.5262
+    },
+    {
+     "file": "drink-cappuccino-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5
+    },
+    {
+     "file": "drink-cappuccino-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4738
+    },
+    {
+     "file": "drink-cappuccino-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4475
+    },
+    {
+     "file": "drink-cappuccino-5",
+     "place": 0.7142857142857143,
+     "surface": 0.4213
+    },
+    {
+     "file": "drink-cappuccino-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3951
+    },
+    {
+     "file": "drink-cappuccino-7",
+     "place": 1.0,
+     "surface": 0.3688
     }
    ],
-   "top": 0.3398
+   "top": 0.3426
   },
   "espresso": {
    "aspect": 0.8333333333333334,
@@ -215,103 +328,319 @@
   },
   "filter": {
    "aspect": 0.8333333333333334,
-   "base": 0.7279,
+   "base": 0.7708,
    "ground": [
-    "#33190B",
-    "#5E3820",
-    "#946544"
+    "#38231A",
+    "#69442F",
+    "#A07554"
    ],
-   "half": 0.1645,
+   "half": 0.2284,
    "handled": true,
-   "height": 205,
+   "height": 200,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-filter-0",
-     "place": 0.6,
-     "surface": 0.481
+     "place": 0.0,
+     "surface": 0.6507
+    },
+    {
+     "file": "drink-filter-1",
+     "place": 0.14285714285714285,
+     "surface": 0.5949
+    },
+    {
+     "file": "drink-filter-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5392
+    },
+    {
+     "file": "drink-filter-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4835
+    },
+    {
+     "file": "drink-filter-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4277
+    },
+    {
+     "file": "drink-filter-5",
+     "place": 0.7142857142857143,
+     "surface": 0.372
+    },
+    {
+     "file": "drink-filter-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3163
+    },
+    {
+     "file": "drink-filter-7",
+     "place": 1.0,
+     "surface": 0.2605
     }
    ],
-   "top": 0.2341
+   "top": 0.2292
   },
   "green-tea": {
    "aspect": 0.8333333333333334,
-   "base": 0.6346,
+   "base": 0.6735,
    "ground": [
     "#26402A",
     "#4C6C40",
     "#86A068"
    ],
-   "half": 0.1823,
+   "half": 0.2513,
    "handled": true,
-   "height": 160,
+   "height": 158,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-green-tea-0",
-     "place": 0.6,
-     "surface": 0.4815
+     "place": 0.0,
+     "surface": 0.5964
+    },
+    {
+     "file": "drink-green-tea-1",
+     "place": 0.14285714285714285,
+     "surface": 0.5617
+    },
+    {
+     "file": "drink-green-tea-2",
+     "place": 0.2857142857142857,
+     "surface": 0.527
+    },
+    {
+     "file": "drink-green-tea-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4922
+    },
+    {
+     "file": "drink-green-tea-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4575
+    },
+    {
+     "file": "drink-green-tea-5",
+     "place": 0.7142857142857143,
+     "surface": 0.4228
+    },
+    {
+     "file": "drink-green-tea-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3881
+    },
+    {
+     "file": "drink-green-tea-7",
+     "place": 1.0,
+     "surface": 0.3534
     }
    ],
-   "top": 0.3283
+   "top": 0.3265
   },
   "latte": {
    "aspect": 0.8333333333333334,
-   "base": 0.8012,
+   "base": 0.7708,
    "ground": [
-    "#4A2C1E",
-    "#835539",
-    "#BA8B67"
+    "#4C3022",
+    "#875C41",
+    "#BE936F"
    ],
-   "half": 0.1823,
-   "handled": false,
-   "height": 222,
+   "half": 0.2284,
+   "handled": true,
+   "height": 200,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-latte-0",
-     "place": 0.6,
-     "surface": 0.4808
+     "place": 0.0,
+     "surface": 0.6507
+    },
+    {
+     "file": "drink-latte-1",
+     "place": 0.14285714285714285,
+     "surface": 0.5949
+    },
+    {
+     "file": "drink-latte-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5392
+    },
+    {
+     "file": "drink-latte-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4835
+    },
+    {
+     "file": "drink-latte-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4277
+    },
+    {
+     "file": "drink-latte-5",
+     "place": 0.7142857142857143,
+     "surface": 0.372
+    },
+    {
+     "file": "drink-latte-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3163
+    },
+    {
+     "file": "drink-latte-7",
+     "place": 1.0,
+     "surface": 0.2605
     }
    ],
-   "top": 0.1604
+   "top": 0.2292
   },
   "milk": {
    "aspect": 0.8333333333333334,
-   "base": 0.804,
+   "base": 0.8465,
    "ground": [
     "#363A5E",
     "#62688F",
     "#9BA1BF"
    ],
-   "half": 0.1823,
+   "half": 0.2601,
    "handled": false,
    "height": 232,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-milk-0",
-     "place": 0.6,
-     "surface": 0.4806
+     "place": 0.0,
+     "surface": 0.6975
+    },
+    {
+     "file": "drink-milk-1",
+     "place": 0.14285714285714285,
+     "surface": 0.6247
+    },
+    {
+     "file": "drink-milk-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5518
+    },
+    {
+     "file": "drink-milk-3",
+     "place": 0.42857142857142855,
+     "surface": 0.479
+    },
+    {
+     "file": "drink-milk-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4062
+    },
+    {
+     "file": "drink-milk-5",
+     "place": 0.7142857142857143,
+     "surface": 0.3333
+    },
+    {
+     "file": "drink-milk-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2605
+    },
+    {
+     "file": "drink-milk-7",
+     "place": 1.0,
+     "surface": 0.1877
     }
    ],
-   "top": 0.1572
+   "top": 0.1535
   },
   "red-wine": {
    "aspect": 0.8333333333333334,
-   "base": 0.804,
+   "base": 0.8465,
    "ground": [
     "#451A2A",
     "#7A3547",
     "#AF6B76"
    ],
-   "half": 0.1823,
+   "half": 0.1963,
    "handled": false,
    "height": 248,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-red-wine-0",
-     "place": 0.6,
-     "surface": 0.4806
+     "place": 0.0,
+     "surface": 0.5134
+    },
+    {
+     "file": "drink-red-wine-1",
+     "place": 0.14285714285714285,
+     "surface": 0.4667
+    },
+    {
+     "file": "drink-red-wine-2",
+     "place": 0.2857142857142857,
+     "surface": 0.4201
+    },
+    {
+     "file": "drink-red-wine-3",
+     "place": 0.42857142857142855,
+     "surface": 0.3734
+    },
+    {
+     "file": "drink-red-wine-4",
+     "place": 0.5714285714285714,
+     "surface": 0.3268
+    },
+    {
+     "file": "drink-red-wine-5",
+     "place": 0.7142857142857143,
+     "surface": 0.2802
+    },
+    {
+     "file": "drink-red-wine-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2335
+    },
+    {
+     "file": "drink-red-wine-7",
+     "place": 1.0,
+     "surface": 0.1869
     }
    ],
-   "top": 0.1572
+   "top": 0.1535
+  },
+  "spritz": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8805,
+   "ground": [
+    "#582318",
+    "#9A4A2E",
+    "#CF835A"
+   ],
+   "half": 0.2172,
+   "handled": false,
+   "height": 250,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-spritz-0",
+     "place": 0.0,
+     "surface": 0.5646
+    },
+    {
+     "file": "drink-spritz-1",
+     "place": 0.3333333333333333,
+     "surface": 0.4495
+    },
+    {
+     "file": "drink-spritz-2",
+     "place": 0.6666666666666666,
+     "surface": 0.3344
+    },
+    {
+     "file": "drink-spritz-3",
+     "place": 1.0,
+     "surface": 0.2193
+    }
+   ],
+   "top": 0.1874
   },
   "water": {
    "aspect": 0.8333333333333334,
@@ -371,23 +700,115 @@
   },
   "whisky": {
    "aspect": 0.8333333333333334,
-   "base": 0.7821,
+   "base": 0.7942,
    "ground": [
     "#46260F",
     "#7D4B21",
     "#B68049"
    ],
-   "half": 0.1823,
+   "half": 0.2806,
    "handled": false,
    "height": 186,
+   "opaque": false,
    "pictures": [
     {
      "file": "drink-whisky-0",
-     "place": 0.6,
-     "surface": 0.4812
+     "place": 0.0,
+     "surface": 0.6546
+    },
+    {
+     "file": "drink-whisky-1",
+     "place": 0.14285714285714285,
+     "surface": 0.6047
+    },
+    {
+     "file": "drink-whisky-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5548
+    },
+    {
+     "file": "drink-whisky-3",
+     "place": 0.42857142857142855,
+     "surface": 0.5049
+    },
+    {
+     "file": "drink-whisky-4",
+     "place": 0.5714285714285714,
+     "surface": 0.455
+    },
+    {
+     "file": "drink-whisky-5",
+     "place": 0.7142857142857143,
+     "surface": 0.4052
+    },
+    {
+     "file": "drink-whisky-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3553
+    },
+    {
+     "file": "drink-whisky-7",
+     "place": 1.0,
+     "surface": 0.3054
     }
    ],
-   "top": 0.1803
+   "top": 0.2724
+  },
+  "white-wine": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8465,
+   "ground": [
+    "#35432C",
+    "#66764A",
+    "#A2AE78"
+   ],
+   "half": 0.1963,
+   "handled": false,
+   "height": 248,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-white-wine-0",
+     "place": 0.0,
+     "surface": 0.5134
+    },
+    {
+     "file": "drink-white-wine-1",
+     "place": 0.14285714285714285,
+     "surface": 0.4667
+    },
+    {
+     "file": "drink-white-wine-2",
+     "place": 0.2857142857142857,
+     "surface": 0.4201
+    },
+    {
+     "file": "drink-white-wine-3",
+     "place": 0.42857142857142855,
+     "surface": 0.3734
+    },
+    {
+     "file": "drink-white-wine-4",
+     "place": 0.5714285714285714,
+     "surface": 0.3268
+    },
+    {
+     "file": "drink-white-wine-5",
+     "place": 0.7142857142857143,
+     "surface": 0.2802
+    },
+    {
+     "file": "drink-white-wine-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2335
+    },
+    {
+     "file": "drink-white-wine-7",
+     "place": 1.0,
+     "surface": 0.1869
+    }
+   ],
+   "top": 0.1535
   }
  }
 }

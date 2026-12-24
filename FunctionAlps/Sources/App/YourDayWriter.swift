@@ -11,8 +11,8 @@ enum YourDayWriter {
         let date = PlanLogic.dayKey(Date())
         let planned = YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
         dependencies.walks.setMeals(planned)
-        let day = planned.adding(dependencies.walks.walks)
-        guard let made = snapshot(day, actions: HomeRows.dots(dependencies), arts: arts(dependencies), plan: plan(dependencies, today: date), date: date) else { return }
+        let day = YourDay.live(dependencies, date: date, minute: HomeClock.minuteOfDay())
+        guard let made = snapshot(day, usual: planned, actions: HomeRows.dots(dependencies, day: day), arts: arts(dependencies), plan: plan(dependencies, today: date), date: date) else { return }
         guard made != YourDayStore.read() else { return }
         YourDayStore.write(made)
         WidgetCenter.shared.reloadTimelines(ofKind: "YourDay")
@@ -51,17 +51,23 @@ enum YourDayWriter {
     }
 
     /// Nil without a night: a day needs its two ends.
-    nonisolated static func snapshot(_ day: DialDay, actions: [DialAction], arts: [String: YourDaySnapshot.Art] = [:], plan: YourDaySnapshot.Plan? = nil, date: String) -> YourDaySnapshot? {
+    /// `usual`: the day as it was planned, for the next one.
+    nonisolated static func snapshot(_ day: DialDay, usual: DialDay? = nil, actions: [DialAction], arts: [String: YourDaySnapshot.Art] = [:], plan: YourDaySnapshot.Plan? = nil, date: String) -> YourDaySnapshot? {
         guard let wake = day.wake, let bed = day.bed, wake != bed else { return nil }
-        let stops: [YourDaySnapshot.Stop] = day.moments.compactMap { moment in
-            guard let drawn = Self.kind(moment.kind) else { return nil }
-            return YourDaySnapshot.Stop(kind: drawn, name: moment.title ?? DialWords.name(moment), minute: moment.start, length: moment.length, done: moment.counted ? true : nil,
-                                        art: DialIcons.symbol(moment) == "figure.walk" ? .walk : nil)
-        }
         let list: [YourDaySnapshot.Action] = actions.filter { !$0.name.isEmpty }.map { action in
             YourDaySnapshot.Action(id: action.id, name: action.name, minute: DialClock.wrap(Int((action.hour * 60).rounded())), timed: action.timed, done: action.done, art: arts[action.id])
         }
-        return YourDaySnapshot(date: date, wake: wake, bed: bed, stops: stops, actions: list, plan: plan)
+        var next: YourDaySnapshot.Usual?
+        if let usual, let up = usual.wake, let down = usual.bed, up != down { next = .init(wake: up, bed: down, stops: usual.moments.compactMap(stop)) }
+        var night = day.night
+        night?.reached = nil   // the widget has its own clock
+        return YourDaySnapshot(date: date, wake: wake, bed: bed, stops: day.moments.compactMap(stop), actions: list, plan: plan, night: night, usual: next)
+    }
+
+    nonisolated private static func stop(_ moment: DialDay.Moment) -> YourDaySnapshot.Stop? {
+        guard let drawn = kind(moment.kind) else { return nil }
+        return YourDaySnapshot.Stop(kind: drawn, name: moment.title ?? DialWords.name(moment), minute: moment.start, length: moment.length, done: moment.counted ? true : nil,
+                                    art: DialIcons.symbol(moment) == "figure.walk" ? .walk : nil, open: moment.kind == .meal && !moment.counted ? MealTruth.grace : nil)
     }
 
     nonisolated private static func kind(_ kind: DialKind) -> YourDaySnapshot.Kind? {

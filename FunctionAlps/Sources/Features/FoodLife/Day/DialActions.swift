@@ -9,6 +9,8 @@ struct DialAction: Identifiable, Equatable, Sendable {
     var name = ""
     /// False when the hour only comes from a part of the day: it is drawn there, but never said as a time.
     var timed = true
+    /// Still open, and the place it stands at has gone by: drawn fainter.
+    var late = false
 }
 
 enum DialDots {
@@ -35,11 +37,12 @@ enum DialDots {
             let place = DialMath.point(places[i], center: center, radius: radius + reach)
             let breath: Double = action.done ? 0 : 0.5 * sin(time * 1.6 + Double(i))
             let half = CGFloat(size + breath)
+            let light = action.late ? alpha * 0.45 : alpha
             let dot = Path(ellipseIn: CGRect(x: place.x - half, y: place.y - half, width: half * 2, height: half * 2))
             if action.done {
-                context.fill(dot, with: .color(color.opacity(alpha)))
+                context.fill(dot, with: .color(color.opacity(light)))
             } else {
-                context.stroke(dot, with: .color(color.opacity(alpha)), lineWidth: 1.7)
+                context.stroke(dot, with: .color(color.opacity(light)), lineWidth: 1.7)
             }
         }
     }

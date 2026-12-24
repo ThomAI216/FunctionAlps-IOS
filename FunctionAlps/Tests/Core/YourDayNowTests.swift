@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FunctionAlps
 
@@ -101,6 +102,29 @@ struct YourDayNowTests {
         let after = two.ticked([.init(row: "habit.a", done: true, day: "2026-12-23")])
         #expect(YourDayNow(after, at: 440).headRow?.id == "habit.b")
         #expect(two.ticked([.init(row: "habit.a", done: true, day: "2026-12-22")]) == two)
+    }
+
+    @Test("A meal nobody logged is out after its own time, one that was logged is never next")
+    func mealsAreTrue() {
+        let lunch = YourDaySnapshot.Stop(kind: .meal, name: "Lunch", minute: 750, length: 30, open: 45), eaten = YourDaySnapshot.Stop(kind: .meal, name: "Lunch", minute: 750, length: 30, done: true)
+        func day(_ stop: YourDaySnapshot.Stop) -> YourDaySnapshot { YourDaySnapshot(date: "2026-12-24", wake: 570, bed: 1410, stops: [stop], actions: []) }
+        #expect(YourDayNow(day(lunch), at: 795).headRow?.name == "Lunch")
+        #expect(YourDayNow(day(lunch), at: 796).head == .rest)
+        #expect(YourDayNow(day(eaten), at: 760).head == .rest)
+        #expect(YourDayNow.light(minute: 750, length: 30, now: 800, wake: 570, open: 45) == .past)
+    }
+
+    @Test("Tomorrow begins with the usual day: last night and what was eaten stay behind")
+    func usualTomorrow() throws {
+        var today = YourDaySnapshot(date: "2026-12-24", wake: 570, bed: 1410, stops: [.init(kind: .meal, name: "Snack", minute: 640, length: 15, done: true)], actions: [])
+        today.night = NightRing(start: 300, end: 570, bed: 1410)
+        today.usual = .init(wake: 420, bed: 1410, stops: day.stops)
+        let next = today.on("2026-12-25")
+        #expect(next.wake == 420 && next.night == nil && next.stops == day.stops)
+        #expect(try JSONDecoder().decode(YourDaySnapshot.self, from: JSONEncoder().encode(today)) == today)
+        // One written by the build before.
+        let old = Data(#"{"date":"2026-12-24","wake":420,"bed":1410,"stops":[{"kind":"meal","name":"Lunch","minute":750,"length":30}],"actions":[]}"#.utf8)
+        #expect(try JSONDecoder().decode(YourDaySnapshot.self, from: old).night == nil)
     }
 
     @Test("The picture changes every five minutes")

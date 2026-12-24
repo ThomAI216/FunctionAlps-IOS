@@ -12,8 +12,11 @@ struct DayNowTests {
         ], moments: [LifeMoment(kind: .journal, at: "21:30", minutes: 10)]))
     }
 
-    private func now(_ hour: Int, _ minute: Int = 0, rows: [HomeActionRow] = []) -> DayNow {
-        DayNow.pick(day: day, minute: hour * 60 + minute, rows: rows)
+    /// `eaten`: minutes after midnight of the meals that were logged.
+    private func now(_ hour: Int, _ minute: Int = 0, eaten: [Int] = [], digests: Int? = nil, rows: [HomeActionRow] = []) -> DayNow {
+        let at = hour * 60 + minute
+        let facts = DayFacts(meals: eaten.map { DayFacts.Meal(id: String($0), slot: nil, minute: $0, digests: digests) })
+        return DayNow.pick(day: LiveDay.day(day, facts: facts, now: at), minute: at, rows: rows)
     }
 
     private func row(_ look: HomeActionLook, at clock: Int?, done: Bool = false) -> HomeActionRow {
@@ -30,10 +33,10 @@ struct DayNowTests {
     }
 
     @Test func aThingGoingOnOrSoonWins() {
-        #expect(now(12, 40).moment == .meal)
+        #expect(now(12, 40, eaten: [750]).moment == .meal)
         #expect(now(13, 20).moment == .walk)
         #expect(now(13, 20).art == .mind)
-        #expect(now(12, 40).art == .cloud)
+        #expect(now(12, 40, eaten: [750]).art == .cloud)
         let soon = now(17, 20)
         #expect(soon.moment == .sport)
         #expect(soon.art == .move)
@@ -41,11 +44,28 @@ struct DayNowTests {
         #expect(now(21, 35).art == .mind)
     }
 
-    @Test func digestingOnlyAfterAMealWhenNothingIsDue() {
-        #expect(now(9).moment == .digesting)
-        #expect(now(14).moment == .digesting)
-        #expect(now(15).moment == .work)
-        #expect(now(15).art == .deep)
+    @Test func digestingOnlyAfterAMealThatWasLogged() {
+        #expect(now(9, eaten: [450]).moment == .digesting)
+        #expect(now(14, eaten: [750]).moment == .digesting)
+        // Nothing logged: the quiet drawing of the hour, never the sign of digestion.
+        #expect(now(9).moment == .work)
+        #expect(now(14).moment == .work)
+        #expect(now(14).art == .deep)
+    }
+
+    @Test func digestionLastsAsLongAsThisMealDoes() {
+        #expect(now(15, 30, eaten: [750]).moment == .digesting)
+        #expect(now(16, 1, eaten: [750]).moment == .work)
+        #expect(now(14, 30, eaten: [750], digests: 100).moment == .work)
+        // A black coffee logged as a meal is no meal and nothing to digest.
+        #expect(now(12, 40, eaten: [750], digests: 0).moment == .work)
+    }
+
+    @Test func aMealNobodyLoggedIsAnnouncedAndNeverSaidToHappen() {
+        #expect(now(12, 10).moment == .meal)
+        #expect(now(12, 10).line.contains("20"))
+        #expect(now(12, 30).moment == .work)
+        #expect(now(12, 40).moment == .work)
     }
 
     @Test func orbisLineBreaksAfterItsFirstSentence() {

@@ -285,6 +285,13 @@ final class OrbiModel {
         if dependencies.auth.currentUserId == log.userId { shelf.write(log) }
     }
 
+    /// The hours these words told are in the check-in now.
+    func keepsNight(_ ref: String) {
+        guard let id = logged[ref] else { return }
+        log.keepsNight(true, for: id)
+        relog(id)
+    }
+
     /// "Clear all" on the history page.
     func clearLog() {
         log.clear()

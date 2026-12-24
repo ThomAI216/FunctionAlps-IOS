@@ -54,7 +54,7 @@ enum DialWords {
 
     static func name(_ moment: DialDay.Moment) -> String {
         if let slot = moment.slot { return DayWords.meal(slot) }
-        if let title = moment.title { return DayWords.byPractice(title) }
+        if let title = moment.title { return moment.own ? title : DayWords.byPractice(title) }
         if let sport = moment.sport { return DayWords.sport(sport) }
         if let small = moment.small { return DayWords.moment(small) }
         return kind(moment.kind)
@@ -64,21 +64,29 @@ enum DialWords {
 
     static func summary(_ day: DialDay) -> String {
         var lines: [String] = [String(localized: "life.dial.a11y.title", defaultValue: "The day as a 24 hour circle.")]
-        if let bed = day.bed, let wake = day.wake {
-            lines.append(String(localized: "life.dial.a11y.sleep", defaultValue: "Asleep from \(DialClock.text(bed)) to \(DialClock.text(wake))."))
+        if let from = day.asleepFrom, let wake = day.wake {
+            lines.append(String(localized: "life.dial.a11y.sleep", defaultValue: "Asleep from \(DialClock.text(from)) to \(DialClock.text(wake))."))
+        }
+        if let night = day.night {
+            lines.append(String(localized: "life.dial.a11y.tonight", defaultValue: "Bed tonight at \(DialClock.text(night.bed))."))
         }
         if let start = day.workStart, let end = day.workEnd {
             lines.append(String(localized: "life.dial.a11y.work", defaultValue: "Work from \(DialClock.text(start)) to \(DialClock.text(end))."))
         }
-        let meals = day.moments.filter { $0.kind == .meal }.map { DialClock.text($0.start) }
-        if !meals.isEmpty {
-            lines.append(String(localized: "life.dial.a11y.meals", defaultValue: "Meals at \(meals.formatted(.list(type: .and)))."))
+        let meals = day.moments.filter { $0.kind == .meal }
+        func times(_ list: [DialDay.Moment]) -> String { list.map { DialClock.text($0.start) }.formatted(.list(type: .and)) }
+        if day.live {
+            let eaten = meals.filter(\.counted), coming = meals.filter { !$0.counted }
+            if !eaten.isEmpty { lines.append(String(localized: "food.day.a11y.eaten", defaultValue: "Eaten: \(times(eaten)).")) }
+            if !coming.isEmpty { lines.append(String(localized: "food.day.a11y.coming", defaultValue: "Still to come: \(times(coming)).")) }
+        } else if !meals.isEmpty {
+            lines.append(String(localized: "life.dial.a11y.meals", defaultValue: "Meals at \(times(meals))."))
         }
-        let breaks = day.moments.filter { $0.small == .move }.map { DialClock.text($0.start) }
+        let breaks = day.moments.filter { $0.small == .move && !$0.passed }.map { DialClock.text($0.start) }
         if !breaks.isEmpty {
             lines.append(String(localized: "life.dial.a11y.breaks", defaultValue: "Movement breaks at \(breaks.formatted(.list(type: .and)))."))
         }
-        for one in day.moments where one.kind != .meal && one.small != .move {
+        for one in day.moments where one.kind != .meal && one.small != .move && !one.passed {
             lines.append(String(localized: "life.dial.a11y.training", defaultValue: "\(name(one)) at \(DialClock.text(one.start)), \(duration(one.minutes ?? one.length))."))
         }
         return lines.joined(separator: " ")

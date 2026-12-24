@@ -70,6 +70,13 @@ final class TrackService {
         return activity.contains(TrackActivityItem(day: day, kind: .action, itemKey: action.key))
     }
 
+    /// When it was ticked, in minutes after midnight; nil when it was not ticked today, or when nobody knows.
+    func doneMinute(_ action: TrackAction, now: Date = Date(), calendar: Calendar = .current) -> Int? {
+        guard let day = status?.day, let index = activity.firstIndex(of: TrackActivityItem(day: day, kind: .action, itemKey: action.key)),
+              let at = activity[index].at, calendar.isDate(at, inSameDayAs: now) else { return nil }
+        return DrinkLogic.minute(of: at, calendar: calendar)
+    }
+
     // MARK: - Reads
 
     /// Once per foreground: start the clock (idempotent server-side), then read everything. Overlapping calls
@@ -174,7 +181,7 @@ final class TrackService {
     /// not have (yet) is not a refusal: the tick stays on this phone for the session.
     func toggle(_ action: TrackAction) async {
         guard let day = status?.day, let patientId else { return }
-        let item = TrackActivityItem(day: day, kind: .action, itemKey: action.key)
+        let item = TrackActivityItem(day: day, kind: .action, itemKey: action.key, at: Date())
         if activity.contains(item) {
             activity.remove(item)
             do {

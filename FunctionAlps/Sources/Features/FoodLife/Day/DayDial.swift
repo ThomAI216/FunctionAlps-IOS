@@ -283,7 +283,7 @@ struct DayDial: View {
             return holds ? 1 : DialMark.dimmed
         }
         if !lit.isEmpty { return lit.contains(icon.kind) ? 0.92 : DialMark.dimmed }
-        return 0.92
+        return icon.ahead ? DialMark.ahead : 0.92
     }
 
     private func knob(_ handle: DialHandle) -> some View {

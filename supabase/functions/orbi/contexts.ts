@@ -7,6 +7,7 @@ import { must } from "../food-day/member.ts"
 import { within } from "../nutrition-coach/cards.ts"
 import { clockOf, dayOf, num } from "../nutrition-coach/food.ts"
 import { isObject, type Raw } from "./input.ts"
+import type { Night } from "./night.ts"
 import { type Done, type Habit, habitText, learn, type Logs, readHabits } from "./habits.ts"
 import { KINDS, LASTS, type NewNote, type Note, type Scope, SCOPES } from "./notes.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
@@ -23,8 +24,8 @@ export type Tally = {
   coffee?: [days: number, cups: number]; last_coffee?: Mean
   moved?: [days: number, minutes: number]; actions?: [days: number, count: number]; supplements?: number
 }
-/** A day also keeps what the questions need: the last hours, and an action left aside. */
-export type DayFacts = Tally & { missed?: { name: string; days: number } }
+/** A day also keeps what the questions need: the last hours, an action left aside, and the hours of the night as they TOLD them. The check-in's own columns are not read for it: a watch may have filled them. */
+export type DayFacts = Tally & { missed?: { name: string; days: number }; night?: Night }
 export type Context = { scope: Scope | "habits"; from: string; facts: Raw; notes: Note[] }
 
 export const GENERAL = "1970-01-01"
@@ -157,6 +158,8 @@ export class Knowledge {
     const set = (scope: Context["scope"], from: string, facts: Tally | Raw) => put.set(`${scope} ${from}`, { scope, from, facts })
     for (const [date, facts] of days) if (date > addDays(today, -DAYS_KEPT)) set("day", date, facts)
     if (!days.has(today)) set("day", today, { days: 0 })
+    // Told, not counted: it stays.
+    for (const c of this.all) { const day = c.scope === "day" ? put.get(`day ${c.from}`) : undefined; if (day && isObject(c.facts.night)) day.facts = { ...day.facts, night: c.facts.night } }
     const weeks = new Map<string, Tally>()
     for (let i = 0; i < WEEKS; i++) {
       const week = addDays(first, 7 * i), own = [...days].filter(([d]) => monday(d) === week).map(([, t]) => t)
@@ -169,10 +172,20 @@ export class Knowledge {
       if (whole || !months.has(month)) { months.set(month, sum([...weeks].filter(([w]) => monthOf(w) === month).map(([, t]) => t))); set("month", month, months.get(month)!) }
     }
     set("general", GENERAL, sum([...months.values()]))
-    set("habits", GENERAL, { list: learn(habitLogs(read, this.reads.timeZone, today), life?.saved ? life.life : null, today, isObject(off) ? off : {}), ...(isObject(off) ? { off } : {}) })
+    set("habits", GENERAL, { list: learn({ ...habitLogs(read, this.reads.timeZone, today), nights: this.nights }, life?.saved ? life.life : null, today, isObject(off) ? off : {}), ...(isObject(off) ? { off } : {}) })
     const fresh = [...put.values()]
     this.all = [...fresh.map((f) => ({ scope: f.scope, from: f.from, facts: f.facts as Raw, notes: this.of(f.scope, f.from)?.notes ?? [] })), ...this.all.filter((c) => !put.has(`${c.scope} ${c.from}`))]
     await this.write("facts", this.reads.db.rpc("member_orbi_facts_put", { p_rows: fresh.map((f) => ({ scope: f.scope, period_start: f.from, facts: f.facts })) }))
+  }
+
+  private get nights(): { day: string; bed?: string; wake?: string }[] {
+    return this.all.filter((c) => c.scope === "day" && isObject(c.facts.night)).map((c) => ({ day: c.from, ...(c.facts.night as Night) }))
+  }
+  /** The hours of a night they just told, kept with its day: for the questions, the package and the habit. */
+  async tellNight(night: Night, day: string): Promise<void> {
+    const old = this.of("day", day), facts = { days: 0, ...(old?.facts ?? {}), night }
+    this.all = [{ scope: "day", from: day, facts, notes: old?.notes ?? [] }, ...this.all.filter((c) => c !== old)]
+    await this.write("night", this.reads.db.rpc("member_orbi_facts_put", { p_rows: [{ scope: "day", period_start: day, facts }] }))
   }
 
   get habits(): Habit[] { return readHabits(this.of("habits", GENERAL)?.facts, this.reads.now.date) }
@@ -196,7 +209,8 @@ export class Knowledge {
   /** The figures of the day before, for the questions: a night is about the evening before it. */
   before(): Raw {
     const facts = this.of("day", addDays(this.reads.now.date, -1))?.facts as Tally | undefined
-    return { ...(facts?.last_coffee ? { last_coffee: clockFrom(facts.last_coffee) } : {}), ...(facts?.dinner ? { last_meal: clockFrom(facts.dinner) } : {}) }
+    const night = this.of("day", this.reads.now.date)?.facts.night as Night | undefined
+    return { ...(night?.bed ? { bed: night.bed } : {}), ...(facts?.last_coffee ? { last_coffee: clockFrom(facts.last_coffee) } : {}), ...(facts?.dinner ? { last_meal: clockFrom(facts.dinner) } : {}) }
   }
   get missed(): string | null { const m = this.of("day", this.reads.now.date)?.facts.missed; return isObject(m) ? label(m.name) || null : null }
 }
@@ -220,6 +234,8 @@ const SAY = {
 /** Plain statements with their number and how many days, in his language. */
 export function sentences(facts: Raw, lang: Speech): string[] {
   const t = facts as Partial<Tally>, out: string[] = [], add = (w: Words) => out.push(w[lang])
+  const night = facts.night as Night | undefined
+  if (night?.bed || night?.wake) add({ en: `To bed ${night.bed ?? "?"}, up ${night.wake ?? "?"}, as they said`, fr: `Coucher ${night.bed ?? "?"}, lever ${night.wake ?? "?"}`, de: `Ins Bett ${night.bed ?? "?"}, auf ${night.wake ?? "?"}`, it: `A letto ${night.bed ?? "?"}, sveglia ${night.wake ?? "?"}` })
   for (const [key] of ASKED) { const s = t[key]; if (s?.[0]) out.push(`${NAMES[key][lang]}${lang === "fr" ? " " : ""}: ${SAY.share(s)[lang]}`) }
   if (t.meals?.[0]) {
     const [n, count] = t.meals, d = SAY.days(n), b = t.breakfast ?? 0, at = t.dinner?.[0] ? clockFrom(t.dinner) : null

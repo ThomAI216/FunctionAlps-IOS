@@ -106,6 +106,39 @@ struct OrbiLiveTests {
         #expect(telling.part == OrbiTelling.most)
     }
 
+    @Test("The hours of a night: over midnight and after it, corrected one by one, moved by quarters, back as they came")
+    func night() throws {
+        var talk = OrbiConversation()
+        talk.heard(try reply(#"{"mode":"live","acts":[{"type":"checkin","about":"sleep","day":"today","sliders":[],"pills":[],"night":{"bed":"05:00","wake":"09:30"}}]}"#), preview: preview)
+        let night = try #require(talk.live[0].act.night)
+        #expect(night == OrbiNight(bed: "05:00", wake: "09:30") && night.length == 270 && OrbiNight(bed: "23:30", wake: "07:00").length == 450)
+        #expect(night.merging(OrbiNight(wake: "10:00")) == OrbiNight(bed: "05:00", wake: "10:00") && OrbiNight(bed: "05:00").length == nil)
+        // A length they said stands until an hour is moved.
+        let said = OrbiNight(bed: "23:00", wake: "07:00", minutes: 360)
+        #expect(said.length == 360 && said.moved(wake: "07:15").length == 495 && said.merging(OrbiNight(bed: "22:00")).minutes == nil)
+        #expect(OrbiNight.step("09:30", 15) == "09:45" && OrbiNight.step("23:50", 15) == "00:00" && OrbiNight.step("00:00", -15) == "23:45" && OrbiNight.step("06:20", -15) == "06:15" && OrbiNight.step("06:20", 15) == "06:30")
+        #expect(OrbiNight(wake: "09:30").start(bed: true) == "01:30" && OrbiNight(bed: "05:00").start(bed: false) == "13:00")
+        // Into the check-in: what they did not tell keeps what stood there.
+        let kept = SleepSpecials(bedTime: "23:10", wakeTime: "06:40", durationMin: 450, latency: "lt_15")
+        #expect(night.into(kept) == SleepSpecials(bedTime: "05:00", wakeTime: "09:30", durationMin: 270, latency: "lt_15"))
+        #expect(OrbiNight(wake: "07:10").into(kept).durationMin == 480 && OrbiNight(bed: "23:00").into(SleepSpecials()).durationMin == nil)
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let wire = try #require(try JSONSerialization.jsonObject(with: encoder.encode(talk.cardsSoFar)) as? [[String: Any]])
+        #expect(((wire[0]["act"] as? [String: Any])?["night"] as? [String: Any])?["bed"] as? String == "05:00")
+    }
+
+    @Test("Words whose hours are in the check-in are not read again for the circle; a day kept before reads as before")
+    func told() throws {
+        var log = OrbiLog(userId: "u")
+        let entry = OrbiLog.Entry(id: UUID(), at: Date(), said: "I slept from 5 to 9:30")
+        log.add(entry, now: Date())
+        let before = String(decoding: try JSONEncoder().encode(log), as: UTF8.self)
+        #expect(log.entries[0].night == nil && !before.contains("night"))
+        log.keepsNight(true, for: entry.id)
+        #expect(try JSONDecoder().decode(OrbiLog.self, from: JSONEncoder().encode(log)).entries[0].night == true)
+    }
+
     @Test("What he looks at is said, and goes back as it came")
     func looking() throws {
         let reply = try reply(#"{"looking":{"text":"Looking at your last 30 days.","look":[{"round":1,"read":"compare","a":{"of":"signal","name":"rested"},"b":{"of":"drink","name":"coffee"},"from":"2026-11-24","to":"2026-12-24"}]},"language":"en"}"#)

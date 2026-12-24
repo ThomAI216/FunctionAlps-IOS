@@ -51,6 +51,24 @@ extension CheckinPageModel {
         }
     }
 
+    /// The hours they told. An end they did not name keeps what it had. Returns what stood there before.
+    func orbiNight(_ told: OrbiNight) -> SleepSpecials {
+        let before = sheet.night.specials
+        edit { $0.night.specials = told.into(before) }
+        return before
+    }
+
+    /// As it was, when nobody has changed it since.
+    func orbiNight(undo told: OrbiNight, before: SleepSpecials) {
+        let left = told.into(before), now = sheet.night.specials
+        guard now.bedTime == left.bedTime, now.wakeTime == left.wakeTime else { return }
+        edit { sheet in
+            sheet.night.specials.bedTime = before.bedTime
+            sheet.night.specials.wakeTime = before.wakeTime
+            sheet.night.specials.durationMin = before.durationMin
+        }
+    }
+
     /// Today's note, with a sentence added.
     func orbiNote(add words: String) {
         edit { $0.note = $0.note.isEmpty ? words : $0.note + "\n\n" + words }

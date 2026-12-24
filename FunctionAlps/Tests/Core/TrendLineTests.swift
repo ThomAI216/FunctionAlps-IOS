@@ -79,13 +79,20 @@ struct TrendLineTests {
         #expect(week.average.map(week.averageText) != fortnight.average.map(fortnight.averageText))
     }
 
-    @Test("An opened signal takes well under half of the 321 points it had, and its lowest day stands close to the floor")
-    func thin() {
-        let before: CGFloat = 321
+    @Test("An opened signal stands a little higher than the focus card, whatever its days, and far lower than the 321 points it had")
+    func openedHeight() {
         let lively = line([3, 5, 4, 9, 6, 7, 8]), quiet = line([7, 8, 7, 7, 8, 7, 7]), one = line([nil, nil, nil, nil, nil, nil, 6])
-        #expect(TrendStack.height(lively, lines: 2) < before * 0.46)
-        #expect(TrendStack.height(quiet, lines: 1) < before * 0.36)
-        #expect(TrendStack.height(one, lines: 2) < before * 0.36)
+        for line in [lively, quiet, one] {
+            for lines in 1...2 {
+                let height = TrendStack.height(line, lines: lines)
+                #expect(height > TrendStack.card + 10 && height < TrendStack.card * 1.25)
+            }
+            // The days' own room is what is left between the two.
+            let room = TrendStack.curve - TrendStack.over(line) - TrendStack.foot(line)
+            #expect(abs(room - TrendStack.lively * CGFloat(line.liveliness)) < 0.001)
+        }
+        // A quiet stretch stands in the middle, not on the floor.
+        #expect(TrendStack.foot(quiet) > TrendStack.foot(lively) && TrendStack.over(quiet) > TrendStack.over(lively))
         #expect(lively.share(3) == 0 && lively.share(9) == 1 && lively.liveliness == 1)
         #expect(quiet.liveliness == 0.25 && one.liveliness == 0 && one.share(6) == 0)
         #expect(line([60, 80], unit: .outOfHundred).liveliness == 0.5)
