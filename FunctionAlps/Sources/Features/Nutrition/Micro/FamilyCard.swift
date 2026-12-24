@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The words of the families: one plain line each for the card, and what heads the family's own page.
+/// The words of the families: what heads the family's own page, and how its figure is counted.
 enum FamilyWords {
     static func line(_ family: NutrientFamily) -> String? {
         switch family {
@@ -32,22 +32,29 @@ enum FamilyWords {
     }
 }
 
-/// One family of the day on its own colour, the whole card opening its page.
+/// One family of the day on its own colour, several of its members afloat behind the words, the whole card opening its page.
 struct FamilyCard: View {
     let family: NutrientFamily
     let name: String
     /// Nil while the day is read, or when it could not be.
     let digest: FamilyDigest?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The room the words take, so that what floats under them is faint. Nil until they have been set.
+    @State private var words: CGSize?
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 30, style: .continuous) }
+    private static let margin: CGFloat = 20
+    private static let head: CGFloat = 14
+    private static let arrow: CGFloat = 44
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 26, style: .continuous) }
 
     var body: some View {
         NavigationLink(value: Route.microGroup(family.pageKey)) {
-            content
-                .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 20)
+            texts
+                .padding(.leading, Self.margin).padding(.trailing, Self.arrow + 26).padding(.vertical, Self.head)
+                .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+                .overlay(alignment: .trailing) { arrow }
                 .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity, minHeight: 268, alignment: .topLeading)
-                .background(alignment: .topTrailing) { art }
+                .background { field }
                 .background { FuelGround(family.look) }
                 .clipShape(shape)
                 .contentShape(shape)
@@ -57,43 +64,46 @@ struct FamilyCard: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private var art: some View {
-        FamilyArt(family: family).frame(width: 172, height: 100).padding(14)
+    private var arrow: some View {
+        Image(systemName: "arrow.right").font(.system(size: 17, weight: .regular))
+            .frame(width: Self.arrow, height: Self.arrow)
+            .background(Color.white.opacity(0.18), in: Circle())
+            .padding(.trailing, 14)
+            .accessibilityHidden(true)
     }
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Color.clear.frame(height: 90)
-            Text(name).font(FATypography.display(32, relativeTo: .title)).multilineTextAlignment(.leading)
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(FATypography.display(27, relativeTo: .title2)).multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-            if let line = FamilyWords.line(family) {
-                Text(line).font(FATypography.sans(15.5, relativeTo: .subheadline)).lineSpacing(3).multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 300, alignment: .leading)
-            }
-            Spacer(minLength: 10)
-            foot
+            // Its line is kept while the day is read, so the card does not grow.
+            Text(figure).font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit().multilineTextAlignment(.leading)
+        }
+        .onGeometryChange(for: CGSize.self) { proxy in
+            CGSize(width: proxy.size.width.rounded(.up), height: proxy.size.height.rounded(.up))
+        } action: { size in
+            words = size
         }
     }
 
-    private var foot: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            figure
-            Spacer(minLength: 8)
-            Image(systemName: "arrow.right").font(.system(size: 17, weight: .regular))
-                .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.18), in: Circle())
-                .accessibilityHidden(true)
+    private var figure: String {
+        guard let digest else { return " " }
+        return digest.isEmpty ? MicroWords.noData : "\(digest.count) " + FamilyWords.countOf(digest)
+    }
+
+    @ViewBuilder private var field: some View {
+        if let words {
+            NutrientFieldView(cast: .card(family), look: family.look, words: { arrowPlace($0) }, faint: { wordsPlace($0, words) }, strength: 0.62, interval: 1.0 / 15.0)
         }
     }
 
-    @ViewBuilder private var figure: some View {
-        if let digest {
-            if digest.isEmpty {
-                Text(MicroWords.noData).font(.system(size: 24, weight: .light))
-            } else {
-                MicroNumber(value: "\(digest.count)", unit: FamilyWords.countOf(digest), size: 40, unitSize: 15)
-            }
-        }
+    private func arrowPlace(_ size: CGSize) -> [CGRect] {
+        [CGRect(x: size.width - Self.arrow - 18, y: (size.height - Self.arrow) / 2 - 3, width: Self.arrow + 18, height: Self.arrow + 6)]
+    }
+
+    /// With very large words, everything behind them is faint.
+    private func wordsPlace(_ size: CGSize, _ words: CGSize) -> [CGRect] {
+        if typeSize.isAccessibilitySize { return [CGRect(origin: .zero, size: size)] }
+        return [CGRect(x: 0, y: Self.head - 4, width: Self.margin + words.width + 6, height: words.height + 8)]
     }
 }
