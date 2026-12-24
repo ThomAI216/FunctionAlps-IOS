@@ -8,11 +8,13 @@ import UIKit
 /// selfie view. It displays frames; it stores none.
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
+    /// A photo's frame is filled to its edges instead (Orbi's camera).
+    var fills = false
 
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
         view.backgroundColor = .black
-        view.previewLayer.videoGravity = .resizeAspect
+        view.previewLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
         view.previewLayer.session = session
         return view
     }
