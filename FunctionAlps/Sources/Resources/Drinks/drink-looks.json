@@ -17,20 +17,20 @@
   "americano": "filter",
   "aperitif_wine": "red-wine",
   "apple_juice": "beer",
-  "b52": "whisky",
-  "baby_guinness": "whisky",
+  "b52": "shot-amber",
+  "baby_guinness": "shot-amber",
   "beer": "beer",
   "beer_free": "beer",
   "black_tea": "black-tea",
-  "bloody_mary": "beer",
+  "bloody_mary": "orange-juice",
   "cafe_creme": "espresso",
-  "caipirinha": "water",
+  "caipirinha": "mojito",
   "cappuccino": "cappuccino",
   "cider": "beer",
   "cocktail": "spritz",
   "coconut_water": "water",
-  "cola": "filter",
-  "cola_zero": "filter",
+  "cola": "cola",
+  "cola_zero": "cola",
   "cold_brew": "filter",
   "cortado": "latte",
   "cosmopolitan": "red-wine",
@@ -41,60 +41,60 @@
   "espresso_martini": "espresso",
   "filter_coffee": "filter",
   "flat_white": "cappuccino",
-  "fruit_juice": "beer",
-  "gin": "whisky",
-  "gin_tonic": "water",
+  "fruit_juice": "orange-juice",
+  "gin": "shot",
+  "gin_tonic": "mojito",
   "green_tea": "green-tea",
   "herbal_tea": "green-tea",
   "hot_chocolate": "cappuccino",
-  "hugo": "water",
+  "hugo": "mojito",
   "iced_americano": "filter",
   "iced_coffee": "latte",
   "iced_latte": "latte",
   "iced_tea": "black-tea",
   "instant_coffee": "filter",
   "juice_spritzer": "beer",
-  "kamikaze": "whisky",
+  "kamikaze": "shot",
   "kombucha": "black-tea",
   "latte": "latte",
   "latte_macchiato": "latte",
-  "lemon_drop": "whisky",
+  "lemon_drop": "shot",
   "macchiato": "espresso",
   "margarita": "white-wine",
   "matcha": "green-tea",
   "matcha_latte": "green-tea",
-  "mate": "green-tea",
+  "mate": "mate",
   "milk": "milk",
   "mocha": "cappuccino",
-  "mojito": "water",
-  "moscow_mule": "water",
+  "mojito": "mojito",
+  "moscow_mule": "mojito",
   "negroni": "whisky",
   "oat_drink": "milk",
   "old_fashioned": "whisky",
-  "orange_juice": "beer",
-  "orange_soda": "beer",
+  "orange_juice": "orange-juice",
+  "orange_soda": "orange-juice",
   "pina_colada": "milk",
   "pisco_sour": "whisky",
   "red_wine": "red-wine",
   "rose_wine": "white-wine",
-  "rum": "whisky",
+  "rum": "shot-amber",
   "shandy": "beer",
-  "shot": "whisky",
-  "shot_dark": "whisky",
+  "shot": "shot",
+  "shot_dark": "shot-amber",
   "smoothie": "milk",
   "soft_drink": "water",
   "soy_drink": "milk",
-  "sparkling_water": "water",
+  "sparkling_water": "sparkling",
   "sparkling_wine": "white-wine",
-  "spirits": "whisky",
+  "spirits": "shot",
   "sports_drink": "water",
   "spritz": "spritz",
   "syrup": "water",
-  "tequila": "whisky",
+  "tequila": "shot",
   "tonic": "water",
-  "vegetable_juice": "beer",
-  "virgin_mojito": "water",
-  "vodka": "whisky",
+  "vegetable_juice": "orange-juice",
+  "virgin_mojito": "mojito",
+  "vodka": "vodka",
   "water": "water",
   "whisky": "whisky",
   "whisky_sour": "whisky",
@@ -269,6 +269,62 @@
     }
    ],
    "top": 0.3426
+  },
+  "cola": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8465,
+   "ground": [
+    "#4A1A1A",
+    "#803530",
+    "#B86E5E"
+   ],
+   "half": 0.1888,
+   "handled": false,
+   "height": 256,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-cola-0",
+     "place": 0.0,
+     "surface": 0.7004
+    },
+    {
+     "file": "drink-cola-1",
+     "place": 0.14285714285714285,
+     "surface": 0.6258
+    },
+    {
+     "file": "drink-cola-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5512
+    },
+    {
+     "file": "drink-cola-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4766
+    },
+    {
+     "file": "drink-cola-4",
+     "place": 0.5714285714285714,
+     "surface": 0.402
+    },
+    {
+     "file": "drink-cola-5",
+     "place": 0.7142857142857143,
+     "surface": 0.3274
+    },
+    {
+     "file": "drink-cola-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2528
+    },
+    {
+     "file": "drink-cola-7",
+     "place": 1.0,
+     "surface": 0.1782
+    }
+   ],
+   "top": 0.1535
   },
   "espresso": {
    "aspect": 0.8333333333333334,
@@ -494,6 +550,27 @@
    ],
    "top": 0.2292
   },
+  "mate": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8256,
+   "ground": [
+    "#3A3A20",
+    "#6E6C3E",
+    "#A8A470"
+   ],
+   "half": 0.2362,
+   "handled": false,
+   "height": 190,
+   "opaque": true,
+   "pictures": [
+    {
+     "file": "drink-mate-0",
+     "place": 0.6,
+     "surface": 0.599
+    }
+   ],
+   "top": 0.3725
+  },
   "milk": {
    "aspect": 0.8333333333333334,
    "base": 0.8465,
@@ -544,6 +621,98 @@
     },
     {
      "file": "drink-milk-7",
+     "place": 1.0,
+     "surface": 0.1877
+    }
+   ],
+   "top": 0.1535
+  },
+  "mojito": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8821,
+   "ground": [
+    "#1D443A",
+    "#3F7560",
+    "#7DAA8E"
+   ],
+   "half": 0.166,
+   "handled": false,
+   "height": 262,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-mojito-0",
+     "place": 0.0,
+     "surface": 0.7368
+    },
+    {
+     "file": "drink-mojito-1",
+     "place": 0.3333333333333333,
+     "surface": 0.562
+    },
+    {
+     "file": "drink-mojito-2",
+     "place": 0.6666666666666666,
+     "surface": 0.3873
+    },
+    {
+     "file": "drink-mojito-3",
+     "place": 1.0,
+     "surface": 0.2125
+    }
+   ],
+   "top": 0.1861
+  },
+  "orange-juice": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8465,
+   "ground": [
+    "#5A2E10",
+    "#9A5A22",
+    "#D09450"
+   ],
+   "half": 0.2601,
+   "handled": false,
+   "height": 232,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-orange-juice-0",
+     "place": 0.0,
+     "surface": 0.6975
+    },
+    {
+     "file": "drink-orange-juice-1",
+     "place": 0.14285714285714285,
+     "surface": 0.6247
+    },
+    {
+     "file": "drink-orange-juice-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5518
+    },
+    {
+     "file": "drink-orange-juice-3",
+     "place": 0.42857142857142855,
+     "surface": 0.479
+    },
+    {
+     "file": "drink-orange-juice-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4062
+    },
+    {
+     "file": "drink-orange-juice-5",
+     "place": 0.7142857142857143,
+     "surface": 0.3333
+    },
+    {
+     "file": "drink-orange-juice-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2605
+    },
+    {
+     "file": "drink-orange-juice-7",
      "place": 1.0,
      "surface": 0.1877
     }
@@ -606,6 +775,174 @@
    ],
    "top": 0.1535
   },
+  "shot": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8049,
+   "ground": [
+    "#2B3340",
+    "#566274",
+    "#919DAC"
+   ],
+   "half": 0.2242,
+   "handled": false,
+   "height": 170,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-shot-0",
+     "place": 0.0,
+     "surface": 0.6033
+    },
+    {
+     "file": "drink-shot-1",
+     "place": 0.14285714285714285,
+     "surface": 0.5522
+    },
+    {
+     "file": "drink-shot-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5012
+    },
+    {
+     "file": "drink-shot-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4501
+    },
+    {
+     "file": "drink-shot-4",
+     "place": 0.5714285714285714,
+     "surface": 0.399
+    },
+    {
+     "file": "drink-shot-5",
+     "place": 0.7142857142857143,
+     "surface": 0.348
+    },
+    {
+     "file": "drink-shot-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2969
+    },
+    {
+     "file": "drink-shot-7",
+     "place": 1.0,
+     "surface": 0.2459
+    }
+   ],
+   "top": 0.1951
+  },
+  "shot-amber": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8049,
+   "ground": [
+    "#442A16",
+    "#7C532E",
+    "#B58A58"
+   ],
+   "half": 0.2242,
+   "handled": false,
+   "height": 170,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-shot-amber-0",
+     "place": 0.0,
+     "surface": 0.6033
+    },
+    {
+     "file": "drink-shot-amber-1",
+     "place": 0.14285714285714285,
+     "surface": 0.5522
+    },
+    {
+     "file": "drink-shot-amber-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5012
+    },
+    {
+     "file": "drink-shot-amber-3",
+     "place": 0.42857142857142855,
+     "surface": 0.4501
+    },
+    {
+     "file": "drink-shot-amber-4",
+     "place": 0.5714285714285714,
+     "surface": 0.399
+    },
+    {
+     "file": "drink-shot-amber-5",
+     "place": 0.7142857142857143,
+     "surface": 0.348
+    },
+    {
+     "file": "drink-shot-amber-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2969
+    },
+    {
+     "file": "drink-shot-amber-7",
+     "place": 1.0,
+     "surface": 0.2459
+    }
+   ],
+   "top": 0.1951
+  },
+  "sparkling": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8465,
+   "ground": [
+    "#173F58",
+    "#33718C",
+    "#6BA3B4"
+   ],
+   "half": 0.2601,
+   "handled": false,
+   "height": 232,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-sparkling-0",
+     "place": 0.0,
+     "surface": 0.6975
+    },
+    {
+     "file": "drink-sparkling-1",
+     "place": 0.14285714285714285,
+     "surface": 0.6247
+    },
+    {
+     "file": "drink-sparkling-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5518
+    },
+    {
+     "file": "drink-sparkling-3",
+     "place": 0.42857142857142855,
+     "surface": 0.479
+    },
+    {
+     "file": "drink-sparkling-4",
+     "place": 0.5714285714285714,
+     "surface": 0.4062
+    },
+    {
+     "file": "drink-sparkling-5",
+     "place": 0.7142857142857143,
+     "surface": 0.3333
+    },
+    {
+     "file": "drink-sparkling-6",
+     "place": 0.8571428571428571,
+     "surface": 0.2605
+    },
+    {
+     "file": "drink-sparkling-7",
+     "place": 1.0,
+     "surface": 0.1877
+    }
+   ],
+   "top": 0.1535
+  },
   "spritz": {
    "aspect": 0.8333333333333334,
    "base": 0.8805,
@@ -641,6 +978,62 @@
     }
    ],
    "top": 0.1874
+  },
+  "vodka": {
+   "aspect": 0.8333333333333334,
+   "base": 0.7942,
+   "ground": [
+    "#27343F",
+    "#506473",
+    "#8AA0AC"
+   ],
+   "half": 0.2806,
+   "handled": false,
+   "height": 186,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-vodka-0",
+     "place": 0.0,
+     "surface": 0.6546
+    },
+    {
+     "file": "drink-vodka-1",
+     "place": 0.14285714285714285,
+     "surface": 0.6047
+    },
+    {
+     "file": "drink-vodka-2",
+     "place": 0.2857142857142857,
+     "surface": 0.5548
+    },
+    {
+     "file": "drink-vodka-3",
+     "place": 0.42857142857142855,
+     "surface": 0.5049
+    },
+    {
+     "file": "drink-vodka-4",
+     "place": 0.5714285714285714,
+     "surface": 0.455
+    },
+    {
+     "file": "drink-vodka-5",
+     "place": 0.7142857142857143,
+     "surface": 0.4052
+    },
+    {
+     "file": "drink-vodka-6",
+     "place": 0.8571428571428571,
+     "surface": 0.3553
+    },
+    {
+     "file": "drink-vodka-7",
+     "place": 1.0,
+     "surface": 0.3054
+    }
+   ],
+   "top": 0.2724
   },
   "water": {
    "aspect": 0.8333333333333334,
