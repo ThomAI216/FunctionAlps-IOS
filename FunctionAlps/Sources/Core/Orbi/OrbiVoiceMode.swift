@@ -1,5 +1,19 @@
 import Foundation
 
+/// A call to Orbi, as his page sees it: from the middle button, or from a widget, which may come before the app is active (a cold start, the locked screen,
+/// Face ID). A change of any of these asks again.
+struct OrbiCall: Sendable, Equatable {
+    /// How many calls so far.
+    let count: Int
+    /// The app is in front: before that the microphone cannot open.
+    let active: Bool
+    /// The choice about Claude is settled, and his page is ready.
+    let open: Bool
+
+    /// Whether he listens now. A call that has to wait is not used up.
+    func listens(wanted: Bool, shown: Bool) -> Bool { wanted && shown && active && open }
+}
+
 /// The conversation by voice (owner, 2026-12-24: "an ambient voice mode; I don't want to click again and again on talking"): one tap starts it, then it goes on
 /// by itself until something rests it. Pure: `OrbiTalk` opens and closes the microphone as it says.
 struct OrbiVoiceMode: Sendable, Equatable {
@@ -26,14 +40,19 @@ struct OrbiVoiceMode: Sendable, Equatable {
         rest = nil
     }
 
+    /// Called by voice: he listens whatever rested him; over something that sounds, for one turn.
+    mutating func call() {
+        start()
+        over = holds.contains(.sound)
+    }
+
     /// On him, or on the microphone.
     mutating func tap() {
         if listens {
             if over { over = false } else { rest = .tap }
             return
         }
-        start()
-        over = holds.contains(.sound)
+        call()
     }
 
     mutating func silent() { if over { over = false } else { rest = .silence } }

@@ -31,7 +31,7 @@ final class OrbiTalk {
     /// The middle button, or "Tap and talk": from here it goes on by itself.
     func start() {
         if recorder { if !speech.busy { speech.toggle() }; return }
-        change { $0.start() }
+        change { $0.call() }
     }
 
     /// On him, or on the microphone: pauses, resumes; over something that sounds, one turn.

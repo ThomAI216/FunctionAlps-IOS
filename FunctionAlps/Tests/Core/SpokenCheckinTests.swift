@@ -256,6 +256,20 @@ struct LiveConversationTests {
         #expect(diary.turns.isEmpty && diary.silences == 1 && speech.live)
     }
 
+    @Test("The microphone is not there yet: once more, a moment later")
+    func early() async {
+        @MainActor final class Turn { var count = 0 }
+        let turn = Turn(), good = FakeListener()
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, turns: true, pace: 0.05, askMicrophone: { true }, findListener: {
+            await MainActor.run { turn.count += 1; return turn.count == 1 ? FakeListener(fails: true) : good }
+        })
+        var ends: [LiveSpeech.End] = []
+        speech.onEnd = { ends.append($0) }
+        speech.toggle()
+        await wait { speech.live }
+        #expect(speech.live && turn.count == 2 && ends.isEmpty && speech.error == nil)
+    }
+
     @Test("Paused in the middle of a sentence, the sentence goes; taken by a call, it says so")
     func ends() async {
         let first = FakeListener()
