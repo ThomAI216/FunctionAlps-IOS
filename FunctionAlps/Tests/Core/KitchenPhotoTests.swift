@@ -190,3 +190,17 @@ struct KitchenPhotoConsentTests {
         await #expect(throws: KitchenPhotoError.choiceRequired) { try await service.readRecipe([Data()]) }
     }
 }
+
+@Suite("Bold words in a legal text")
+struct LegalMarkdownRunsTests {
+    @Test func boldWordsLoseTheirStars() {
+        #expect(LegalMarkdown.runs("**What is sent.** The photo.") == [.init(text: "What is sent.", bold: true), .init(text: " The photo.", bold: false)])
+        #expect(LegalMarkdown.runs("Never **the photo**, only **the list**") == [
+            .init(text: "Never ", bold: false), .init(text: "the photo", bold: true), .init(text: ", only ", bold: false), .init(text: "the list", bold: true),
+        ])
+    }
+
+    @Test func aTextWithoutPairsStaysAsItIs() {
+        for text in ["No marks here.", "Two ** alone", "2 * 3 * 4", ""] { #expect(LegalMarkdown.runs(text) == [.init(text: text, bold: false)]) }
+    }
+}

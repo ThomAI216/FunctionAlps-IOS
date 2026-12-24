@@ -233,7 +233,7 @@ struct KitchenPhotoConsentView: View {
                 if let summary = row.summary {
                     Text(summary).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
                 }
-                LegalMarkdownView(markdown: row.bodyMd, hideTitle: true).frame(maxWidth: .infinity, alignment: .leading)
+                LegalMarkdownView(markdown: row.bodyMd, hideTitle: true, size: 15).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 16)
         }
@@ -258,7 +258,7 @@ struct KitchenPhotoConsentView: View {
         .disabled(busy)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 8)
-        .background(theme.sheetBottom)
+        .background(theme.sheetTop)
     }
 }
 

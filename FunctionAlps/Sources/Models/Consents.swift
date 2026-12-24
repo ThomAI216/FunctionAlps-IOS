@@ -154,6 +154,15 @@ enum LegalMarkdown {
         case bullets([String])
     }
 
+    struct Run: Sendable, Equatable { let text: String; let bold: Bool }
+
+    /// `**bold**` inside a line. A mark without its pair is shown as it was written.
+    static func runs(_ text: String) -> [Run] {
+        let parts = text.components(separatedBy: "**")
+        guard parts.count > 1, parts.count % 2 == 1 else { return [Run(text: text, bold: false)] }
+        return parts.enumerated().filter { !$0.element.isEmpty }.map { Run(text: $0.element, bold: $0.offset % 2 == 1) }
+    }
+
     static func parse(_ md: String) -> [Block] {
         var blocks: [Block] = []
         let chunks = md.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n\n")

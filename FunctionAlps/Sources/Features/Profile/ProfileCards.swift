@@ -225,10 +225,11 @@ struct SettingsRow: View {
     }
 }
 
-/// The closed markdown subset the legal documents use (`## h2`, `### h3`, `- bullet`, paragraphs).
+/// The closed markdown subset the legal documents use (`## h2`, `### h3`, `- bullet`, paragraphs, `**bold**` inside them).
 struct LegalMarkdownView: View {
     let markdown: String
     var hideTitle = false
+    var size: CGFloat = 13
 
     var body: some View {
         let blocks = LegalMarkdown.parse(markdown)
@@ -242,13 +243,13 @@ struct LegalMarkdownView: View {
                 case .h3(let text):
                     Text(text).font(FATypography.sans(13, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).padding(.top, 14).padding(.bottom, 6)
                 case .paragraph(let text):
-                    Text(text).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).lineSpacing(5).padding(.bottom, 8)
+                    Text(words(text)).font(FATypography.sans(size, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).lineSpacing(5).padding(.bottom, 8)
                 case .bullets(let items):
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                             HStack(alignment: .top, spacing: 8) {
-                                Text("•").font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted)
-                                Text(item).font(FATypography.sans(13, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).lineSpacing(5)
+                                Text("•").font(FATypography.sans(size, relativeTo: .subheadline)).foregroundStyle(ProfilePalette.muted)
+                                Text(words(item)).font(FATypography.sans(size, relativeTo: .subheadline)).foregroundStyle(FAColor.ink).lineSpacing(5)
                             }
                         }
                     }
@@ -257,6 +258,14 @@ struct LegalMarkdownView: View {
             }
         }
         .textSelection(.enabled)
+    }
+
+    private func words(_ text: String) -> AttributedString {
+        LegalMarkdown.runs(text).reduce(into: AttributedString()) { line, run in
+            var piece = AttributedString(run.text)
+            if run.bold { piece.font = FATypography.sans(size, .bold, relativeTo: .subheadline) }
+            line += piece
+        }
     }
 }
 
