@@ -17,12 +17,12 @@
   "americano": "filter",
   "aperitif_wine": "red-wine",
   "apple_juice": "beer",
-  "b52": "shot-amber",
-  "baby_guinness": "shot-amber",
+  "b52": "b52",
+  "baby_guinness": "baby-guinness",
   "beer": "beer",
   "beer_free": "beer",
   "black_tea": "black-tea",
-  "bloody_mary": "orange-juice",
+  "bloody_mary": "bloody-mary",
   "cafe_creme": "espresso",
   "caipirinha": "caipirinha",
   "cappuccino": "cappuccino",
@@ -54,11 +54,11 @@
   "iced_tea": "iced-tea",
   "instant_coffee": "filter",
   "juice_spritzer": "beer",
-  "kamikaze": "shot",
+  "kamikaze": "kamikaze",
   "kombucha": "iced-tea",
   "latte": "latte",
   "latte_macchiato": "latte",
-  "lemon_drop": "shot",
+  "lemon_drop": "lemon-drop",
   "macchiato": "espresso",
   "margarita": "white-wine",
   "matcha": "green-tea",
@@ -102,6 +102,80 @@
   "wine_spritzer": "white-wine"
  },
  "looks": {
+  "b52": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8049,
+   "crown": 0.1302,
+   "ground": [
+    "#43301E",
+    "#7C6040",
+    "#B4966E"
+   ],
+   "half": 0.2242,
+   "handled": false,
+   "height": 170,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-b52-0",
+     "place": 0.0,
+     "surface": 0.6033
+    },
+    {
+     "file": "drink-b52-1",
+     "place": 0.3333333333333333,
+     "surface": 0.4841
+    },
+    {
+     "file": "drink-b52-2",
+     "place": 0.6666666666666666,
+     "surface": 0.365
+    },
+    {
+     "file": "drink-b52-3",
+     "place": 1.0,
+     "surface": 0.2459
+    }
+   ],
+   "top": 0.1951
+  },
+  "baby-guinness": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8049,
+   "crown": 0.1302,
+   "ground": [
+    "#33302E",
+    "#625C57",
+    "#9A928A"
+   ],
+   "half": 0.2242,
+   "handled": false,
+   "height": 170,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-baby-guinness-0",
+     "place": 0.0,
+     "surface": 0.5335
+    },
+    {
+     "file": "drink-baby-guinness-1",
+     "place": 0.3333333333333333,
+     "surface": 0.4376
+    },
+    {
+     "file": "drink-baby-guinness-2",
+     "place": 0.6666666666666666,
+     "surface": 0.3418
+    },
+    {
+     "file": "drink-baby-guinness-3",
+     "place": 1.0,
+     "surface": 0.2459
+    }
+   ],
+   "top": 0.1951
+  },
   "beer": {
    "aspect": 0.8333333333333334,
    "base": 0.848,
@@ -215,6 +289,43 @@
     }
    ],
    "top": 0.3265
+  },
+  "bloody-mary": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8821,
+   "crown": 0.082,
+   "ground": [
+    "#3E3A1E",
+    "#76703E",
+    "#AEA672"
+   ],
+   "half": 0.1345,
+   "handled": false,
+   "height": 256,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-bloody-mary-0",
+     "place": 0.0,
+     "surface": 0.7644
+    },
+    {
+     "file": "drink-bloody-mary-1",
+     "place": 0.3333333333333333,
+     "surface": 0.6228
+    },
+    {
+     "file": "drink-bloody-mary-2",
+     "place": 0.6666666666666666,
+     "surface": 0.4813
+    },
+    {
+     "file": "drink-bloody-mary-3",
+     "place": 1.0,
+     "surface": 0.3397
+    }
+   ],
+   "top": 0.3183
   },
   "caipirinha": {
    "aspect": 0.8333333333333334,
@@ -763,6 +874,43 @@
    ],
    "top": 0.1535
   },
+  "kamikaze": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8049,
+   "crown": 0.1302,
+   "ground": [
+    "#24423E",
+    "#4F7A70",
+    "#8CB0A2"
+   ],
+   "half": 0.2242,
+   "handled": false,
+   "height": 170,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-kamikaze-0",
+     "place": 0.0,
+     "surface": 0.6033
+    },
+    {
+     "file": "drink-kamikaze-1",
+     "place": 0.3333333333333333,
+     "surface": 0.4841
+    },
+    {
+     "file": "drink-kamikaze-2",
+     "place": 0.6666666666666666,
+     "surface": 0.365
+    },
+    {
+     "file": "drink-kamikaze-3",
+     "place": 1.0,
+     "surface": 0.2459
+    }
+   ],
+   "top": 0.1951
+  },
   "latte": {
    "aspect": 0.8333333333333334,
    "base": 0.7708,
@@ -819,6 +967,43 @@
     }
    ],
    "top": 0.2292
+  },
+  "lemon-drop": {
+   "aspect": 0.8333333333333334,
+   "base": 0.8049,
+   "crown": 0.0781,
+   "ground": [
+    "#4A3F18",
+    "#857436",
+    "#BEAE6A"
+   ],
+   "half": 0.2242,
+   "handled": false,
+   "height": 170,
+   "opaque": false,
+   "pictures": [
+    {
+     "file": "drink-lemon-drop-0",
+     "place": 0.0,
+     "surface": 0.6033
+    },
+    {
+     "file": "drink-lemon-drop-1",
+     "place": 0.3333333333333333,
+     "surface": 0.4841
+    },
+    {
+     "file": "drink-lemon-drop-2",
+     "place": 0.6666666666666666,
+     "surface": 0.365
+    },
+    {
+     "file": "drink-lemon-drop-3",
+     "place": 1.0,
+     "surface": 0.2459
+    }
+   ],
+   "top": 0.1951
   },
   "mate": {
    "aspect": 0.8333333333333334,
