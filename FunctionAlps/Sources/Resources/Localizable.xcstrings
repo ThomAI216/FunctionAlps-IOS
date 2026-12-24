@@ -92081,6 +92081,38 @@
           }
         }
       }
+    },
+    "drinks.teas.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un thé"
+          }
+        }
+      }
+    },
+    "drinks.teas.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld teas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld thés"
+          }
+        }
+      }
     }
   }
 }

@@ -64,6 +64,8 @@ struct HomeView: View {
         }
         // A check-in finishes saving after its page has closed: Home is already on screen by then.
         .onChange(of: router.homeChanges) { _, _ in if let model { Task { await model.loadIfStale() } } }
+        // A meal that has just been read, or was changed while Home is on screen: the fuel card follows.
+        .onChange(of: dependencies.freshness.homeVersion) { _, _ in if router.tab == .home, let model { Task { await model.loadIfStale() } } }
         // A saved week or a day that is different moves the meal reminders.
         .onChange(of: dependencies.foodLife.version) { _, _ in followMealTimes() }
         .onChange(of: model?.state.value?.today) { old, today in

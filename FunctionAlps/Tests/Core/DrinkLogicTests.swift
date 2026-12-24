@@ -50,6 +50,21 @@ struct DrinkLogicTests {
         #expect(abs(DrinkLogic.level(points, at: DrinkLogic.place(740)) - 250 / DrinkLogic.scaleMl) < 0.0001)
     }
 
+    @Test("The day in a few figures: decafs are no coffees, and what is not there is left out")
+    func sums() {
+        func one(_ group: String, _ mg: Double) -> Drink {
+            Drink(id: group + String(mg), key: "x", label: nil, nameEn: "X", nameFr: "X", group: group, ml: 200, takenAt: at(9), caffeineMg: mg, sugarG: nil, alcoholG: nil)
+        }
+        func day(_ drinks: [Drink], water: Int, mg: Double) -> DrinkDay {
+            DrinkDay(day: "2026-12-23", drinks: drinks, totalMl: 0, waterMl: water, caffeineMg: mg, sugarG: 0, alcoholG: 0, caffeineUnknown: 0)
+        }
+        let sums = DrinkLogic.sums(day([one("coffee", 80), one("coffee", 2), one("tea", 45), one("tea", 0), one("mate", 40)], water: 750, mg: 167))
+        #expect(sums == DrinkLogic.Sums(coffees: 1, teas: 2, waterMl: 750, caffeineMg: 167))
+        let words = DrinkWords.sums(sums)
+        #expect(words.contains("2") && words.contains("750 ml") && words.split(separator: "·").count == 3)
+        #expect(DrinkWords.sums(DrinkLogic.sums(day([one("juice", 0)], water: 0, mg: 0))).isEmpty)
+    }
+
     @Test("Only drinks with caffeine are times for the dial, on the phone's clock")
     func times() {
         let times = DrinkLogic.caffeineTimes([drink("a", at(7, 30), caffeine: 80), drink("b", at(9), caffeine: 0), drink("c", at(10))], calendar: calendar)
