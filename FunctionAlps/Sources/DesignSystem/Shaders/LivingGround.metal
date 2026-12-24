@@ -65,12 +65,22 @@ static float groundGrain(float2 px) {
     return (groundHash(px * 1.7 + 0.5) - 0.5) * 0.02;
 }
 
+/// How much of the foot's colour lies in the ground here: none until `foot.z` above the foot of the screen, then slowly more, all of it
+/// at the very edge, where the bottom bar stands. `foot`: this view's upper edge on the screen, the screen's foot, that reach, and 1 or
+/// 0 for whether it deepens at all; in the view's own points. The curve is `LivingFoot.share`, held to its contrast by a test.
+static float groundFoot(float y, float4 foot) {
+    float down = clamp(1.0 - (foot.y - foot.x - y) / foot.z, 0.0, 1.0);
+    return foot.w * pow(down, 2.7);
+}
+
 /// Home, by its hour. `melt`: where the mountain begins and ends to dissolve. `amount`: light patches, veils, clouds, night (0 to 1).
 [[ stitchable ]] half4 livingHome(float2 position, half4 color, float unit, float scroll, float page, float time, float2 melt, float4 amount,
+                                  float4 foot, float3 ground,
                                   float3 deep, float3 middle, float3 low, float3 light, float3 corner, float3 veil, float3 shade) {
     float2 px = float2(position.x * unit, (position.y + scroll) * unit);
     float2 p = px / 390.0;
     float y = px.y, end = max(page * unit, melt.x + 400.0), start = melt.x;
+    float sunk = groundFoot(position.y, foot), calm = 1.0 - 0.9 * sqrt(sunk);
 
     // A slope down the page, one light at its head and one at its end, and one corner of another colour.
     float along = clamp((y - start) / (end - start) + (p.x - 0.5) * 0.16, 0.0, 1.0);
@@ -80,7 +90,7 @@ static float groundGrain(float2 px) {
     s = mix(s, corner, 0.62 * groundSpot(px - float2(8.0, start + 10.0), float2(330.0, 300.0)));
     s = mix(s, corner, 0.4 * groundSpot(px - float2(400.0, end - 90.0), float2(330.0, 380.0)));
     s = mix(s, light, 0.42 * groundSpot(px - float2(250.0 + 22.0 * sin(slow), start + 300.0 + 16.0 * cos(slow)), float2(300.0, 300.0)));
-    s = mix(s, light, 0.34 * groundSpot(px - float2(60.0, end - 200.0), float2(330.0, 330.0)));
+    s = mix(s, light, 0.34 * calm * groundSpot(px - float2(60.0, end - 200.0), float2(330.0, 330.0)));
 
     // The light breathes: broad patches of light and of shade all the way down, only the four nearest worked out.
     if (amount.x > 0.01) {
@@ -93,8 +103,8 @@ static float groundGrain(float2 px) {
             float side = fmod(k, 2.0) * 2.0 - 1.0, yy = start + 130.0 + k * 330.0;
             float2 dark = px + w - float2(195.0 - side * 215.0, yy + 40.0);
             float2 bright = px + w * 0.8 - float2(195.0 + side * 165.0, yy + 10.0 * breath);
-            s = mix(s, shade, min(1.0, amount.x * 0.62 * groundSpot(dark, float2(210.0 + 18.0 * breath, 165.0 + 14.0 * breath))));
-            s = mix(s, light, min(1.0, amount.x * (0.5 + 0.16 * breath) * groundSpot(bright, float2(190.0 + 34.0 * breath, 150.0 + 26.0 * breath))));
+            s = mix(s, shade, min(1.0, calm * amount.x * 0.62 * groundSpot(dark, float2(210.0 + 18.0 * breath, 165.0 + 14.0 * breath))));
+            s = mix(s, light, min(1.0, calm * amount.x * (0.5 + 0.16 * breath) * groundSpot(bright, float2(190.0 + 34.0 * breath, 150.0 + 26.0 * breath))));
         }
     }
 
@@ -107,7 +117,7 @@ static float groundGrain(float2 px) {
         float n3 = groundNoise(float2(a * 2.6 + n2 * 1.7 + t, b * 6.2 + n1 * 2.0));
         float v = clamp((0.3 * n1 + 0.45 * n2 + 0.25 * n3 - 0.38) / 0.42, 0.0, 1.0);
         v = v * v * (3.0 - 2.0 * v);
-        s = mix(s, mix(veil, light, n1), v * amount.z * amount.y);
+        s = mix(s, mix(veil, light, n1), v * calm * amount.z * amount.y);
         s = mix(s, shade, (1.0 - smoothstep(0.2, 0.55, n2)) * amount.z * 0.22 * amount.w);
         if (y < melt.y + 290.0) {
             float2 c = p * float2(1.5, 2.6) + float2(time * 0.012, 0.0);
@@ -117,12 +127,13 @@ static float groundGrain(float2 px) {
             s = mix(s, veil, (max(lit, 0.0) * 0.62 + smoothstep(0.48, 0.84, n) * 0.5) * k * mix(0.92, 0.5, amount.w));
         }
     }
+    s = mix(s, ground, sunk);
     s = clamp(s + groundGrain(px), 0.0, 1.0);
     return half4(half3(s), 1.0h);
 }
 
 /// A section's own colour: deep at the top, lighter down the page, the deep one coming back in patches.
-[[ stitchable ]] half4 livingSection(float2 position, half4 color, float unit, float scroll, float page, float time,
+[[ stitchable ]] half4 livingSection(float2 position, half4 color, float unit, float scroll, float page, float time, float4 foot, float3 ground,
                                      float3 deep, float3 middle, float3 low, float3 light, float3 corner) {
     float2 px = float2(position.x * unit, (position.y + scroll) * unit);
     float2 p = px / 390.0;
@@ -131,6 +142,7 @@ static float groundGrain(float2 px) {
     s = mix(s, low, smoothstep(0.16, 0.5, v));
     s = mix(s, mix(middle, low, 0.55), smoothstep(0.82, 1.0, v));
 
+    float sunk = groundFoot(position.y, foot), calm = 1.0 - 0.9 * sqrt(sunk);
     float breath = 0.5 + 0.5 * sin(time * 0.42);
     float2 w = (float2(groundSoft(p * 0.9 + time * 0.009), groundSoft(p * 0.9 + float2(7.0, time * 0.011))) - 0.5) * float2(190.0, 230.0);
     float first = floor((y + w.y - 430.0) / 300.0) - 1.0;
@@ -141,12 +153,13 @@ static float groundGrain(float2 px) {
         float side = fmod(k, 2.0) * 2.0 - 1.0, yy = 430.0 + k * 300.0;
         float2 bright = px + w - float2(195.0 + side * 150.0, yy - 120.0);
         float2 dark = px + w - float2(195.0 - side * 170.0, yy + 60.0);
-        s = mix(s, light, (0.34 + 0.14 * breath) * groundSpot(bright, float2(200.0 + 24.0 * breath, 150.0 + 20.0 * breath)));
+        s = mix(s, light, calm * (0.34 + 0.14 * breath) * groundSpot(bright, float2(200.0 + 24.0 * breath, 150.0 + 20.0 * breath)));
         s = mix(s, back, 0.8 * groundSpot(dark, float2(230.0, 120.0 + 10.0 * breath)));
     }
     s = mix(s, corner, 0.42 * groundSpot(px - float2(380.0, -10.0), float2(300.0, 240.0)));
     s = mix(s, light, 0.07 * groundSpot(px - float2(60.0, 190.0 + 14.0 * breath), float2(230.0, 150.0)));
     s = mix(s, deep, 0.8 * (1.0 - smoothstep(120.0, 470.0, y)));
+    s = mix(s, ground, sunk);
     s = clamp(s + groundGrain(px), 0.0, 1.0);
     return half4(half3(s), 1.0h);
 }

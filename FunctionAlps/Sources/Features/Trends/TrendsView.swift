@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The Trends tab (approved pictures, 2026-12-23): Home's ring and Home's signal cards on the page's own ground, navy that turns light.
-/// Top to bottom: the functional score with its curve (its name is the page's title, owner, 2026-12-23), the way to its explanation, the six signals (a tap opens one in place), the plan, what they ate and how
-/// they felt, the member's day, and the ways on. Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
+/// Top to bottom: the functional score with its curve (its name is the page's title, owner, 2026-12-23), the tide, the way to its
+/// explanation, the six signals (a tap opens one in place), the plan, today's meals as on Food with the three food scores, what they ate
+/// and how they felt, and the ways on (order: owner, 2026-12-24). Every number is a count, an average or a plain read-back of the member's own logs (`TrendsEngine`);
 /// the one sentence per signal comes from a fixed, owner-approved set (`TrendSentence`). Nothing here scores or diagnoses.
 struct TrendsView: View {
     @Environment(AppDependencies.self) private var dependencies
@@ -14,10 +15,23 @@ struct TrendsView: View {
     @State private var hasOpened = false
     /// What the member had written when the page was last seen: a meal answered on its own page shows here at once.
     @State private var seen: Int?
+    /// The targets the meals are read against. The member is kept by the app: no read of its own.
+    @State private var profile: MemberProfile?
+    @State private var capture = MealCaptureCoordinator()
 
     var body: some View {
+        ground
+            // Outside the ground: the camera and what follows it keep their own look.
+            .mealCaptureHost(capture) {
+                Task { await dependencies.trends.load(refresh: true) }
+                Task { await dependencies.unlocks.refresh(force: true) }   // the first meal opens Food
+            }
+            .task { profile = try? await dependencies.members.currentMember().profile }
+    }
+
+    private var ground: some View {
         let trends = dependencies.trends
-        ZStack { content(trends) }
+        return ZStack { content(trends) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { Color(hex: LivingPage.trends.deepTone).ignoresSafeArea() }
             .foregroundStyle(LivingPage.trends.ink)
@@ -25,7 +39,7 @@ struct TrendsView: View {
             .toolbar(.hidden, for: .navigationBar)
             .task { await trends.loadIfNeeded() }
             .task { await dependencies.signals.loadIfNeeded() }
-            .task { await dependencies.supplements.load() }   // the dots follow every tick: this is the same shared read
+            .task { await dependencies.supplements.load() }   // the plan's ticks: the same shared read
             .onAppear {
                 let version = dependencies.freshness.homeVersion
                 let changed = seen.map { $0 != version } ?? false
@@ -63,7 +77,6 @@ struct TrendsView: View {
                         sections(page)
                     } else {
                         emptyState
-                        YourDayCard(style: .tall, actions: HomeRows.dots(dependencies)).padding(.top, 40)
                     }
                 }
                 .padding(.horizontal, 12)
@@ -130,9 +143,12 @@ struct TrendsView: View {
             }
             .id("trends.signals")
             TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
-            TrendsMealQualityBlock(page: page).id("trends.meals")
-            TrendsFoodBlock(page: page).id("trends.food")
-            YourDayCard(style: .tall, actions: HomeRows.dots(dependencies)).id("trends.day")
+            VStack(alignment: .leading, spacing: 14) {
+                FoodDayCard(meals: page.mealsToday, profile: profile) { capture.openScan() }
+                TrendsMealQualityBlock(page: page)
+            }
+            .id("trends.meals")
+            TrendsFoodBlock(page: page, profile: profile).id("trends.food")
             TrendsWays(page: page).id("trends.ways")
         }
     }

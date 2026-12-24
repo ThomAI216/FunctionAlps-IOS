@@ -25,6 +25,8 @@ struct LivingSky: Sendable, Equatable {
     let corner: SignalRGB
     let veil: SignalRGB
     let shade: SignalRGB
+    /// What the ground deepens into at the foot of the screen, under the bottom bar.
+    let foot: SignalRGB
     /// 0 by day, 1 deep in the night.
     let night: Double
     let patches: Double
@@ -44,7 +46,7 @@ struct LivingSky: Sendable, Equatable {
         let night: Double = dark ? 0.55 + 0.45 * LivingHour.rise(time, from: 18.7, to: 20) : 0
         return LivingSky(
             deep: colors[0], middle: colors[1], low: colors[2], light: colors[3], corner: colors[4], veil: colors[5], shade: colors[6],
-            night: night,
+            foot: row(time, in: dark ? nightFeet : dayFeet)[0], night: night,
             patches: dark ? 0.35 : 1.25 * LivingHour.rise(h, from: 7, to: 10.5),
             veils: dark ? 0.34 + 0.12 * night : 0.62,
             clouds: clouds(time, dark: dark),
@@ -81,6 +83,14 @@ struct LivingSky: Sendable, Equatable {
         Hour(at: 23.5, colors: [0x080C2C, 0x0F1748, 0x1B1E5C, 0x6074DC, 0x221450, 0x8C98EC, 0x050820]),
     ]
 
+    /// The hour's own hue, deep enough for the white names of the bar: pink, copper, blue, green; then purple into night blue. Between
+    /// copper and blue it goes by way of rose and violet, else it turned to mud.
+    private static let dayFeet: [Hour] = [
+        Hour(at: 6.4, colors: [0x8C1C52]), Hour(at: 8, colors: [0x8A3208]), Hour(at: 9.1, colors: [0x84304A]),
+        Hour(at: 10.2, colors: [0x324384]), Hour(at: 12.5, colors: [0x0E4790]), Hour(at: 16, colors: [0x0A5238]),
+    ]
+    private static let nightFeet: [Hour] = [Hour(at: 18.4, colors: [0x2A1450]), Hour(at: 21, colors: [0x10143C]), Hour(at: 23.5, colors: [0x080B28])]
+
     private static func row(_ hour: Double, in rows: [Hour]) -> [SignalRGB] {
         let (a, b, t) = around(hour, rows.map(\.at))
         return zip(rows[a].colors, rows[b].colors).map { SignalRGB(hex: $0).mixed(with: SignalRGB(hex: $1), t) }
@@ -112,19 +122,22 @@ struct LivingTone: Sendable, Equatable {
     let low: SignalRGB
     let light: SignalRGB
     let corner: SignalRGB
+    /// At the foot of the screen, under the bottom bar.
+    let foot: SignalRGB
 
-    private init(_ deep: UInt32, _ middle: UInt32, _ low: UInt32, _ light: UInt32, _ corner: UInt32) {
+    private init(_ deep: UInt32, _ middle: UInt32, _ low: UInt32, _ light: UInt32, _ corner: UInt32, foot: UInt32) {
         self.deep = SignalRGB(hex: deep)
         self.middle = SignalRGB(hex: middle)
         self.low = SignalRGB(hex: low)
         self.light = SignalRGB(hex: light)
         self.corner = SignalRGB(hex: corner)
+        self.foot = SignalRGB(hex: foot)
     }
 
     /// Navy into light.
-    static let trends = LivingTone(0x081440, 0x12387F, 0x3F8BD2, 0x78BCEE, 0x2A2C86)
+    static let trends = LivingTone(0x081440, 0x12387F, 0x3F8BD2, 0x78BCEE, 0x2A2C86, foot: 0x0E2C66)
     /// Dark green.
-    static let library = LivingTone(0x031A15, 0x083428, 0x145239, 0x3E9A6E, 0x083B44)
+    static let library = LivingTone(0x031A15, 0x083428, 0x145239, 0x3E9A6E, 0x083B44, foot: 0x0A3425)
     /// Dark red into orange.
-    static let food = LivingTone(0x4C0F1E, 0x93261F, 0xCC5C1E, 0xF59E48, 0x7A1540)
+    static let food = LivingTone(0x4C0F1E, 0x93261F, 0xCC5C1E, 0xF59E48, 0x7A1540, foot: 0x641A1C)
 }

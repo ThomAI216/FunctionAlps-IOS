@@ -18,7 +18,8 @@ final class TrendsService {
 
     private(set) var phase: Phase = .idle
     private(set) var page: TrendsEngine.Page?
-    private(set) var window: TrendWindow = .fortnight
+    /// Seven days until the member picks another (owner, 2026-12-24). Their choice lasts while the app is open; it is not stored.
+    private(set) var window: TrendWindow = .week
 
     @ObservationIgnored private var raw: TrendsRaw?
     @ObservationIgnored private var loadedAt: Date?

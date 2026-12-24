@@ -1,130 +1,113 @@
 import SwiftUI
 import UIKit
 
-/// The way around the app (owner, 2026-12-23): Orbi in the middle, two signs on each side, no pill around them. The page fades out under
-/// them over a short stretch. While a page is being read they stay small and close to Orbi; at its end they grow and say their names.
+/// The way around the app (owner, 2026-12-24): Orbi in the middle, two signs on each side, large, their names always written under them.
+/// White wherever the page has a ground of its own; the page being read is full white, the others are faded. There is nothing behind the
+/// bar: the ground itself deepens towards the foot of the screen and the page fades out before it gets here (`LivingFoot`). Only the
+/// pages on cream keep dark signs, and there the bar lays the same cream under itself.
 struct BottomBar: View {
     @Binding var selection: AppRouter.Tab
-    /// The member is at the end of the page.
-    let atEnd: Bool
     /// A small count on a tab (the Library: items the practice sent, not yet opened). 0 or absent = nothing.
     var badges: [AppRouter.Tab: Int] = [:]
     /// Tabs the Foundation Track keeps locked for now: a small lock on the sign (the tab still opens, on its lock).
     var locked: Set<AppRouter.Tab> = []
-    /// What the page stands on: the bar sinks into it, and its signs are white on a dark one.
+    /// What the page stands on.
     var ground: PageGround = .cream
     let onOrbi: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// Who cannot aim at small signs, or does not scroll with a finger, always has the large ones.
-    private var large: Bool { atEnd || voiceOver || typeSize.isAccessibilitySize }
 
     private struct Item: Identifiable {
         let tab: AppRouter.Tab
         let label: String
         let sign: BarSign
-        /// Steps from Orbi, left negative.
-        let place: CGFloat
+        let place: BarLayout.Place
         var id: AppRouter.Tab { tab }
     }
 
     private var items: [Item] {
         [
-            Item(tab: .home, label: String(localized: "tab.home", defaultValue: "Home"), sign: .day, place: -2),
-            Item(tab: .trends, label: String(localized: "tab.trends", defaultValue: "Trends"), sign: .lines, place: -1),
-            Item(tab: .food, label: String(localized: "tab.food", defaultValue: "Food"), sign: .scattered, place: 1),
-            Item(tab: .library, label: String(localized: "tab.library", defaultValue: "Library"), sign: .orb, place: 2),
+            Item(tab: .home, label: String(localized: "tab.home", defaultValue: "Home"), sign: .day, place: .farLeft),
+            Item(tab: .trends, label: String(localized: "tab.trends", defaultValue: "Trends"), sign: .lines, place: .left),
+            Item(tab: .food, label: String(localized: "tab.food", defaultValue: "Food"), sign: .scattered, place: .right),
+            Item(tab: .library, label: String(localized: "tab.library", defaultValue: "Library"), sign: .orb, place: .farRight),
         ]
     }
 
     var body: some View {
+        let inset: CGFloat = LivingFoot.inset
         GeometryReader { geo in
-            let far = min(large ? 148 : 96, geo.size.width / 2 - 38)
-            let near: CGFloat = large ? 80 : 50
+            let layout = BarLayout(width: geo.size.width)
             ZStack {
-                // A tap between two signs is not for the page under the fade.
-                Color.clear.contentShape(Rectangle()).onTapGesture {}
-                    .frame(height: large ? 92 : 54)
-                    .accessibilityHidden(true)
                 ForEach(items) { item in
-                    button(item).offset(x: abs(item.place) == 1 ? item.place * near : (item.place < 0 ? -far : far))
+                    button(item, wide: layout.wide(item.place)).offset(x: layout.x(item.place))
                 }
                 orbi
             }
             .frame(width: geo.size.width)
-            .position(x: geo.size.width / 2, y: geo.size.height - (large ? 66 : 44))
+            .position(x: geo.size.width / 2, y: geo.size.height - inset - LivingFoot.middle)
         }
-        .frame(height: large ? 148 : 98)
-        .background { fade }
-        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.12), value: large)
+        .frame(height: inset + LivingFoot.middle + BarLayout.orbi / 2)
+        // A tap between two signs is not for what has faded out under them.
+        .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
+        .background(alignment: .bottom) { underlay(inset) }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: selection)
     }
 
-    /// The page ends softly but soon: gone within thirty points.
-    private var fade: some View {
-        // The page's own ground, as large as the screen and cut to the bar: the page fades into itself, never into white
-        // (owner, 2026-12-23).
-        floor
+    /// Nothing on a page with a ground of its own. On the others the page's cream, as large as the screen and cut to the bar.
+    @ViewBuilder
+    private func underlay(_ inset: CGFloat) -> some View {
+        switch ground {
+        case .page: EmptyView()
+        case .night: sunk(Color(hex: 0x181B1F), inset)
+        case .cream: sunk(FloatGround(), inset)
+        }
+    }
+
+    private func sunk(_ cream: some View, _ inset: CGFloat) -> some View {
+        cream
             .frame(height: UIScreen.main.bounds.height)
-            .frame(height: large ? 148 : 98, alignment: .bottom)
+            .frame(height: inset + LivingFoot.creamWhole, alignment: .bottom)
             .clipped()
-            .mask {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 30)
-                    Color.black
-                }
-            }
+            .mask { LivingFootMask(tall: LivingFoot.creamWhole - LivingFoot.gone) }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder
-    private var floor: some View {
-        switch ground {
-        case .page(let page): Color(page.bar)
-        case .night: Color(hex: 0x181B1F)
-        case .cream: FloatGround()
-        }
-    }
-
     private var orbi: some View {
         Button(action: onOrbi) {
-            FAOrbMark(size: 86, tone: ground.dark ? .white : .brand)
-                .scaleEffect(large ? 1 : 46 / 86)
-                .frame(width: large ? 86 : 48, height: large ? 86 : 48)
+            FAOrbMark(size: BarLayout.orbi, tone: ground.whiteSigns ? .white : .brand)
+                .frame(width: BarLayout.orbi, height: BarLayout.orbi)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "story.voice.start", defaultValue: "Tell us about your day by voice"))
     }
 
-    private func button(_ item: Item) -> some View {
+    private func button(_ item: Item, wide: CGFloat) -> some View {
         let chosen = selection == item.tab
         return Button {
             guard !chosen else { return }
             selection = item.tab
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 BarSignView(sign: item.sign, ink: ground.ink, moves: true)
-                    .frame(width: 31, height: 31)
-                    .scaleEffect(large ? 1 : 21 / 31)
+                    .frame(width: BarLayout.sign, height: BarLayout.sign)
                     .overlay(alignment: .topTrailing) { mark(item.tab) }
-                if large {
-                    Text(item.label)
-                        .font(FATypography.sans(12, chosen ? .semibold : .medium, relativeTo: .caption))
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                        .transition(.opacity)
-                }
+                Text(item.label)
+                    .font(FATypography.sans(13, chosen ? .semibold : .medium, relativeTo: .caption))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .padding(.horizontal, 2)
             }
             .foregroundStyle(ground.ink)
-            .opacity(chosen ? 1 : 0.62)
-            .frame(width: large ? 66 : 46, height: large ? 72 : 52)
+            .opacity(chosen ? 1 : BarLayout.faded)
+            .frame(width: wide, height: BarLayout.target)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // With large text, a long press shows the name large in the middle of the screen, as the system's own bar does.
+        .accessibilityShowsLargeContentViewer { Text(item.label) }
         .accessibilityLabel(label(item))
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
     }

@@ -76,6 +76,8 @@ enum Showcase {
         case homeDay = "home-day"
         /// Home on the ground of the hour (`LivingPage`): dawn, noon, early evening, night. `-FAPage 1` and on for the page further down.
         case homeDawn = "home-dawn", homeNoon = "home-noon", homeDusk = "home-dusk", homeNight = "home-night"
+        /// The two other colours of the day, copper at eight and green in the afternoon: the bar's white names on them.
+        case homeCopper = "home-copper", homeGreen = "home-green"
         /// Home's end before any answer: the squares wait in grey, by day and in the evening.
         case homeWaiting = "home-waiting", homeWaitingEvening = "home-waiting-evening"
         case feel, feelEvening = "feel-evening", workoutPage = "workout-page", workoutVideo = "workout-video"
@@ -159,7 +161,7 @@ enum Showcase {
         case .supplementWheel: 14
         case .checkinNoon, .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
         case .homeTraining: 17
-        case .homeDawn, .homeNoon, .homeDusk, .homeNight: homeClock.map { clock in Int(clock) }
+        case .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight: homeClock.map { clock in Int(clock) }
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         case .checkinNight: 22
         default: nil
@@ -170,7 +172,9 @@ enum Showcase {
     static var homeClock: Double? {
         switch screen {
         case .homeDawn: 6.5
+        case .homeCopper: 8
         case .homeNoon: 12.5
+        case .homeGreen: 16
         case .homeDusk: 18.6
         case .homeNight: 21.6
         default: homeHour.map { hour in Double(hour) }
@@ -181,7 +185,7 @@ enum Showcase {
     static var hasFeeling: Bool {
         switch screen {
         case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom,
-             .homeDawn, .homeNoon, .homeDusk, .homeNight: true
+             .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight: true
         default: false
         }
     }
@@ -242,7 +246,7 @@ enum Showcase {
     /// Scrolls a screen to the part the screenshot frames (there is no finger in the simulator): only for `on`.
     @MainActor
     static func scroll(_ proxy: ScrollViewProxy, to id: String, on target: Screen, anchor: UnitPoint = .top) async {
-        // "Your meals" stands just above the plates, so it borrows their scroll.
+        // Today's meals and the food scores stand just above the plates, so they borrow their scroll.
         let toMeals = screen == .trendsMeals && target == .trendsBottom
         guard screen == target || toMeals else { return }
         try? await Task.sleep(for: .seconds(1.5))
@@ -254,7 +258,7 @@ enum Showcase {
         guard let screen else { return nil }
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeNoon, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice: "functionalps://orbi"
         case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"

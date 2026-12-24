@@ -44,17 +44,21 @@ extension LivingPage {
         return tone?.middle ?? SignalRGB(hex: 0x12387F)
     }
 
-    /// What the page sinks into under the bottom bar.
-    var bar: SignalRGB {
-        guard case .home(let hour) = self else { return SignalRGB(hex: barTone) }
-        return dark ? SignalRGB(hex: 0x141434) : LivingSky.at(hour).low.lightened(0.45)
+    /// The colour the ground deepens into at the foot of the screen, under the bottom bar: its own hue, dark enough for white names.
+    var foot: SignalRGB {
+        if case .home(let hour) = self { return LivingSky.at(hour).foot }
+        return tone?.foot ?? SignalRGB(hex: 0x0E2C66)
     }
 }
 
 extension View {
     /// Put on the content inside a page's ScrollView, once, or on a view that fills the screen and does not scroll. Everything else
     /// (colour, movement, resting) is the ground's own business. `mountain`: Home's picture stands on it, and its clouds begin there.
-    func livingGround(_ page: LivingPage, mountain: Bool = false) -> some View { modifier(LivingGroundModifier(page: page, mountain: mountain)) }
+    /// `bar`: the bottom bar shows on this page, so the ground deepens under it and the content fades out before it. Left out, it is so
+    /// on Trends, Food, the Library and Home itself, and not where Home's ground is borrowed (the check-in has its own buttons there).
+    func livingGround(_ page: LivingPage, mountain: Bool = false, bar: Bool? = nil) -> some View {
+        modifier(LivingGroundModifier(page: page, mountain: mountain, bar: bar ?? (mountain || page.tone != nil)))
+    }
 
     /// The page's glass pane: a chart, Orbi's question, a list.
     func groundGlass(_ page: LivingPage, radius: CGFloat = 30) -> some View { modifier(GroundGlassModifier(page: page, radius: radius)) }
@@ -63,17 +67,36 @@ extension View {
 struct LivingGroundModifier: ViewModifier {
     let page: LivingPage
     var mountain = false
+    var bar = false
+    /// Where the content's upper edge stands while the page is not scrolled: under the clock, or at the very top.
+    @State private var rest: CGFloat?
 
     func body(content: Content) -> some View {
         content
             .background {
-                GeometryReader { geo in
-                    LivingLayers(page: page, mountain: mountain, top: geo.frame(in: .global).minY, size: geo.size)
+                GeometryReader { geo in layers(top: geo.frame(in: .global).minY, size: geo.size) }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .overlay {
+                if bar {
+                    GeometryReader { geo in fade(top: geo.frame(in: .global).minY, size: geo.size) }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
             }
     }
+
+    private func layers(top: CGFloat, size: CGSize) -> some View {
+        LivingLayers(page: page, mountain: mountain, bar: bar, top: top, lead: rest ?? Self.lead(top), size: size)
+            .onAppear { if rest == nil { rest = Self.lead(top) } }
+    }
+
+    private func fade(top: CGFloat, size: CGSize) -> some View {
+        LivingFootFade(page: page, mountain: mountain, top: top, lead: rest ?? Self.lead(top), size: size)
+    }
+
+    private static func lead(_ top: CGFloat) -> CGFloat { min(120, max(0, top)) }
 }
 
 struct GroundGlassModifier: ViewModifier {
@@ -89,34 +112,31 @@ struct GroundGlassModifier: ViewModifier {
 }
 
 /// Behind the content, from back to front: the colours, as large as the screen and held still, then the drawings, which belong to places
-/// of the page and go with it. `top`: where the content's upper edge stands on the screen now.
+/// of the page and go with it. `top`: where the content's upper edge stands on the screen now; `lead`: while the page is not scrolled.
 private struct LivingLayers: View {
     let page: LivingPage
     let mountain: Bool
+    let bar: Bool
     let top: CGFloat
+    let lead: CGFloat
     let size: CGSize
-    /// Where that edge stands while the page is not scrolled: under the clock, or at the very top.
-    @State private var rest: CGFloat?
 
     /// More than the screen on both sides, so that no quick bounce shows an edge.
     private static let spare: CGFloat = 60
 
     var body: some View {
         let screen: CGSize = UIScreen.main.bounds.size
-        let lead: CGFloat = rest ?? Self.lead(top)
         let left: CGFloat = (size.width - screen.width) / 2
         let length: CGFloat = max(screen.height, size.height + lead)
         ZStack(alignment: .topLeading) {
             LivingPane(page: page, mountain: mountain, scroll: lead - top - Self.spare, length: length,
-                       size: CGSize(width: screen.width, height: screen.height + Self.spare * 2))
+                       size: CGSize(width: screen.width, height: screen.height + Self.spare * 2),
+                       origin: -Self.spare, foot: bar)
                 .offset(x: left, y: -top - Self.spare)
             LivingDrawings(page: page, mountain: mountain, width: screen.width, length: Self.step(length))
                 .offset(x: left, y: -lead)
         }
-        .onAppear { if rest == nil { rest = Self.lead(top) } }
     }
-
-    private static func lead(_ top: CGFloat) -> CGFloat { min(120, max(0, top)) }
 
     /// A page that grows by a line does not lay its drawings out again.
     private static func step(_ length: CGFloat) -> CGFloat { (length / 80).rounded(.down) * 80 }
