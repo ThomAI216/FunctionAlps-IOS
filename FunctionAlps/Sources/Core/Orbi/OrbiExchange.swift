@@ -51,6 +51,12 @@ extension OrbiConversation {
         return out
     }
 
+    /// The cards of a recap as they stand now, in its order: once each, none that was taken back, and no recap inside a recap.
+    func recapped(_ refs: [String]) -> [OrbiCard] {
+        var seen = Set<String>()
+        return refs.filter { seen.insert($0).inserted }.compactMap(card).filter { $0.isKept && $0.state != .undone && $0.state != .declined }
+    }
+
     /// The menu whose dish was taken gives the stage to the meal it became.
     func gaveWay(_ card: OrbiCard) -> Bool {
         guard case .menu = card.result, let turn = exchanges.first(where: { $0.cards.contains { $0.ref == card.ref } }) else { return false }
