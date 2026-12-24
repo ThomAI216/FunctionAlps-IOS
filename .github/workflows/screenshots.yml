@@ -17,7 +17,8 @@ on:
 # Queue, never cancel: a later push without "[screens]" also starts this workflow (its job is skipped), and
 # cancelling would kill the shoot already running.
 concurrency:
-  group: screenshots-${{ github.ref }}
+  # The short set of the drinks does not wait behind a long one.
+  group: screenshots-${{ github.ref }}${{ contains(github.event.head_commit.message, '[drinks-screens]') && '-drinks' || '' }}
   cancel-in-progress: false
 
 defaults:
@@ -27,7 +28,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[drinks-screens]') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -94,6 +95,7 @@ jobs:
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
           ONLY_WIDGETS: ${{ contains(github.event.head_commit.message, '[widget-screens]') && '1' || '0' }}
           ONLY_KITCHEN: ${{ contains(github.event.head_commit.message, '[kitchen-screens]') && '1' || '0' }}
+          ONLY_DRINKS: ${{ contains(github.event.head_commit.message, '[drinks-screens]') && '1' || '0' }}
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
@@ -150,6 +152,13 @@ jobs:
             shootfr w-app-orbi-fr orbi-ask 12
             shootfr w-app-supplements-fr orbi-supplements 12
             shootfr w-talk-over-fr talk-over 12
+            ls -la shots; exit 0
+          fi
+          if [ "$ONLY_DRINKS" = "1" ]; then
+            shoot d-stress trends-stress-open 18
+            for K in energy sleep digestion; do PAGE=$K shootfr "d-$K" trends-energy-open 18; done
+            for D in water.pull espresso milk whisky mojito spritz mate pina_colada beer; do PAGE=life/drinks/$D shootfr "d-$D" nutrition-page 18; done
+            PAGE=life/drinks shootfr d-list nutrition-page 18
             ls -la shots; exit 0
           fi
           if [ "$ONLY_KITCHEN" = "1" ]; then
@@ -225,12 +234,10 @@ jobs:
             shoot f09-protein-bottom macro-protein-bottom 13
             shoot f10-targets nutrition-targets 12
             shoot f11-targets-bottom nutrition-targets-bottom 13
-            # The top of these pages draws itself in for five seconds.
             shoot f12-micros micros 14
             shoot f14-vitamins micro-vitamins 14
             shootfr f12-micros-fr micros 14
             shootfr f14-vitamins-fr micro-vitamins 14
-            # The one big nutrients card (2026-12-23): on the Today page, open on a family, and under a meal; the new families and one nutrient of each.
             shoot f20-nutrients-today macros-nutrients 13
             PAGE=amino_acid shoot f21-nutrients-today-amino macros-nutrients 13
             PAGE=vitamins shoot f22-nutrients-meal-vitamins meal-nutrients 14
@@ -272,9 +279,7 @@ jobs:
             PAGE=supplements/add shoot l18-supplement-scan nutrition-page 12
             PAGE=life/drinks shoot l19-drinks nutrition-page 12
             PAGE=life/drinks/add shoot l20-drinks-add nutrition-page 13
-            PAGE=life/drinks/size shoot l21-drinks-size nutrition-page 13
-            PAGE=life/drinks/several shoot l21-drinks-several nutrition-page 13
-            PAGE=life/drinks/mate shootfr l21-drinks-mate-fr nutrition-page 13
+            for D in water.pull red_wine.time milk whisky whisky_sour mate; do PAGE=life/drinks/$D shootfr "l21-drinks-$D-fr" nutrition-page 13; done
             PAGE=life/drinks BOTTOM=1 shoot m-life-drinks nutrition-page 13
             PAGE=supplements/add BOTTOM=1 shoot m-supplement-scan nutrition-page 13
             # The supplements card, the page once its pill has opened, and the search.

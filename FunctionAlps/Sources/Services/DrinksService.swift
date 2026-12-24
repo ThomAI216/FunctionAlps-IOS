@@ -21,8 +21,11 @@ final class DrinksService {
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
     @ObservationIgnored let now: @Sendable () -> Date
-    @ObservationIgnored private var loading = false
+    /// The read on its way. Whoever asks meanwhile waits for that one.
+    @ObservationIgnored private var reading: Task<Void, Never>?
     /// The writes saved, by the day they answered. A read of that day that was already on its way is older: it is let go.
+    /// The day on which the days before were read.
+    @ObservationIgnored private var pastRead: String?
     @ObservationIgnored private var written: [String: Int] = [:]
 
     init(backend: any FunctionAlpsBackend, auth: AuthService, now: @escaping @Sendable () -> Date = { Date() }) {
@@ -42,25 +45,33 @@ final class DrinksService {
 
     func reset() {
         phase = .idle; catalogue = []; favourites = []; days = [:]
-        justAdded = []; adding = nil; message = nil; written = [:]
+        justAdded = []; adding = nil; message = nil; written = [:]; pastRead = nil
     }
 
     // MARK: Reading
 
-    /// Keeps what is on screen while it reads again.
+    /// Keeps what is on screen while it reads again. When it returns, the read is over: the list is there or `phase` says why not.
     func load() async {
-        guard !loading else { return }
-        loading = true
-        defer { loading = false }
+        if let reading { return await reading.value }
+        let work = Task {
+            await read()
+            reading = nil
+        }
+        reading = work
+        await work.value
+    }
+
+    private func read() async {
         if phase != .loaded { phase = .loading }
         message = nil
         let key = todayKey, before = written[key]
         do {
             async let day = backend.drinks(day: key)
             async let list = catalogue.isEmpty ? backend.drinkCatalogue() : catalogue
-            let (fresh, kinds) = try await (day, list)
+            // The list first: it stays when only the day could not be read.
+            catalogue = try await list
+            let fresh = try await day
             if written[key] == before { keep(fresh) }
-            catalogue = kinds
             phase = .loaded
         } catch {
             let app = await handle(error, "drinks.load")
@@ -78,6 +89,27 @@ final class DrinksService {
             if written[key] == before { keep(fresh) }
         } catch { message = await handle(error, "drinks.day").userMessage }
     }
+
+    /// The six days before today, once: what they usually drink at this hour (`DrinkUsual`). Quiet when a day cannot be read.
+    func loadPast() async {
+        let today = now()
+        guard pastRead != todayKey else { return }
+        pastRead = todayKey
+        let keys = (1...6).compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: today) }.map { PlanLogic.dayKey($0) }.filter { days[$0] == nil }
+        let backend = self.backend
+        let read = await withTaskGroup(of: DrinkDay?.self) { group in
+            for key in keys { group.addTask { try? await backend.drinks(day: key) } }
+            var found: [DrinkDay] = []
+            for await day in group { if let day { found.append(day) } }
+            return found
+        }
+        // Signed out meanwhile, or read by the page itself.
+        guard pastRead == PlanLogic.dayKey(today) else { return }
+        for day in read where days[day.day] == nil { days[day.day] = day }
+    }
+
+    /// Where the drinks screen opens now.
+    var usualNow: DrinkFavourite? { DrinkUsual.start(minute: DrinkLogic.minute(of: now()), days: Array(days.values), favourites: favourites, catalogue: catalogue) }
 
     /// The card stands without them.
     private func loadFavourites() async {

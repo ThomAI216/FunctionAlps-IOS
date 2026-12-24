@@ -9,7 +9,18 @@ extension SupabaseBackend {
     private struct RemoveBody: Encodable, Sendable { let pId: String }
 
     func drinkCatalogue() async throws -> [DrinkKind] {
-        try await rest.select("drink_catalogue", query: [PG.select("key,grp,name_en,name_fr,sizes,aliases,caffeine_mg_per_serving"), PG.eq("active", "true"), PG.order("sort"), PG.limit(200)])
+        let columns = "key,grp,name_en,name_fr,sizes,aliases,caffeine_mg_per_serving,alcohol_percent"
+        func read(_ columns: String) async throws -> [DrinkKind] {
+            try await rest.select("drink_catalogue", query: [PG.select(columns), PG.eq("active", "true"), PG.order("sort"), PG.limit(200)])
+        }
+        // A database that does not know the protein yet (before 20261224190000) refuses the whole list: it is read without.
+        do {
+            return try await read(columns + ",protein:protein_g_per_100ml")
+        } catch let error as AppError where error == .unauthorized || error == .offline {
+            throw error
+        } catch {
+            return try await read(columns)
+        }
     }
 
     func drinks(day: String) async throws -> DrinkDay { try await rest.rpc("member_drinks", body: DayBody(pDay: day)) }

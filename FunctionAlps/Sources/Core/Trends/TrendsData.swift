@@ -71,6 +71,8 @@ struct TrendsRaw: Sendable, Equatable {
     var appleHealthLastSync: Date? = nil
     /// Clinician-validated rows only (RLS).
     var patterns: [UserPattern] = []
+    /// The care plan's approved goals that name a signal (RLS), the newest first.
+    var goals: [SignalGoal] = []
 
     var hasAnyLog: Bool { !checkins.isEmpty || !momentsByDay.isEmpty || !meals.isEmpty }
 }
@@ -557,6 +559,7 @@ enum TrendsEngine {
         let food: [FoodDay]
         let digestion: [DigestionDay]
         let patterns: [SharedPattern]
+        let goals: [SignalGoal]
         let hasAnyLog: Bool
 
         func series(_ signal: TrendSignal) -> Series? { seriesBySignal[signal] }
@@ -588,6 +591,7 @@ enum TrendsEngine {
             food: foodDays(meals: raw.meals, reactions: raw.reactions, days: windowDays, calendar: calendar),
             digestion: digestionDays(raw, window: window, calendar: calendar),
             patterns: raw.patterns.compactMap(SharedPatternText.make),
+            goals: raw.goals,
             hasAnyLog: raw.hasAnyLog
         )
     }

@@ -11,8 +11,11 @@ struct DrinksCard: View {
         VStack(spacing: 0) {
             if service.phase != .unavailable { card }
         }
-        .task { await service.load() }
-        .sheet(isPresented: $choosing) { DrinkAddSheet(service: service, day: service.todayKey).offGround() }
+        .task {
+            await service.load()
+            await service.loadPast()
+        }
+        .fullScreenCover(isPresented: $choosing) { DrinkPourScreen(service: service, day: service.todayKey).offGround() }
     }
 
     private var card: some View {

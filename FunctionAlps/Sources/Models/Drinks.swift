@@ -27,6 +27,11 @@ struct DrinkKind: Decodable, Equatable, Identifiable, Sendable {
     var aliases: [String]?
     /// Not nil: its caffeine comes with the espresso or the powder, not with the ml.
     var caffeineMgPerServing: Double?
+    /// Percent by volume; nil = not known.
+    var alcoholPercent: Double?
+    /// Grams of protein in 100 ml (`protein_g_per_100ml`, read under this name); nil = no figure noted. Shown beside the drink: the day's
+    /// protein is that of the meals.
+    var protein: Double?
 
     var id: String { key }
     var group: DrinkGroup { DrinkGroup(rawValue: grp) ?? .other }

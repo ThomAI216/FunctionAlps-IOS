@@ -62,11 +62,24 @@ struct TrendSentenceTests {
 
     @Test("Too few days: two sentences, a line each; anything else stays one")
     func lines() {
-        let few = TrendSentence.lines(for: .energy, goodness: [60, nil, 62])
-        #expect(few == TrendSentence.waiting && few.count == 2 && few.allSatisfy { !$0.isEmpty })
+        let few = TrendSentence.waiting
+        #expect(few.count == 2 && few.allSatisfy { !$0.isEmpty })
         #expect(few.joined(separator: " ") == TrendSentence.text(for: .energy, kind: .notEnoughData))
         let steady: [Double?] = [60, 61, 60, 62, 60, 61, 60]
-        #expect(TrendSentence.lines(for: .sleep, goodness: steady) == [TrendSentence.text(for: .sleep, kind: .steady)])
+        #expect(TrendSentence.short(for: .sleep, goodness: steady, reached: false) == TrendSentence.text(for: .sleep, kind: .steady))
+    }
+
+    @Test("The one line under a curve: the goal is said when it is reached, never over a dip or too few days, and it is short enough for one line")
+    func shortLine() {
+        let steady: [Double?] = Array(repeating: 80, count: 7), dip: [Double?] = [80, 80, 80, 80, 50, 50, 50], few: [Double?] = [nil, 80, 80]
+        for signal in TrendSignal.allCases {
+            let reached = TrendSentence.short(for: signal, goodness: steady, reached: true)
+            #expect(reached != TrendSentence.short(for: signal, goodness: steady, reached: false))
+            #expect(TrendSentence.short(for: signal, goodness: dip, reached: true) == TrendSentence.short(for: signal, goodness: dip, reached: false))
+            #expect(TrendSentence.short(for: signal, goodness: dip, reached: true) != reached)
+            #expect(TrendSentence.short(for: signal, goodness: few, reached: true) != reached)
+            for goodness in [steady, dip, few] { #expect(TrendSentence.short(for: signal, goodness: goodness, reached: false).count <= 72) }
+        }
     }
 
     @Test("Every signal has its own line for every kind, and none is empty")

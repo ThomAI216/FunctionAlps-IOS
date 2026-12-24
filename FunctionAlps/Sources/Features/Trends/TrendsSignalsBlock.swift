@@ -56,17 +56,9 @@ struct TrendsSignalsBlock: View {
                 ? String(localized: "home.checkin.cta", defaultValue: "Check in")
                 : String(localized: "trends.row.hint.expand", defaultValue: "Shows the last days"))
             if let average = line.average {
-                HStack(spacing: 10) {
-                    TrendSpark(line: line, tint: ground.onDark ? Color.white : TrendLineChart.tint(kind, score: line.last.flatMap { line.scores[$0] }))
-                    let text = line.averageText(average)
-                    Text(String(localized: "trends.avgOnly", defaultValue: "avg \(text)"))
-                        .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(ground.muted)
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 5)
-                .groundPane(radius: 19)
-                .padding(.leading, 4)
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                TrendAveragePill(line: line, kind: kind, average: average)
+                    .padding(.leading, 4)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }
         .frame(maxWidth: .infinity)
@@ -91,7 +83,8 @@ struct TrendsSignalsBlock: View {
     /// Stacked as close as it reads (`TrendStack`).
     private func panel(_ signal: TrendSignal) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            TrendBand(line: page.line(signal), kind: signal.kind, window: window, onWindow: onWindow, said: page.sentenceLines(signal))
+            TrendBand(line: page.line(signal), kind: signal.kind, window: window, onWindow: onWindow,
+                      goal: page.goal(signal), said: page.shortSentence(signal))
             ways(signal).padding(.horizontal, 26)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,6 +103,52 @@ struct TrendsSignalsBlock: View {
             if let key = SignalAboutKey(rawValue: signal.rawValue), let learn = onLearn(key) { TrendTextLink(title: key.rowTitle, thin: true, action: learn) }
         }
         .groundShade()
-        .padding(.top, large ? 0 : -TrendStack.rise).padding(.bottom, large ? 0 : -TrendStack.air)
+        .padding(.top, 0).padding(.bottom, large ? 0 : -TrendStack.air)
+    }
+}
+
+/// The average under a signal's card. Grey until the signal has been answered today, then lit in its own colours: a small reason to check in
+/// (owner, 2026-12-24). VoiceOver says which of the two it is.
+private struct TrendAveragePill: View {
+    let line: TrendLine
+    let kind: SignalKind
+    let average: Double
+    @Environment(\.groundInk) private var ground
+
+    var body: some View {
+        let lit = line.answeredToday
+        let text = line.averageText(average)
+        HStack(spacing: 10) {
+            TrendSpark(line: line, tint: ground.onDark ? Color.white : TrendLineChart.tint(kind, score: line.last.flatMap { line.scores[$0] }))
+            Text(String(localized: "trends.avgOnly", defaultValue: "avg \(text)"))
+                .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(lit ? ground.ink : ground.muted)
+                .lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .opacity(lit ? 1 : 0.6)
+        .padding(.horizontal, 12).padding(.vertical, 5)
+        .background { if lit { glow } }
+        .modifier(PlainPane(on: !lit))
+        .animation(.easeInOut(duration: 0.8), value: lit)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(lit ? String(localized: "trends.pill.done", defaultValue: "Answered today")
+                                : String(localized: "trends.pill.open", defaultValue: "Not answered today yet"))
+    }
+
+    /// The signal's two line colours, thin enough over the navy for white words.
+    private var glow: some View {
+        let colors = SignalPalette.line(kind, score: line.last.flatMap { line.scores[$0] } ?? 6, light: false)
+        let shape = RoundedRectangle(cornerRadius: 19, style: .continuous)
+        return shape
+            .fill(LinearGradient(colors: [Color(colors.from).opacity(0.62), Color(colors.to).opacity(0.42)], startPoint: .leading, endPoint: .trailing))
+            .overlay { shape.strokeBorder(Color(colors.to).opacity(0.9), lineWidth: 1) }
+            .shadow(color: Color(colors.to).opacity(0.45), radius: 9)
+    }
+
+    private struct PlainPane: ViewModifier {
+        let on: Bool
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if on { content.groundPane(radius: 19) } else { content }
+        }
     }
 }

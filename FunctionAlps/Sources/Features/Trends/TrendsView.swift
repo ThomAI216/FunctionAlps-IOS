@@ -100,7 +100,7 @@ struct TrendsView: View {
             .task { await Showcase.scroll(proxy, to: "trends.food", on: .trendsBottom) }
             .task { await Showcase.scroll(proxy, to: "trends.ways", on: .trendsEnd, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "trends.row.stress", on: .trendsStressOpen) }
-            .task { await Showcase.scroll(proxy, to: "trends.signals", on: .trendsEnergyOpen) }
+            .task { await Showcase.scroll(proxy, to: Self.shown == .digestion ? "trends.row.mood" : "trends.signals", on: .trendsEnergyOpen) }
             #endif
         }
         .onAppear {
@@ -125,7 +125,8 @@ struct TrendsView: View {
     private static var shown: TrendSignal? {
         #if DEBUG
         switch Showcase.screen {
-        case .trendsEnergyOpen: return .energy
+        // Another one with `-FAPage sleep`.
+        case .trendsEnergyOpen: return Showcase.nutritionPage.flatMap(TrendSignal.init(rawValue:)) ?? .energy
         case .trendsStressOpen: return .stress
         default: return nil
         }

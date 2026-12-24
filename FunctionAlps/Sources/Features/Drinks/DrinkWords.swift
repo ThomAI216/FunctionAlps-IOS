@@ -19,6 +19,58 @@ enum DrinkWords {
         }
     }
 
+    /// In the row over the drinks: one or two short words.
+    static func tab(_ tab: DrinkTab) -> String {
+        switch tab {
+        case .coffee: group(.coffee)
+        case .tea: group(.tea)
+        case .mate: group(.mate)
+        case .water: group(.water)
+        case .juice: group(.juice)
+        case .other: group(.other)
+        case .milk: String(localized: "drinks.group.milk.short", defaultValue: "Milk")
+        case .energy: String(localized: "drinks.group.energy.short", defaultValue: "Energy")
+        case .soft: String(localized: "drinks.group.soft.short", defaultValue: "Sodas")
+        case .beerWine: String(localized: "drinks.tab.beerWine", defaultValue: "Beer & wine")
+        case .cocktails: String(localized: "drinks.tab.cocktails", defaultValue: "Cocktails")
+        case .strong: String(localized: "drinks.tab.strong", defaultValue: "Shots & spirits")
+        }
+    }
+
+    static func hydration(_ state: DrinkHydration) -> String {
+        switch state {
+        case .longer: String(localized: "drinks.hydration.longer", defaultValue: "Hydrates longer than water")
+        case .like: String(localized: "drinks.hydration.like", defaultValue: "Hydrates like water")
+        case .less: String(localized: "drinks.hydration.less", defaultValue: "Hydrates a little less than water")
+        case .dehydrates: String(localized: "drinks.hydration.dehydrates", defaultValue: "Dehydrates")
+        }
+    }
+
+    /// "3.4 g of protein"
+    static func protein(_ g: Double) -> String {
+        let amount = figure(g)
+        return String(localized: "drinks.protein", defaultValue: "\(amount) g of protein")
+    }
+
+    static var whichOne: String { String(localized: "drinks.name.which", defaultValue: "Which one?") }
+
+    /// "Espresso added", then "2 added".
+    static func added(_ name: String, _ count: Int) -> String {
+        count > 1 ? String(localized: "drinks.added.many", defaultValue: "\(count) added") : String(localized: "drinks.added", defaultValue: "\(name) added")
+    }
+
+    static var waterToday: String { String(localized: "drinks.hydration.today", defaultValue: "Hydration today") }
+    static var waterYesterday: String { String(localized: "drinks.hydration.yesterday", defaultValue: "Hydration yesterday") }
+    static var now: String { String(localized: "drinks.time.now", defaultValue: "Now") }
+    static var today: String { String(localized: "day.today", defaultValue: "Today") }
+    static var yesterday: String { String(localized: "day.yesterday", defaultValue: "Yesterday") }
+
+    /// ("1.17", "l"): the day's sum moves with every glass.
+    static func exact(_ ml: Int) -> (value: String, unit: String) {
+        guard ml >= 1000 else { return (String(ml), "ml") }
+        return ((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...2))), "l")
+    }
+
     /// The size in words; an unknown one has only its amount.
     static func size(_ key: String) -> String? {
         switch key {

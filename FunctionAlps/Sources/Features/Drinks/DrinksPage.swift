@@ -17,10 +17,13 @@ struct DrinksPage: View {
         } sheet: {
             sheet
         }
-        .task { await service.load() }
+        .task {
+            await service.load()
+            await service.loadPast()
+        }
         .task(id: yesterday) { if yesterday { await service.loadDay(service.yesterdayKey) } }
-        .sheet(isPresented: $adding) { DrinkAddSheet(service: service, day: key) }
-        .sheet(item: $open) { drink in DrinkEditSheet(drink: drink, day: key, service: service) }
+        .fullScreenCover(isPresented: $adding) { DrinkPourScreen(service: service, day: key) }
+        .fullScreenCover(item: $open) { drink in DrinkPourScreen(service: service, day: key, editing: drink) }
         #if DEBUG
         .task { if ShowcaseDrinks.opensSheet { adding = true } }
         #endif

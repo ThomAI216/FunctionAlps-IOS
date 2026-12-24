@@ -113,4 +113,41 @@ struct DrinksServiceTests {
         await reading
         #expect(service.phase == .loaded && service.today?.drinks.map(\.id) == ["a", "b"])
     }
+
+    @Test("Two quick taps are two drinks, counted at once, and undo takes the last one back")
+    func quickTaps() async {
+        let service = make(Counting(list: list))
+        await service.load()
+        let screen = DrinkPourModel(service: service, day: "2026-12-23", looks: .empty)
+        screen.add()
+        screen.add()
+        #expect(screen.tally?.count == 2)
+        for _ in 0..<100 where screen.saving { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(screen.added.map(\.id) == ["d1", "d2"] && screen.tally?.count == 2 && screen.service.today?.drinks.count == 2)
+        await screen.undo()
+        #expect(screen.added.map(\.id) == ["d1"] && screen.tally?.count == 1)
+    }
+
+    /// Holds one more drink after each add and one less after each remove.
+    private final class Counting: HTTPTransport, @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        private let list: String
+
+        init(list: String) { self.list = list }
+
+        func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+            let name = request.url.lastPathComponent
+            let now: Int = lock.withLock {
+                if name == "member_drinks_add" { count += 1 }
+                if name == "member_drink_remove" { count -= 1 }
+                return count
+            }
+            if name == "member_drinks_add" { try await Task.sleep(for: .milliseconds(30)) }
+            let drinks = (0..<now).map { #"{"id":"d\#($0 + 1)","key":"espresso","name_en":"Espresso","name_fr":"Expresso","group":"coffee","ml":40,"taken_at":"2026-12-23T07:30:00+00:00","caffeine_mg":80}"# }
+            let day = #"{"day":"2026-12-23","drinks":[\#(drinks.joined(separator: ","))],"total_ml":0,"water_ml":0,"caffeine_mg":0,"sugar_g":0,"alcohol_g":0,"caffeine_unknown":0}"#
+            let answer = name == "drink_catalogue" ? list : (name == "member_drink_favourites" ? "[]" : day)
+            return HTTPResponse(status: 200, headers: ["Content-Type": "application/json"], body: Data(answer.utf8))
+        }
+    }
 }
