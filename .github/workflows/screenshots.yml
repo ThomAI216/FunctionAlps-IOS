@@ -157,7 +157,7 @@ jobs:
           if [ "$ONLY_DRINKS" = "1" ]; then
             shoot d-stress trends-stress-open 18
             for K in energy sleep digestion; do PAGE=$K shootfr "d-$K" trends-energy-open 18; done
-            for D in water.pull espresso green_tea milk whisky mojito spritz mate; do PAGE=life/drinks/$D shootfr "d-$D" nutrition-page 18; done
+            for D in water.pull espresso milk whisky mojito spritz mate pina_colada beer; do PAGE=life/drinks/$D shootfr "d-$D" nutrition-page 18; done
             PAGE=life/drinks shootfr d-list nutrition-page 18
             ls -la shots; exit 0
           fi
