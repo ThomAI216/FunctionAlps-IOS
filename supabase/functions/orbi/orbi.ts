@@ -25,6 +25,7 @@ import { askFrom, type Food, pickRecipes, recipesText, seenFoods } from "./kitch
 import { bySubject, goneOf, onCard, runLive, standing, toldText } from "./live.ts"
 import { missingAsk, toldLog } from "./logbook.ts"
 import { type Look, lookingWords, lookText, MOST_ROUNDS, readLooks } from "./look.ts"
+import type { Night } from "./night.ts"
 import { type Note, readNotes } from "./notes.ts"
 import { checkImage, look, readMenu, seenAct, seenWords } from "./photo.ts"
 import { SIMPLER, stableParts, systemPrompt, userMessage } from "./prompt.ts"
@@ -171,6 +172,8 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     const question = fixed ? null : isTrigger(shaped.topic) ? shaped.ask : missing ?? effortChoices(shaped.ask, [...acts, ...cards.map((c) => c.act)], input)
     const ask = question && input.waits ? placed(question, isTrigger(shaped.topic) ? TOUCHES[shaped.topic] : question === missing ? (a) => a === log : null, isObject(value.ask) ? value.ask.for : null, acts, cards) : question
     const remembered = known && !medical && !own ? await known.keep(readNotes(value.remember, input, reads.now.date, notes)) : []
+    const slept = nightIn([...acts, ...cards.map((c) => c.act)])
+    if (known && slept) await known.tellNight(slept, reads.now.date)
     // Not a word and nothing to do: the phone asks them to say it another way.
     if (!medical && say === null && ask === null && acts.length === 0 && input.cards.length === 0) return refused(422, "unreadable")
     return { say, ask, acts, looked: [...looked], topic: ask || acts.length > 0 ? shaped.topic : null, remembered, gone }
@@ -181,12 +184,14 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     if (!trigger) return null
     const own = step < MOST_FOLLOW_UPS ? readAsk(raw, { ...mind, topic: null }, input) : null
     const again = own && input.history.some((h) => h.role === "orbi" && h.text.includes(own.text)), choices = own?.choices.filter((c) => c.key !== SKIP) ?? []
-    const ask = own && !again && choices.length >= 2 ? followUp(own.text, choices, step + 1, input.lang) : under ? null : fixedFollowUp(trigger, 1, evening, input, known?.missed ?? "")
+    const ask = own && !again && choices.length >= 2 ? followUp(own.text, choices, step + 1, input.lang) : under ? null : fixedFollowUp(trigger, 1, { ...evening, bed: nightIn([...acts, ...before])?.bed ?? evening.bed }, input, known?.missed ?? "")
     // Answered, or they went on: he leaves it there.
     if (!ask) return under ? { ask: null, acts, topic: null, unsaid: false } : null
     return { ask, acts: acts.filter((a) => !isOffer(a)), topic: trigger, unsaid: false }
   }
 }
+/** The hours of last night, when they told them. */
+const nightIn = (acts: Act[]) => acts.find((a) => a.type === "checkin" && a.night && a.day !== "yesterday")?.night as Night | undefined
 /** The card a question about their day belongs to. */
 const TOUCHES: Record<Trigger, ((a: Act) => boolean) | null> = {
   slept_badly: (a) => a.type === "checkin" && a.about === "sleep", stressed: (a) => a.type === "checkin" && a.about === "stress", tired: (a) => a.type === "checkin" && a.about === "energy", low_mood: (a) => a.type === "checkin" && a.about === "mood",

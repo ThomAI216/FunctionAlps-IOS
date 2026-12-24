@@ -51,7 +51,7 @@ struct OrbiExploreTests {
         request.daySaid = ["Je n'ai pas aimé la respiration."]
         let url = try #require(URL(string: "https://example.test")), body = try #require(HTTPRequest.json(.post, url, body: request).body)
         let sent = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(sent["acts_version"] as? Int == 5 && (sent["day_said"] as? [String])?.count == 1)
+        #expect(sent["acts_version"] as? Int == 6 && (sent["day_said"] as? [String])?.count == 1)
         #expect((sent["thread"] as? [String: Any])?["key"] as? String == "yes" && (sent["play"] as? [[String: Any]])?.first?["kind"] as? String == "nsdr")
     }
 

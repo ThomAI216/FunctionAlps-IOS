@@ -12,6 +12,8 @@ struct DialSupplements: Equatable, Sendable {
         let ticked: Bool
         /// Nil = nothing to light.
         let course: SupplementEffect.Course?
+        /// Not taken, and its hour is well over: its sign steps back.
+        var late = false
     }
 
     /// One sign; several of the same kind taken together share it.
@@ -20,6 +22,7 @@ struct DialSupplements: Equatable, Sendable {
         let ticked: Bool
         let sign: SupplementSign
         var ids: [String]
+        var late = false
     }
 
     /// Taken within a quarter of an hour is taken together.
@@ -33,19 +36,20 @@ struct DialSupplements: Equatable, Sendable {
     init(_ day: SupplementDay, now: Int) {
         let list: [Item] = day.taken.compactMap { taken in
             guard let minute = taken.minute else { return nil }
-            let ahead = SupplementDue.along(minute, taken.moment) >= now
+            let along = SupplementDue.along(minute, taken.moment)
+            let ahead = along >= now
             return Item(id: taken.id, name: taken.name, sign: SupplementSign.of(taken), minute: minute, ticked: taken.ticked,
-                        course: taken.ticked || ahead ? taken.effect?.course : nil)
+                        course: taken.ticked || ahead ? taken.effect?.course : nil, late: !taken.ticked && now > along + YourDayNow.grace)
         }
         items = list.enumerated().sorted { a, b in a.element.minute == b.element.minute ? a.offset < b.offset : a.element.minute < b.element.minute }.map(\.element)
 
         var groups: [Mark] = []
         for item in items {
-            let same = groups.firstIndex { $0.ticked == item.ticked && $0.sign == item.sign && DialClock.distance($0.minute, item.minute) <= Self.together }
+            let same = groups.firstIndex { $0.ticked == item.ticked && $0.late == item.late && $0.sign == item.sign && DialClock.distance($0.minute, item.minute) <= Self.together }
             if let same {
                 groups[same].ids.append(item.id)
             } else {
-                groups.append(Mark(minute: item.minute, ticked: item.ticked, sign: item.sign, ids: [item.id]))
+                groups.append(Mark(minute: item.minute, ticked: item.ticked, sign: item.sign, ids: [item.id], late: item.late))
             }
         }
         marks = groups

@@ -26,13 +26,13 @@ struct HomeDayCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
-        let day = YourDay.dial(read: life.read, today: life.days[today], weekday: YourDay.weekday(today)).adding(dependencies.walks.walks)
+        let day = YourDay.live(dependencies, date: today, minute: minuteOfDay)
         let told = YourDay.told(life.read)
         let all = HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed)
         let moment = DayNow.pick(day: day, minute: minuteOfDay, rows: all)
         VStack(spacing: 4) {
             title.padding(.horizontal, 20)
-            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed), art: moment.art)
+            circle(day, next: told ? day.next(after: minuteOfDay) : nil, dots: HomeDay.dots(all, now: now, wake: day.wake, bed: day.bed, minute: minuteOfDay), art: moment.art)
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
                 if !noneYet, !failed { tally(HomeDay.counts(all)) }

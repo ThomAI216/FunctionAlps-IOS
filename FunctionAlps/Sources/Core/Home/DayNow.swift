@@ -2,6 +2,8 @@ import Foundation
 
 /// The moment of the member's day: which drawing stands in the middle of the circle, which colour is behind it and what Orbi says
 /// (owner, 2026-12-23). Pure: their day, the minute and the day's actions in, the answer out. It says nothing about health.
+/// Only what is so (owner, 2026-12-24): a meal is the moment, and digestion after it, once it was logged. One still to come is announced;
+/// when its hour is there and nothing was logged, the quiet drawing of the hour stays.
 struct DayNow: Equatable, Sendable {
     enum Moment: String, Sendable { case daylight, meal, digesting, walk, work, sport, quiet, slowingDown, night, nothing }
 
@@ -14,8 +16,6 @@ struct DayNow: Equatable, Sendable {
 
     /// How long before its time a thing is already spoken of.
     static let soon = 30
-    /// How long after a meal it can still be the moment, when nothing else is due.
-    static let digestingFor = 90
     static let slowingBefore = 75
     static let waking = 90
     /// How long an action with a time of its own is due.
@@ -29,6 +29,8 @@ struct DayNow: Equatable, Sendable {
         let length: Int
         let rank: Int
         let name: String
+        /// Spoken of before its hour, never as if it were happening: a meal nobody logged.
+        var announced = false
     }
 
     static func pick(day: DialDay, minute: Int, rows: [HomeActionRow]) -> DayNow {
@@ -37,7 +39,7 @@ struct DayNow: Equatable, Sendable {
         if DialClock.span(from: bed, to: minute) < DialClock.span(from: bed, to: wake) { return make(.night, .sleep) }
 
         let due = things(day, rows)
-        let current = due.filter { DialClock.span(from: $0.start, to: minute) < $0.length }
+        let current = due.filter { !$0.announced && DialClock.span(from: $0.start, to: minute) < $0.length }
         if let top = current.max(by: { $0.rank < $1.rank }) { return make(top.moment, top.art, name: top.name) }
         func wait(_ thing: Due) -> Int { DialClock.span(from: minute, to: thing.start) }
         let ahead = due.filter { wait($0) > 0 && wait($0) <= soon }
@@ -46,7 +48,7 @@ struct DayNow: Equatable, Sendable {
         }
 
         if DialClock.span(from: minute, to: bed) <= slowingBefore { return make(.slowingDown, .sleep) }
-        let ate = day.moments.contains { $0.kind == .meal && DialClock.span(from: $0.start + $0.length, to: minute) < digestingFor }
+        let ate = day.moments.contains { $0.kind == .meal && $0.counted && DialClock.span(from: $0.start, to: minute) < $0.digested }
         if ate { return make(.digesting, .gut) }
         if DialClock.span(from: wake, to: minute) < waking { return make(.daylight, .sun) }
         if let start = day.workStart, let end = day.workEnd, DialClock.span(from: start, to: minute) < DialClock.span(from: start, to: end) {
@@ -63,13 +65,17 @@ struct DayNow: Equatable, Sendable {
 
     private static func things(_ day: DialDay, _ rows: [HomeActionRow]) -> [Due] {
         var list: [Due] = day.moments.compactMap { thing in
-            guard !thing.counted else { return nil }   // a watch counted it: it happened
+            // It happened. Only a meal that has just been logged is still the moment.
+            guard !thing.counted || (thing.kind == .meal && thing.digests != 0) else { return nil }
             let name = thing.title ?? DialWords.name(thing)
             func due(_ moment: Moment, _ art: FineArtKind, _ rank: Int) -> Due {
                 Due(moment: moment, art: art, start: thing.start, length: max(DialClock.step, thing.length), rank: rank, name: name)
             }
             switch thing.kind {
-            case .meal: return due(.meal, .cloud, 3)
+            case .meal:
+                var meal = due(.meal, .cloud, 3)
+                meal.announced = !thing.counted
+                return meal
             case .training: return thing.sport == .walk ? due(.walk, .mind, 4) : due(.sport, .move, 5)
             case .calm: return due(.quiet, .breath, 2)
             case .writing: return due(.quiet, .mind, 2)

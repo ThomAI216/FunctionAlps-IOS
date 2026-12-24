@@ -18,6 +18,8 @@ struct OrbiMemory {
     var drinks: [Drink] = []
     var day: DayWrite?
     var fills: [OrbiFill] = []
+    /// The night they told, and what the check-in had before the first of it.
+    var night: (told: OrbiNight, before: SleepSpecials)?
     var ticks: [(id: String, moment: SupplementMoment)] = []
     var habits: [String] = []
     var note: String?

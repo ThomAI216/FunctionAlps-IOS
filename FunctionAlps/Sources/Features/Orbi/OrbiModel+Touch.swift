@@ -89,6 +89,29 @@ extension OrbiModel {
         }
     }
 
+    // MARK: The hours of the night
+
+    /// What the card shows: what they told, once saved what the check-in holds. Nil when neither end is known.
+    func night(_ card: OrbiCard) -> OrbiNight? {
+        if card.state == .live { return card.act.night }
+        guard case .checkin(let day, _) = card.result, let sheet = checkins[day]?.sheet else { return card.act.night }
+        return OrbiNight(sheet.night.specials)
+    }
+
+    func setNight(_ card: OrbiCard, _ night: OrbiNight) {
+        if card.state == .live { changeLive(card.ref) { $0.night = night }; return }
+        guard case .checkin(let day, _) = card.result, let page = checkins[day] else { return }
+        let ref = card.ref
+        putNight(night, ref: ref, in: page)
+        offerErrors[ref] = nil
+        memory[ref]?.settling?.cancel()
+        memory[ref]?.settling = Task {
+            try? await Task.sleep(for: Self.settling)
+            guard !Task.isCancelled else { return }
+            if await page.flush() { self.saved(page); self.finish(ref) } else { self.offerErrors[ref] = Self.couldNot }
+        }
+    }
+
     /// One of the lines in their own words: taken off, or back on.
     func dropTick(_ card: OrbiCard, _ tick: String) {
         if card.state == .live { changeLive(card.ref) { $0.ticks.removeAll { $0 == tick } }; return }

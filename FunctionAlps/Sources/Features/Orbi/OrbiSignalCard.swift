@@ -30,6 +30,7 @@ struct OrbiSignalCard: View {
                     model.setStep(card, signal, $0)
                 }
                 .padding(.top, 8)
+                if signal == .sleep, let night = model.night(card) { OrbiNightTools(night: night) { model.setNight(card, $0) }.padding(.top, 2) }
                 ticks
                 OrbiCardFoot(model: model, card: card, says: true).padding(.top, 8)
                 OrbiOfferError(model: model, key: card.ref)
@@ -43,6 +44,37 @@ struct OrbiSignalCard: View {
         let own = card.act.about == nil || card.act.about == signal.rawValue ? card.act.ticks : []
         if let answers = model.answers(card, signal) { OrbiTick(words: answers) }
         ForEach(own, id: \.self) { tick in OrbiTick(words: tick) { model.dropTick(card, tick) } }
+    }
+}
+
+/// The two hours of the night, each to be moved, and how long it was. An end they have not told is a dash until it is touched.
+struct OrbiNightTools: View {
+    let night: OrbiNight
+    let onSet: (OrbiNight) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            OrbiRule()
+            time(String(localized: "orbi.night.bed", defaultValue: "To bed"), night.bed, start: night.start(bed: true)) { bed in onSet(night.moved(bed: bed)) }
+            OrbiRule()
+            time(String(localized: "orbi.night.wake", defaultValue: "Up"), night.wake, start: night.start(bed: false)) { wake in onSet(night.moved(wake: wake)) }
+            if let minutes = night.length {
+                OrbiRule()
+                HStack {
+                    Text(String(localized: "orbi.night.slept", defaultValue: "The night")).font(FATypography.sans(15.5, relativeTo: .callout))
+                    Spacer(minLength: 8)
+                    Text(DialWords.duration(minutes)).font(FATypography.sans(16.5, .semibold, relativeTo: .body)).monospacedDigit()
+                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+            }
+            OrbiRule()
+        }
+    }
+
+    /// Quarter hours: what they said to the minute stays until it is moved.
+    private func time(_ label: String, _ at: String?, start: String, _ put: @escaping (String) -> Void) -> some View {
+        OrbiStepper(label: label, value: at ?? "–", less: { put(OrbiNight.step(at ?? start, -15)) }, more: { put(OrbiNight.step(at ?? start, 15)) })
     }
 }
 

@@ -32,7 +32,8 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var kitchenSeen: [OrbiKitchenFood]?
     /// The acts this build knows (docs/orbi.md). 3 = also a question with answers to tap, and `play`. 4 = also a workout with its exercises, what he knows, the recap.
     /// 5 = also cards while they talk, habits in the gaps, `looking`.
-    let actsVersion = 5
+    /// 6 = also the hours of a night (`OrbiNight`).
+    let actsVersion = 6
     /// What can start inside the conversation.
     var play: [OrbiPlayItem]?
     /// The exploration under way, and their sentences of the last 24 hours.
@@ -102,12 +103,14 @@ struct OrbiAct: Decodable, Sendable, Equatable {
     var about: String?
     var score: Int?
     var ticks: [String] = []
+    /// When they went to bed and got up, as they said it.
+    var night: OrbiNight?
     /// The fields filled from their habits.
     var asUsual: [String] = []
     /// What the newer acts carry (`OrbiPayload`).
     var payload: OrbiPayload = .none
 
-    private enum CodingKeys: String, CodingKey { case type, ref, slot, at, words, id, ml, count, kind, name, minutes, effort, day, ids, scope, page, query, maxMinutes, prep, of, area, about, sliders, ticks, asUsual }
+    private enum CodingKeys: String, CodingKey { case type, ref, slot, at, words, id, ml, count, kind, name, minutes, effort, day, ids, scope, page, query, maxMinutes, prep, of, area, about, sliders, ticks, night, asUsual }
     private struct Scored: Decodable { let score: Int? }
 
     init(type: Kind, ref: String? = nil, slot: String? = nil, at: String? = nil, words: String? = nil, id: String? = nil, ml: Int? = nil, count: Int? = nil,
@@ -136,6 +139,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         prep = (try? c.decodeIfPresent(Bool.self, forKey: .prep)) ?? nil
         about = text(.about)
         ticks = ((try? c.decodeIfPresent([String].self, forKey: .ticks)) ?? nil) ?? []
+        night = (try? c.decodeIfPresent(OrbiNight.self, forKey: .night)) ?? nil
         asUsual = ((try? c.decodeIfPresent([String].self, forKey: .asUsual)) ?? nil) ?? []
         score = ((try? c.decodeIfPresent([Scored].self, forKey: .sliders)) ?? nil)?.compactMap(\.score).first
         payload = try OrbiPayload(type, from: decoder)
@@ -169,6 +173,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         out.about = later.about ?? about
         out.score = later.score ?? (later.answers.sliders.isEmpty ? score : nil)
         out.ticks = ticks + later.ticks.filter { !ticks.contains($0) }
+        out.night = night?.merging(later.night) ?? later.night
         if !later.asUsual.isEmpty { out.asUsual = later.asUsual }
         // A yes adds nothing to the list it is said to.
         if case .shopping(let shop) = later.payload, shop.step == .yes { return out }

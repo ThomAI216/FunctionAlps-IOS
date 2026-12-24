@@ -54,7 +54,7 @@ struct OrbiPayloadTests {
         let url = try #require(URL(string: "https://example.test"))
         let body = try #require(HTTPRequest.json(.post, url, body: request).body)
         let sent = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(sent["acts_version"] as? Int == 5 && sent["photo_of"] as? String == "menu" && sent["image"] as? String == "abc")
+        #expect(sent["acts_version"] as? Int == 6 && sent["photo_of"] as? String == "menu" && sent["image"] as? String == "abc")
         let foods = try #require(sent["kitchen_seen"] as? [[String: Any]])
         #expect(foods.first?["food_item_id"] as? String == "f1")
     }

@@ -14,10 +14,19 @@ struct YourDaySnapshot: Codable, Equatable, Sendable {
         let name: String
         let minute: Int
         let length: Int
-        /// It happened (a walk the watch counted): it keeps its light once passed. Nil = planned.
+        /// It happened (a meal that was logged, a walk the watch counted): it keeps its light once passed. Nil = planned.
         var done: Bool? = nil
         /// A drawing of its own, where its kind does not say enough (a walk). Nil = the kind's.
         var art: Art? = nil
+        /// Planned, and only so long: minutes after its hour. Then it was not eaten, and leaves nothing. Nil = it leaves a pale trace.
+        var open: Int? = nil
+    }
+
+    /// The day as it was planned: tomorrow's, until the app is opened.
+    struct Usual: Codable, Equatable, Sendable {
+        let wake: Int
+        let bed: Int
+        let stops: [Stop]
     }
 
     struct Action: Codable, Equatable, Sendable {
@@ -38,15 +47,21 @@ struct YourDaySnapshot: Codable, Equatable, Sendable {
 
     /// "yyyy-MM-dd": the ticks belong to this day only.
     let date: String
+    /// When they really got up, once that is known, and tonight's usual bed.
     let wake: Int
     let bed: Int
-    let stops: [Stop]
-    let actions: [Action]
+    var stops: [Stop]
+    var actions: [Action]
     var plan: Plan? = nil
+    /// Last night as it was. Nil = the usual one, from bed to waking.
+    var night: NightRing? = nil
+    var usual: Usual? = nil
 
-    /// Another day than the one it was written on: the usual shape stays, yesterday's actions do not.
+    /// Another day than the one it was written on: the usual shape stays, last night and what was done do not.
     func on(_ day: String) -> YourDaySnapshot {
-        day == date ? self : YourDaySnapshot(date: day, wake: wake, bed: bed, stops: stops.filter { $0.done != true }, actions: [], plan: plan)
+        guard day != date else { return self }
+        guard let usual else { return YourDaySnapshot(date: day, wake: wake, bed: bed, stops: stops.filter { $0.done != true }, actions: [], plan: plan) }
+        return YourDaySnapshot(date: day, wake: usual.wake, bed: usual.bed, stops: usual.stops, actions: [], plan: plan)
     }
 }
 
@@ -59,7 +74,9 @@ extension YourDaySnapshot {
             guard let tick = mine.last(where: { $0.row == action.id }) else { return action }
             return Action(id: action.id, name: action.name, minute: action.minute, timed: action.timed, done: tick.done, art: action.art)
         }
-        return YourDaySnapshot(date: date, wake: wake, bed: bed, stops: stops, actions: list, plan: plan)
+        var day = self
+        day.actions = list
+        return day
     }
 }
 
@@ -139,7 +156,7 @@ struct YourDayNow: Equatable, Sendable {
         var found: [(at: Int, row: Row, timed: Bool)] = []
         for stop in day.stops where stop.done != true {
             let at = Self.span(day.wake, stop.minute)
-            guard at < whole, passed <= at + max(Self.grace, stop.length) else { continue }
+            guard at < whole, passed <= at + (stop.open ?? max(Self.grace, stop.length)) else { continue }
             let row = Row(id: "\(stop.kind.rawValue)-\(stop.minute)", name: stop.name, minute: stop.minute, isMeal: stop.kind == .meal, art: stop.art ?? Self.art(stop.kind))
             found.append((at, row, true))
         }
@@ -186,9 +203,10 @@ struct YourDayNow: Equatable, Sendable {
         return .evening
     }
 
-    static func light(minute: Int, length: Int, now: Int, wake: Int) -> Light {
+    /// `open`: how long after its hour it may still happen; nil = the usual grace.
+    static func light(minute: Int, length: Int, now: Int, wake: Int, open: Int? = nil) -> Light {
         let at = span(wake, minute), passed = span(wake, now)
-        if passed > at + max(grace, length) { return .past }
+        if passed > at + (open ?? max(grace, length)) { return .past }
         return passed >= at - early ? .now : .ahead
     }
 

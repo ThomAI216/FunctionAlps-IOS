@@ -67,6 +67,8 @@ export type Input = {
   mode: "live" | "end" | null; talk: string; part: number; cards: Card[]
   /** 5: it shows `looking` and sends the question again; what it sends back of it (look.ts reads it again). */
   waits: boolean; look: unknown
+  /** 6: it writes down the hours of a night (night.ts). */
+  nights: boolean
   /** The page "What Orbi knows" asks for it: no words, no model. */
   known: boolean
 }
@@ -87,7 +89,7 @@ export function validInput(raw: unknown): Input | null {
   const text = said.replace(/"{3,}/g, '"').trim()
   // A photo speaks for itself.
   if (text.length < 2 && !photo && raw.recount !== true && raw.known !== true) return null
-  const version = typeof raw.acts_version === "number" ? Math.min(5, raw.acts_version) : 1
+  const version = typeof raw.acts_version === "number" ? Math.min(6, raw.acts_version) : 1
   const locale = lang(raw.locale), before = (Array.isArray(raw.history) ? raw.history : []).filter(isObject).filter((t) => t.role !== "orbi").slice(-LIMITS.turns).map((t) => line(t.text, LIMITS.turnChars))
   const menu = raw.menu == null ? null : validMenu(raw.menu)
   if (raw.menu != null && !menu) return null
@@ -109,7 +111,7 @@ export function validInput(raw: unknown): Input | null {
       topic: line(raw.thread.topic, 20), step: count(raw.thread.step, 3) ?? 0, asking: raw.thread.asking === true, said: texts(raw.thread.said, 8, 300), shown: texts(raw.thread.shown, 20, 60), key: line(raw.thread.key, 24) || null,
     } : null,
     daySaid: texts(raw.day_said, 20, 160),
-    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true, waits: version >= 5, look: raw.look ?? null,
+    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true, waits: version >= 5, nights: version >= 6, look: raw.look ?? null,
     mode: raw.mode === "live" || raw.mode === "end" ? raw.mode : null, talk: line(raw.talk, 60), part: count(raw.part, 999) ?? 1,
     cards: (Array.isArray(raw.cards_so_far) ? raw.cards_so_far : []).filter(isObject).filter((c) => isObject(c.act) && typeof c.act.type === "string" && line(c.ref, 40)).slice(0, LIMITS.cards)
       .map((c) => ({ ref: line(c.ref, 40), act: { ...(c.act as Act), ref: line(c.ref, 40) }, touched: c.touched === true })), known: raw.known === true,
