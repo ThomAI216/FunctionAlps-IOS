@@ -268,7 +268,7 @@ struct TrackResponseWire: Decodable, Sendable {
 struct TrackActivityWire: Decodable, Sendable {
     let item: TrackActivityItem?
 
-    static let columns = "day,kind,item_key"
+    static let columns = "day,kind,item_key,created_at"
 
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: TrackKey.self)
@@ -276,7 +276,7 @@ struct TrackActivityWire: Decodable, Sendable {
             item = nil
             return
         }
-        item = TrackActivityItem(day: day, kind: kind, itemKey: key)
+        item = TrackActivityItem(day: day, kind: kind, itemKey: key, at: c.string("created_at").flatMap(ISO8601.parse))
     }
 }
 

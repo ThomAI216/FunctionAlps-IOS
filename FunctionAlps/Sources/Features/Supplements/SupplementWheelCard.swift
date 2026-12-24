@@ -49,8 +49,7 @@ struct SupplementWheelCard: View {
     // MARK: The wheel
 
     private var dial: DialDay {
-        let date = PlanLogic.dayKey(Date())
-        return YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
+        YourDay.live(dependencies, minute: HomeClock.minuteOfDay())
     }
 
     private func wheel(_ layer: DialSupplements?) -> some View {

@@ -97,7 +97,7 @@ struct DialSupplementLayer: View {
         let places = supplements.places(track: track, width: Self.room(supplements, small: small))
         for (mark, minute) in zip(supplements.marks, places) {
             let isChosen = chosen.map { mark.ids.contains($0) } ?? true
-            let alpha: Double = (isChosen ? 1 : 0.5) * (faint ? 0.45 : 1)
+            let alpha: Double = (isChosen ? 1 : 0.5) * (faint ? 0.45 : 1) * (mark.late ? 0.45 : 1)
             let place = DialMath.point(minute, center: center, radius: CGFloat(track))
             var turned = context
             turned.translateBy(x: place.x, y: place.y)

@@ -126,6 +126,13 @@ Without `mode` (typed words, a tap) everything is as before.
 changes them with `model.changeLive(ref) { $0.minutes = 40 }` (`OrbiAct`), `model.dropLive(ref)` takes one away. At the end they become the cards of the turn, with the same refs, so nothing moves.
 `OrbiAsk.forRef: String?` = draw the question on that card or just under it.
 
+### Proposed: the hours of a night (2026-12-24, not applied; the smallest additive change)
+"I slept from 5 to 9:30": the card keeps how the night was (`sliders`, `pills`) and at most a tick in the day's note; **the two hours go nowhere**. The columns are there (`sleep_bed_time`, `sleep_wake_time`, written by
+`member_submit_checkin`), only the act lacks them, so no migration:
+- `checkin` with `about: "sleep"` gets `night?: {bed?: "HH:MM", wake?: "HH:MM"}`, only hours that were said (the check of `clocks` in `say.ts`), in `live.ts` and `prompt.ts`; the same field in `checkin-extract`.
+- On the phone: `OrbiAct.night` → `CheckinSheet.setNight(bed:wake:)` in `OrbiModel.checkin`, with Undo; the hours on the sleep card. It goes with a new `acts_version`; an older phone never gets the field.
+Until then the phone hears the hours itself, for the day's circle only: `SpokenNight` on the member's words of the last 24 hours (`OrbiLogStore`). Trends, the focus and the practice do not see them.
+
 **Quick and cheap by construction** (`live.ts`, `_shared/orbi-anthropic.ts`): a prompt of its own, a sixth of the usual one, and the lists of the member behind it, both in the cache for five minutes (each
 breath renews it); only what changed comes back; no second provider and no second try, seven seconds at most. The log line `[orbi-live] answered by Anthropic {new, written, cached, out}` gives the tokens of each
 call, no word. `ORBI_LIVE_MODEL` names a quicker model if the owner wants one; without it the usual one is asked. Counts: `member_ai_take('orbi_live')`, 400 a day for a member (the owner's account too) and 4000 for

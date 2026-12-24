@@ -34,8 +34,7 @@ enum ActionItems {
         if case .today(let day) = dependencies.track.mode { trackDay = day }
         let rows = HomeRows.build(dependencies, today: today, hour: minuteOfDay / 60, showsTrack: trackDay != nil,
                                   showsRoutine: TrackLogic.showsRoutine(trackDay: trackDay), whole: true)
-        let life = dependencies.foodLife, date = today.day
-        let day = YourDay.dial(read: life.read, today: life.days[date], weekday: YourDay.weekday(date))
+        let day = YourDay.live(dependencies, date: today.day, minute: minuteOfDay)
         return HomeDay.arranged(HomeDay.clocked(rows, day: day), wake: day.wake, bed: day.bed).map { item($0, dependencies) }
     }
 
