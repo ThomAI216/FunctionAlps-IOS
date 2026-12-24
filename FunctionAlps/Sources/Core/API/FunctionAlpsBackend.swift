@@ -287,6 +287,8 @@ protocol FunctionAlpsBackend: FoodLifeBackend, KitchenBackend, SupplementScanBac
     /// New, corrected (the same id), or put back.
     func keepOrbiNote(_ kept: OrbiKnown.Kept) async throws
     func forgetAllOrbiKnows() async throws
+    /// The way back of a forgotten habit.
+    func countOrbiHabitAgain(id: String) async throws
 
     /// The workouts they told or entered themselves, with the exercises. `id` = one of theirs, as it is now. Default: none.
     func saveWorkout(_ log: OrbiWorkoutLog, id: String?) async throws -> MemberWorkout
@@ -627,6 +629,7 @@ extension FunctionAlpsBackend {
     func forgetOrbiNote(id: String) async throws -> OrbiKnown.Kept? { nil }
     func keepOrbiNote(_ kept: OrbiKnown.Kept) async throws { throw AppError.unknown(detail: "orbi not supported") }
     func forgetAllOrbiKnows() async throws { throw AppError.unknown(detail: "orbi not supported") }
+    func countOrbiHabitAgain(id: String) async throws { throw AppError.unknown(detail: "orbi not supported") }
     func saveWorkout(_ log: OrbiWorkoutLog, id: String?) async throws -> MemberWorkout { throw AppError.unknown(detail: "training not supported") }
     func deleteWorkout(id: String) async throws { throw AppError.unknown(detail: "training not supported") }
     func memberWorkouts() async throws -> [MemberWorkout] { [] }

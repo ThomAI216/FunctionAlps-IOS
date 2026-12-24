@@ -131,8 +131,8 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
       case "checkin": {
         if (!input.menu) break
         const answers = filterAnswers({ sliders: isObject(a.sliders) ? a.sliders : {}, pills: isObject(a.pills) ? a.pills : {} }, input.menu)
-        // A figure out of ten, said as such, is kept beside the step it falls on.
-        const scored = Object.entries(isObject(a.scores) ? a.scores : {}).flatMap(([path, v]) => { const score = whole(v, [1, 10]); return score !== null && input.menu!.sliders.some((s) => s.path === path) ? [{ path, index: Math.min(4, Math.round(score / 2.5)), score }] : [] })
+        // A figure out of ten, said as such, is kept beside the step it falls on. "Stress, eight" is little calm: the question is kept as calm, the figure as it was said.
+        const scored = Object.entries(isObject(a.scores) ? a.scores : {}).flatMap(([path, v]) => { const score = whole(v, [1, 10]); return score !== null && input.menu!.sliders.some((s) => s.path === path) ? [{ path, index: Math.min(4, Math.round((path === "stress.calm" ? 11 - score : score) / 2.5)), score }] : [] })
         const sliders = [...answers.sliders.filter((s) => !scored.some((x) => x.path === s.path)), ...scored], ticked = input.waits ? ticks(a.ticks) : null
         if (sliders.length + answers.pills.length > 0 || ticked) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", sliders, pills: answers.pills, ticks: ticked }
         break

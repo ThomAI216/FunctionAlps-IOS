@@ -167,6 +167,8 @@ struct OrbiCardFoot: View {
             }
         case .declined:
             line(String(localized: "orbi.declined", defaultValue: "Left as it was."))
+        case .live:
+            Text(String(localized: "orbi.live.soon", defaultValue: "I'll note it when you've finished")).font(FATypography.sans(14.5, relativeTo: .footnote))
         case .undone:
             line(String(localized: "orbi.undone", defaultValue: "Taken back."))
         case .failed(let message):
@@ -359,6 +361,7 @@ struct OrbiVoice: ViewModifier {
         case .done: card.canUndo ? String(localized: "orbi.noted", defaultValue: "Noted") : ""
         case .asks: ""
         case .declined: String(localized: "orbi.declined", defaultValue: "Left as it was.")
+        case .live: String(localized: "orbi.live.soon", defaultValue: "I'll note it when you've finished")
         case .undone: String(localized: "orbi.undone", defaultValue: "Taken back.")
         case .failed(let message): message
         }

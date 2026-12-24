@@ -36,6 +36,9 @@ Deno.test("live: a correction changes the card, a thing said twice is one card, 
   const cards: Card[] = [{ ref: "c1", act: { type: "drink", id: "espresso", count: 2, ml: 40, as_usual: ["id", "ml"] } }, { ref: "c2", act: { type: "checkin", about: "sleep", day: "today", sliders: [{ path: "sleep.refreshed", index: 3, score: 7 }], pills: [], ticks: ["lu au lit"] } }, { ref: "c3", act: { type: "note", words: "douche" } }]
   const one = await live("… non, un seul café, et pas 7, plutôt 5. Et non, pas de douche", cards, { cards: [{ type: "drink", ref: "c1", count: 1 }, { type: "checkin", scores: { "sleep.refreshed": 5 } }], gone: ["c3", "c99"] })
   assert.deepEqual([one.body.acts, one.body.gone], [[{ type: "drink", id: "espresso", count: 1, ml: 40, as_usual: ["id", "ml"], ref: "c1" }, { type: "checkin", about: "sleep", day: "today", sliders: [{ path: "sleep.refreshed", index: 2, score: 5 }], pills: [], ticks: ["lu au lit"], ref: "c2" }], ["c3"]])
+  // "Stress, eight": little calm, and the figure stays as it was said.
+  const tense = await live("Stress à 8 sur 10", [], { cards: [{ type: "checkin", scores: { "stress.calm": 8 } }] }, { menu: { ...MENU, sliders: [...MENU.sliders, { path: "stress.calm", label: "Calm", words: ["a", "b", "c", "d", "e"] }] } })
+  assert.deepEqual([tense.body.acts[0].about, tense.body.acts[0].sliders], ["stress", [{ path: "stress.calm", index: 1, score: 8 }]])
   const same = await live("J'ai pris deux espressos", cards, { cards: [{ type: "drink", id: "espresso", count: 2, ml: 40 }, { type: "note", words: "Douche" }] })
   assert.deepEqual(same.body.acts.filter((a: { type: string }) => a.type !== "drink"), [])
   const second = await live("Puis encore un espresso à dix heures", cards, { cards: [{ type: "drink", id: "espresso", at: "10:00", count: 1 }] })

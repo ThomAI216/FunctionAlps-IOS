@@ -36,12 +36,15 @@ extension OrbiModel {
         let ref = work.ref
         guard let card = conversation.card(ref), card.state != .undone else { return }
         guard let model = await checkin(yesterday: card.act.day == "yesterday") else { fail(ref, Self.couldNot); return }
-        let fills = model.orbiFill(work.change.answers)
+        let fills = model.orbiFill(work.change.answers, score: work.change.score)
         memory[ref, default: OrbiMemory()].fills += fills
+        // What no question has stands in the day's note, each line once.
+        for tick in work.change.ticks { model.orbiNote(remove: tick); model.orbiNote(add: tick) }
         var shown: [SignalKind] = []
         if case .checkin(_, let cards) = card.result { shown = cards }
         let offered = Set(CheckinSheet.cards(model.kind) + CheckinSheet.hidden(model.kind))
         let paths = fills.map(\.path) + Array(work.change.answers.sliders.keys) + Array(work.change.answers.pills.keys)
+        if paths.isEmpty, let own = card.act.about.flatMap(SignalKind.init(rawValue:)) { shown = [own] }
         for kind in paths.map(CheckinSheet.card(of:)) where offered.contains(kind) && !shown.contains(kind) { shown.append(kind) }
         let order = CheckinSheet.cards(model.kind) + CheckinSheet.hidden(model.kind)
         shown.sort { (order.firstIndex(of: $0) ?? 0) < (order.firstIndex(of: $1) ?? 0) }
@@ -57,6 +60,7 @@ extension OrbiModel {
     func removeCheckin(_ ref: String) async -> Bool {
         guard case .checkin(let day, _) = conversation.card(ref)?.result, let model = checkins[day], let fills = memory[ref]?.fills else { return true }
         model.orbiUndo(fills)
+        for tick in conversation.card(ref)?.act.ticks ?? [] { model.orbiNote(remove: tick) }
         guard await model.flush() else {
             fail(ref, Self.couldNot)
             return false

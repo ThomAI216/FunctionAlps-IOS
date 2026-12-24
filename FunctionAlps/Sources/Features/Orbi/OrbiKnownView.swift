@@ -46,17 +46,19 @@ struct OrbiKnownView: View {
         case .week: String(localized: "orbi.knows.week", defaultValue: "This week")
         case .month: String(localized: "orbi.knows.month", defaultValue: "This month")
         case .general: String(localized: "orbi.knows.general", defaultValue: "In general")
+        case .habits: String(localized: "orbi.knows.habits", defaultValue: "As usual")
         }
     }
 
     private func line(_ note: OrbiKnown.Note) -> some View {
         HStack(spacing: 4) {
-            Button { text = note.text; edits = note.id } label: {
+            // A habit is counted, not said: it is only forgotten.
+            Button { if note.kind != OrbiKnown.Note.habit { text = note.text; edits = note.id } } label: {
                 Text(note.text).font(FATypography.sans(16.5, relativeTo: .body)).lineSpacing(3).multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(String(localized: "orbi.letter.edit", defaultValue: "Change it"))
+            .accessibilityHint(note.kind == OrbiKnown.Note.habit ? "" : String(localized: "orbi.letter.edit", defaultValue: "Change it"))
             if busy.contains(note.id) { ProgressView().tint(inks.ink).frame(width: 44, height: 44) } else { OrbiRemove(name: note.text) { onForget(note) } }
         }
     }

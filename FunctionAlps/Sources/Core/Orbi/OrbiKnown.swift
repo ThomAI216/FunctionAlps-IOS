@@ -2,9 +2,11 @@ import Foundation
 
 /// What he knows of the member, by scope (docs/orbi.md, "He knows the person"): figures counted from their days, and notes of what they said. Theirs to see, to correct and to forget.
 enum OrbiKnown {
-    enum Scope: String, Decodable, Sendable, CaseIterable { case day, week, month, general }
+    enum Scope: String, Decodable, Sendable, CaseIterable { case day, week, month, general, habits }
 
     struct Note: Codable, Sendable, Equatable, Identifiable {
+        /// What he counted from their days, not what they said: it can be forgotten, and corrects itself when they do otherwise.
+        static let habit = "habit"
         let id: String
         let kind: String
         var text: String

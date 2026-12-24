@@ -7,9 +7,17 @@ extension OrbiModel {
 
     func workoutLog(_ work: OrbiWork) async {
         let ref = work.ref
-        guard case .workoutLog(let log) = conversation.card(ref)?.act.payload else { fail(ref, Self.couldNot); return }
+        guard case .workoutLog(let told) = conversation.card(ref)?.act.payload else { fail(ref, Self.couldNot); return }
+        let log = Self.titled(told)
         // Saved already, and put right with words: that is the yes.
         if memory[ref]?.workout != nil { await saveWorkout(ref, log) } else { conversation.set(ref, state: .asks, result: .workoutLog(log)) }
+    }
+
+    /// One they gave no name, until the server has found one.
+    static func titled(_ log: OrbiWorkoutLog) -> OrbiWorkoutLog {
+        var out = log
+        if out.title.isEmpty { out.title = OrbiTitles.kind(.workout) }
+        return out
     }
 
     /// By touch, on the card.

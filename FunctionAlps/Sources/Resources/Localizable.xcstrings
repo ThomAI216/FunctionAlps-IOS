@@ -91953,6 +91953,38 @@
           }
         }
       }
+    },
+    "orbi.knows.habits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As usual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’habitude"
+          }
+        }
+      }
+    },
+    "orbi.live.soon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'll note it when you've finished"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je le note quand vous avez fini"
+          }
+        }
+      }
     }
   }
 }

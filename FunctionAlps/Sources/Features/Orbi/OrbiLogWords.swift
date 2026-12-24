@@ -30,7 +30,7 @@ enum OrbiLogWords {
         let kind = card.act.type.rawValue
         if card.act.type == .discomfort { return OrbiLog.Done(kind: kind, title: OrbiTitles.kind(.discomfort)) }
         switch card.state {
-        case .failed, .declined: return nil
+        case .failed, .declined, .live: return nil
         case .done, .working, .asks, .undone: break
         }
         if case .seen = card.result { return nil }

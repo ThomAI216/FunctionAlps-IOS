@@ -89,6 +89,8 @@ struct OrbiWords: Sendable, Equatable {
 struct OrbiCard: Sendable, Equatable, Identifiable {
     enum State: Sendable, Equatable {
         case working, done
+        /// Heard while they still talk: shown whole, written once they have finished.
+        case live
         /// A plan waiting for yes or no.
         case asks
         case declined, undone
@@ -130,6 +132,11 @@ struct OrbiWork: Sendable, Equatable {
 /// The thread, apart from the microphone, the network and the services.
 struct OrbiConversation: Sendable, Equatable {
     private(set) var items: [OrbiItem] = []
+    /// The cards of what they are telling now (docs/orbi.md, "While they talk"). Nothing of them is written.
+    var live: [OrbiCard] = []
+    /// Changed or taken away with a finger: only their words change it again; one taken away does not come back.
+    private(set) var touched: Set<String> = []
+    private(set) var dropped: [OrbiCard] = []
     /// Since when a card waits for its yes, as it stands now.
     private var asked: [String: Date] = [:]
     /// The exploration under way.
@@ -208,14 +215,21 @@ struct OrbiConversation: Sendable, Equatable {
     /// `byTouch`: they changed it where it stands, and are looking at it.
     mutating func received(_ reply: OrbiReply, byTouch: Bool = false) -> [OrbiWork] {
         if let fixedReply = reply.fixed {
+            endLive()
             fixed(CoachReply(answer: fixedReply.answer, suggestions: [], kind: fixedReply.kind == "emergency" ? .emergency : .referral))
             return []
         }
-        var work: [OrbiWork] = []
-        var new: [OrbiItem] = []
+        var work: [OrbiWork] = settle(reply)
+        var new: [OrbiItem] = work.compactMap { item in live.first { $0.ref == item.ref }.map(OrbiItem.card) }
+        let told = Set(work.map(\.ref) + dropped.map(\.ref) + reply.gone)
+        endLive()
+        var refs: [String?] = []
         var workout = false
         for act in reply.acts {
+            refs.append(act.ref)
             if let ref = act.ref {
+                // Its card was made on the way, and holds this already.
+                if told.contains(ref) { continue }
                 guard let i = index(ref), case .card(var card) = items[i], card.act.type == act.type, card.state != .undone else { continue }
                 card.act = card.act.merging(act)
                 card.state = .working
@@ -226,6 +240,7 @@ struct OrbiConversation: Sendable, Equatable {
             } else {
                 cards += 1
                 let ref = "c\(cards)"
+                refs[refs.count - 1] = ref
                 new.append(.card(OrbiCard(ref: ref, act: act)))
                 work.append(OrbiWork(ref: ref, isUpdate: false, change: act))
                 if act.type == .workout, act.effort == nil { workout = true }
@@ -233,10 +248,60 @@ struct OrbiConversation: Sendable, Equatable {
         }
         items += new
         if reply.say != nil || reply.ask != nil || reply.referral {
-            let words = OrbiWords(say: reply.say, asks: reply.asks, effort: workout && reply.asks?.choices.isEmpty == true, referral: reply.referral)
+            var asks = reply.asks
+            if let at = asks?.forAct, refs.indices.contains(at) { asks?.forRef = refs[at] }
+            let words = OrbiWords(say: reply.say, asks: asks, effort: workout && reply.asks?.choices.isEmpty == true, referral: reply.referral)
             items.append(.orbi(number: next(), words: words))
         }
         return work
+    }
+
+    // MARK: While they talk
+
+    /// A breath's reply: cards that changed in their place, new ones at the end, mistakes gone. `preview` = what a card holds, worked out without writing anything.
+    mutating func heard(_ reply: OrbiReply, preview: (OrbiAct) -> OrbiResult) {
+        live.removeAll { reply.gone.contains($0.ref) && !touched.contains($0.ref) }
+        for act in reply.acts {
+            if let ref = act.ref {
+                guard let i = live.firstIndex(where: { $0.ref == ref }), live[i].act.type == act.type else { continue }
+                live[i].act = act
+                live[i].result = preview(act)
+                touched.remove(ref)
+            } else {
+                cards += 1
+                live.append(OrbiCard(ref: "c\(cards)", act: act, state: .live, result: preview(act)))
+            }
+        }
+    }
+
+    mutating func change(live ref: String, preview: (OrbiAct) -> OrbiResult, _ change: (inout OrbiAct) -> Void) {
+        guard let i = live.firstIndex(where: { $0.ref == ref }) else { return }
+        change(&live[i].act)
+        live[i].result = preview(live[i].act)
+        touched.insert(ref)
+    }
+
+    mutating func drop(live ref: String) {
+        guard let i = live.firstIndex(where: { $0.ref == ref }) else { return }
+        dropped.append(live.remove(at: i))
+        touched.insert(ref)
+    }
+
+    /// Nothing of the paragraph stays: it was dropped, or its cards are those of the turn now.
+    mutating func endLive() { live = []; touched = []; dropped = [] }
+
+    /// What goes back with the next breath, and with the end. One they took away goes too, so that it is not made again.
+    var cardsSoFar: [OrbiLiveCard] { (live + dropped).map { OrbiLiveCard(ref: $0.ref, act: $0.act, touched: touched.contains($0.ref)) } }
+
+    /// The paragraph is over: each card as he corrected it last, to be written now. The page keeps them where they stand.
+    private mutating func settle(_ reply: OrbiReply) -> [OrbiWork] {
+        live.removeAll { reply.gone.contains($0.ref) }
+        for i in live.indices {
+            if let act = reply.acts.first(where: { $0.ref == live[i].ref && $0.type == live[i].act.type }) { live[i].act = act }
+            live[i].act.ref = nil
+            live[i].state = .working
+        }
+        return live.map { OrbiWork(ref: $0.ref, isUpdate: false, change: $0.act) }
     }
 
     private func index(_ ref: String) -> Int? {

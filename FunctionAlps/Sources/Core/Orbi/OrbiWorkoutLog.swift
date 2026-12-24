@@ -35,11 +35,17 @@ struct OrbiWorkoutLog: Sendable, Equatable {
         var last: Last?
         var exerciseId: String?
         var variationId: String?
+        /// Only between the server and itself, while they still talk: the usual English name, and "as last time, five kilos more".
+        var en: String?
+        var same: Bool?
+        var moreKg: Double?
+        var moreReps: Int?
 
         /// Neither a time nor a distance: it is counted in sets and repetitions.
         fileprivate var counts: Bool { seconds == nil && distanceM == nil && detail == nil }
     }
 
+    /// Empty until the paragraph is over, when they gave none.
     var title: String
     var kind: String
     var date: String
@@ -71,7 +77,7 @@ extension OrbiWorkoutLog: Codable {
 
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(title: try c.decode(String.self, forKey: .title), kind: try c.decode(String.self, forKey: .kind), date: try c.decode(String.self, forKey: .date), at: try c.decodeIfPresent(String.self, forKey: .at),
+        self.init(title: try c.decodeIfPresent(String.self, forKey: .title) ?? "", kind: try c.decodeIfPresent(String.self, forKey: .kind) ?? "strength", date: try c.decodeIfPresent(String.self, forKey: .date) ?? ISO8601.dayString(Date()), at: try c.decodeIfPresent(String.self, forKey: .at),
                   minutes: try c.decodeIfPresent(Int.self, forKey: .minutes), effort: try c.decodeIfPresent(String.self, forKey: .effort), exercises: try c.decode([Exercise].self, forKey: .exercises),
                   missing: try c.decodeIfPresent([String].self, forKey: .missing) ?? [])
     }
