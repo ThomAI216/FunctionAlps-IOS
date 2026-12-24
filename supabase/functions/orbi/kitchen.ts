@@ -43,6 +43,9 @@ export async function seenFoods(seen: Named[], reads: Reads): Promise<Food[]> {
   return seen.flatMap((f) => { const name = foodName(f.name); return name ? [{ name, en: byId.get(f.id) ?? name }] : [] })
 }
 
+/** A shopping list of the member's own things is kept as a recipe of theirs (docs/orbi.md): it is no dish. The phone writes the same names. */
+export const isList = (title: unknown) => /^(Shopping list|Liste de courses) · /.test(String(title))
+
 // ---- which ones ------------------------------------------------------------------------------------------------------
 
 export type Facts = {
@@ -52,11 +55,11 @@ export type Facts = {
   planned: PlanOffer | null; swaps: Set<string>
 }
 
-/** The cards in the order they suit this member, three at most. Pure. */
-export function choose(cards: Raw[], ask: Ask, facts: Facts): Pick[] {
+/** The cards in the order they suit this member, three at most unless told. `cheap`: the price first. Pure. */
+export function choose(cards: Raw[], ask: Ask, facts: Facts, most = MOST, cheap = false): Pick[] {
   const weighed = cards.flatMap((raw, index) => {
     const card = readCard(raw)
-    if (!card) return []
+    if (!card || isList(card.title)) return []
     const id = card.id as string, all = card.missing as string[]
     // What they showed or named counts as being at home.
     const missing = all.filter((m) => !ask.have.some((f) => sameFood(f.en || f.name, m) || sameFood(f.name, m)))
@@ -76,7 +79,7 @@ export function choose(cards: Raw[], ask: Ask, facts: Facts): Pick[] {
       quick: minutes > 0 && minutes <= 20,
     }
     const score = share * 50 + (has.planned ? 25 : 0) + (has.budget ? 12 : facts.fair !== null && chf !== null ? -15 : 0) + (has.after_training || has.before_training ? 8 : 0) +
-      (has.protein ? 10 : meal && protein !== null && protein < 0.5 * meal.protein_g ? -8 : 0) + (has.light ? 6 : 0) + (has.quick ? 4 : 0) + (card.favourite === true ? 4 : 0)
+      (has.protein ? 10 : meal && protein !== null && protein < 0.5 * meal.protein_g ? -8 : 0) + (has.light ? 6 : 0) + (has.quick ? 4 : 0) + (card.favourite === true ? 4 : 0) - (cheap ? (chf ?? 15) * 12 : 0)
     const reasons = REASONS.filter((r) => has[r]).filter((r) => r !== "protein" || !has.after_training).slice(0, 3)
     const pick: Pick = {
       ...card, id, title: card.title as string, missing, at_home: there, needed, uses: [], reasons, why: "",
@@ -84,7 +87,7 @@ export function choose(cards: Raw[], ask: Ask, facts: Facts): Pick[] {
     }
     return [{ pick, score, index }]
   })
-  return weighed.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, MOST).map((w) => w.pick)
+  return weighed.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, most).map((w) => w.pick)
 }
 
 const MEAL_NAMES: Record<Slot, [string, string]> = { breakfast: ["breakfast", "petit-déjeuner"], lunch: ["lunch", "déjeuner"], snack: ["snack", "collation"], dinner: ["dinner", "dîner"] }
@@ -109,7 +112,7 @@ export function whyText(pick: Pick, slot: Slot, french: boolean): string {
 
 // ---- with the member's own data ----------------------------------------------------------------------------------------
 
-const mealOf = (meal: Raw): string => {
+export const mealOf = (meal: Raw): string => {
   const name = `${label(meal.meal_type, 40)} ${label(meal.moment, 40)}`.toLowerCase()
   return SLOTS.find((s) => name.includes(s)) ?? (name.includes("supper") ? "dinner" : "other")
 }
@@ -130,24 +133,30 @@ async function plannedMeal(reads: Reads, ask: Ask): Promise<{ offer: PlanOffer |
   return { offer, swaps: new Set(rows(await reads.swaps(slotId, ask.date)).flatMap((c) => uuid(c.recipe_id) ?? [])) }
 }
 
+/** What a meal of that day is for: its own amounts, the training around it, the night, the money. */
+export async function factsFor(slot: Slot, date: string, reads: Reads, planned: { offer: PlanOffer | null; swaps: Set<string> } = { offer: null, swaps: new Set() }): Promise<Facts> {
+  const [week, all, life] = await Promise.all([reads.budget(), reads.days(), reads.life()])
+  const weekly = isObject(week) ? num(week.weekly_chf) : null, main = slot === "lunch" || slot === "dinner"
+  const day = all?.answer.days.find((d) => d.date === date), meal = day?.meals.find((m) => m.slot === slot), inform = mayInform(all?.answer.reason ?? null)
+  return {
+    meal: meal?.amounts ?? null, role: inform ? meal?.role ?? null : null, late: inform && slot === "dinner" && !!day?.notes.some((n) => n.code === "dinner_late_light"),
+    // The week's money is the household's: for its usual portions, whoever comes tonight.
+    fair: weekly ? weekly / 7 * (main ? MONEY.main : MONEY.small) / (life?.life?.household?.portions ?? 1) : null,
+    planned: planned.offer, swaps: planned.swaps,
+  }
+}
+
 /** Null = no recipe could be read or none fits. */
 export async function pickRecipes(ask: Ask, reads: Reads): Promise<Kitchen | null> {
   const args = { p_query: ask.query, p_meal: ask.slot, p_tags: null, p_max_minutes: ask.maxMinutes, p_nutrient: null, p_pantry_first: true, p_limit: 60 }
-  const [found, planned, week, all, life] = await Promise.all([reads.recipes(args), plannedMeal(reads, ask), reads.budget(), reads.days(), reads.life()])
+  const [found, planned, week, life] = await Promise.all([reads.recipes(args), plannedMeal(reads, ask), reads.budget(), reads.life()])
   let cards = rows(found)
   if (cards.length === 0 && ask.query) cards = rows(await reads.recipes({ ...args, p_query: null }))
   if (cards.length === 0) return null
 
   const portions = ask.people ?? life?.life?.household?.portions ?? null
   const weekly = isObject(week) ? num(week.weekly_chf) : null
-  const main = ask.slot === "lunch" || ask.slot === "dinner"
-  const day = all?.answer.days.find((d) => d.date === ask.date), meal = day?.meals.find((m) => m.slot === ask.slot), inform = mayInform(all?.answer.reason ?? null)
-  const picks = choose(cards, ask, {
-    meal: meal?.amounts ?? null, role: inform ? meal?.role ?? null : null, late: inform && ask.slot === "dinner" && !!day?.notes.some((n) => n.code === "dinner_late_light"),
-    // The week's money is the household's: for its usual portions, whoever comes tonight.
-    fair: weekly ? weekly / 7 * (main ? MONEY.main : MONEY.small) / (life?.life?.household?.portions ?? 1) : null,
-    planned: planned.offer, swaps: planned.swaps,
-  })
+  const picks = choose(cards, ask, await factsFor(ask.slot, ask.date, reads, planned))
   if (picks.length === 0) return null
 
   const [lines, pantry] = await Promise.all([reads.ingredients(picks.map((p) => p.id)), reads.pantry()])

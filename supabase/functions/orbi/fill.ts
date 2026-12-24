@@ -1,8 +1,10 @@
 // orbi — the asks of the model completed by code, from the member's own data. The model named what it wants; what is on the card is found here.
 import { LIMITS, type Act, type Input, isObject, type Raw } from "./input.ts"
-import { askFrom, type Food, type Kitchen, names, pickRecipes } from "./kitchen.ts"
+import { askFrom, type Food, isList, type Kitchen, mealOf, names, pickRecipes } from "./kitchen.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
-import { invents, readSay, WORDS } from "./say.ts"
+import { liveList } from "./list.ts"
+import { invents, leftWords, readSay, WORDS } from "./say.ts"
+import { makeList, proposal, type ShopAsk } from "./shopping.ts"
 import { shortSession } from "./workout.ts"
 
 /** What was picked before the model was asked, and what it could read of it. */
@@ -49,6 +51,44 @@ async function pantryAct(act: Act, reads: Reads): Promise<Act | null> {
   return { type: "pantry", ...(add.length > 0 ? { add: add.map((f) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== null))) } : {}), ...(remove.length > 0 ? { remove } : {}) }
 }
 
+/** Which of today's meals they correct: by its hour's name, then by what was in it, else the last one. */
+async function mealFixAct(act: Act, reads: Reads): Promise<Act | null> {
+  const meals = (await reads.eaten())?.meals.filter((m) => m.id) ?? [], { slot, name } = act as { slot?: string; name?: string }
+  const fits = meals.filter((m) => (!slot || m.slot === slot) && (!name || names(name, m.name)))
+  const meal = (fits.length > 0 || slot ? fits : meals).at(-1)
+  return meal ? { type: "meal_fix", meal_id: meal.id, name: meal.name, at: meal.at, slot: meal.slot, words: act.words } : null
+}
+
+/** The recipe to follow step by step: the one named, else the planned meal. Its steps are the recipe's own, the phone reads them. */
+async function cookAct(act: Act, input: Input, reads: Reads, picked: Picked | null): Promise<Act | null> {
+  const slot = (act.slot as string | undefined) ?? askFrom(input.text, reads.now).slot, life = await reads.life()
+  const portions = Math.ceil((act.people as number | undefined) ?? life?.life?.household?.portions ?? 1)
+  const make = (r: Raw | undefined): Act | null => { const id = uuid(r?.id), title = label(r?.title, 120); return id && title ? { type: "cook", recipe_id: id, title, portions } : null }
+  const seen = picked?.kitchen.recipes.find((r) => r.id === act.id)
+  if (seen) return make(seen)
+  if (act.query) return make(rows(await reads.recipes({ p_query: act.query, p_meal: null, p_tags: null, p_max_minutes: null, p_nutrient: null, p_pantry_first: true, p_limit: 60 })).find((r) => !isList(r.title)))
+  const plan = await reads.plan(), day = isObject(plan) ? rows(plan.days).find((d) => d.date === reads.now.date) : undefined
+  const dish = rows(day?.meals).find((m) => mealOf(m) === slot)?.recipe
+  return make(isObject(dish) ? dish : undefined)
+}
+
+/** The list proposed, or what they do with the one that is there. A number of lines is said by code: the model does not see the list. */
+export async function shoppingAct(act: Act, input: Input, reads: Reads): Promise<{ acts: Act[]; say: string | null }> {
+  if (act.do === "yes") return { acts: [act], say: null }
+  if (act.do === "make") {
+    const ask = act.ask as ShopAsk, open = input.proposal && act.ref === input.proposal.ref ? input.proposal : null
+    // The dishes stay, unless what changed is how they are chosen.
+    const same = open !== null && (open.ask.cheap === true) === ask.cheap && (open.ask.max_minutes ?? null) === ask.max_minutes
+    const list = await makeList(ask, same ? open.picks : [], reads)
+    if (list) return { acts: [proposal(list, act.ref)], say: null }
+    return { acts: [], say: (ask.dishes.length > 0 ? WORDS.noDish : WORDS.noList)[input.locale] }
+  }
+  const { act: done, nothing, left, pantry } = await liveList(act, reads)
+  const acts = [...(done ? [done] : []), ...(pantry.length > 0 ? [{ type: "pantry", add: pantry } as Act] : [])]
+  if (nothing && acts.length === 0) return { acts, say: { empty: WORDS.listEmpty, unread: WORDS.listUnread, not_there: WORDS.notOnList }[nothing][input.locale] }
+  return { acts, say: act.do === "read" ? leftWords(left, input.locale === "fr") : null }
+}
+
 async function shortAct(act: Act, input: Input, reads: Reads): Promise<{ act: Act | null; say: string | null }> {
   const wanted = act.minutes as number, short = await shortSession(wanted, reads)
   if (short) return { act: { type: "workout_short", wanted, ...short }, say: null }
@@ -73,7 +113,7 @@ async function dayMoments(reads: Reads): Promise<Raw[]> {
 
 export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: Picked | null, seen: Food[] = []): Promise<Filled> {
   let sayInstead: string | null = null
-  const filled = await Promise.all(acts.map(async (act): Promise<Act | null> => {
+  const filled = await Promise.all(acts.map(async (act): Promise<Act | Act[] | null> => {
     switch (act.type) {
       case "kitchen": {
         const done = await kitchenAct(act, input, reads, picked, seen)
@@ -81,6 +121,21 @@ export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: 
         return done
       }
       case "pantry": return await pantryAct(act, reads)
+      case "meal_fix": {
+        const done = await mealFixAct(act, reads)
+        if (!done) sayInstead ??= WORDS.noMeal[input.locale]
+        return done
+      }
+      case "cook": {
+        const done = await cookAct(act, input, reads, picked)
+        if (!done) sayInstead ??= WORDS.noCook[input.locale]
+        return done
+      }
+      case "shopping": {
+        const { acts: done, say } = await shoppingAct(act, input, reads)
+        sayInstead ??= say
+        return done
+      }
       case "workout_short": {
         const { act: done, say } = await shortAct(act, input, reads)
         sayInstead ??= say
@@ -93,5 +148,5 @@ export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: 
       default: return act
     }
   }))
-  return { acts: filled.filter((a): a is Act => a !== null), sayInstead }
+  return { acts: filled.flat().filter((a): a is Act => a !== null), sayInstead }
 }

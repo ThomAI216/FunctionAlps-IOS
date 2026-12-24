@@ -2,6 +2,7 @@
 import { type Menu, validMenu } from "../checkin-extract/extract.ts"
 import { lang } from "../food-day/ai.ts"
 import { line } from "./say.ts"
+import type { Picked } from "./shopping.ts"
 
 export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 10, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60 }
 
@@ -18,6 +19,8 @@ export const SCOPES = ["today", "usual"] as const
 /** The days that leave the usual week, as the app stores them (`DayChange`). `custom` is the dial's, never Orbi's. */
 export const CHANGES = ["slept_badly", "late_meeting", "eating_out", "no_time", "travelling", "guests"] as const
 export const PLACES = ["fridge", "freezer", "cupboard"] as const
+/** Shopping: propose a list, say yes to it by words, and what one does with the list that is there. */
+export const SHOPPING = ["make", "yes", "read", "tick", "untick", "remove", "bought"] as const
 
 export type Named = { id: string; name: string }
 export type Recent = { ref: string; type: string; about: string }
@@ -32,6 +35,10 @@ export type Input = {
   seen: Named[]
   /** `acts_version` 2: this phone knows the acts of 2026-12-23 (kitchen, answer…). A build before them gets what it knows. */
   newer: boolean
+  /** The shopping list proposed and not yet on the groceries, as the phone holds it. Read again here like everything it sends. */
+  proposal: { ref: string; ask: Raw; picks: Picked[] } | null
+  /** They changed that list by touch: it is only worked out again, no model is asked. */
+  recount: boolean
 }
 
 export const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v)
@@ -46,9 +53,11 @@ export function validInput(raw: unknown): Input | null {
   const seen = (Array.isArray(raw.kitchen_seen) ? raw.kitchen_seen : []).filter(isObject).map((r) => ({ id: line(r.food_item_id, 60), name: line(r.name, 80) })).filter((f) => f.name).slice(0, LIMITS.seen)
   const text = said.replace(/"{3,}/g, '"').trim()
   // A photo speaks for itself.
-  if (text.length < 2 && !photo) return null
+  if (text.length < 2 && !photo && raw.recount !== true) return null
   const menu = raw.menu == null ? null : validMenu(raw.menu)
   if (raw.menu != null && !menu) return null
+  const open = isObject(raw.proposal) ? raw.proposal : null, ref = line(open?.ref, 40)
+  const picks = (Array.isArray(open?.picks) ? open.picks : []).filter(isObject).map((p) => ({ id: line(p.id, 60), date: line(p.date, 10), slot: line(p.slot, 12) })).filter((p) => p.id).slice(0, 40)
   return {
     text: text.length < 2 ? "" : text, locale: lang(raw.locale), timeZone: raw.time_zone, page: line(raw.page, 40), menu,
     history: (Array.isArray(raw.history) ? raw.history : []).filter(isObject).slice(-LIMITS.turns)
@@ -58,5 +67,6 @@ export function validInput(raw: unknown): Input | null {
     recent: (Array.isArray(raw.recent) ? raw.recent : []).filter(isObject).map((r) => ({ ref: line(r.ref, 40), type: line(r.type, 20), about: line(r.about, 120) }))
       .filter((r) => r.ref && r.type).slice(-LIMITS.acts),
     image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: raw.acts_version === 2, seen,
+    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true,
   }
 }

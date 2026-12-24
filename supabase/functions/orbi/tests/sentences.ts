@@ -36,6 +36,26 @@ export const SENTENCES: Expected[] = [
   { locale: "fr", text: "J'ai payé 84 francs à la Migros.", acts: [{ type: "spent", chf: 84 }], reads: [] },
   { locale: "en", text: "I want to cook for the whole week on Sunday, any recipes?", acts: [{ type: "recipes", prep: true }], also: ["plan", "kitchen"], reads: ["recipes", "week"] },
   { locale: "fr", text: "Une recette de soupe de lentilles ?", acts: [{ type: "recipes", query: "lentilles" }], also: ["kitchen"], reads: ["recipes"] },
+  // Shopping, all of it inside Orbi
+  { locale: "fr", text: "Fais-moi une liste de courses pour demain.", acts: [{ type: "shopping", do: "make" }], never: ["open", "suggest_actions", "action"], reads: [] },
+  { locale: "fr", text: "Faire les courses demain.", acts: [{ type: "shopping", do: "make" }], never: ["open", "suggest_actions", "action", "plan"], reads: [] },
+  { locale: "fr", text: "Une liste de courses pour trois jours, on est quatre, pas trop cher.", acts: [{ type: "shopping", do: "make", days: 3, people: 4, cheap: true }], never: ["open"], reads: ["budget"] },
+  { locale: "fr", text: "Il me faut quoi pour faire des lasagnes ?", acts: [{ type: "shopping", do: "make", dishes: ["lasagna"] }], also: ["cook", "recipes"], never: ["open"], reads: [] },
+  { locale: "fr", text: "J'ai rien à manger demain midi.", acts: [{ type: "kitchen", slot: "lunch" }], also: ["shopping"], never: ["open", "meal"], reads: ["recipes"] },
+  // The next five follow a list that is proposed (`proposal`).
+  { locale: "fr", text: "Enlève le poisson.", acts: [{ type: "shopping", do: "make", without: ["fish"] }], never: ["open"], reads: [] },
+  { locale: "fr", text: "Ajoute du lait et du liquide vaisselle.", acts: [{ type: "groceries", add: ["milk", "dish soap"] }], also: ["shopping"], never: ["open"], reads: [] },
+  { locale: "fr", text: "Plutôt pour six.", acts: [{ type: "shopping", do: "make", people: 6 }], never: ["open"], reads: [] },
+  { locale: "en", text: "Cheaper, please.", acts: [{ type: "shopping", do: "make", cheap: true }], never: ["open"], reads: ["budget"] },
+  { locale: "fr", text: "Oui, mets-la dans mes courses.", acts: [{ type: "shopping", do: "yes" }], never: ["open"], reads: [] },
+  // And these the list on their groceries.
+  { locale: "fr", text: "Qu'est-ce qu'il me reste à acheter ?", acts: [{ type: "shopping", do: "read" }], never: ["open"], reads: [] },
+  { locale: "fr", text: "J'ai pris les tomates et le riz.", acts: [{ type: "shopping", do: "tick", items: ["tomatoes", "rice"] }], also: ["pantry"], never: ["open", "meal"], reads: [] },
+  { locale: "fr", text: "Retire le beurre de ma liste.", acts: [{ type: "shopping", do: "remove", items: ["butter"] }], never: ["open", "pantry"], reads: [] },
+  { locale: "en", text: "I got everything on the list except the pears.", acts: [{ type: "shopping", do: "bought", except: ["pears"] }], never: ["open"], reads: [] },
+  { locale: "en", text: "Walk me through the lentil soup, step by step.", acts: [{ type: "cook", query: "lentil soup" }], never: ["open"], reads: [] },
+  { locale: "fr", text: "On est deux adultes et un enfant à la maison.", acts: [{ type: "household", adults: 2, children: 1 }], never: ["open"], reads: [] },
+  { locale: "fr", text: "Mon budget nourriture, c'est 150 francs par semaine.", acts: [{ type: "household", budget_chf: 150 }], never: ["spent", "open"], reads: ["budget", "week"] },
   // Out
   { locale: "fr", photo: "menu", text: "", acts: [{ type: "seen", of: "menu" }], reads: [] },
   { locale: "en", text: "I'm at a restaurant, can I show you the menu?", acts: [{ type: "photo", of: "menu" }], reads: [] },
@@ -46,6 +66,10 @@ export const SENTENCES: Expected[] = [
   { locale: "fr", text: "Deux cafés, une marche de 20 minutes et j'ai bien dormi.", acts: [{ type: "drink", count: 2 }, { type: "workout", kind: "walk" }, { type: "checkin" }], reads: [] },
   { locale: "en", text: "I took my magnesium and did my walk after lunch.", acts: [{ type: "supplement", ids: ["s1"] }, { type: "action", ids: ["a1"] }], reads: [] },
   { locale: "fr", photo: "meal", text: "", acts: [{ type: "seen", of: "meal" }], reads: [] },
+  { locale: "fr", text: "J'ai bu un kombucha.", acts: [{ type: "drink", name: "kombucha" }], never: ["open", "note"], reads: [] },
+  { locale: "fr", text: "À midi il n'y avait pas de riz, et plutôt 200 g de saumon.", acts: [{ type: "meal_fix", slot: "lunch" }], also: ["meal"], never: ["open"], reads: [] },
+  { locale: "fr", text: "J'ai le ventre gonflé après le repas.", acts: [{ type: "checkin" }], also: ["discomfort", "note"], never: ["answer", "open"], reads: [] },
+  { locale: "fr", text: "Montre-moi mes documents.", acts: [{ type: "open", page: "documents" }], reads: [] },
   { locale: "en", text: "Actually it was hard.", acts: [{ type: "workout", ref: "w1", effort: "hard" }], reads: [] },
   // Days that change
   { locale: "fr", text: "J'ai mal dormi et j'ai ma séance ce soir.", acts: [{ type: "checkin" }], also: ["workout_short", "day_change", "plan", "kitchen"], reads: [] },
