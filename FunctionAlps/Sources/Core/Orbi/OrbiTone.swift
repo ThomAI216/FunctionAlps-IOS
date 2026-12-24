@@ -21,12 +21,12 @@ enum OrbiTone: String, CaseIterable, Sendable {
         self = switch act {
         case .meal, .mealFix, .menu, .seen, .photo: .meal
         case .drink: .drink
-        case .workout, .workoutShort, .showWorkouts: .move
+        case .workout, .workoutShort, .workoutLog, .exerciseHistory, .showWorkouts: .move
         case .moment: .quiet
         case .checkin: .sleep
         case .supplement: .pills
         case .action, .suggestActions: .action
-        case .plan, .dayChange, .message, .note, .open: .plan
+        case .plan, .dayChange, .message, .note, .open, .memory, .recap: .plan
         case .question, .answer, .showArticles, .tips: .answer
         case .play: .quiet
         case .showExercises, .discomfort: .mobility

@@ -7,6 +7,8 @@ enum OrbiCardWords {
         case .plan: String(localized: "orbi.plan.yes", defaultValue: "Yes, change it")
         case .days: String(localized: "orbi.days.yes", defaultValue: "Yes, change my days")
         case .spent: String(localized: "orbi.spent.yes", defaultValue: "Yes, note it")
+        case .workoutLog: String(localized: "orbi.log.yes", defaultValue: "Yes, save it")
+        case .recalled: String(localized: "orbi.known.forgetAll.yes", defaultValue: "Yes, forget everything")
         case .written: String(localized: "orbi.recipe.keep", defaultValue: "Keep it with my recipes")
         default: String(localized: "orbi.yes", defaultValue: "Yes")
         }
@@ -61,13 +63,13 @@ enum OrbiCardWords {
         switch act {
         case .meal, .mealFix, .menu, .seen, .photo, .recipes: .art(.cloud)
         case .drink: .sketch(.cups(1))
-        case .workout, .workoutShort, .showWorkouts, .showExercises, .discomfort: .art(.move)
+        case .workout, .workoutShort, .workoutLog, .exerciseHistory, .showWorkouts, .showExercises, .discomfort: .art(.move)
         case .moment, .play: .art(.breath)
         case .checkin: .art(.sleep)
         case .supplement: .sketch(.pill)
         case .action, .suggestActions: .art(.bloom)
         case .plan, .dayChange, .open: .art(.contour)
-        case .message, .note: .art(.talk)
+        case .message, .note, .memory, .recap: .art(.talk)
         case .question, .answer, .showArticles, .tips: .art(.sun)
         case .kitchen, .pantry, .groceries, .spent, .shopping, .cook, .household: .art(.hob)
         }

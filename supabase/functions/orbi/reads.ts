@@ -107,6 +107,14 @@ export class Reads {
   recipesById(ids: string[]): Promise<Raw[] | null> { return this.table("recipes", "id,title,servings,prep_minutes,cook_minutes,generated_image_path,image_paths", "id", ids) }
   /** The groceries of this home: the plan's week, the recipes added to it, the member's own lines. */
   groceries(): Promise<unknown> { return this.rpc("member_home_groceries") }
+  /** What he knows of them, their own rows (contexts.ts). */
+  contexts(): Promise<unknown> { return this.rpc("member_orbi_contexts") }
+  /** One exercise over time, from their own workouts. */
+  exercise(id: string | null, name: string, most = 12): Promise<unknown> { return this.rpc("member_exercise_history", { p_exercise: id, p_name: name, p_limit: most }) }
+  /** Their rows of a table since a day or a moment. */
+  since(name: string, columns: string, column?: string, from?: string): Promise<Raw[] | null> {
+    return this.once(`${name} ${columns} ${from ?? ""}`, async () => { const own = this.db.from(name).select(columns).eq("patient_id", await this.patient()); return rows(await must(column ? own.gte(column, from) : own)) })
+  }
   /** Rows of a table by a list of ids, under row level security like everything here. */
   table(name: string, columns: string, by?: string, ids: string[] = []): Promise<Raw[] | null> {
     if (by && ids.length === 0) return Promise.resolve([])

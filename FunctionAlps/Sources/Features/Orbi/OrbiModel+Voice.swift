@@ -28,7 +28,7 @@ extension OrbiModel {
         if let front = inside.last { if case .cook = front.resource { view.open = .steps } else { view.open = .other } }
         view.waits = conversation.waiting.map { OrbiInView.Waits(ref: $0.card.ref, since: $0.since, spoken: Self.maySayYes($0.card)) }
         guard let turn = conversation.exchanges.last else { return view }
-        view.choices = turn.words?.asks?.choices.filter { $0.key != OrbiAsk.pick } ?? []
+        view.choices = turn.words?.asks?.choices.filter { !OrbiAsk.ways.contains($0.key) } ?? []
         let shown = OrbiPile.shown(turn.cards, most: unfolded.contains("all|" + turn.id) ? .max : OrbiPile.most)
         for card in turn.cards where card.state == .done {
             switch card.result {
@@ -42,7 +42,7 @@ extension OrbiModel {
     /// What was paid has no way back from here, so it takes a finger; the others have their Undo. A letter and a consent are never in this list at all.
     static func maySayYes(_ card: OrbiCard) -> Bool {
         switch card.result {
-        case .plan, .days, .shopList, .written: true
+        case .plan, .days, .shopList, .written, .workoutLog: true
         default: false
         }
     }

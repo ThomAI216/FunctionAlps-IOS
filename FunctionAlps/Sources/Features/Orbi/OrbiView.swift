@@ -253,6 +253,7 @@ struct OrbiView: View {
         talk.onTurn = { [weak talk] words, began in
             // It went on with the sentence he thought was over.
             if model.joins { talk?.speech.cutTooEarly() }
+            model.spoken = talk?.speech.spoken?.rawValue
             guard model.heard(words, began: began) else { return }
             if model.sounding.isEmpty { talk?.pause() } else { model.halts += 1 }
         }

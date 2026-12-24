@@ -12,6 +12,9 @@ struct OrbiAsk: Sendable, Equatable {
 
     /// The way out of an exploration, always the last answer: "Just pick for me".
     static let pick = "pick"
+    /// The way out of a question about their day: "Never mind". It ends it on the phone, no server is asked.
+    static let skip = "skip"
+    static let ways: Set<String> = [pick, skip]
 
     let text: String
     var choices: [Choice] = []

@@ -3,6 +3,9 @@ import { LIMITS, type Act, type Input, isObject, type Raw } from "./input.ts"
 import { askFrom, type Food, isList, type Kitchen, mealOf, names, pickRecipes } from "./kitchen.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
 import { liveList } from "./list.ts"
+import type { Knowledge } from "./contexts.ts"
+import { historyAct, workoutLogAct } from "./logbook.ts"
+import { memoryAct, memorySay } from "./recall.ts"
 import { invents, leftWords, readSay, WORDS } from "./say.ts"
 import { makeList, ownLines, proposal, type ShopAsk, type Wanted } from "./shopping.ts"
 import { shortSession } from "./workout.ts"
@@ -111,7 +114,7 @@ async function dayMoments(reads: Reads): Promise<Raw[]> {
   ].sort((a, b) => a.at.localeCompare(b.at)).slice(0, 16)
 }
 
-export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: Picked | null, seen: Food[] = []): Promise<Filled> {
+export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: Picked | null, seen: Food[] = [], known: Knowledge | null = null): Promise<Filled> {
   let sayInstead: string | null = null
   const filled = await Promise.all(acts.map(async (act): Promise<Act | Act[] | null> => {
     switch (act.type) {
@@ -139,6 +142,17 @@ export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: 
       }
       case "workout_short": {
         const { act: done, say } = await shortAct(act, input, reads)
+        sayInstead ??= say
+        return done
+      }
+      case "workout_log": return await workoutLogAct(act, input, reads)
+      case "exercise_history": {
+        const { act: done, say } = await historyAct(act, input, reads)
+        sayInstead ??= say
+        return input.knows ? done : null
+      }
+      case "memory": {
+        const { act: done, say } = input.knows ? memoryAct(act, input, known) : { act: null, say: memorySay(input, known) }
         sayInstead ??= say
         return done
       }

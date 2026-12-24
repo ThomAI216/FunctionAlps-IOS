@@ -17,6 +17,7 @@ struct WorkoutsPage: View {
                     topRow
                     heading
                     states
+                    if !filter.isActive { WorkoutsDoneSection() }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, FASpacing.navBarClearance)
@@ -38,6 +39,7 @@ struct WorkoutsPage: View {
     private func load(force: Bool) async {
         await dependencies.training.loadLibrary(force: force)
         await dependencies.schedule.load(force: force)
+        await dependencies.training.loadDone(force: force)
     }
 
     private var items: [WorkoutLibraryItem] {

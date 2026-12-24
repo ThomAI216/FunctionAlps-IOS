@@ -18,11 +18,13 @@ What he can do, section by section, and how acts go together: **`docs/orbi-capab
 (completes an act from the member's data) · `photo` · `say` (what a sentence must pass) · `orbi` (the turn).
 
 **Request** (snake_case): `{text, locale, time_zone, page, menu, history: [{role: "member"|"orbi", text}], drinks: [{id, name}], actions, supplements, workouts, exercises,
-articles, bank (same shape, at most 120 each), recent: [{ref, type, about}], acts_version: 4, image?, photo_of?, kitchen_seen?, proposal?, recount?, play?, thread?, day_said?, heard?, workout?, recapped?}`.
+articles, bank (same shape, at most 120 each), recent: [{ref, type, about}], acts_version: 5, image?, photo_of?, kitchen_seen?, proposal?, recount?, play?, thread?, day_said?, heard?, workout?, recapped?, asked?, mode?, talk?, part?, cards_so_far?, look?}`.
 - `menu` = the check-in's (`checkin-extract`). `recent` = the acts already done in this conversation, under the phone's own refs.
 - `acts_version` 2 = this build knows the acts marked ★ (3: also ◆). Without it the nearest older act comes instead (`kitchen` → `recipes`), and an answer inside `say`.
 - `acts_version` 3 = this build also knows `ask` as an object and the act `play` (◆). A build before it gets `ask` as plain text and the nearest act it has.
 - `acts_version` 4 = it also knows ▲: `workout_log`, `exercise_history`, `memory`, `recap`. A build before it gets a plain `workout` and sentences.
+- `acts_version` 5 = it also knows ●: the two modes of a telling, `as_usual`, `looking`. See "While they talk, and when they have finished".
+- `asked: [topic]` = what he was curious about in the last 24 hours (`topic` of a question with the key `skip`): not again that day.
 - `heard: "fr"|"en"|"de"|"it"` = the language the ear settled on for these words, when it knows. Orbi reads the words himself too; the reply's `language` says which one he answers in.
 - `workout: {ref, draft}` = the workout card that waits for a yes, `draft` exactly as it came (or as they changed it by touch): "no, 70 kilos" changes it. `recapped: [refs]` = cards already in a recap.
 - `play: [{id, name, kind, minutes?}]` (60 at most) = what can start inside the conversation: `kind` is breath, nsdr or video. Workouts and articles are in their own lists.
@@ -100,6 +102,43 @@ sentence that sends them to a page is not shown. What stays a page, and why: `do
 - **The recap.** After three things or more written down in a stretch, then a rest or "that's all": all those cards once more, whole, one after the other, with one line. The rest is the ear's to say:
   call `model.rested()` after about 20 s of silence; the phone then makes the recap by itself (no model) when one is due, once for each stretch. "What did you write down?" gives one at any time (`recap`).
   `OrbiResult.recap(title: String, refs: [String])`: draw the cards of `refs` as they stand now (`conversation.card(ref)`), whole, never folded.
+
+### ● While they talk, and when they have finished (owner, 2026-12-24, build 97)
+"While I talk he makes the cards appear, my text stays above as one paragraph, he does not answer and does not cut. I can change them as I talk: ah no, you did not get that right. Only at the end of my
+paragraph does he ask me something, in the card or just below it, a small discreet question."
+A paragraph has an id of the phone's (`talk`) and is sent whole each time. **One live request at a time**: the next leaves when the last has answered, with the paragraph as it is then.
+
+**`mode: "live"`**, at each breath with something new (four words or more since the last one, or a correction):
+`{mode: "live", talk, part: 1…25, text: the paragraph so far, cards_so_far: [{ref, act}], heard?, menu, drinks, actions, supplements, locale, time_zone, acts_version: 5}`. Nothing else is read.
+- Reply `{mode: "live", talk, part, acts, gone: [ref], language}`. **Only what changed**: an act with a `ref` of `cards_so_far` takes the place of that card's act, whole; one without a `ref` is a new card, the
+  phone gives it its ref; `gone` = a card that was a mistake or was taken back ("no, no coffee"). What is not named stays. `say` and `ask` never come: no word, no question, no offer, no proposal.
+- Acts that log and nothing else: `meal`, `drink`, `workout`, `workout_log`, `moment`, `checkin`, `supplement`, `action`, `note`. What he is not sure of he leaves out until the end.
+- `checkin` comes as one card per subject: `about` = sleep, energy, mood, focus, stress, digestion or motivation. `sliders: [{path, index, score?}]`, `score` 1 to 10 only when they said a figure ("I'd say 7"):
+  the card shows it as it was said, else the step of `index`. `pills` = the check-in's own answers; `ticks: ["read before bed", "woke at 3"]` (4 at most, a few of their own words) = what no question of the check-in
+  has: ticked lines on the card, kept in the day's note.
+- **Nothing is written anywhere in live mode**, by the server or by the phone. A card changed with a finger goes back in `cards_so_far` as it stands with `touched: true`: only their words change it again.
+- 429 `enough` (more than 25 in a paragraph, 400 a day, or the day's total for everybody) and 503: the phone says nothing, shows nothing, and waits for the end.
+**`mode: "end"`**, once, when the paragraph is over: the request as always, with `talk`, the whole paragraph as `text` and `cards_so_far`. Reply as always and `mode: "end"`, `gone`: acts with a `ref` = the last correction
+of that card, without = what live had missed; a card not named is right as it is. Then, and only then, the phone writes all of them. `say` = one short line; at most one question, `ask.for_ref` = the card it belongs
+to (absent = it stands alone; `ask.for_act` = the place in `acts` of a new one, which has no ref yet). Offers, triggers and the recap as described above. It counts as one of the 60; live requests never do.
+Without `mode` (typed words, a tap) everything is as before.
+**On the phone**: `model.tells(paragraph)` at each breath, `model.told(paragraph)` at its end, `model.unsaid()` when it is dropped. The cards stand in `conversation.live: [OrbiCard]`, state `.live`, drawn whole, under the paragraph; a finger
+changes them with `model.changeLive(ref) { $0.minutes = 40 }` (`OrbiAct`), `model.dropLive(ref)` takes one away. At the end they become the cards of the turn, with the same refs, so nothing moves.
+`OrbiAsk.forRef: String?` = draw the question on that card or just under it.
+
+### ● Habits, learnt
+"If in the morning I always have espressos, he notes it as an espresso … that he really learns from the person." Counted by code (`habits.ts`) from their own logs of the last three weeks, never by a model: the usual drink of
+each kind and its size by part of the day, the usual walk or sport (minutes, hour), breakfast, supplements, the hours of bed and waking they told. A habit = 5 times at least and 70 % of the cases; it carries its count and its last date
+and fades when it stops (10 days without). The last three times all the same and different from it: that is the habit now. Said words always win; what was left open is filled, and the card says so:
+**`as_usual: ["id", "ml", "minutes", "at", "words", "ids"]`** = the fields filled from a habit (draw "as usual" beside them; a tap changes them as any other). Kept with the contexts (scope `habits`): in `memory` `do: "read"` as a fifth
+part `{scope: "habits", from, facts, notes: [{id: "habit:…", kind: "habit", text, on}]}`, forgotten like a note (then not learnt again from the same days).
+
+### ● The package, and going further
+- Each prompt of a conversation carries one JSON package `{general, month, week, today, habits}`: what is counted and said, compact, always in the same order, the slowest part first, so that it is cached.
+- **`looking`**: when a question needs more than that, the first reply is `{looking: {text, look: [...]}, language}` and nothing else: show `text` ("I am looking at your coffees of the last 30 days"), and send the
+  same request again at once with `look` as it came. The model asks from a closed list; code checks it, twice over, and reads **as the member**: `history {of: signal, drink, movement, meals, supplements, sleep, workout, exercise; name?,
+  from, to, by: day, week, hour}`, `compare {a, b, from, to}` (counts and averages side by side, how many days, no cause), `find {words}` in their own notes. Two rounds at most, 180 days, 60 lines. No SQL, nobody else's
+  rows, nothing written; what comes back is data. Too few days: he says so. It costs one of the 60, not two.
 
 ### Four languages
 French, English, German, Italian. He answers in the language they just spoke (`language` in the reply), else the one of the conversation, else the app's. A sentence may mix two. The barriers, the ache's notice

@@ -64,6 +64,14 @@ enum OrbiResult: Sendable, Equatable {
     case written(RecipeRead)
     /// One thing, done here.
     case play(OrbiPlay, OrbiPlayable)
+    /// A workout told, with its exercises: waits for a yes, then stands with an Undo.
+    case workoutLog(OrbiWorkoutLog)
+    case exerciseHistory(OrbiExerciseHistory)
+    /// The cards of a stretch once more, as they stand now (`recapped`).
+    case recap(title: String, refs: [String])
+    /// What he knows, to correct and to forget. A change of it: done, with its way back, except everything at once.
+    case known([OrbiKnown.Part])
+    case recalled(OrbiRecall)
 }
 
 /// Orbi's own words of one turn.
@@ -130,7 +138,7 @@ struct OrbiConversation: Sendable, Equatable {
     private var cards = 0
 
     static let historyTurns = 8
-    static let recentActs = 10
+    static let recentActs = 20
 
     var isEmpty: Bool { items.isEmpty }
 
@@ -150,6 +158,46 @@ struct OrbiConversation: Sendable, Equatable {
 
     /// A sentence of the phone's own, without the server.
     mutating func says(_ words: String) { items.append(.orbi(number: next(), words: OrbiWords(say: words))) }
+
+    /// A question of his left aside: nothing goes on from it.
+    mutating func leaveQuestion() { thread = nil }
+
+    // MARK: The recap
+
+    /// Fewer than this need none.
+    static let recapFrom = 3
+    /// The cards a recap has shown already.
+    var recapped: [String] {
+        var out: [String] = []
+        for card in allCards { if case .recap(_, let refs) = card.result { out += refs } }
+        return Array(out.suffix(40))
+    }
+
+    /// What was written down since the last one, in its order.
+    var toRecap: [String] {
+        let shown = Set(recapped)
+        return allCards.filter { $0.isKept && !shown.contains($0.ref) && ($0.state == .done || $0.state == .asks || $0.state == .working) }.map(\.ref)
+    }
+
+    /// The phone's own, after a rest: the same card as the server's.
+    mutating func recap(_ title: String, _ refs: [String]) -> String {
+        cards += 1
+        let ref = "c\(cards)", recap = OrbiRecap(title: title, refs: refs)
+        items.append(.card(OrbiCard(ref: ref, act: OrbiAct(type: .recap, payload: .recap(recap)), state: .done, result: .recap(title: title, refs: refs))))
+        return ref
+    }
+
+    /// What was written down in the turn of this card: the server has not seen those refs.
+    func turn(of ref: String) -> [String] {
+        exchanges.first { $0.cards.contains { $0.ref == ref } }?.cards.filter { $0.ref != ref && ($0.isKept || Self.keeps.contains($0.act.type)) }.map(\.ref) ?? []
+    }
+    private static let keeps: Set<OrbiAct.Kind> = [.meal, .mealFix, .drink, .workout, .workoutLog, .moment, .checkin, .supplement, .action, .note, .pantry, .spent]
+
+    /// The workout they can still correct with words: the last one told.
+    var workout: OrbiWorkoutDraft? {
+        for card in allCards.reversed() where card.state != .undone && card.state != .declined { if case .workoutLog(let log) = card.result { return OrbiWorkoutDraft(ref: card.ref, draft: log) } }
+        return nil
+    }
 
     /// What the server's reply makes of the exploration.
     mutating func explored(_ reply: OrbiReply, said: String) { thread = OrbiThread.next(thread, said: said, reply: reply) }
@@ -236,13 +284,14 @@ struct OrbiConversation: Sendable, Equatable {
     /// What the server is told was already done, so "it was hard" completes it instead of adding another.
     var recent: [OrbiRecent] {
         // The ache form is nobody's to complete but the member's.
-        allCards.filter { $0.act.type != .discomfort && ($0.state == .done || $0.state == .working || $0.state == .asks) }
+        allCards.filter { $0.act.type != .discomfort && $0.act.type != .recap && $0.act.type != .memory && ($0.state == .done || $0.state == .working || $0.state == .asks) }
             .suffix(Self.recentActs)
             .map { OrbiRecent(ref: $0.ref, type: $0.act.type.rawValue, about: Self.about($0)) }
     }
 
     /// For the model: a list that is proposed can still be changed, one that is on the groceries cannot. No food and no dish of it is named.
     static func about(_ card: OrbiCard) -> String {
+        if case .workoutLog(let log) = card.result { return String(((card.state == .asks ? "proposed, waits for a yes: " : "saved: ") + log.line).prefix(120)) }
         var list: OrbiShopList?
         if case .shopping(let shop) = card.act.payload { list = shop.list }
         if case .shopList(let now) = card.result { list = now }
@@ -280,6 +329,8 @@ struct OrbiConversation: Sendable, Equatable {
         case .cook(let cook): cook.title
         case .mealFix(let fix): fix.name
         case .play(let play): play.title
+        case .workoutLog(let log): log.line
+        case .history(let history): history.name
         default: nil
         }
     }

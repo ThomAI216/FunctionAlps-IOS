@@ -305,7 +305,7 @@ export function pickOne(mind: Mind, input: Input): Act | null {
 
 // ---- all together ------------------------------------------------------------------------------------------------------------------
 
-export type Shaped = { ask: Ask | null; acts: Act[]; topic: Topic | null; /** The sentence was about something that is not there any more. */ unsaid: boolean }
+export type Shaped = { ask: Ask | null; acts: Act[]; topic: string | null; /** The sentence was about something that is not there any more. */ unsaid: boolean }
 
 /** What the member gets of the model's acts and question. `medical` and an ache never come here. */
 export function shape(acts: Act[], rawAsk: unknown, mind: Mind, input: Input): Shaped {

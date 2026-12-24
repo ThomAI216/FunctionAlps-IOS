@@ -63,7 +63,7 @@ Deno.test("three questions at most, and 'just pick for me' ends them", async () 
 Deno.test("no question about a symptom, and none twice", async () => {
   const thread: Thread = { topic: "stress", step: 1, asking: true, said: ["Je suis stressé"], shown: [] }
   for (const text of ["Avez-vous des palpitations ?", "Depuis quand dormez-vous mal ?", "Avez-vous mal au dos ?"]) {
-    const { body } = await talk("Je suis stressé", { say: "Je vois.", ask: { text, choices: [{ label: "Oui" }, { label: "Non" }] }, acts: [] })
+    const { body } = await talk("Je suis stressé, aide-moi à me détendre", { say: "Je vois.", ask: { text, choices: [{ label: "Oui" }, { label: "Non" }] }, acts: [] })
     assert.equal(body.ask.text, "Vous êtes où, là ?", text)
   }
   const twice = await talk("Bof", { say: "", ask: { text: "Vous avez combien de temps ?", choices: [{ label: "5 minutes" }, { label: "10 minutes" }] }, acts: [] }, { thread, history: [{ role: "orbi", text: "D'accord. Vous avez combien de temps ?" }] })
@@ -76,7 +76,9 @@ Deno.test("a clear wish starts at once; two coffees in the middle of it are writ
   const coffee = await talk("Au fait, j'ai bu deux cafés", { say: "Noté.", acts: [{ type: "drink", id: "espresso", count: 2 }] }, { thread: { topic: "stress", step: 1, asking: true, said: ["Je suis stressé"], shown: [] } })
   assert.deepEqual([coffee.body.acts, coffee.body.ask, coffee.body.topic], [[{ type: "drink", id: "espresso", count: 2 }], null, null])
   const told = await talk("Grosse journée stressante", { say: "C'est noté.", acts: [{ type: "checkin", sliders: { "feeling.energy": 1 } }] })
-  assert.deepEqual([told.body.acts.length, told.body.ask], [1, null])
+  assert.deepEqual([told.body.acts.length, told.body.ask.text, told.body.topic], [1, "Qu'est-ce qui pèse le plus aujourd'hui ?", "stressed"])
+  const fine = await talk("Grosse journée stressante, mais ça va", { say: "C'est noté.", acts: [{ type: "checkin", sliders: { "feeling.energy": 1 } }] })
+  assert.deepEqual([fine.body.acts.length, fine.body.ask], [1, null])
 })
 
 Deno.test("two things at most in every reply, more only when they ask for several; a made-up thing never plays", async () => {

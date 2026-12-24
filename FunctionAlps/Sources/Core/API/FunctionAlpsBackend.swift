@@ -280,6 +280,20 @@ protocol FunctionAlpsBackend: FoodLifeBackend, KitchenBackend, SupplementScanBac
     /// The published exercises of the member's clinic (`exercises`, RLS), for Orbi's cards. Default: none.
     func exerciseLibrary() async throws -> [TrainingExercise]
 
+    /// What Orbi knows of the member, theirs to see, correct and forget (`OrbiKnowledge`). Default: nothing.
+    func orbiKnown(locale: String, timeZone: String) async throws -> [OrbiKnown.Part]
+    func orbiNote(id: String) async throws -> OrbiKnown.Kept?
+    func forgetOrbiNote(id: String) async throws -> OrbiKnown.Kept?
+    /// New, corrected (the same id), or put back.
+    func keepOrbiNote(_ kept: OrbiKnown.Kept) async throws
+    func forgetAllOrbiKnows() async throws
+
+    /// The workouts they told or entered themselves, with the exercises. `id` = one of theirs, as it is now. Default: none.
+    func saveWorkout(_ log: OrbiWorkoutLog, id: String?) async throws -> MemberWorkout
+    func deleteWorkout(id: String) async throws
+    func memberWorkouts() async throws -> [MemberWorkout]
+    func exerciseHistory(id: String?, name: String) async throws -> OrbiExerciseHistory
+
     // MARK: Account (feedback · consents · legal · data · deletion)
 
     /// `member-feedback` — the PRODUCT channel; the tier is stamped server-side.
@@ -608,5 +622,14 @@ extension FunctionAlpsBackend {
     func coachDoor() async throws -> CoachDoor { CoachDoor(open: false) }
     func orbi(_ request: OrbiRequest) async throws -> OrbiReply { throw AppError.unknown(detail: "orbi not supported") }
     func exerciseLibrary() async throws -> [TrainingExercise] { [] }
+    func orbiKnown(locale: String, timeZone: String) async throws -> [OrbiKnown.Part] { [] }
+    func orbiNote(id: String) async throws -> OrbiKnown.Kept? { nil }
+    func forgetOrbiNote(id: String) async throws -> OrbiKnown.Kept? { nil }
+    func keepOrbiNote(_ kept: OrbiKnown.Kept) async throws { throw AppError.unknown(detail: "orbi not supported") }
+    func forgetAllOrbiKnows() async throws { throw AppError.unknown(detail: "orbi not supported") }
+    func saveWorkout(_ log: OrbiWorkoutLog, id: String?) async throws -> MemberWorkout { throw AppError.unknown(detail: "training not supported") }
+    func deleteWorkout(id: String) async throws { throw AppError.unknown(detail: "training not supported") }
+    func memberWorkouts() async throws -> [MemberWorkout] { [] }
+    func exerciseHistory(id: String?, name: String) async throws -> OrbiExerciseHistory { OrbiExerciseHistory(count: 0, times: []) }
     func orbiConsent(locale: String) async throws -> OrbiConsent? { nil }
 }

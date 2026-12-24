@@ -17,6 +17,10 @@ enum OrbiTitles {
         case .cook(let cook, _): cook.title
         case .play(let play, _): play.title
         case .written(let read): read.title
+        case .workoutLog(let log): log.title
+        case .exerciseHistory(let history): history.name ?? kind(.exerciseHistory)
+        case .recap(let title, _): title
+        case .recalled(let recall): recalled(recall)
         case .pantry, .groceries, .days, .spent, .shopList, .shopLive, .shopped, .household: detail(card) ?? kind(card.act.type)
         case .fridge(let foods): foods.map(\.name).joined(separator: ", ")
         default: card.act.type == .question || card.act.type == .plan ? card.act.words ?? kind(card.act.type) : kind(card.act.type)
@@ -44,7 +48,20 @@ enum OrbiTitles {
         case .shopLive(let list, _): left(GroceryLogic.counts(list).toBuy)
         case .shopped(let shop): shopped(shop)
         case .household(let told): household(told)
+        case .workoutLog(let log): log.line
+        case .recalled(.forget(let items)): items.map(\.text).joined(separator: "\n")
+        case .recalled(.correct(_, let text, _)): text
+        case .recalled(.forgetAll): String(localized: "orbi.known.forgetAll.note", defaultValue: "Everything I know of you, for good. There is no way back.")
         default: card.act.words
+        }
+    }
+
+    private static func recalled(_ recall: OrbiRecall) -> String {
+        switch recall {
+        case .read: kind(.memory)
+        case .forget: String(localized: "orbi.known.forgotten", defaultValue: "Forgotten")
+        case .forgetAll: String(localized: "orbi.known.forgetAll", defaultValue: "Forget everything")
+        case .correct: String(localized: "orbi.known.corrected", defaultValue: "Corrected")
         }
     }
 
@@ -112,6 +129,10 @@ enum OrbiTitles {
 
     static func kind(_ type: OrbiAct.Kind) -> String {
         switch type {
+        case .workoutLog: String(localized: "orbi.kind.workout", defaultValue: "Workout")
+        case .exerciseHistory: String(localized: "orbi.kind.history", defaultValue: "Last times")
+        case .memory: String(localized: "orbi.kind.memory", defaultValue: "What I know of you")
+        case .recap: String(localized: "orbi.recap.title", defaultValue: "What I wrote down")
         case .kitchen: String(localized: "orbi.kind.kitchen", defaultValue: "From your kitchen")
         case .pantry: String(localized: "orbi.kind.pantry", defaultValue: "Your kitchen")
         case .groceries, .shopping: String(localized: "orbi.kind.groceries", defaultValue: "Your shopping list")

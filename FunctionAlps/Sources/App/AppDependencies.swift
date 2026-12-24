@@ -63,6 +63,8 @@ final class AppDependencies {
     let signals: SignalContentService
     /// The Home Screen's widgets: the day they show, and the ticks made on them.
     let widgets: OrbiWidgetSync
+    /// What Orbi knows of the member: to see, correct and forget.
+    let orbiKnowledge: OrbiKnowledge
     /// The domain seam, for screens that read a single server-computed object.
     let backend: any FunctionAlpsBackend
 
@@ -125,7 +127,8 @@ final class AppDependencies {
         #else
         self.habits = HabitsService(backend: backend, auth: auth)
         #endif
-        self.training = TrainingService(backend: backend, auth: auth)
+        let training = TrainingService(backend: backend, auth: auth)
+        self.training = training
         self.schedule = ScheduleService(backend: backend, auth: auth, notifications: notifications)
         self.clientPlan = ClientCarePlanService(backend: backend, members: members, auth: auth)
         self.track = TrackService(backend: backend, auth: auth, members: members)
@@ -135,12 +138,13 @@ final class AppDependencies {
         self.trends = trends
         self.signals = SignalContentService(backend: backend)
         self.backend = backend
+        orbiKnowledge = OrbiKnowledge(backend: backend)
         let widgets = OrbiWidgetSync(supplements: supplements, habits: habits, track: track, members: members, auth: auth)
         self.widgets = widgets
         let walks = WalkService(wearables: wearables, members: members, habits: habits, notifications: notifications)
         self.walks = walks
         // A session that ends (sign-out, dead token) drops everything cached for that member.
-        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, drinks, widgets, walks] in
+        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, drinks, training, widgets, walks] in
             await members.invalidate()
             await unlocks.reset()
             await trends.reset()
@@ -148,6 +152,7 @@ final class AppDependencies {
             await supplements.reset()
             await walks.reset()
             await drinks.reset()
+            await training.forgetDone()
             await YourDayWriter.clear()
             OrbiLogStore.shared.clear()
             CoachFeature.orbiAnswered(false)

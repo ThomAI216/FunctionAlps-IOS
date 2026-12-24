@@ -58,6 +58,8 @@ final class OrbiModel {
     var kitchenChoice: String?
     /// The page Orbi was called from, by the server's names.
     var page = "home"
+    /// The language the ear settled on for the last words said aloud; nil when they were typed.
+    @ObservationIgnored var spoken: String?
     /// The choice about Claude has been read (and made, or there is none to make).
     @ObservationIgnored var choiceSettled = false
     /// Bumped when the server asks for the choice first: the page shows, the words wait.
@@ -133,7 +135,7 @@ final class OrbiModel {
         if let reason = Self.stops(text) {
             // Neither the words nor the photo leave the phone, and nothing of it is kept.
             conversation.said(text, stopped: true)
-            conversation.fixed(CoachCopy.reply(for: reason))
+            conversation.fixed(CoachCopy.reply(for: reason, to: text))
             focus = conversation.items.last?.id
             return
         }
@@ -160,7 +162,7 @@ final class OrbiModel {
         if let reason = Self.stops(text) {
             unsent = nil
             conversation.reword(said: text, stopped: true)
-            conversation.fixed(CoachCopy.reply(for: reason))
+            conversation.fixed(CoachCopy.reply(for: reason, to: text))
             focus = conversation.items.last?.id
             return
         }
@@ -239,6 +241,7 @@ final class OrbiModel {
         // A card completed by these words stays on the line it was made on.
         for item in work where logged[item.ref] == nil { logged[item.ref] = entry.id }
         log.add(entry, now: Date())
+        if let topic = reply.topic, reply.asks?.choices.contains(where: { $0.key == OrbiAsk.skip }) == true { log.ask(topic, for: entry.id) }
         relog(entry.id, reply: OrbiLogWords.reply(reply), photo: OrbiLogWords.photo(reply, sent: out.jpeg != nil))
     }
 
@@ -347,6 +350,10 @@ final class OrbiModel {
         request.thread = conversation.thread
         request.thread?.key = out.key
         request.daySaid = log.said(now: Date())
+        request.asked = log.asked(now: Date())
+        request.heard = spoken
+        request.workout = conversation.workout
+        request.recapped = conversation.recapped
         request.play = OrbiPlayItem.list(bank, locale: locale)
         if !out.foods.isEmpty { request.kitchenSeen = out.foods.map { OrbiKitchenFood(name: $0.name, foodItemId: $0.foodItemId) } }
         request.workouts = workouts.prefix(Self.listMost).map { item in
@@ -403,7 +410,7 @@ final class OrbiModel {
         case .discomfort: ache(work.ref)
         case .open: openPage(work.ref, at: alone)
         case .showWorkouts, .showExercises, .showArticles, .suggestActions, .recipes, .tips: await offer(work)
-        case .kitchen, .workoutShort, .answer, .seen, .menu: await present(work)
+        case .kitchen, .workoutShort, .answer, .seen, .menu, .exerciseHistory: await present(work)
         case .pantry: await pantry(work)
         case .groceries: await groceries(work)
         case .spent, .dayChange: askFirst(work.ref)
@@ -412,6 +419,9 @@ final class OrbiModel {
         case .household: await household(work)
         case .cook: await cook(work)
         case .play: await play(work)
+        case .workoutLog: await workoutLog(work)
+        case .memory: await recall(work)
+        case .recap: recap(work)
         }
     }
 
@@ -444,6 +454,8 @@ final class OrbiModel {
         case .pantry: done = await removeStock(ref)
         case .groceries: done = await removeLines(ref)
         case .days: done = await removeDays(ref)
+        case .workoutLog: done = await removeWorkout(ref)
+        case .recalled: done = await restoreNotes(ref)
         default:
             switch card.act.type {
             case .supplement: done = await untick(ref)

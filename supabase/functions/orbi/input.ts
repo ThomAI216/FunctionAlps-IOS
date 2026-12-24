@@ -50,6 +50,8 @@ export type Input = {
   /** The workout card that waits for a yes, as the phone holds it, and the cards a recap has shown already. */
   workout: { ref: string; draft: Raw } | null
   recapped: string[]
+  /** The triggers he asked about in the last day: not again (triggers.ts). */
+  asked: string[]
   plays: Play[]
   /** The exploration under way, as the phone keeps it (explore.ts). */
   thread: { topic: string; step: number; asking: boolean; said: string[]; shown: string[]; key: string | null } | null
@@ -59,6 +61,8 @@ export type Input = {
   proposal: { ref: string; ask: Raw; picks: Picked[] } | null
   /** They changed that list by touch: it is only worked out again, no model is asked. */
   recount: boolean
+  /** The page "What Orbi knows" asks for it: no words, no model. */
+  known: boolean
 }
 
 export const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v)
@@ -76,7 +80,7 @@ export function validInput(raw: unknown): Input | null {
   const seen = (Array.isArray(raw.kitchen_seen) ? raw.kitchen_seen : []).filter(isObject).map((r) => ({ id: line(r.food_item_id, 60), name: line(r.name, 80) })).filter((f) => f.name).slice(0, LIMITS.seen)
   const text = said.replace(/"{3,}/g, '"').trim()
   // A photo speaks for itself.
-  if (text.length < 2 && !photo && raw.recount !== true) return null
+  if (text.length < 2 && !photo && raw.recount !== true && raw.known !== true) return null
   const version = typeof raw.acts_version === "number" ? Math.min(4, raw.acts_version) : 1
   const locale = lang(raw.locale), before = (Array.isArray(raw.history) ? raw.history : []).filter(isObject).filter((t) => t.role !== "orbi").slice(-LIMITS.turns).map((t) => line(t.text, LIMITS.turnChars))
   const menu = raw.menu == null ? null : validMenu(raw.menu)
@@ -92,13 +96,13 @@ export function validInput(raw: unknown): Input | null {
     recent: (Array.isArray(raw.recent) ? raw.recent : []).filter(isObject).map((r) => ({ ref: line(r.ref, 40), type: line(r.type, 20), about: line(r.about, 120) }))
       .filter((r) => r.ref && r.type).slice(-LIMITS.recent),
     image: raw.image ?? null, photoOf: (PHOTOS as readonly unknown[]).includes(raw.photo_of) ? raw.photo_of as Photo : null, newer: version >= 2, talks: version >= 3, knows: version >= 4, seen,
-    workout: isObject(raw.workout) && line(raw.workout.ref, 40) && isObject(raw.workout.draft) ? { ref: line(raw.workout.ref, 40), draft: raw.workout.draft } : null, recapped: texts(raw.recapped, 40, 40),
+    workout: isObject(raw.workout) && line(raw.workout.ref, 40) && isObject(raw.workout.draft) ? { ref: line(raw.workout.ref, 40), draft: raw.workout.draft } : null, recapped: texts(raw.recapped, 40, 40), asked: texts(raw.asked, 12, 24),
     plays: (Array.isArray(raw.play) ? raw.play : []).filter(isObject).map((p) => ({ id: line(p.id, 60), name: line(p.name, 80), kind: ["breath", "nsdr", "video"].includes(String(p.kind)) ? p.kind as Play["kind"] : null, minutes: count(p.minutes, 600) }))
       .filter((p): p is Play => p.id !== "" && p.name !== "" && p.kind !== null).slice(0, LIMITS.plays),
     thread: isObject(raw.thread) && raw.thread.topic ? {
       topic: line(raw.thread.topic, 20), step: count(raw.thread.step, 3) ?? 0, asking: raw.thread.asking === true, said: texts(raw.thread.said, 8, 300), shown: texts(raw.thread.shown, 20, 60), key: line(raw.thread.key, 24) || null,
     } : null,
     daySaid: texts(raw.day_said, 20, 160),
-    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true,
+    proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true, known: raw.known === true,
   }
 }

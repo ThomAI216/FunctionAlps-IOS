@@ -45,9 +45,17 @@ export async function claudeFor(db: unknown, userId: string | null | undefined):
  * else. The secret ORBI_KITCHEN_CONSENT lists the versions that name the kitchen (none today); the member must have accepted one of them. Anything
  * unclear is a no: the cards still work, filled by code, and an unnamed photo is looked at by Infomaniak.
  */
-export async function mayShowKitchen(db: unknown, userId: string | null | undefined): Promise<boolean> {
+export const mayShowKitchen = (db: unknown, userId: string | null | undefined): Promise<boolean> => namedInTheirText(db, userId, "ORBI_KITCHEN_CONSENT")
+/**
+ * May Orbi keep what he learns of THIS member (orbi_contexts)? The accepted text v1 does not speak of a lasting memory. The secret ORBI_MEMORY_CONSENT lists the versions
+ * that do (none today; v2 is a draft). Anything unclear is a no: nothing is counted, kept or shown to the model.
+ */
+export const mayRemember = (db: unknown, userId: string | null | undefined): Promise<boolean> => namedInTheirText(db, userId, "ORBI_MEMORY_CONSENT")
+
+/** The owner's list, or a text they accepted whose version stands in this secret. */
+async function namedInTheirText(db: unknown, userId: string | null | undefined, secret: string): Promise<boolean> {
   if (onAnthropic(userId)) return true
-  const versions = (Deno.env.get("ORBI_KITCHEN_CONSENT") ?? "").split(",").map((v) => v.trim()).filter(Boolean)
+  const versions = (Deno.env.get(secret) ?? "").split(",").map((v) => v.trim()).filter(Boolean)
   if (!userId || versions.length === 0) return false
   try {
     const { data, error } = await (db as Rpc).rpc("member_orbi_consent")
