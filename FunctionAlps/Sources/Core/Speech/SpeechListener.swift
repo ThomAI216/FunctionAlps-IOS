@@ -48,7 +48,7 @@ enum SpeechListeners {
 final class RecognizerListener: SpeechListener, @unchecked Sendable {
     private let lock = NSLock()
     /// What a phrase is kept in, for the other languages.
-    private static let kept = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+    private static var kept: AVAudioFormat? { AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false) }
     private var converter: SoundConverter?
     // All of these behind `lock`.
     private var recognizer: SFSpeechRecognizer
@@ -157,7 +157,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         request.endAudio()
         let once = FirstAnswer()
         return await withCheckedContinuation { answer in
-            let task = recognizer.recognitionTask(with: request) { result, error in
+            nonisolated(unsafe) let task = recognizer.recognitionTask(with: request) { result, error in
                 if let result, result.isFinal {
                     let segments = result.bestTranscription.segments
                     let sure: Double? = segments.isEmpty ? nil : segments.map { Double($0.confidence) }.reduce(0, +) / Double(segments.count)

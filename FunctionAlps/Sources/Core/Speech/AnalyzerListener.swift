@@ -153,7 +153,7 @@ final class AnalyzerListener: SpeechListener, @unchecked Sendable {
     func write(_ sound: SpokenSound, in language: HeardLanguage) async -> HeardPhrase? {
         guard let transcriber = await Self.transcriber(language.rawValue, live: false) else { return nil }
         let second = Engine(transcriber)
-        let reading = Task { () -> (String, [Double]) in
+        let reading = Task { () async throws -> (String, [Double]) in
             var text = "", sure: [Double] = []
             for try await result in transcriber.results where result.isFinal {
                 text += String(result.text.characters)
