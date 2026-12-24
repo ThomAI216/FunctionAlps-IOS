@@ -37,7 +37,7 @@ struct OrbiMediumView: View {
                 OrbiStill(size: 126 * k, color: face.ground.orbColor)
                 VStack(alignment: .leading, spacing: 14 * k) {
                     OrbiWords(text: tellWords, width: 166 * k, height: 34 * k, size: 27 * k, lines: 1, color: face.ground.ink)
-                    OrbiTalkLabel(k: k)
+                    OrbiTalkLabel(ground: face.ground, k: k)
                 }
                 Spacer(minLength: 0)
             }
@@ -63,7 +63,7 @@ struct OrbiLargeView: View {
                 }
                 .frame(maxHeight: face.rows.isEmpty ? .infinity : nil)
                 if !face.rows.isEmpty { OrbiRows(face: face, k: k, width: g.size.width - 40 * k).padding(.leading, 6 * k).frame(maxHeight: .infinity) }
-                Link(destination: face.talk) { OrbiTalkLabel(k: k, width: g.size.width - 28 * k) }
+                Link(destination: face.talk) { OrbiTalkLabel(ground: face.ground, k: k, width: g.size.width - 28 * k) }
             }
             .padding(.top, 10 * k).padding(.horizontal, 14 * k).padding(.bottom, 14 * k)
             .frame(width: g.size.width, height: g.size.height)
@@ -93,8 +93,9 @@ private struct OrbiWords: View {
     }
 }
 
-/// "Talk", with Orbi listening in the place of a microphone.
+/// "Talk", on glass, with Orbi listening in the place of a microphone.
 private struct OrbiTalkLabel: View {
+    let ground: OrbiGround
     let k: CGFloat
     /// Nil: as wide as its words need.
     var width: CGFloat?
@@ -103,13 +104,13 @@ private struct OrbiTalkLabel: View {
         let size = CGSize(width: width ?? 122 * k, height: (width == nil ? 46 : 50) * k)
         KeptColours(size: size) {
             HStack(spacing: 8 * k) {
-                OrbiListening(size: (width == nil ? 37 : 41) * k)
+                OrbiListening(size: (width == nil ? 37 : 41) * k, color: ground.orbColor)
                 Text(String(localized: "talk.speak", defaultValue: "Talk")).font(.custom(FATypography.sansSemiboldFace, fixedSize: 17 * k)).lineLimit(1).minimumScaleFactor(0.7)
-                    .foregroundStyle(Color(hex: 0x14231F))
+                    .foregroundStyle(ground.ink)
             }
             .padding(.trailing, 8 * k)
             .frame(width: size.width, height: size.height)
-            .background(Color.white, in: Capsule())
+            .background { OrbiGlass(dark: ground.dark) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "talk.speak", defaultValue: "Talk"))
