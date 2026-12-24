@@ -51,7 +51,7 @@ jobs:
 
       - name: Generate project
         run: |
-          brew install xcodegen
+          . Scripts/install_xcodegen.sh
           printf 'DEVELOPMENT_TEAM = \n' > Config/Local.xcconfig
           xcodegen generate
 
@@ -584,7 +584,7 @@ jobs:
 
       - name: Generate project
         run: |
-          brew install xcodegen
+          . Scripts/install_xcodegen.sh
           printf 'DEVELOPMENT_TEAM = \n' > Config/Local.xcconfig
           xcodegen generate
 
