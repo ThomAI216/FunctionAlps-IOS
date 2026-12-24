@@ -41,7 +41,7 @@ private struct HydrationTurn: View, Animatable {
         let state = self.state, drawn = self.drawn, colours = self.colours
         Canvas { context, size in
             let line: Double = Double(size.width) * 0.1
-            let radius: Double = Double(size.width) * 0.31
+            let radius: Double = Double(size.width) * 0.285
             let middle = CGPoint(x: size.width / 2, y: size.height / 2)
             let ink = GraphicsContext.Shading.linearGradient(Gradient(colors: colours), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height))
             let pen = StrokeStyle(lineWidth: CGFloat(line), lineCap: .round, lineJoin: .round)

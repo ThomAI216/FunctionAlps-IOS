@@ -4,8 +4,15 @@
   python3 Scripts/drink_looks.py mock <folder with the mockup's sprites and meta.json>
   python3 Scripts/drink_looks.py app  <folder with the final renders and looks.json>
 
+What `app` expects: <look>-<n>.webp or .png, n = 0 for the lowest level, all of one size, and in looks.json for each look
+  {"low": 0.72, "high": 0.25,      where the surface stands in the lowest and the highest picture, as parts of the height from the top
+                                   (or "surfaces": [...] with one for each picture),
+   "top": 0.16, "base": 0.80,      the vessel's rim and foot, "half": half its width as part of the picture's height,
+   "ground": ["#deep", "#middle", "#light"], "handled": true for a cup, "height": points on the phone (left out: worked out from the vessel)}
+`volume` and anything else is let go: the natural sizes stand at even distances in the vessel, whatever it holds.
+
 A look that is not in the folder keeps the pictures it has. What each catalogue key looks like stands in KEYS below."""
-import glob, json, os, sys
+import glob, json, os, re, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +48,8 @@ GROUND = {
     'latte': ('#4A2C1E', '#835539', '#BA8B67'), 'milk': ('#363A5E', '#62688F', '#9BA1BF'), 'beer': ('#4C3110', '#85601F', '#BE9748'),
     'red-wine': ('#451A2A', '#7A3547', '#AF6B76'), 'whisky': ('#46260F', '#7D4B21', '#B68049'),
 }
+
+CUPS = {'espresso', 'cappuccino', 'green-tea', 'black-tea', 'filter', 'matcha', 'herbal-tea', 'hot-chocolate', 'macchiato', 'flat-white', 'mocha', 'cafe-creme'}
 
 
 def save(looks):
@@ -98,7 +107,32 @@ def mock(folder):
 
 
 def app(folder):
-    raise SystemExit('the final looks.json is not there yet: write this part from its own words')
+    said = json.load(open(os.path.join(folder, 'looks.json')))
+    said = said.get('looks', said)
+    looks = {}
+    os.makedirs(OUT, exist_ok=True)
+    for name, look in said.items():
+        found = [f for f in glob.glob(os.path.join(folder, name + '-*')) if re.fullmatch(re.escape(name) + r'-\d+\.(webp|png)', os.path.basename(f))]
+        found.sort(key=lambda f: int(re.search(r'-(\d+)\.', f).group(1)))
+        if not found:
+            print('no pictures yet:', name)
+            continue
+        n, pictures = len(found), []
+        surfaces = look.get('surfaces') or [look['low'] + (look['high'] - look['low']) * (i / (n - 1) if n > 1 else 0.6) for i in range(n)]
+        assert len(surfaces) == n and all(a > b for a, b in zip(surfaces, surfaces[1:])), name
+        for i, path in enumerate(found):
+            file = f'drink-{name}-{i}'
+            image = Image.open(path)
+            if path.endswith('.webp'):
+                with open(path, 'rb') as a, open(os.path.join(OUT, file + '.webp'), 'wb') as b:
+                    b.write(a.read())
+            else:
+                image.convert('RGBA').save(os.path.join(OUT, file + '.webp'), quality=88, method=6)
+            pictures.append({'file': file, 'place': i / (n - 1) if n > 1 else 0.6, 'surface': round(surfaces[i], 4)})
+        handled = look.get('handled', name in CUPS)
+        looks[name] = {'aspect': image.width / image.height, 'top': look['top'], 'base': look['base'], 'half': look['half'], 'handled': handled,
+                       'height': look.get('height', 180 if handled else 236), 'ground': look.get('ground') or list(GROUND[name]), 'pictures': pictures}
+    save(looks)
 
 
 {'mock': mock, 'app': app}[sys.argv[1]](sys.argv[2])
