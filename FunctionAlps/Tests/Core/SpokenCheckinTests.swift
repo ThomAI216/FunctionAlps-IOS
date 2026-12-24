@@ -94,7 +94,14 @@ private final class FakeListener: SpeechListener, @unchecked Sendable {
     private let lock = NSLock()
     private var words: AsyncThrowingStream<Heard, any Error>.Continuation?
     let fails: Bool
-    init(fails: Bool = false) { self.fails = fails }
+    /// What each language makes of the sound, and which one it listened in.
+    let other: [HeardLanguage: HeardPhrase]
+    private var tongue: [HeardLanguage] = []
+    var spoke: [HeardLanguage] { lock.withLock { tongue } }
+    init(fails: Bool = false, other: [HeardLanguage: HeardPhrase] = [:]) { self.fails = fails; self.other = other }
+    func phrase() async -> SpokenSound? { other.isEmpty ? nil : SpokenSound([], confidence: 0.3) }
+    func write(_ sound: SpokenSound, in language: HeardLanguage) async -> HeardPhrase? { other[language] }
+    func speak(_ language: HeardLanguage) async { lock.withLock { tongue.append(language) } }
 
     func listen() async throws -> AsyncThrowingStream<Heard, any Error> {
         if fails { throw MicSource.Failure.noMicrophone }
@@ -115,7 +122,7 @@ struct LiveSpeechTests {
     @MainActor private final class Diary { var started = 0, words: [String] = [], pauses: [String] = [], final: String? }
 
     private func make(_ listener: FakeListener?, allowed: Bool = true, breath: Duration = .milliseconds(40), silence: Duration = .seconds(60)) -> (LiveSpeech, Diary) {
-        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, breath: breath, silence: silence, askMicrophone: { allowed }, findListener: { listener })
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, breath: breath, silence: silence, askMicrophone: { allowed }, findListener: { _ in listener })
         let diary = Diary()
         speech.onStart = { diary.started += 1 }
         speech.onWords = { diary.words.append($0) }
@@ -216,8 +223,8 @@ struct LiveConversationTests {
     @MainActor private final class Diary { var turns: [String] = [], silences = 0, ends: [LiveSpeech.End] = [], final: String? }
 
     private func make(_ listener: FakeListener, silence: Duration = .seconds(60)) -> (LiveSpeech, Diary) {
-        // A rest of 1.4 s is 70 ms here.
-        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, silence: silence, turns: true, pace: 0.05, askMicrophone: { true }, findListener: { listener })
+        // A rest of 3 s is 150 ms here.
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, silence: silence, turns: true, pace: 0.05, askMicrophone: { true }, findListener: { _ in listener })
         let diary = Diary()
         speech.onTurn = { words, _ in diary.turns.append(words) }
         speech.onSilence = { diary.silences += 1 }
@@ -260,7 +267,7 @@ struct LiveConversationTests {
     func early() async {
         @MainActor final class Turn { var count = 0 }
         let turn = Turn(), good = FakeListener()
-        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, turns: true, pace: 0.05, askMicrophone: { true }, findListener: {
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, turns: true, pace: 0.05, askMicrophone: { true }, findListener: { _ in
             await MainActor.run { turn.count += 1; return turn.count == 1 ? FakeListener(fails: true) : good }
         })
         var ends: [LiveSpeech.End] = []
@@ -268,6 +275,53 @@ struct LiveConversationTests {
         speech.toggle()
         await wait { speech.live }
         #expect(speech.live && turn.count == 2 && ends.isEmpty && speech.error == nil)
+    }
+
+    @Test("Spoken in French with an English phone, the turn goes in French, and he listens in French from then on")
+    func french() async {
+        let listener = FakeListener(other: [.fr: HeardPhrase(language: .fr, words: "j'ai bien dormi cette nuit", confidence: 0.9)])
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, turns: true, pace: 0.05, languages: LanguageChoice(app: .en, phone: [.fr]), askMicrophone: { true },
+                                findListener: { _ in listener })
+        var turns: [String] = []
+        speech.onTurn = { words, _ in turns.append(words) }
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("jay be in dormy set nwee"))
+        await wait { !turns.isEmpty }
+        #expect(turns == ["j'ai bien dormi cette nuit"] && speech.spoken == .fr && listener.spoke == [.fr])
+    }
+
+    @Test("At each breath the whole of it so far goes on its way, as one paragraph; the turn ends once")
+    func live() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener)
+        var told: [String] = []
+        speech.onLive = { told.append($0) }
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("I slept well"))
+        await wait { told.count == 1 }
+        listener.say(.tentative("I slept well then two coffees"))
+        await wait { told.count == 2 }
+        #expect(told == ["I slept well", "I slept well then two coffees"] && diary.turns.isEmpty)
+        await wait { !diary.turns.isEmpty }
+        #expect(diary.turns == ["I slept well then two coffees"] && told.count == 2)
+    }
+
+    @Test("He takes what they went on with after a turn as a sign to wait longer")
+    func tooEarly() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener)
+        speech.toggle()
+        await wait { speech.listening }
+        let before = speech.patience.rest
+        for words in ["I slept well", "and had eggs", "and a walk"] {
+            listener.say(.settled(words))
+            await wait { diary.turns.last == words }
+            try? await Task.sleep(for: .milliseconds(500))
+            speech.cutTooEarly()
+        }
+        #expect(diary.turns.count == 3 && speech.patience.rest >= SpokenPatience.shortest && before == SpokenPatience.usual && speech.patience.pauses.count >= 2)
     }
 
     @Test("Paused in the middle of a sentence, the sentence goes; taken by a call, it says so")

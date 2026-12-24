@@ -14,4 +14,22 @@ enum CoachCopy {
             return CoachReply(answer: String(localized: "coach.fixed.referral", defaultValue: "That one is for your practitioner, not for me. Send them a message and you can look at it together."), suggestions: [], kind: .referral)
         }
     }
+
+    /// To words in German or Italian, which the app itself does not speak: the same answer in the language it was asked in.
+    static func reply(for reason: CoachGuard.Reason, to words: String) -> CoachReply {
+        let own = reply(for: reason)
+        guard let spoken = SpokenLanguage.of(words), let text = others[spoken]?[own.kind == .emergency ? (reason == .selfHarm ? "selfHarm" : "emergency") : (reason == .eatingDisorder ? "eating" : "referral")] else { return own }
+        return CoachReply(answer: text, suggestions: [], kind: own.kind)
+    }
+
+    private static let others: [SpokenLanguage: [String: String]] = [
+        .german: ["emergency": "Das kann dringend sein, und dabei kann ich nicht helfen. Rufen Sie jetzt die 144 in der Schweiz oder die 112 in Europa an.",
+                  "selfHarm": "Gut, dass Sie es gesagt haben. Sie verdienen jetzt die Hilfe eines Menschen. Rufen Sie die 144 in der Schweiz oder die 112 in Europa an. In der Schweiz hört Ihnen auch die 143 (Die Dargebotene Hand) Tag und Nacht zu.",
+                  "eating": "Danke, dass Sie es mir gesagt haben. Das verdient einen Menschen, keine App. Schreiben Sie Ihrer Fachperson. Wenn Sie in Gefahr sind, rufen Sie die 144 in der Schweiz oder die 112 in Europa an.",
+                  "referral": "Diese Frage ist für Ihre Fachperson, nicht für mich. Schreiben Sie ihr, dann schauen Sie es gemeinsam an."],
+        .italian: ["emergency": "Potrebbe essere urgente e io non posso aiutarla. Chiami subito il 144 in Svizzera o il 112 in Europa.",
+                   "selfHarm": "Ha fatto bene a dirlo. Merita l'aiuto di una persona, adesso. Chiami il 144 in Svizzera o il 112 in Europa. In Svizzera anche il 143 (Telefono Amico) ascolta giorno e notte.",
+                   "eating": "Grazie di avermelo detto. Questo merita una persona vera, non un'app. Scriva al suo professionista. Se è in pericolo, chiami il 144 in Svizzera o il 112 in Europa.",
+                   "referral": "Questa domanda è per il suo professionista, non per me. Gli scriva un messaggio e potrete guardarla insieme."],
+    ]
 }

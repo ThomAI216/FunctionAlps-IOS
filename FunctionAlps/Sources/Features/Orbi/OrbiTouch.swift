@@ -45,6 +45,39 @@ struct OrbiStepper: View {
     }
 }
 
+/// The words of a meal or a note, before they are written: put right here.
+struct OrbiWordsEdit: View {
+    let model: OrbiModel
+    let card: OrbiCard
+    @State private var text: String?
+    @FocusState private var writing: Bool
+    @Environment(\.groundInk) private var inks
+
+    var body: some View {
+        if let text {
+            VStack(alignment: .trailing, spacing: 4) {
+                TextField("", text: Binding(get: { text }, set: { self.text = $0 }), axis: .vertical)
+                    .lineLimit(1...5).focused($writing)
+                    .font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(inks.ink).tint(inks.ink)
+                    .padding(.horizontal, 14).padding(.vertical, 11)
+                    .background(Color.white.opacity(inks.onDark ? 0.12 : 0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .accessibilityLabel(OrbiTitles.kind(card.act.type))
+                OrbiLink(title: String(localized: "action.done", defaultValue: "Done")) { finish(text) }
+            }
+            .padding(.top, 10)
+            .onAppear { writing = true }
+        } else {
+            OrbiLink(title: String(localized: "orbi.letter.edit", defaultValue: "Change it")) { text = card.act.words ?? "" }
+        }
+    }
+
+    private func finish(_ words: String) {
+        let now = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !now.isEmpty, now != card.act.words { model.amend(card.ref) { $0.words = now } }
+        text = nil
+    }
+}
+
 /// A line written on a card, sent with its own button.
 struct OrbiLineField: View {
     let prompt: String
@@ -119,6 +152,26 @@ struct OrbiEntryTools: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Supplements or actions ticked for today, each to untick.
+struct OrbiTickTools: View {
+    let model: OrbiModel
+    let card: OrbiCard
+    let names: [String]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(names, id: \.self) { name in
+                HStack {
+                    Text(name).font(FATypography.sans(16, relativeTo: .body)).frame(maxWidth: .infinity, alignment: .leading)
+                    OrbiRemove(name: name) { model.untick(card, name: name) }
+                }
+                OrbiRule()
+            }
+            OrbiOfferError(model: model, key: card.ref)
         }
     }
 }

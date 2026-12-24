@@ -7,6 +7,8 @@ import { precheck } from "../nutrition-coach/guard.ts"
 import { type Act, AREAS, CHANGES, type Input, isObject, LIMITS, MOMENTS, type Named, PAGES, PHOTOS, PLACES, PLAYS, type Raw, SCOPES, SHOPPING, TIPS, WORKOUTS } from "./input.ts"
 import type { Food } from "./kitchen.ts"
 import { isYes } from "./list.ts"
+import { readHistory, readWorkoutLog } from "./logbook.ts"
+import { readMemory } from "./recall.ts"
 import { line } from "./say.ts"
 import { readAsk } from "./shopping.ts"
 
@@ -14,6 +16,11 @@ const CHECKIN_DAYS = ["today", "yesterday"] as const
 /** A change is told from yesterday to 60 days ahead (`member_day_change`), two weeks at once at most. */
 const CHANGE_DAYS = { back: -1, ahead: 60, most: 14 } as const
 
+const PARTS = ["morning", "midday", "afternoon", "evening"] as const
+/** What only tells habits.ts where a gap is: it never leaves the server. */
+const gaps = (a: Raw) => ({ part: oneOf(PARTS, a.part), usual: a.usual === true ? true : null, loose: a.loose === true ? true : null })
+/** A few of their own words each. What a barrier stops is not ticked. */
+const ticks = (raw: unknown) => { const out = (Array.isArray(raw) ? raw : []).map((t) => line(t, 48)).filter((t) => t.length > 2 && precheck(t) === null).slice(0, 4); return out.length > 0 ? out : null }
 const whole = (v: unknown, range: readonly [number, number]): number | null => {
   const n = typeof v === "string" && /^\d{1,5}$/.test(v.trim()) ? Number(v) : v
   return typeof n === "number" && n >= range[0] && n <= range[1] ? bounded(n, range) : null
@@ -84,14 +91,14 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
     switch (type) {
       case "meal": {
         const slot = oneOf(SLOTS, a.slot)
-        if (words || (ref && (slot || a.at))) act = { type, slot, at: parseTime(a.at, slot ?? "lunch"), words }
+        if (words || a.usual === true || (ref && (slot || a.at))) act = { type, slot, at: parseTime(a.at, slot ?? "lunch"), words, ...gaps(a) }
         break
       }
       case "drink": {
         const id = known(input.drinks, a.id)[0]
         // Not in the catalogue: written down under its own name, as the drinks page does it.
         const name = id ? null : foodName(a.name)
-        if (id || name || ref) act = { type, id, name, ml: whole(a.ml, [10, 3000]), count: whole(a.count, [1, 12]), at: parseTime(a.at, "training") }
+        if (id || name || ref) act = { type, id, name, ml: whole(a.ml, [10, 3000]), count: whole(a.count, [1, 12]), at: parseTime(a.at, "training"), ...gaps(a) }
         break
       }
       case "meal_fix": if (words) act = { type, words, slot: oneOf(SLOTS, a.slot), name: foodName(a.name) }; break
@@ -108,9 +115,14 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
       case "cook": act = { type, id: typeof a.id === "string" ? line(a.id, 60) : null, query: foodName(a.query), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }; break
       case "workout": {
         const kind = oneOf(WORKOUTS, a.kind)
-        if (kind || ref) act = { type, kind, name: line(a.name, 60), minutes, at: parseTime(a.at, "training"), effort: oneOf(EFFORTS, a.effort) }
+        if (kind || ref) act = { type, kind, name: line(a.name, 60), minutes, at: parseTime(a.at, "training"), effort: oneOf(EFFORTS, a.effort), ...gaps(a) }
         break
       }
+      case "workout_log": act = readWorkoutLog(a, ref, today); break
+      case "exercise_history": act = readHistory(a); break
+      case "memory": act = readMemory(a); break
+      // Which cards: code knows (recall.ts).
+      case "recap": act = { type }; break
       case "moment": {
         const kind = oneOf(MOMENTS, a.kind)
         if (kind || ref) act = { type, kind, minutes, at: parseTime(a.at, "training") }
@@ -119,13 +131,16 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
       case "checkin": {
         if (!input.menu) break
         const answers = filterAnswers({ sliders: isObject(a.sliders) ? a.sliders : {}, pills: isObject(a.pills) ? a.pills : {} }, input.menu)
-        if (answers.sliders.length + answers.pills.length > 0) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", ...answers }
+        // A figure out of ten, said as such, is kept beside the step it falls on. "Stress, eight" is little calm: the question is kept as calm, the figure as it was said.
+        const scored = Object.entries(isObject(a.scores) ? a.scores : {}).flatMap(([path, v]) => { const score = whole(v, [1, 10]); return score !== null && input.menu!.sliders.some((s) => s.path === path) ? [{ path, index: Math.min(4, Math.round((path === "stress.calm" ? 11 - score : score) / 2.5)), score }] : [] })
+        const sliders = [...answers.sliders.filter((s) => !scored.some((x) => x.path === s.path)), ...scored], ticked = input.waits ? ticks(a.ticks) : null
+        if (sliders.length + answers.pills.length > 0 || ticked) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", sliders, pills: answers.pills, ticks: ticked }
         break
       }
       case "supplement":
       case "action": {
         const ids = known(type === "action" ? input.actions : input.supplements, a.ids)
-        if (ids.length > 0) act = { type, ids }
+        if (ids.length > 0 || type === "supplement" && a.usual === true) act = { type, ids, ...gaps(a) }
         break
       }
       case "show_workouts":
@@ -207,10 +222,13 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
       case "note": if (words) act = { type, words }; break
     }
     // One of each: a second answer or a second list of dishes only hides the first.
-    if (act && ["answer", "kitchen", "workout_short"].includes(type) && acts.some((x) => x.type === type)) continue
+    if (act && ["answer", "kitchen", "workout_short", "workout_log", "exercise_history", "memory", "recap"].includes(type) && acts.some((x) => x.type === type)) continue
     if (act?.do === "make" && acts.some((x) => x.do === "make")) continue
     if (act) acts.push(compact(act.type === "shopping" ? act : { ...act, ref }))
   }
+  // The workout with its exercises is that workout: not a second time without them.
+  const log = acts.find((a) => a.type === "workout_log")
+  if (log) for (let i = acts.length - 1; i >= 0; i--) if (acts[i].type === "workout" && !acts[i].ref && (!acts[i].kind || acts[i].kind === (log.kind ?? "strength"))) acts.splice(i, 1)
   // An ache is the app's own script and nothing beside it: no exercise, no tip and no answer in the same breath.
   return acts.some((a) => a.type === "discomfort") ? acts.filter((a) => !BESIDE_AN_ACHE.includes(a.type)) : acts
 }
@@ -218,10 +236,13 @@ const BESIDE_AN_ACHE = ["show_workouts", "show_exercises", "suggest_actions", "t
 /** Asked for what only a practitioner may answer: nothing that could stand for an answer, a list of dishes "for" an illness included. */
 export const NOT_UNDER_A_REFERRAL = ["question", "answer", "tips", "show_exercises", "kitchen", "recipes", "shopping", "cook", "workout_short", "play"]
 
+/** The act as this build knows it. What he knows, a history and a recap have a sentence of their own there (fill.ts). */
+export const forBuild = (act: Act, input: Input): Act[] => (input.newer && (input.knows || act.type !== "workout_log") ? [act] : forOlder(act, input.text))
 /** For a build that does not know the newer acts, the nearest one it does. An `answer` goes into its sentence (orbi.ts). */
-export function forOlder(act: Act, said: string): Act[] {
+function forOlder(act: Act, said: string): Act[] {
   switch (act.type) {
     case "kitchen": return [compact({ type: "recipes", slot: act.slot ?? "dinner", query: act.query, max_minutes: act.max_minutes })]
+    case "workout_log": return act.ref ? [] : [compact({ type: "workout", kind: act.kind ?? "strength", name: act.title ?? (act.exercises as { name: string }[])[0]?.name, minutes: act.minutes, at: act.at, effort: act.effort })]
     case "answer": return (act.articles as string[]).length > 0 ? [{ type: "show_articles", ids: act.articles }] : []
     case "day_change": return [{ type: "plan", scope: "today", words: line(said, LIMITS.words) }]
     case "pantry": return [{ type: "open", page: "pantry" }]

@@ -37,13 +37,6 @@ struct OrbiColoursTests {
             }
         }
     }
-
-    @Test("A stroke for each kind, all six for a check-in, one quiet one for a turn that did nothing")
-    func strokes() {
-        #expect(OrbiTone.marks(kinds: ["drink", "workout", "drink"], dark: true) == [OrbiTone.drink.mark, OrbiTone.move.mark])
-        #expect(OrbiTone.marks(kinds: ["checkin"], dark: true).count == 6)
-        #expect(OrbiTone.marks(kinds: [], dark: false).count == 1 && OrbiTone.marks(kinds: ["levitate"], dark: true).count == 1)
-    }
 }
 
 @Suite("Orbi's page: what he hears")

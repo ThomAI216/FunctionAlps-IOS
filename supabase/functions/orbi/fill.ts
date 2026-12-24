@@ -3,6 +3,9 @@ import { LIMITS, type Act, type Input, isObject, type Raw } from "./input.ts"
 import { askFrom, type Food, isList, type Kitchen, mealOf, names, pickRecipes } from "./kitchen.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
 import { liveList } from "./list.ts"
+import type { Knowledge } from "./contexts.ts"
+import { historyAct, workoutLogAct } from "./logbook.ts"
+import { memoryAct, memorySay } from "./recall.ts"
 import { invents, leftWords, readSay, WORDS } from "./say.ts"
 import { makeList, ownLines, proposal, type ShopAsk, type Wanted } from "./shopping.ts"
 import { shortSession } from "./workout.ts"
@@ -81,12 +84,12 @@ export async function shoppingAct(act: Act, input: Input, reads: Reads): Promise
     const same = open !== null && (open.ask.cheap === true) === ask.cheap && (open.ask.max_minutes ?? null) === ask.max_minutes
     const list = await makeList(ask, same ? open.picks : [], reads)
     if (list) return { acts: [proposal(list, act.ref)], say: null }
-    return { acts: [], say: (ask.dishes.length > 0 ? WORDS.noDish : WORDS.noList)[input.locale] }
+    return { acts: [], say: (ask.dishes.length > 0 ? WORDS.noDish : WORDS.noList)[input.lang] }
   }
   const { act: done, nothing, left, pantry } = await liveList(act, reads)
   const acts = [...(done ? [done] : []), ...(pantry.length > 0 ? [{ type: "pantry", add: pantry } as Act] : [])]
-  if (nothing && acts.length === 0) return { acts, say: { empty: WORDS.listEmpty, unread: WORDS.listUnread, not_there: WORDS.notOnList }[nothing][input.locale] }
-  return { acts, say: act.do === "read" ? leftWords(left, input.locale === "fr") : null }
+  if (nothing && acts.length === 0) return { acts, say: { empty: WORDS.listEmpty, unread: WORDS.listUnread, not_there: WORDS.notOnList }[nothing][input.lang] }
+  return { acts, say: act.do === "read" ? leftWords(left, input.lang) : null }
 }
 
 async function shortAct(act: Act, input: Input, reads: Reads): Promise<{ act: Act | null; say: string | null }> {
@@ -95,7 +98,7 @@ async function shortAct(act: Act, input: Input, reads: Reads): Promise<{ act: Ac
   // Nothing planned: a workout of the library that fits, by the length in the name the phone sent.
   const ids = input.workouts.map((w) => ({ id: w.id, minutes: Number(w.name.match(/(\d{1,3}) min/)?.[1] ?? 0) })).filter((w) => w.minutes > 0 && w.minutes <= wanted)
     .sort((a, b) => b.minutes - a.minutes).slice(0, 3).map((w) => w.id)
-  return { act: ids.length > 0 ? { type: "show_workouts", ids } : null, say: WORDS.noSession[input.locale] }
+  return { act: ids.length > 0 ? { type: "show_workouts", ids } : null, say: WORDS.noSession[input.lang] }
 }
 
 /** The hours behind an answer: what they told or logged today, for the drawing beside it. */
@@ -111,25 +114,25 @@ async function dayMoments(reads: Reads): Promise<Raw[]> {
   ].sort((a, b) => a.at.localeCompare(b.at)).slice(0, 16)
 }
 
-export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: Picked | null, seen: Food[] = []): Promise<Filled> {
+export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: Picked | null, seen: Food[] = [], known: Knowledge | null = null): Promise<Filled> {
   let sayInstead: string | null = null
   const filled = await Promise.all(acts.map(async (act): Promise<Act | Act[] | null> => {
     switch (act.type) {
       case "kitchen": {
         const done = await kitchenAct(act, input, reads, picked, seen)
-        if (!done) sayInstead ??= WORDS.noRecipe[input.locale]
+        if (!done) sayInstead ??= WORDS.noRecipe[input.lang]
         return done
       }
       case "pantry": return await pantryAct(act, reads)
       case "groceries": return { type: "groceries", add: await ownLines(act.add as Wanted[], reads) }
       case "meal_fix": {
         const done = await mealFixAct(act, reads)
-        if (!done) sayInstead ??= WORDS.noMeal[input.locale]
+        if (!done) sayInstead ??= WORDS.noMeal[input.lang]
         return done
       }
       case "cook": {
         const done = await cookAct(act, input, reads, picked)
-        if (!done) sayInstead ??= WORDS.noCook[input.locale]
+        if (!done) sayInstead ??= WORDS.noCook[input.lang]
         return done
       }
       case "shopping": {
@@ -139,6 +142,17 @@ export async function fillActs(acts: Act[], input: Input, reads: Reads, picked: 
       }
       case "workout_short": {
         const { act: done, say } = await shortAct(act, input, reads)
+        sayInstead ??= say
+        return done
+      }
+      case "workout_log": return await workoutLogAct(act, input, reads)
+      case "exercise_history": {
+        const { act: done, say } = await historyAct(act, input, reads)
+        sayInstead ??= say
+        return input.knows ? done : null
+      }
+      case "memory": {
+        const { act: done, say } = input.knows ? memoryAct(act, input, known) : { act: null, say: memorySay(input, known) }
         sayInstead ??= say
         return done
       }

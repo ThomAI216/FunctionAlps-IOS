@@ -10,10 +10,19 @@ protocol SpeechListener: Sendable {
     func stop() async
     /// A turn of a conversation is over: what was said is settled, and what comes is a new phrase, on the same microphone.
     func turn() async
+    /// The sound of the phrase just said, to be heard again in other languages; its end begins the next one. Nil when none is kept.
+    func phrase() async -> SpokenSound?
+    /// The same sound written down in one language, here on the phone. Nil when this phone cannot, or not yet.
+    func write(_ sound: SpokenSound, in language: HeardLanguage) async -> HeardPhrase?
+    /// From here on he listens in this language, on the same microphone.
+    func speak(_ language: HeardLanguage) async
 }
 
 extension SpeechListener {
     func turn() async {}
+    func phrase() async -> SpokenSound? { nil }
+    func write(_ sound: SpokenSound, in language: HeardLanguage) async -> HeardPhrase? { nil }
+    func speak(_ language: HeardLanguage) async {}
 }
 
 enum SpeechListeners {
@@ -32,111 +41,18 @@ enum SpeechListeners {
     }
 }
 
-// MARK: iOS 26 and later
-
-/// Apple's on-device transcriber. Its language model is downloaded once by the system; until then this phone uses the older recogniser.
-@available(iOS 26.0, *)
-final class AnalyzerListener: SpeechListener, @unchecked Sendable {
-    private let transcriber: SpeechTranscriber
-    private let analyzer: SpeechAnalyzer
-    private let format: AVAudioFormat
-    private let lock = NSLock()
-    private var microphone: MicSource?
-    private var sound: AsyncStream<AnalyzerInput>.Continuation?
-    private var words: AsyncThrowingStream<Heard, any Error>.Continuation?
-    private var stopped = false
-
-    private init(transcriber: SpeechTranscriber, format: AVAudioFormat) {
-        self.transcriber = transcriber
-        self.format = format
-        analyzer = SpeechAnalyzer(modules: [transcriber])
-    }
-
-    static func make(_ language: String) async -> AnalyzerListener? {
-        guard SpeechTranscriber.isAvailable else { return nil }
-        for wanted in SpeechListeners.locales(language) {
-            guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: wanted) else { continue }
-            let transcriber = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
-            switch await AssetInventory.status(forModules: [transcriber]) {
-            case .installed:
-                _ = try? await AssetInventory.reserve(locale: locale)
-                guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else { return nil }
-                return AnalyzerListener(transcriber: transcriber, format: format)
-            case .supported:
-                // Ready for the next talk; this one does not wait for it.
-                Task.detached(priority: .utility) {
-                    do { try await AssetInventory.assetInstallationRequest(supporting: [transcriber])?.downloadAndInstall() } catch {
-                        Log.data.error("speech.model: \(String(describing: error), privacy: .public)")
-                    }
-                }
-                return nil
-            default: return nil
-            }
-        }
-        return nil
-    }
-
-    func listen() async throws -> AsyncThrowingStream<Heard, any Error> {
-        let (stream, words) = AsyncThrowingStream.makeStream(of: Heard.self, throwing: (any Error).self)
-        let (input, sound) = AsyncStream.makeStream(of: AnalyzerInput.self)
-        let converter = SoundConverter(to: format)
-        let microphone = MicSource(onSound: { sample in
-            if let buffer = converter.convert(sample) { sound.yield(AnalyzerInput(buffer: buffer)) }
-        }, onCut: { [weak self] in Task { await self?.stop() } })
-        lock.withLock { self.microphone = microphone; self.sound = sound; self.words = words }
-        let transcriber = self.transcriber
-        Task {
-            do {
-                for try await result in transcriber.results {
-                    let text = String(result.text.characters)
-                    words.yield(result.isFinal ? .settled(text) : .tentative(text))
-                }
-                words.finish()
-            } catch { words.finish(throwing: error) }
-        }
-        do {
-            try await analyzer.start(inputSequence: input)
-            try await microphone.start()
-        } catch {
-            sound.finish()
-            await analyzer.cancelAndFinishNow()
-            words.finish()
-            throw error
-        }
-        return stream
-    }
-
-    /// The phrase's last form comes, then the next one begins.
-    func turn() async {
-        guard !lock.withLock({ stopped }) else { return }
-        do { try await analyzer.finalize(through: nil) } catch { Log.data.error("speech.turn: \(String(describing: error), privacy: .public)") }
-    }
-
-    func stop() async {
-        guard lock.withLock({ defer { stopped = true }; return !stopped }) else { return }
-        let (microphone, sound, words) = lock.withLock { (self.microphone, self.sound, self.words) }
-        await microphone?.stop()
-        sound?.finish()
-        let analyzer = self.analyzer
-        let late = Task {
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            words?.finish()
-            await analyzer.cancelAndFinishNow()
-        }
-        do { try await analyzer.finalizeAndFinishThroughEndOfInput() } catch { words?.finish(throwing: error) }
-        late.cancel()
-    }
-}
-
 // MARK: Before iOS 26
 
 /// `SFSpeechRecognizer`, only where the phone itself understands the language: `requiresOnDeviceRecognition` keeps the sound from Apple's servers.
 /// It ends a phrase by itself after a silence, so a new round starts on the same microphone until the member is done.
 final class RecognizerListener: SpeechListener, @unchecked Sendable {
-    private let recognizer: SFSpeechRecognizer
     private let lock = NSLock()
+    /// What a phrase is kept in, for the other languages.
+    private static var kept: AVAudioFormat? { AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false) }
+    private var converter: SoundConverter?
     // All of these behind `lock`.
+    private var recognizer: SFSpeechRecognizer
+    private var keeper = SoundKeeper()
     private var microphone: MicSource?
     private var words: AsyncThrowingStream<Heard, any Error>.Continuation?
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -150,12 +66,19 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
     private var recent: [CMSampleBuffer] = []
     private static let overlap = 0.6
 
-    private init(_ recognizer: SFSpeechRecognizer) { self.recognizer = recognizer }
+    private init(_ recognizer: SFSpeechRecognizer) {
+        self.recognizer = recognizer
+        converter = Self.kept.map(SoundConverter.init(to:))
+    }
 
     static func make(_ language: String) async -> RecognizerListener? {
-        let found = SpeechListeners.locales(language).lazy.compactMap { SFSpeechRecognizer(locale: $0) }.first { $0.supportsOnDeviceRecognition && $0.isAvailable }
-        guard let found, await allowed() else { return nil }
+        guard let found = recognizer(language), await allowed() else { return nil }
         return RecognizerListener(found)
+    }
+
+    /// Only the languages the phone itself understands.
+    private static func recognizer(_ language: String) -> SFSpeechRecognizer? {
+        SpeechListeners.locales(language).lazy.compactMap { SFSpeechRecognizer(locale: $0) }.first { $0.supportsOnDeviceRecognition && $0.isAvailable }
     }
 
     private static func allowed() async -> Bool {
@@ -196,7 +119,10 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
     }
 
     private func append(_ sample: CMSampleBuffer) {
+        // The microphone's queue only: one piece after the other.
+        let piece = converter?.convert(sample)
         lock.withLock { () -> SFSpeechAudioBufferRecognitionRequest? in
+            if let piece { keeper.add(piece) }
             recent.append(sample)
             let now = CMSampleBufferGetPresentationTimeStamp(sample).seconds
             recent.removeAll { now - CMSampleBufferGetPresentationTimeStamp($0).seconds > Self.overlap }
@@ -218,6 +144,42 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         task?.cancel()
     }
 
+    /// This recogniser says how sure it is only at the end: the first language hears it again too.
+    func phrase() async -> SpokenSound? { lock.withLock { keeper.take(confidence: nil) } }
+
+    func write(_ sound: SpokenSound, in language: HeardLanguage) async -> HeardPhrase? {
+        guard let recognizer = Self.recognizer(language.rawValue) else { return nil }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = false
+        request.addsPunctuation = true
+        for piece in sound.pieces { request.append(piece) }
+        request.endAudio()
+        let once = FirstAnswer()
+        return await withCheckedContinuation { answer in
+            nonisolated(unsafe) let task = recognizer.recognitionTask(with: request) { result, error in
+                if let result, result.isFinal {
+                    let segments = result.bestTranscription.segments
+                    let sure: Double? = segments.isEmpty ? nil : segments.map { Double($0.confidence) }.reduce(0, +) / Double(segments.count)
+                    let phrase = HeardPhrase(language: language, words: result.bestTranscription.formattedString, confidence: sure)
+                    if once.take() { answer.resume(returning: phrase) }
+                } else if error != nil, once.take() {
+                    answer.resume(returning: nil)
+                }
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(4))
+                if once.take() { task.cancel(); answer.resume(returning: nil) }
+            }
+        }
+    }
+
+    func speak(_ language: HeardLanguage) async {
+        guard let next = Self.recognizer(language.rawValue) else { return }
+        lock.withLock { recognizer = next }
+        await turn()
+    }
+
     private func begin(withRecent: Bool = false) {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
@@ -232,7 +194,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
             last = ""
             return self.round
         }
-        let task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+        let task = lock.withLock { recognizer }.recognitionTask(with: request) { [weak self] result, error in
             self?.take(round, text: result?.bestTranscription.formattedString, final: result?.isFinal == true, error: error)
         }
         lock.withLock { self.task = task }
@@ -243,7 +205,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         let (words, startsOver, next): (AsyncThrowingStream<Heard, any Error>.Continuation?, Bool, Next) = lock.withLock {
             guard round == self.round else { return (nil, false, .wait) }
             let startsOver = text.map { SpokenText.startsOver(last, $0) } ?? false
-            if let text, !text.isEmpty { last = text; failures = 0 }
+            if let text, !text.isEmpty { last = text; failures = 0; keeper.speaks = true }
             guard final || error != nil else { return (self.words, startsOver, .wait) }
             if stopped { return (self.words, startsOver, .end) }
             // Dictation switched off in Settings fails at once, every time.
@@ -263,4 +225,11 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         case .fail(let error): words.finish(throwing: error)
         }
     }
+}
+
+/// One of two answers, whichever comes first.
+private final class FirstAnswer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var taken = false
+    func take() -> Bool { lock.withLock { defer { taken = true }; return !taken } }
 }

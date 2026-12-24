@@ -6,9 +6,10 @@ struct OrbiNowView: View {
     let turn: OrbiExchange
     /// He is here; else his place is kept while he listens at the end.
     var seated = true
+    /// They are speaking: what he answered meanwhile waits until they have stopped. The cards come without a word.
+    var hushed = false
     /// What the photo of this turn is, once the member changed it.
     @State private var subject: OrbiSeen.Subject?
-    @Environment(AppRouter.self) private var router
     @Environment(\.orbiPaint) private var paint
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.groundInk) private var inks
@@ -17,28 +18,18 @@ struct OrbiNowView: View {
     private var photo: Data? { model.looking ?? turn.seen.flatMap { model.photo($0.ref) } }
     private var slim: Bool { turn.cards.count > 1 }
 
-    /// The check-in that fills this turn by itself.
-    private var checkin: (card: OrbiCard, day: String, signals: [SignalKind])? {
-        guard turn.cards.count == 1, let card = turn.cards.first, card.state == .done, !model.corrects.contains(card.ref),
-              case .checkin(let day, let signals) = card.result, signals.count > 3 else { return nil }
-        return (card, day, signals)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let photo { OrbiPhotoFrame(jpeg: photo, looking: model.waiting).padding(.horizontal, -6) } else if let said = turn.said { OrbiSaidLine(words: said) }
-            if let checkin {
-                OrbiCheckinSaved(model: model, card: checkin.card, day: checkin.day, signals: checkin.signals) { router.openOrbiPage("home") }
-                    .id(checkin.card.ref)
-                if let words = turn.words { OrbiAsks(model: model, words: words) }
-            } else {
-                says
-                if let words = turn.words { OrbiAsks(model: model, words: words, beside: question != nil) }
-                if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
-                cards
-                // Used while they went on talking: its card is further up.
-                if let ref = model.rating, !turn.cards.contains(where: { $0.ref == ref }) { OrbiHowWasIt(model: model, ref: ref) }
-            }
+            says
+            if let words = turn.words, !hushed, words.asks.map(stands) != true || words.referral { OrbiAsks(model: model, words: words, beside: question != nil) }
+            if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
+            cards
+            // Made while they talked, until his answer makes them this turn's own.
+            if model.unanswered { ForEach(model.conversation.live) { card in OrbiCardView(model: model, card: card, subject: .constant(nil)).id(card.ref) } }
+            OrbiAgain(model: model, cards: turn.again)
+            // Used while they went on talking: its card is further up.
+            if let ref = model.rating, !turn.cards.contains(where: { $0.ref == ref }) { OrbiHowWasIt(model: model, ref: ref) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -55,8 +46,10 @@ struct OrbiNowView: View {
         let hidden = OrbiPile.proposed(turn.cards) - shown.values.reduce(0, +)
         ForEach(turn.cards) { card in
             if shown[card.ref] != 0 {
-                OrbiCardView(model: model, card: card, slim: slim, most: shown[card.ref] ?? .max, subject: $subject).id(card.ref)
+                OrbiCardView(model: model, card: card, most: shown[card.ref] ?? .max, subject: $subject).id(card.ref)
                     .environment(\.orbiAlone, shown.values.reduce(0, +) == 1)
+                // A question about this one stands with it, small.
+                if !hushed, !model.waiting, let asks = turn.words?.asks, asks.forRef == card.ref { OrbiCardQuestion(model: model, asks: asks) }
             }
         }
         if hidden > 0 {
@@ -66,14 +59,19 @@ struct OrbiNowView: View {
 
     // MARK: His sentence
 
+    /// It belongs to a card that is here: it stands under it (`OrbiCardQuestion`).
+    private func stands(_ asks: OrbiAsk) -> Bool { asks.forRef.map { ref in (turn.cards + turn.again).contains { $0.ref == ref } } ?? false }
+
     /// His question has the place of his line: with answers to tap, or when he says nothing else.
     private var question: OrbiAsk? {
-        guard !model.waiting, turn.seen == nil, let asks = turn.words?.asks, !asks.choices.isEmpty || turn.words?.say == nil else { return nil }
+        guard !model.waiting, !hushed, turn.seen == nil, let asks = turn.words?.asks, !stands(asks), !asks.choices.isEmpty || turn.words?.say == nil else { return nil }
         return asks
     }
 
     private var sentence: String {
+        if hushed { return "" }
         if model.waiting {
+            if let words = model.lookingFor { return words }
             return model.looking == nil ? String(localized: "story.extracting", defaultValue: "Reading what you said…") : String(localized: "orbi.looking", defaultValue: "I'm looking…")
         }
         if let seen = turn.seen, case .seen(let what) = seen.result, model.photo(seen.ref) != nil { return OrbiCardWords.sees(subject ?? what.of) }
@@ -104,7 +102,7 @@ struct OrbiNowView: View {
                 if let question {
                     OrbiQuestion(asks: question, before: turn.words?.say)
                 } else if !words.isEmpty {
-                    Text(words).font(FATypography.display(words.count > 90 ? 20 : 23, relativeTo: .title2)).lineSpacing(2)
+                    Text(words).font(FATypography.display(18, relativeTo: .headline)).lineSpacing(3)
                         .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(words)"))
                 }
                 if let hint { Text(hint).font(FATypography.sans(14.5, relativeTo: .footnote)) }
@@ -135,7 +133,17 @@ struct OrbiSaidLine: View {
     }
 }
 
-/// An earlier turn: what was said, and a line for each thing that came of it.
+/// Corrected in this turn: whole and up to date, as it stands in its own place too.
+struct OrbiAgain: View {
+    let model: OrbiModel
+    let cards: [OrbiCard]
+
+    var body: some View {
+        ForEach(cards) { card in OrbiCardView(model: model, card: card, subject: .constant(nil)).id("again|" + card.ref) }
+    }
+}
+
+/// An earlier turn: what was said, what he answered, and everything that was written down, whole.
 struct OrbiEarlierView: View {
     let model: OrbiModel
     let turn: OrbiExchange
@@ -154,12 +162,13 @@ struct OrbiEarlierView: View {
         VStack(alignment: .leading, spacing: 8) {
             if let said = turn.said { OrbiSaidLine(words: said, lines: 2) }
             if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
-            if turn.cards.isEmpty, let say = turn.words?.say {
-                Text(say).font(FATypography.display(18, relativeTo: .headline)).foregroundStyle(inks.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            if let say = turn.words?.say {
+                Text(say).font(FATypography.display(17, relativeTo: .headline)).foregroundStyle(inks.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(cards) { card in
-                OrbiCardView(model: model, card: card, slim: true, subject: $subject).id(card.ref)
+                OrbiCardView(model: model, card: card, subject: $subject).id(card.ref)
             }
+            OrbiAgain(model: model, cards: turn.again)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -19,10 +19,9 @@ extension OrbiModel {
         await prepare()
         switch Showcase.screen {
         case .orbiListening: talk.showcase(french ? "J'ai mangé un saumon avec du riz et du broc" : "I had salmon with some rice and some brocc")
-        case .orbiCheckin:
-            talk.showcase(french ? "J'ai bien dormi, je suis en forme, de bonne humeur, je suis concentré" : "I slept well, full of energy, in a good mood, and focused")
-            hearing = [.sleep: 8, .energy: 8, .mood: 10]
-        case .orbiCards, .orbiMany, .orbiCheckinDone: told()
+        case .orbiCheckin: tellsNow(talk)
+        case .orbiCards: told()
+        case .orbiRecap, .orbiTold, .orbiKnows: keeps()
         case .orbiPhoto, .orbiMenu, .orbiKitchen: shown()
         case .orbiWorkout, .orbiAnswer, .orbiOffers: found()
         case .orbiPlan, .orbiMessage, .orbiDays: asked()
@@ -39,24 +38,11 @@ extension OrbiModel {
     // MARK: Told
 
     private func told() {
-        switch Showcase.screen {
-        case .orbiCards:
-            said("I had salmon with rice and broccoli.", "J'ai mangé un saumon avec du riz et du brocoli.")
-            set(reply("Noted, Marie.", "C'est noté, Marie.", [OrbiAct(type: .meal)]), [.meal(id: ShowcaseData.heroMealId, row: ShowcaseData.meal(id: ShowcaseData.heroMealId))])
-        case .orbiMany:
-            checkin([.sleep: 8])
-            said("Two coffees, a 20-minute walk, and I slept well.", "Deux cafés, une marche de 20 minutes et j'ai bien dormi.")
-            let work = reply("Done, all three.", "C'est fait, les trois.", [OrbiAct(type: .drink, at: "08:40"), OrbiAct(type: .workout, kind: "walk"), OrbiAct(type: .checkin)])
-            set(work, [.drinks(name: french ? "Café" : "Coffee", ml: 120, count: 2), .entry(.training(LifeTraining(kind: .walk, at: "09:10", minutes: 20, effort: .easy))),
-                       .checkin(day: "showcase", cards: [.sleep])])
-        default:
-            checkin([.sleep: 8, .energy: 8, .mood: 10, .focus: 8, .digestion: 9, .stress: 3])
-            said("I slept well, full of energy, a bit tense.", "J'ai bien dormi, je suis en forme, un peu tendu.")
-            set(reply("It's saved.", "C'est enregistré.", [OrbiAct(type: .checkin)]), [.checkin(day: "showcase", cards: OrbiTone.signals)])
-        }
+        said("I had salmon with rice and broccoli.", "J'ai mangé un saumon avec du riz et du brocoli.")
+        set(reply("Noted, Marie.", "C'est noté, Marie.", [OrbiAct(type: .meal)]), [.meal(id: ShowcaseData.heroMealId, row: ShowcaseData.meal(id: ShowcaseData.heroMealId))])
     }
 
-    private func checkin(_ steps: [SignalKind: Int]) {
+    func checkin(_ steps: [SignalKind: Int]) {
         let page = CheckinPageModel(kind: .daily, checkins: dependencies.checkins, gut: dependencies.gut, members: dependencies.members, auth: dependencies.auth, wearables: nil, yesterday: false)
         page.edit(force: true) { sheet in for (signal, step) in steps { sheet.setStep(signal, step) } }
         checkins["showcase"] = page

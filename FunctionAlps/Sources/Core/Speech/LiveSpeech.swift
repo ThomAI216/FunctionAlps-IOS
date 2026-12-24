@@ -28,6 +28,16 @@ final class LiveSpeech {
 
     /// In a conversation: a turn, and when its first word was heard.
     var onTurn: (String, Date) -> Void = { _, _ in }
+    /// In a conversation: everything said so far, at each breath and every few seconds of steady talk, long before the turn is over. In the language it was said in.
+    var onLive: (String) -> Void = { _ in }
+    static let steady: Double = 5
+    /// The language the last turn was said in, when it is known.
+    private(set) var spoken: HeardLanguage?
+    /// In a conversation: a word that settles something by itself ("yes", "the second one") needs no long wait.
+    var isCommand: (String) -> Bool = { _ in false }
+    /// In a conversation: nothing was said for this many seconds, once for each rest.
+    var onQuiet: () -> Void = {}
+    static let quiet: Double = 20
     /// In a conversation: no word for `silence`.
     var onSilence: () -> Void = {}
     /// The microphone is closed: asked to, taken by a call or another app, or it could not open. `recorder`: this phone cannot write live words down.
@@ -41,15 +51,33 @@ final class LiveSpeech {
 
     private let recorder: SpeechDictation
     private let askMicrophone: @Sendable () async -> Bool
-    private let findListener: @Sendable () async -> (any SpeechListener)?
+    private let findListener: @Sendable (HeardLanguage?) async -> (any SpeechListener)?
     private let breath: Duration
     private let silence: Duration
     private let turns: Bool
+    /// How long after the end of a turn they went on.
+    private var early: Double?
     /// For the tests: a rest of the talk, times this.
     private let pace: Double
     private var talk = SpokenTurns()
-    /// The first word of what is being said.
+    /// The first word of what is being said, and the latest.
     private var since: Date?
+    private var latest: Date?
+    /// What went to `onLive` last, and when.
+    private var told = ""
+    private var toldAt = Date.distantPast
+    /// The longest pause inside this turn, and the one that ended the turn before too early.
+    private var pause = 0.0
+    private(set) var patience: SpokenPatience
+    /// Which languages hear a phrase, in a conversation. Nil: only the one that listens.
+    private var languages: LanguageChoice?
+    /// Phrases still being heard again, one after the other.
+    private var readings = 0
+    private var reading: Task<Void, Never>?
+    /// A phrase is over after this rest.
+    static let breathing = 0.9
+    /// How long a turn waits at most for its languages.
+    static let languagesMost = 1.6
     private var listener: (any SpeechListener)?
     private var resting: Task<Void, Never>?
     private var limit: Task<Void, Never>?
@@ -58,14 +86,16 @@ final class LiveSpeech {
     /// What is still being heard goes nowhere (`drop`).
     private var dropped = false
 
-    init(recorder: SpeechDictation, breath: Duration = LiveSpeech.breath, silence: Duration = LiveSpeech.silence, turns: Bool = false, pace: Double = 1,
+    init(recorder: SpeechDictation, breath: Duration = LiveSpeech.breath, silence: Duration = LiveSpeech.silence, turns: Bool = false, pace: Double = 1, languages: LanguageChoice? = nil, patience: SpokenPatience = SpokenPatience(),
          askMicrophone: @escaping @Sendable () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
-         findListener: @escaping @Sendable () async -> (any SpeechListener)? = { await SpeechListeners.best(ConsentLogic.locale()) }) {
+         findListener: @escaping @Sendable (HeardLanguage?) async -> (any SpeechListener)? = { await SpeechListeners.best($0?.rawValue ?? ConsentLogic.locale()) }) {
         self.recorder = recorder
         self.breath = breath
         self.silence = silence
         self.turns = turns
         self.pace = pace
+        self.languages = languages
+        self.patience = patience
         self.askMicrophone = askMicrophone
         self.findListener = findListener
         recorder.onFinal = { [weak self] words in
@@ -147,11 +177,13 @@ final class LiveSpeech {
             onEnd(.refused)
             return
         }
-        let found = await findListener()
+        let found = await findListener(languages?.now)
         guard mine == token else { return }
         text = SpokenText()
         talk = SpokenTurns()
         since = nil
+        latest = nil
+        pause = 0
         onStart()
         guard var found else { preparing = false; record(); return }
         do {
@@ -160,7 +192,7 @@ final class LiveSpeech {
                 // Just called from the locked screen, the phone may not give the microphone yet: once more, a moment later.
                 Log.data.error("speech.early: \(String(describing: error), privacy: .public)")
                 try? await Task.sleep(for: .seconds(Self.secondTry * pace))
-                let next = await findListener()
+                let next = await findListener(languages?.now)
                 guard mine == token else { return }
                 if let next { found = next }
                 words = try await found.listen()
@@ -198,7 +230,11 @@ final class LiveSpeech {
 
     /// Hands over what was said since the last turn; the microphone stays open.
     private func cut() {
+        spoken = talk.language ?? languages?.now
+        if languages != nil, let spoken, SpokenTurns.isTurn(text.all) { LanguagesLately.add(spoken) }
         let words = talk.cut(), began = since ?? Date()
+        patience.learn(pause)
+        if languages != nil { patience.write() }
         settle()
         if SpokenTurns.isTurn(words) { onTurn(words, began) }
     }
@@ -206,6 +242,8 @@ final class LiveSpeech {
     private func settle() {
         text = SpokenText()
         since = nil
+        pause = 0
+        told = ""
         startLimit()
         rest(true)
         let listener = self.listener
@@ -214,9 +252,71 @@ final class LiveSpeech {
 
     private func take(_ heard: Heard) {
         guard turns else { text.take(heard); return }
+        let before = text.all
         talk.take(heard)
-        if text.all.isEmpty, !talk.text.all.isEmpty { since = Date() }
-        text = talk.text
+        let now = Date(), after = talk.text
+        if after.all != before {
+            if before.isEmpty { since = now; early = latest.map { now.timeIntervalSince($0) } } else if let latest { pause = max(pause, now.timeIntervalSince(latest)) }
+            latest = now
+            if before.isEmpty { toldAt = now }
+        }
+        text = after
+        // Somebody who does not breathe is heard as well.
+        if now.timeIntervalSince(toldAt) > Self.steady * pace { tell() }
+    }
+
+    /// The turn before was cut too early: they went on with the same sentence. He waits longer for this person from now on.
+    func cutTooEarly() {
+        guard let early, early < SpokenPatience.longest * 1.6 else { return }
+        patience.learn(early)
+        if languages != nil { patience.write() }
+        self.early = nil
+    }
+
+    // MARK: Languages
+
+    /// A breath: the phrase is heard again in the other languages, on the phone, and stands in the one that understood it best. Its words are shown meanwhile.
+    private func breathe() {
+        guard languages != nil, let listener, let now = languages?.now, let place = talk.breathe(now) else { tell(); return }
+        let turn = talk.turn, live = talk.phrases[place].words, before = reading
+        readings += 1
+        reading = Task { [weak self] in
+            await before?.value
+            await self?.read(live, now, place, turn, listener)
+            guard let self else { return }
+            readings -= 1
+            if turn == talk.turn { tell() }
+        }
+    }
+
+    private func tell() {
+        let words = text.all
+        guard words != told, SpokenTurns.isTurn(words) else { return }
+        told = words
+        toldAt = Date()
+        spoken = talk.language ?? languages?.now
+        onLive(words)
+    }
+
+    private func read(_ live: String, _ now: HeardLanguage, _ place: Int, _ turn: Int, _ listener: any SpeechListener) async {
+        guard let sound = await listener.phrase(), var choice = languages else { return }
+        var heard: [HeardPhrase] = []
+        // Where the phone does not say how sure it was, the first language hears it again as well.
+        if let sure = sound.confidence { heard.append(HeardPhrase(language: now, words: live, confidence: sure)) }
+        while let next = choice.next(after: heard) { heard.append(await listener.write(sound, in: next) ?? HeardPhrase(language: next, words: "", confidence: nil)) }
+        if sound.confidence == nil, heard.allSatisfy(\.words.isEmpty) { return }
+        guard let best = choice.best(heard) else { return }
+        // Languages and how sure each was, never a word: what the numbers of `LanguageChoice` are set by.
+        let line = heard.map { "\($0.language.rawValue) \(Int(($0.confidence ?? 0) * 100))" }.joined(separator: ", ") + " -> " + best.language.rawValue
+        Log.data.info("speech.language \(line, privacy: .public)")
+        if best.language != now {
+            talk.write(best.words, best.language, at: place, in: turn)
+            if turn == talk.turn, live != best.words { text = talk.text }
+        }
+        choice.speaks(best)
+        guard choice.now != languages?.now else { languages = choice; return }
+        languages = choice
+        await listener.speak(choice.now)
     }
 
     private func follow(_ words: AsyncThrowingStream<Heard, any Error>) async {
@@ -245,6 +345,7 @@ final class LiveSpeech {
         // The phone could not after all, and nothing was lost yet: the recording takes over.
         if failed, cutShort, text.all.isEmpty { record(); return }
         if turns {
+            spoken = talk.language ?? languages?.now
             let words = text.all, began = since ?? Date()
             text = SpokenText()
             if SpokenTurns.isTurn(words) { onTurn(words, began) }
@@ -271,20 +372,38 @@ final class LiveSpeech {
         }
     }
 
-    /// First the end of a turn, then, with no word at all, the end of his patience.
+    /// A breath, then the end of the turn; with no word at all, first the quiet, then the end of his patience.
     private func restInConversation() {
-        let said = text.all, silence = self.silence
-        let wait: Duration = .seconds(SpokenTurns.rest(after: said) * pace), goesOn = SpokenTurns.goesOn(said), breath = self.breath
-        resting = Task { [weak self] in
-            // They are not done: what they said so far may show already.
-            if goesOn {
-                try? await Task.sleep(for: breath)
+        let said = text.all, silence = self.silence, pace = self.pace
+        guard SpokenTurns.isTurn(said) else {
+            resting = Task { [weak self] in
+                let quiet: Duration = .seconds(Self.quiet * pace)
+                try? await Task.sleep(for: min(quiet, silence))
                 guard !Task.isCancelled else { return }
-                self?.onPause(said)
+                if quiet < silence {
+                    self?.onQuiet()
+                    try? await Task.sleep(for: silence - quiet)
+                    guard !Task.isCancelled else { return }
+                }
+                self?.onSilence()
             }
-            try? await Task.sleep(for: SpokenTurns.isTurn(said) ? (goesOn ? max(.zero, wait - breath) : wait) : silence)
+            return
+        }
+        let wait: Double = patience.rest(after: said, command: isCommand(said))
+        resting = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.breathing * pace))
             guard !Task.isCancelled, let self else { return }
-            if SpokenTurns.isTurn(said) { cut() } else { onSilence() }
+            breathe()
+            if SpokenTurns.goesOn(said) { onPause(said) }
+            try? await Task.sleep(for: .seconds((wait - Self.breathing) * pace))
+            // The words in the right language, if it takes no longer than this.
+            var waited = 0.0
+            while readings > 0, waited < Self.languagesMost, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+                waited += 0.05
+            }
+            guard !Task.isCancelled else { return }
+            cut()
         }
     }
 

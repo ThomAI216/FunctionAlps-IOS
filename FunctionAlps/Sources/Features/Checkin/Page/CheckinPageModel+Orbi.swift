@@ -9,10 +9,11 @@ struct OrbiFill: Sendable, Equatable {
     let pickedAfter: [String]
 }
 
-/// Orbi everywhere (docs/orbi.md) fills this same check-in: what the member says now replaces an earlier answer, never one they
-/// moved by hand on a card.
+/// Orbi everywhere (docs/orbi.md) fills this same check-in: what the member says now replaces an earlier answer, also one they moved
+/// with a finger: "no, that was a seven" has to be able to change it (owner, 2026-12-24).
 extension CheckinPageModel {
-    func orbiFill(_ proposal: NoteExtraction.Proposal) -> [OrbiFill] {
+    /// `score`: the figure they said themselves, one to ten, for the first of these answers; it is kept as it was said.
+    func orbiFill(_ proposal: NoteExtraction.Proposal, score: Int? = nil) -> [OrbiFill] {
         var said = proposal
         // The morning's words for mood and energy, told about yesterday, go to the daily sliders.
         if sheet.kind == .daily {
@@ -20,7 +21,6 @@ extension CheckinPageModel {
                 if let index = said.sliders.removeValue(forKey: morning) { said.sliders[daily] = index }
             }
         }
-        for path in byHand { said.sliders[path] = nil; said.pills[path] = nil }
         let before = sheet
         var next = sheet
         let chosen: [String] = said.pills.filter { !$0.value.isEmpty }.map(\.key)
@@ -28,6 +28,9 @@ extension CheckinPageModel {
         let again = spoken.filter { next.slider($0) != nil || !next.picked($0).isEmpty }
         next.clear(again)
         let filled = next.fill(from: said)
+        if let score, let path = said.sliders.keys.sorted().first, filled.contains(path) {
+            next.setSlider(path, Double(FeelingValues.stored(CheckinSheet.card(of: path).shown(score))))
+        }
         // What could not be filled again keeps the answer it had.
         for path in again where !filled.contains(path) {
             if before.slider(path) != nil { next.setSlider(path, before.slider(path)) } else { next.setPicked(path, before.picked(path)) }
