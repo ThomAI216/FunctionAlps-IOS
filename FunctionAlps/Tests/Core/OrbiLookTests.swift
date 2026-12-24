@@ -181,82 +181,36 @@ struct OrbiCardLogicTests {
 
 @Suite("Orbi's page: the shopping list")
 struct OrbiShoppingTests {
-    private func suggestion(_ id: String, missing: [String]) -> RecipeSuggestion {
-        RecipeSuggestion(id: id, title: id, imagePath: nil, prepMinutes: 10, cookMinutes: 5, servings: 4, tags: [], kcal: nil, proteinG: nil, carbsG: nil, fatG: nil, fiberG: nil,
-                         nutrientAmount: nil, atHome: nil, needed: nil, missing: missing, chfPerPortion: nil, favourite: false)
+    @Test("A proposal: his amounts, their own things to remove, what they took off to put back, what is at home only said")
+    func proposal() {
+        let ask = OrbiShopAsk(recipes: ["soup"], people: 3, day: "2026-12-24")
+        let shop = OrbiShopList(
+            ask: ask, recipes: [.init(id: "soup", title: "Soup", date: "2026-12-24", slot: "dish", portions: 3, toAdd: 3, planned: false)],
+            aisles: [.init(code: "produce", label: "Vegetables", items: [.init(id: "f1", name: "Carrots", qty: 450, unit: "g", approxPieces: 5, chf: 1.4), .init(id: "f2", name: "Beans", buyCount: 2, buyLabel: "tin")])],
+            own: [.init(name: "Dish soap")], atHome: ["Salt"], dropped: [.init(id: "f3", name: "Rice")], totalChf: 4.2, notFound: [])
+        let list = OrbiShopping(shop)
+        #expect(list.stage == .proposed && list.people == 3 && list.total == 4.2 && list.dishes.map(\.id) == ["soup"])
+        #expect(list.lines.map(\.name) == ["Carrots", "Beans", "Dish soap", "Rice", "Salt"] && list.toBuy.count == 3)
+        #expect(list.lines[0].amount.hasPrefix("450 g") && list.lines[1].amount == "2 × tin" && list.lines[2].amount.isEmpty)
+        #expect(list.lines.map(\.removable) == [false, false, true, false, false])
+        #expect(list.lines[3].id == "f3" && list.lines[4].id == OrbiShopping.homeId + "Salt")
+        #expect(OrbiShopping(shop, proposed: false).stage == .list)
     }
 
-    private func recipe(_ id: String, servings: Double, _ foods: [(String, Double, String?)]) -> RecipeCard {
-        RecipeCard(id: id, title: id, bodyMd: "", steps: [], whyLine: nil, description: nil, servings: servings, prepMinutes: nil, cookMinutes: nil, yieldText: nil, variantKind: nil,
-                   ingredients: foods.enumerated().map { RecipeIngredient(id: "\($0)", rawText: $1.0, qty: $1.1, unitCode: $1.2, isToTaste: false, isOptional: false, prepNote: nil) }, nutrition: nil)
-    }
-
-    private var list: OrbiShopping {
-        let soup = OrbiRecipe(card: suggestion("soup", missing: ["Carrots", "Lemon"]), uses: ["Lentils"]), stew = OrbiRecipe(card: suggestion("stew", missing: ["Carrots"]))
-        return OrbiShopping(recipes: [soup, stew], cards: ["soup": recipe("soup", servings: 4, [("Carrots", 400, "g"), ("Lemon", 1, nil), ("Red lentils", 200, "g")]),
-                                                          "stew": recipe("stew", servings: 2, [("Carrots", 100, "g")])], people: 2)
-    }
-
-    @Test("From recipes: a food asked for twice is one line, amounts for so many people, what is there crossed")
-    func fromRecipes() throws {
-        var list = list
-        #expect(list.stage == .proposed && list.dishes.map(\.id) == ["soup", "stew"])
-        #expect(list.lines.map(\.name) == ["Carrots", "Lemon", "Lentils"])
-        #expect(list.toBuy.map(\.name) == ["Carrots", "Lemon"] && list.lines[2].state == .atHome)
-        // 100 g and 50 g for one, for two; half a lemon is one lemon.
-        #expect(list.amount(list.lines[0]) == "300 g" && list.amount(list.lines[1]) == "1")
-        list.setPeople(8)
-        #expect(list.amount(list.lines[0]) == "1.2 kg" || list.amount(list.lines[0]) == "1,2 kg")
-        #expect(list.amount(list.lines[1]) == "2")
-        list.setPeople(99)
-        #expect(list.people == 12)
-    }
-
-    @Test("A tick says it is at home on a proposal, and in the basket on the list")
-    func ticks() {
-        var draft = list
-        draft.tick(draft.lines[0].id)
-        #expect(draft.lines[0].state == .atHome)
-        draft.tick(draft.lines[0].id)
-        #expect(draft.lines[0].state == .toBuy)
-        var week = OrbiShopping(stage: .list, lines: [OrbiShopping.Line(id: "a", name: "Milk"), OrbiShopping.Line(id: "b", name: "Eggs", state: .atHome)])
-        week.tick("a")
-        #expect(week.basket.map(\.name) == ["Milk"] && week.left.flatMap(\.lines).map(\.name) == ["Eggs"])
-    }
-
-    @Test("A line is added once, and removed")
-    func own() {
-        var list = list
-        list.add("2 yogurts")
-        list.add("carrots")
-        #expect(list.lines.count == 4 && list.lines.last?.removable == true)
-        list.remove(list.lines[3].id)
-        #expect(list.lines.count == 3)
-    }
-
-    @Test("The week's list: ticked, at home, own lines; a food of the plan is never removed")
+    @Test("The week's list: ticked, at home, own lines, names in their language; a food of a dish is never removed")
     func week() {
         func item(_ id: String, checked: Bool = false, have: Bool = false) -> GroceryItem {
             GroceryItem(foodItemId: id, name: id, qty: 200, unit: "g", buyCount: nil, buyUnit: nil, buyLabel: nil, approxPieces: nil, staple: false, toTaste: false, approx: false, excluded: false,
                         uses: [], insteadOf: [], checked: checked, have: have)
         }
-        let list = OrbiShopping(list: GroceryList(planId: "p", periodStart: nil, periodEnd: nil, aisles: [GroceryAisle(code: "v", label: "Vegetables", items: [item("a"), item("b", checked: true), item("c", have: true)])],
-                                                  custom: [GroceryCustomItem(id: "o", label: "Candles", qtyText: "2", aisleCode: nil, checked: false)]))
-        #expect(list.lines.map(\.state) == [.toBuy, .inBasket, .atHome, .toBuy])
-        #expect(list.lines.map(\.removable) == [false, false, false, true])
-        #expect(list.aisles.map(\.title) == ["Vegetables", OrbiShopping.ownAisle])
-        #expect(list.amount(list.lines[0]) == "200 g" && list.total == nil)
-    }
-
-    @Test("About what it costs: only when enough of it has a price, and for so many people")
-    func price() {
-        var list = OrbiShopping(stage: .proposed, lines: [OrbiShopping.Line(id: "a", name: "a", chf: 4, scales: true), OrbiShopping.Line(id: "b", name: "b", chf: 2), OrbiShopping.Line(id: "c", name: "c")], people: 2)
-        #expect(list.total == 6)
-        list.setPeople(4)
-        #expect(list.total == 10)
-        list.remove("a")
-        #expect(list.total == 2)
-        list.remove("b")
-        #expect(list.total == nil)
+        var week = GroceryList(planId: "p", periodStart: nil, periodEnd: nil, aisles: [GroceryAisle(code: "v", label: "Vegetables", items: [item("a"), item("b", checked: true), item("c", have: true)])],
+                               custom: [GroceryCustomItem(id: "o", label: "Candles", qtyText: "2", aisleCode: nil, checked: false)])
+        week.loose = [GroceryLooseItem(id: "l1", label: "Soap", recipe: OrbiOwnList.title(french: false, day: "24 Dec"), qtyText: nil, checked: false),
+                      GroceryLooseItem(id: "l2", label: "Lasagne sheets", recipe: "Lasagne", qtyText: "250 g", checked: false)]
+        let list = OrbiShopping(list: week, names: ["a": "Carottes"])
+        #expect(list.lines.map(\.state) == [.toBuy, .inBasket, .atHome, .toBuy, .toBuy, .toBuy])
+        #expect(list.lines.map(\.removable) == [false, false, false, true, true, false] && list.lines[0].name == "Carottes")
+        #expect(list.aisles.map(\.title) == ["Vegetables", OrbiShopping.ownAisle] && list.basket.count == 1)
+        #expect(list.lines[0].amount == "200 g" && list.total == nil && list.lines[4].target == .loose("l1"))
     }
 }

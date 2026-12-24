@@ -151,22 +151,25 @@ extension OrbiModel {
     private func shops() {
         if Showcase.screen == .orbiShoppingLeft {
             said("What do I still have to buy?", "Qu'est-ce qu'il me reste à acheter ?")
-            guard let ref = reply("Here is what is left.", "Voici ce qu'il reste.", [OrbiAct(type: .groceries)]).first?.ref else { return }
-            conversation.set(ref, state: .done, result: .shopping(OrbiShopping(list: ShowcaseMealPlan.groceries())))
+            guard let ref = reply("Here is what is left.", "Voici ce qu'il reste.", [OrbiAct(type: .shopping)]).first?.ref else { return }
+            conversation.set(ref, state: .done, result: .shopLive(ShowcaseMealPlan.groceries(), names: [:]))
             return
         }
         said("Make me a list for two dinners.", "Fais-moi une liste pour deux dîners.")
-        func line(_ name: String, _ french: String, _ aisle: String, _ aisleFr: String, _ qty: Double?, _ unit: String?, _ chf: Double?, home: Bool = false) -> OrbiShopping.Line {
-            OrbiShopping.Line(id: name, name: self.french ? french : name, qty: qty, unit: unit, aisle: self.french ? aisleFr : aisle, chf: chf, state: home ? .atHome : .toBuy, scales: true)
+        func line(_ name: String, _ french: String, _ qty: Double, _ chf: Double, pieces: Int? = nil) -> OrbiShopList.Line {
+            OrbiShopList.Line(id: name, name: self.french ? french : name, qty: qty, unit: "g", approxPieces: pieces, chf: chf)
         }
+        func aisle(_ name: String, _ french: String, _ items: [OrbiShopList.Line]) -> OrbiShopList.Aisle { OrbiShopList.Aisle(code: name, label: self.french ? french : name, items: items) }
         let recipes = ShowcaseFoodLife.recipes
-        let list = OrbiShopping(stage: .proposed, dishes: [recipes[0], recipes[2]].map { OrbiShopping.Dish(id: $0.id, title: $0.title, imagePath: $0.imagePath) }, lines: [
-            line("Broccoli", "Brocoli", "Fruit and vegetables", "Fruits et légumes", 200, "g", 2.4), line("Carrots", "Carottes", "Fruit and vegetables", "Fruits et légumes", 100, "g", 0.8),
-            line("Lemon", "Citron", "Fruit and vegetables", "Fruits et légumes", 0.5, nil, 0.7),
-            line("Salmon fillet", "Filet de saumon", "Fish", "Poisson", 150, "g", 11.8, home: true),
-            line("Red lentils", "Lentilles corail", "Cupboard", "Placard", 125, "g", 1.6), line("New potatoes", "Pommes de terre", "Cupboard", "Placard", 250, "g", 1.9),
-        ], people: 2)
-        set(reply("Look it over, then I put it on your list.", "Regardez-la, puis je la mets sur votre liste.", [OrbiAct(type: .groceries)]), [.shopping(list)])
+        let list = OrbiShopList(
+            ask: OrbiShopAsk(recipes: [recipes[0].id, recipes[2].id], people: 2, day: "2026-12-24"),
+            recipes: [recipes[0], recipes[2]].map { OrbiShopList.Dish(id: $0.id, title: $0.title, date: "2026-12-24", slot: "dinner", portions: 2, toAdd: 2, planned: false, imagePath: $0.imagePath) },
+            aisles: [
+                aisle("Fruit and vegetables", "Fruits et légumes", [line("Broccoli", "Brocoli", 400, 2.4), line("Carrots", "Carottes", 200, 0.8), line("Lemon", "Citron", 100, 0.7, pieces: 1)]),
+                aisle("Pasta, rice and grains", "Pâtes, riz et céréales", [line("Red lentils", "Lentilles corail", 250, 1.6), line("New potatoes", "Pommes de terre", 500, 1.9)]),
+            ],
+            own: [OrbiShopList.Own(name: french ? "Liquide vaisselle" : "Dish soap")], atHome: [french ? "Filet de saumon" : "Salmon fillet"], dropped: [], totalChf: 7.4, notFound: [])
+        set(reply("Look it over, then I put it on your list.", "Regardez-la, puis je la mets sur votre liste.", [OrbiAct(type: .shopping)]), [.shopList(list)], state: .asks)
     }
 
     // MARK: An ache

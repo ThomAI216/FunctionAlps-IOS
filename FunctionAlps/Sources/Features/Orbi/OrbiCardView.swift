@@ -31,8 +31,10 @@ struct OrbiCardView: View {
         case .ache(let form): OrbiAcheView(model: model, ref: card.ref, form: form)
         case .plan(let plan): OrbiPlanCard(model: model, card: card, plan: plan)
         case .workouts, .exercises, .articles, .bank, .recipes, .tips: OrbiOfferCards(model: model, card: card)
-        case .shopping(let list): OrbiShoppingCard(list: list, touch: .own(model, card.ref))
-        case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days: OrbiWrittenCard(model: model, card: card, slim: slim)
+        case .shopList(let list): OrbiShoppingCard(list: OrbiShopping(list, proposed: card.state != .done), touch: .proposal(model, card, list))
+        case .shopLive(let list, let names): OrbiShoppingCard(list: OrbiShopping(list: list, names: names), touch: .live(model, card, list))
+        case .cook(let cook, let recipe): OrbiCookCard(model: model, card: card, cook: cook, recipe: recipe)
+        case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days, .shopped, .household, .written: OrbiWrittenCard(model: model, card: card, slim: slim)
         case .nothing: bare
         }
     }
@@ -114,6 +116,13 @@ private struct OrbiWrittenCard: View {
                         note: String(localized: "orbi.spent.note", defaultValue: "Once noted, I can't take it back from here."), tone: .kitchen, figure: .art(.hob)) {
                 OrbiSpentTools(model: model, card: card, spent: spent)
             }
+        case .shopped: simple(OrbiTitles.kind(.shopping), OrbiTitles.detail(card), tone, figure)
+        case .household(let told):
+            OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(.household), detail: OrbiTitles.detail(card), tone: tone, figure: figure) {
+                OrbiHouseholdTools(model: model, card: card, told: told)
+            }
+        case .written(let read):
+            OrbiAskCard(model: model, card: card, title: read.title, detail: read.ingredients.map(\.name).joined(separator: ", "), tone: .kitchen, figure: .art(.hob)) { EmptyView() }
         default: EmptyView()
         }
     }

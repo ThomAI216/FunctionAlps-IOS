@@ -19,7 +19,7 @@ enum OrbiTone: String, CaseIterable, Sendable {
 
     init(_ act: OrbiAct.Kind) {
         self = switch act {
-        case .meal, .menu, .seen, .photo: .meal
+        case .meal, .mealFix, .menu, .seen, .photo: .meal
         case .drink: .drink
         case .workout, .workoutShort, .showWorkouts: .move
         case .moment: .quiet
@@ -29,7 +29,7 @@ enum OrbiTone: String, CaseIterable, Sendable {
         case .plan, .dayChange, .message, .note, .open: .plan
         case .question, .answer, .showArticles, .tips: .answer
         case .showExercises, .discomfort: .mobility
-        case .recipes, .kitchen, .pantry, .groceries, .spent: .kitchen
+        case .recipes, .kitchen, .pantry, .groceries, .spent, .shopping, .cook, .household: .kitchen
         }
     }
 

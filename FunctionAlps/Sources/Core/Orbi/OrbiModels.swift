@@ -32,6 +32,9 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var kitchenSeen: [OrbiKitchenFood]?
     /// The acts this build knows (docs/orbi.md). 2 = those of 2026-12-23.
     let actsVersion = 2
+    /// The shopping list that waits for a yes, and whether it only has to be worked out again (a change by touch: no model is asked).
+    var proposal: OrbiProposal?
+    var recount: Bool?
 }
 
 /// One thing to do. A field the member did not say is nil. The decoder has converted the wire's snake_case.
@@ -42,6 +45,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         case recipes, tips, photo, discomfort
         case kitchen, pantry, groceries, spent, answer, seen, menu
         case dayChange = "day_change", workoutShort = "workout_short"
+        case shopping, household, cook, mealFix = "meal_fix"
     }
 
     let type: Kind
@@ -130,6 +134,8 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         out.prep = later.prep ?? prep
         out.of = later.of ?? of
         out.area = later.area ?? area
+        // A yes adds nothing to the list it is said to.
+        if case .shopping(let shop) = later.payload, shop.step == .yes { return out }
         if later.payload != .none { out.payload = later.payload }
         return out
     }

@@ -9,12 +9,14 @@ struct RecipesView: View {
         FuelScene(title: String(localized: "recipes.title", defaultValue: "Recipes"), look: .energy) {
             Text(String(localized: "food.recipes.line", defaultValue: "Something good, with what you have")).font(FATypography.sans(16, relativeTo: .body))
             KitchenSteam().frame(height: 96)
+            KitchenPhotoLink(title: String(localized: "kitchen.photo.recipe", defaultValue: "Photograph a recipe"), page: .recipePhoto)
         } sheet: {
             if let model { RecipeBook(model: model) } else { FALoadingState().frame(height: 200) }
         }
         .task {
             if model == nil { model = RecipesViewModel(service: dependencies.foodLife, auth: dependencies.auth) }
         }
+        .task { await dependencies.foodLife.learnPhotos() }
     }
 }
 
@@ -28,8 +30,10 @@ private struct RecipeBook: View {
             if let message = model.errorMessage {
                 PlanNotice(message: message) { model.errorMessage = nil }
             }
+            if model.filter.isOpen, !model.own.isEmpty { own }
             results
         }
+        .task { await model.loadOwn() }
         .task(id: model.filter) { await model.load(settle: !model.filter.text.isEmpty) }
     }
 
@@ -71,6 +75,22 @@ private struct RecipeBook: View {
         .padding(.horizontal, -20)
     }
 
+    // MARK: The member's own
+
+    private var own: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FuelHeading(String(localized: "recipes.own", defaultValue: "Your own recipes"))
+            ForEach(model.own) { recipe in
+                KitchenLink(title: recipe.title, line: line(recipe), route: .recipe(recipe.id))
+                if recipe.id != model.own.last?.id { PlanHairline() }
+            }
+        }
+    }
+
+    private func line(_ recipe: OwnRecipe) -> String {
+        [PlanLogic.minutesLabel(recipe.cookMinutes), recipe.servings.map(Kitchen.portionsText)].compactMap { $0 }.joined(separator: ", ")
+    }
+
     // MARK: Results
 
     @ViewBuilder
@@ -103,6 +123,9 @@ private struct RecipeBook: View {
 
     @ViewBuilder
     private func list(_ recipes: [RecipeSuggestion]) -> some View {
+        // The member's own stand in their list, not a second time in the book.
+        let mine: Set<String> = model.filter.isOpen ? Set(model.own.map(\.id)) : []
+        let recipes = recipes.filter { !mine.contains($0.id) }
         let loved: [RecipeSuggestion] = model.filter.isOpen ? recipes.filter { model.isFavourite($0) } : []
         let others: [RecipeSuggestion] = loved.isEmpty ? recipes : recipes.filter { !model.isFavourite($0) }
         if !loved.isEmpty { section(String(localized: "recipes.favourites", defaultValue: "Your favourites"), loved) }

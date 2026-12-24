@@ -188,7 +188,8 @@ extension OrbiCard {
     /// Nothing takes a payment, a message or an answer back.
     var canUndo: Bool {
         switch result {
-        case .meal, .drinks, .entry, .plan, .pantry, .days: true
+        case .meal, .drinks, .entry, .plan, .pantry, .days, .shopList, .household, .written: true
+        case .shopped(let shop): !shop.lines.isEmpty || shop.step == .bought
         // Moved by hand: the sliders are the way back.
         case .checkin: act.scope != OrbiCard.byHand
         case .groceries(let added, _): !added.isEmpty

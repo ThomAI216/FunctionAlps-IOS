@@ -97,7 +97,7 @@ Deno.test("the shopping list, money, a changed day and a letter: read and bounde
     { type: "day_change", kind: "travelling", from: "2026-12-01" }, { type: "day_change", kind: "custom", from: TODAY }, { type: "day_change", kind: "travelling", from: "2027-06-01" }, { type: "day_change", kind: "slept_badly" },
     { type: "message", words: "Bonjour,\n\nje pars cinq jours.\nMerci" },
   ]), [
-    { type: "groceries", add: [{ name: "lait", qty: "1 l" }] }, { type: "spent", chf: 84.5, label: "Migros" },
+    { type: "groceries", add: [{ name: "lait", en: "lait", qty: "1 l", grams: null }] }, { type: "spent", chf: 84.5, label: "Migros" },
     { type: "day_change", kind: "guests", from: "2026-12-26", to: "2026-12-26", people: 6 }, { type: "day_change", kind: "travelling", from: "2026-12-28", to: "2027-01-10" },
     { type: "day_change", kind: "slept_badly", from: TODAY, to: TODAY }, { type: "message", words: "Bonjour,\nje pars cinq jours.\nMerci" },
   ])

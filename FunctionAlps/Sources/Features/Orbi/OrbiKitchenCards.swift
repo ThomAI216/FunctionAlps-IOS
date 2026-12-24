@@ -24,8 +24,7 @@ struct OrbiKitchenCards: View {
                 }
             }
             if kitchen.recipes.contains(where: { !$0.missing.isEmpty }) {
-                OrbiLink(title: String(localized: "orbi.shop.make", defaultValue: "Make a shopping list"), wide: true) { model.makeList(kitchen.recipes, people: people, from: card.ref) }
-                    .disabled(model.busy.contains(card.ref + "|make"))
+                OrbiLink(title: String(localized: "orbi.shop.make", defaultValue: "Make a shopping list"), wide: true) { model.makeList(kitchen.recipes.map(\.id), people: people, from: card.ref) }
             }
             if let sources = OrbiKitchenWords.sources(kitchen) {
                 Text(sources).font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(inks.ink)
@@ -107,6 +106,7 @@ struct OrbiRecipeCard: View {
     @ViewBuilder
     private var buttons: some View {
         VStack(spacing: 10) {
+            OrbiLink(title: String(localized: "orbi.cook.this", defaultValue: "Cook it step by step"), wide: true) { model.startCooking(recipe.id, title: recipe.card.title, portions: portions, from: ref) }
             if !recipe.missing.isEmpty {
                 OrbiOffer(model: model, key: listKey, title: String(localized: "orbi.kitchen.list", defaultValue: "Add them to my list"),
                           done: String(localized: "orbi.kitchen.listed", defaultValue: "On your list."), symbol: "cart",

@@ -234,6 +234,10 @@ enum OrbiPayload: Sendable, Equatable {
     case answer(OrbiAnswer)
     case seen(OrbiSeen)
     case menu(OrbiMenu)
+    case shopping(OrbiShop)
+    case household(OrbiHousehold)
+    case cook(OrbiCook)
+    case mealFix(OrbiMealFix)
 
     init(_ type: OrbiAct.Kind, from decoder: any Decoder) throws {
         switch type {
@@ -246,6 +250,10 @@ enum OrbiPayload: Sendable, Equatable {
         case .answer: self = .answer(try OrbiAnswer(from: decoder))
         case .seen: self = .seen(try OrbiSeen(from: decoder))
         case .menu: self = .menu(try OrbiMenu(from: decoder))
+        case .shopping: self = .shopping(try OrbiShop(from: decoder))
+        case .household: self = .household(try OrbiHousehold(from: decoder))
+        case .cook: self = .cook(try OrbiCook(from: decoder))
+        case .mealFix: self = .mealFix(try OrbiMealFix(from: decoder))
         default: self = .none
         }
     }

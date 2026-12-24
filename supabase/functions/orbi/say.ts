@@ -43,11 +43,22 @@ export function readAnswer(raw: unknown, known: string, max: number): string | n
   return readSay(text, max)
 }
 
+/** "7 things left to buy": a number of ours, so it is said by code. */
+export const leftWords = (n: number, french: boolean) => (n === 0 ? WORDS.listDone[french ? "fr" : "en"] : french ? `Il vous reste ${n} ${n === 1 ? "chose" : "choses"} à acheter.` : `You have ${n} ${n === 1 ? "thing" : "things"} left to buy.`)
+
 /** The fixed words of the code itself. None of them speaks of health. */
 export const WORDS = {
   // The same two sentences as the coach's when it cannot put something into words.
   unsaid: { en: "I couldn't put that into words. Try asking another way.", fr: "Je n'ai pas su le formuler. Essayez de le demander autrement." },
   noRecipe: { en: "I found no recipe that fits all of that. Give me a little more time, or another food?", fr: "Je n'ai pas trouvé de recette qui aille avec tout cela. Un peu plus de temps, ou un autre aliment ?" },
+  noMeal: { en: "I don't see that meal today. Tell me what you ate and I'll write it down.", fr: "Je ne vois pas ce repas aujourd'hui. Dites-moi ce que vous avez mangé et je le note." },
+  noCook: { en: "I don't have that recipe. Which dish are you making?", fr: "Je n'ai pas cette recette. Quel plat préparez-vous ?" },
+  noList: { en: "I found nothing to put on a list. Tell me what you want to cook, or what you need.", fr: "Je n'ai rien trouvé à mettre sur une liste. Dites-moi ce que vous voulez cuisiner, ou ce qu'il vous faut." },
+  noDish: { en: "I have no recipe for that. Tell me what goes in it and I'll put it on your list.", fr: "Je n'ai pas de recette pour cela. Dites-moi ce qu'il faut et je le mets sur votre liste." },
+  listEmpty: { en: "Your shopping list is empty. Shall I make you one?", fr: "Votre liste de courses est vide. Je vous en prépare une ?" },
+  listUnread: { en: "I couldn't read your shopping list just now. Try again in a moment.", fr: "Je n'ai pas pu lire votre liste de courses. Réessayez dans un instant." },
+  notOnList: { en: "I don't see that on your list.", fr: "Je ne vois pas cela sur votre liste." },
+  listDone: { en: "Everything on your list is ticked.", fr: "Tout est coché sur votre liste." },
   noSession: { en: "There is no session planned today.", fr: "Il n'y a pas de séance prévue aujourd'hui." },
   meal: { en: "I see a meal.", fr: "Je vois un repas." },
   menu: { en: "I see a menu.", fr: "Je vois un menu." },

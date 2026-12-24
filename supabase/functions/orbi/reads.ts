@@ -27,7 +27,7 @@ export const uuid = (v: unknown): string | null => (typeof v === "string" && /^[
 export const label = (v: unknown, max = 60): string => line(v, 200).replace(/["`<>{}\[\]=|]|https?:\/\/\S+/g, " ").replace(/ {2,}/g, " ").trim().slice(0, max).trim()
 
 export type Moment = { date: string; minute: number }
-export type Eaten = { at: string; slot: string; name: string; protein_g: number | null; carbs_g: number | null; fat_g: number | null; fibre_g: number | null }
+export type Eaten = { id: string; at: string; slot: string; name: string; protein_g: number | null; carbs_g: number | null; fat_g: number | null; fibre_g: number | null }
 
 /** One request's reads: each at most once, each failing soft (null = not read, and then nothing is said about it). */
 export class Reads {
@@ -74,11 +74,11 @@ export class Reads {
     return this.once("meals", async () => {
       const since = new Date(this.at.getTime() - 36 * 3_600_000).toISOString()
       const found = rows(await must(this.db.from("nb_meal_logs")
-        .select("name,logged_at,meal_type,analysis_status,total_protein_g,total_carbs_g,total_fat_g,total_fiber_g").eq("patient_id", await this.patient()).gte("logged_at", since)))
+        .select("id,name,logged_at,meal_type,analysis_status,total_protein_g,total_carbs_g,total_fat_g,total_fiber_g").eq("patient_id", await this.patient()).gte("logged_at", since)))
         .filter((m) => typeof m.logged_at === "string" && dayOf(m.logged_at, this.timeZone) === this.now.date)
       const done = found.filter((m) => m.analysis_status == null || m.analysis_status === "complete")
       const meals = done.map((m) => ({
-        at: clockOf(new Date(m.logged_at as string), this.timeZone), slot: label(m.meal_type, 20) || "meal", name: label(m.name, 80),
+        id: uuid(m.id) ?? "", at: clockOf(new Date(m.logged_at as string), this.timeZone), slot: label(m.meal_type, 20) || "meal", name: label(m.name, 80),
         protein_g: num(m.total_protein_g), carbs_g: num(m.total_carbs_g), fat_g: num(m.total_fat_g), fibre_g: num(m.total_fiber_g),
       })).sort((a, b) => a.at.localeCompare(b.at))
       return { meals, waiting: found.length - done.length }
@@ -100,8 +100,16 @@ export class Reads {
   swaps(slot: string, date: string): Promise<unknown> { return this.rpc("member_swap_candidates", { p_slot: slot, p_plan_date: date, p_any_meal: false, p_limit: 200 }) }
   /** Our foods, English name → id: what a food seen on a photo is called in the recipes. */
   foodNames(): Promise<unknown> { return this.rpc("member_food_names") }
-  ingredients(ids: string[]): Promise<Raw[] | null> {
-    return this.once(`ingredients ${ids.join(",")}`, async () => rows(await must(this.db.from("recipe_ingredients").select("recipe_id,raw_text").in("recipe_id", ids))))
+  /** The lines of recipes this member may read. Grams are for the whole recipe. */
+  ingredients(ids: string[]): Promise<Raw[] | null> { return this.table("recipe_ingredients", "id,recipe_id,raw_text,food_item_id,grams,is_to_taste", "recipe_id", ids) }
+  /** Recipes themselves, those on the list or in the plan that no card came with. */
+  recipesById(ids: string[]): Promise<Raw[] | null> { return this.table("recipes", "id,title,servings,prep_minutes,cook_minutes,generated_image_path,image_paths", "id", ids) }
+  /** The groceries of this home: the plan's week, the recipes added to it, the member's own lines. */
+  groceries(): Promise<unknown> { return this.rpc("member_home_groceries") }
+  /** Rows of a table by a list of ids, under row level security like everything here. */
+  table(name: string, columns: string, by?: string, ids: string[] = []): Promise<Raw[] | null> {
+    if (by && ids.length === 0) return Promise.resolve([])
+    return this.once(`${name} ${columns} ${ids.join(",")}`, async () => { const all = this.db.from(name).select(columns); return rows(await must(by ? all.in(by, ids) : all)) })
   }
 }
 
@@ -223,7 +231,7 @@ export async function factsText(needs: Need[], reads: Reads, kitchen: boolean): 
 // ---- the obvious requests ------------------------------------------------------------------------------------------
 
 const RX = {
-  kitchen: /\b(frigo|frigidaire|fridge|freezer|congel\w*|placards?|cupboards?|pantry|recettes?|recipes?|cuisin\w+|cook\w*|restes|leftovers?)\b|\b(quoi|que|what)\b.{0,24}\b(manger|eat|dinner|supper|diner|souper|prepar\w*|cuisine\w*|make)\b/,
+  kitchen: /\b(frigo|frigidaire|fridge|freezer|congel\w*|placards?|cupboards?|pantry|recettes?|recipes?|cuisin\w+|cook\w*|restes|leftovers?)\b|\b(rien (?:a|de)|nothing to) (?:manger|eat)\b|\b(quoi|que|what)\b.{0,24}\b(manger|eat|dinner|supper|diner|souper|prepar\w*|cuisine\w*|make)\b/,
   budget: /\b(budgets?|cher|cheap\w*|expensive|francs?|chf|economi\w+|moins cher|afford)\b/,
   paid: /\b(j'ai (paye|depense)|i (paid|spent))\b/,
   plan: /\b(meal plan|plan de repas|plan repas|mon plan|my plan|menu de la semaine|prevu a (manger|diner|midi))\b/,

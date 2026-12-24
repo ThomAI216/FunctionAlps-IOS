@@ -26,7 +26,7 @@ extension OrbiModel {
         let words = memory[ref]?.photoWords ?? ""
         offerErrors[ref] = nil
         // A photo of the kitchen stays until it was read: the member may have to agree first.
-        if subject != .fridge { memory[ref]?.photo = nil }
+        if subject != .fridge, subject != .recipe { memory[ref]?.photo = nil }
         switch subject {
         case .meal:
             took(jpeg, words: words, ref: ref)
@@ -40,7 +40,7 @@ extension OrbiModel {
         case .fridge:
             Task { await self.readKitchen(jpeg, words: words, ref: ref) }
         case .recipe:
-            openRecipePhoto(ref)
+            Task { await self.readWritten(jpeg, ref: ref) }
         case .other:
             leaveIt(ref)
         }
@@ -58,10 +58,10 @@ extension OrbiModel {
             ready(ref, .fridge(foods))
             if !words.isEmpty { await ask(words, foods: foods.filter { $0.sure != false }) }
         case .needsYes:
-            // Orbi's own consent does not cover this picture: it goes to somebody else. Nothing was sent.
+            // Orbi's own consent does not cover this picture: it goes to somebody else. Nothing was sent; the choice shows over his page.
+            memory[ref]?.photoIsRecipe = false
             kitchenChoice = ref
-            offerErrors[ref] = Self.kitchenTell
-        case .closed:
+        case .closed, .recipe:
             offerErrors[ref] = Self.kitchenTell
         case .failed(let message):
             offerErrors[ref] = message
@@ -99,6 +99,8 @@ extension OrbiModel {
         case .plan: accept(ref)
         case .days(let days): acceptDays(ref, days)
         case .spent(let spent): acceptSpent(ref, spent)
+        case .shopList: chain { await self.putList(ref) }
+        case .written(let read): keepWritten(ref, read)
         default: break
         }
     }

@@ -10,9 +10,9 @@ import { SENTENCES } from "./sentences.ts"
 
 const KNOWN = [...new Set([...systemPrompt("en").matchAll(/\{"type":"(\w+)"/g)].map((m) => m[1]))]
 
-Deno.test("forty sentences or more, half of them French, each once", () => {
-  assert.ok(SENTENCES.length >= 40)
-  assert.ok(SENTENCES.filter((s) => s.locale === "fr").length >= 20)
+Deno.test("sixty sentences or more, half of them French, each once", () => {
+  assert.ok(SENTENCES.length >= 60)
+  assert.ok(SENTENCES.filter((s) => s.locale === "fr").length >= 30)
   const words = SENTENCES.filter((s) => s.text).map((s) => s.text)
   assert.equal(new Set(words).size, words.length)
 })
@@ -21,7 +21,7 @@ Deno.test("every act expected is one the model is told about, and every act it i
   const expected = new Set(SENTENCES.flatMap((s) => [...s.acts.map((a) => a.type), ...(s.also ?? [])]))
   for (const type of expected) assert.ok(type === "seen" || KNOWN.includes(type), type)
   const unused = KNOWN.filter((t) => !expected.has(t) && !SENTENCES.some((s) => s.never?.includes(t)))
-  assert.deepEqual(unused.sort(), ["moment", "note"])
+  assert.deepEqual(unused.sort(), ["moment"])
 })
 
 Deno.test("what the code itself decides about each sentence", () => {

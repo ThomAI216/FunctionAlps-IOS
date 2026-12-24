@@ -119,18 +119,22 @@ struct MealPlanBackendTests {
         #expect(untick[0]["checked_at"] is NSNull)   // an explicit null clears the tick and keeps the row
     }
 
-    @Test func ownItemsAreTickedByIdAndAFoodTickNeedsAPlan() async throws {
+    @Test func ownItemsAreTickedByIdAndAListWithoutAPlanHasItsOwnTicks() async throws {
         let transport = MockTransport()
         transport.enqueue(status: 204, json: "")
+        transport.enqueue(status: 200, json: #"{"ok":true}"#)
         let backend = make(transport)
         let list = GroceryList(planId: nil, periodStart: nil, periodEnd: nil, aisles: [], custom: [])
         try await backend.setGroceryChecked(patientId: "pat", list: list, target: .custom("c1"), checked: true)
         let patch = try #require(transport.requests.first)
         #expect(patch.method == .patch)
         #expect(patch.url.query?.contains("id=eq.c1") == true)
-        await #expect(throws: AppError.self) {
-            try await backend.setGroceryChecked(patientId: "pat", list: list, target: .food("f1"), checked: true)
-        }
+        try await backend.setGroceryChecked(patientId: "pat", list: list, target: .food("f1"), checked: true)
+        let tick = try #require(transport.requests.last)
+        #expect(tick.url.path.hasSuffix("/rest/v1/rpc/member_grocery_tick"))
+        let sent = try body(tick)
+        #expect(sent["p_ref"] as? String == "f1")
+        #expect(sent["p_on"] as? Bool == true)
     }
 
     @Test func aPlannedMealLogDecodesAsAPlanSourceAndRelogsAsText() {

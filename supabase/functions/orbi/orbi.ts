@@ -14,8 +14,9 @@ import { localNow, safeTimeZone } from "../food-day/life.ts"
 import { type Db, must } from "../food-day/member.ts"
 import { fixedAnswer, precheck } from "../nutrition-coach/guard.ts"
 import { forOlder, NOT_UNDER_A_REFERRAL, readActs } from "./acts.ts"
-import { fillActs, type Picked } from "./fill.ts"
+import { fillActs, type Picked, shoppingAct } from "./fill.ts"
 import { type Act, type Input, isObject, LIMITS, type Raw, validInput } from "./input.ts"
+import { inside, sendsAway } from "./inside.ts"
 import { askFrom, type Food, pickRecipes, recipesText, seenFoods } from "./kitchen.ts"
 import { checkImage, look, readMenu, seenAct, seenWords } from "./photo.ts"
 import { SIMPLER, systemPrompt, userMessage } from "./prompt.ts"
@@ -106,13 +107,13 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     return [facts, input.text, ...input.history.map((t) => t.text), `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}`].join("\n")
   }
   async function finish(value: Raw, spoken: string | null): Promise<Turn | Result> {
-    const asked = readActs(value.acts, input, reads.now.date).filter((a) => !medical || !NOT_UNDER_A_REFERRAL.includes(a.type))
+    const asked = readActs(inside(rawActs(value) as Act[], input, reads.now), input, reads.now.date, reads.now.minute).filter((a) => !medical || !NOT_UNDER_A_REFERRAL.includes(a.type))
     const unsaid = asked.some((a) => a.type === "answer") && spoken === null
     const whole = asked.flatMap((a) => (a.type !== "answer" ? [a] : spoken ? [{ ...a, words: spoken }] : []))
     const { acts, sayInstead } = await fillActs(input.newer ? whole : whole.flatMap((a) => forOlder(a, input.text)), input, reads, picked, seen)
     const fixed = sayInstead ?? (unsaid ? WORDS.unsaid[input.locale] : null)
     const said = [readSay(value.say, LIMITS.say), input.newer ? null : spoken].filter(Boolean).join(" ")
-    const say = fixed ?? (said && !invents(said, known()) ? said : null), ask = fixed ? null : readSay(value.ask, 140)
+    const say = fixed ?? (said && !invents(said, known()) && (!sendsAway(said) || acts.some((a) => a.type === "open")) ? said : null), ask = fixed ? null : readSay(value.ask, 140)
     // Not a word and nothing to do: the phone asks them to say it another way.
     if (!medical && say === null && ask === null && acts.length === 0) return refused(422, "unreadable")
     return { say, ask, acts, looked: [...looked] }
@@ -145,6 +146,13 @@ export async function runOrbi(raw: unknown, db: Db, options: OrbiOptions = {}): 
   const at = options.now ?? new Date(), timeZone = safeTimeZone(input.timeZone)
   const reads = new Reads(db, localNow(at, timeZone), at, timeZone, input.locale)
 
+  // A list changed by touch is worked out again: no model, so nothing is counted.
+  if (input.recount) {
+    const act = readActs([{ type: "shopping", do: "make", ref: input.proposal?.ref }], input, reads.now.date, reads.now.minute)[0]
+    if (!input.proposal || !act) return refused(400, "bad_request")
+    const { acts, say } = await shoppingAct(act, input, reads)
+    return reply({ say, acts })
+  }
   if (input.image !== null) {
     const photo = checkImage(input.image)
     if ("status" in photo) return refused(photo.status, photo.status === 413 ? "too_large" : "bad_request")

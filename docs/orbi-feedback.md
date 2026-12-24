@@ -23,4 +23,4 @@ the next question as they do now within one conversation. Across devices would n
 | # | What he said | What was done |
 |---|---|---|
 | 6 | The background is all black; he wants the homepage's, the starry night that moves and shines a little | Orbi stands on Home's living ground of the moment, light by day |
-| 7 | "Do my groceries tomorrow" only offered a page, which did nothing: everything has to happen inside Orbi | Cards worked by touch; what needs a screen opens over him; the shopping list is a card |
+| 7 | "Do my groceries tomorrow" only offered a page, which did nothing: everything has to happen inside Orbi | Cards worked by touch; what needs a screen opens over him; the act `shopping` makes, changes, reads, ticks and puts away the list on his page, without a meal plan; a page or an unrelated action never stands in for it (`inside.ts`, tested) |

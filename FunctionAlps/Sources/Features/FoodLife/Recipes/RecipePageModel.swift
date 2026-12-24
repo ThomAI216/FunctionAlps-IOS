@@ -18,6 +18,13 @@ final class RecipePageModel {
     private(set) var logging = false
     private(set) var logged = false
     private(set) var saving = false
+    /// This recipe on this week's groceries; nil = not known, and the basket stays away.
+    private(set) var basket: RecipeBasket?
+    private(set) var basketBusy = false
+    /// Added on this visit: taking it out is then an undo.
+    private(set) var basketFresh = false
+    private(set) var isOwn = false
+    private(set) var deleting = false
     /// "2 portions are in the fridge."
     private(set) var cookedLine: String?
     var servings = 1
@@ -56,14 +63,19 @@ final class RecipePageModel {
     }
 
     private func loadAround(_ card: RecipeCard) async {
-        let life = life, recipes = recipes, title = card.title
+        let life = life, recipes = recipes, title = card.title, recipeId = recipeId
         async let book = try? await life.recipes(RecipeQuery(text: title, limit: 10))
         async let plan = try? await recipes.plan()
+        async let list = try? await life.basket(recipeId)
+        async let own = try? await life.loadOwnRecipes()
         let suggestions: [RecipeSuggestion] = await book ?? []
         if let found = suggestions.first(where: { $0.id == recipeId }) {
             listed = found
             favourite = found.favourite
         }
+        basket = await list
+        let mine: [OwnRecipe] = await own ?? []
+        isOwn = mine.contains { $0.id == recipeId }
         let range: MealPlanRange? = await plan
         plannedImage = range?.days.lazy.flatMap(\.meals).first { $0.recipe.id == recipeId }?.recipe.imagePath
         guard let range, let day = PlanLogic.todayDay(in: range) else { return }
@@ -80,6 +92,38 @@ final class RecipePageModel {
                 favourite = !on
                 errorMessage = Kitchen.message(error)
             }
+        }
+    }
+
+    // MARK: This week's groceries
+
+    func addToGroceries() async { await setBasket(servings, fresh: basket?.inList != true) }
+    func takeOutOfGroceries() async { await setBasket(0, fresh: false) }
+
+    private func setBasket(_ portions: Int, fresh: Bool) async {
+        guard !basketBusy else { return }
+        basketBusy = true
+        defer { basketBusy = false }
+        errorMessage = nil
+        do {
+            basket = try await life.setBasket(recipeId, portions: portions)
+            basketFresh = fresh && portions > 0
+        } catch {
+            errorMessage = Kitchen.message(error)
+        }
+    }
+
+    /// The member's own recipe goes away; true when it did.
+    func deleteOwn() async -> Bool {
+        guard isOwn, !deleting else { return false }
+        deleting = true
+        defer { deleting = false }
+        do {
+            try await life.deleteOwnRecipe(recipeId)
+            return true
+        } catch {
+            errorMessage = Kitchen.message(error)
+            return false
         }
     }
 

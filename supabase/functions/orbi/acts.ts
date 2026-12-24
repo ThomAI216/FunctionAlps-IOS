@@ -4,9 +4,11 @@ import { filterAnswers } from "../checkin-extract/extract.ts"
 import { addDays, bounded, EFFORTS, oneOf, SLOTS, validDate } from "../food-day/life.ts"
 import { parseTime } from "../food-life-extract/words.ts"
 import { precheck } from "../nutrition-coach/guard.ts"
-import { type Act, AREAS, CHANGES, type Input, isObject, LIMITS, MOMENTS, type Named, PAGES, PHOTOS, PLACES, type Raw, SCOPES, TIPS, WORKOUTS } from "./input.ts"
+import { type Act, AREAS, CHANGES, type Input, isObject, LIMITS, MOMENTS, type Named, PAGES, PHOTOS, PLACES, type Raw, SCOPES, SHOPPING, TIPS, WORKOUTS } from "./input.ts"
 import type { Food } from "./kitchen.ts"
+import { isYes } from "./list.ts"
 import { line } from "./say.ts"
+import { readAsk } from "./shopping.ts"
 
 const CHECKIN_DAYS = ["today", "yesterday"] as const
 /** A change is told from yesterday to 60 days ahead (`member_day_change`), two weeks at once at most. */
@@ -47,7 +49,27 @@ function dayChange(a: Raw, today: string): Act | null {
   return { type: "day_change", kind, from, to: to > last ? last : to, at: parseTime(a.at, "dinner"), people: kind === "guests" ? whole(a.people, [1, 50]) : null }
 }
 
-export function readActs(raw: unknown, input: Input, today = "2026-01-01"): Act[] {
+/** What they want about their shopping. A list that is proposed takes the change; one that is on the groceries already is a list of its own. */
+function shopping(a: Raw, ref: string | undefined, input: Input, today: string, minute: number): Act | null {
+  const open = input.proposal, what = oneOf(SHOPPING, a.do) ?? "make"
+  const plain = (raw: unknown) => foods(raw, LIMITS.foods).map((f) => ({ name: f.name, en: f.en }))
+  switch (what) {
+    case "make": {
+      const before = open && ref === open.ref ? open : null
+      return { type: "shopping", do: what, ask: readAsk(a, today, minute, before ? readAsk(before.ask, today, minute) : null), ref: before?.ref }
+    }
+    // Only their own words say yes.
+    case "yes": return open && isYes(input.text) ? { type: "shopping", do: what, ref: open.ref } : null
+    case "read": return { type: "shopping", do: what }
+    default: {
+      const items = plain(a.items)
+      // Nothing comes off a list, or back on it, without its name.
+      return items.length > 0 || what === "tick" && a.all === true || what === "bought" ? { type: "shopping", do: what, items, except: plain(a.except) } : null
+    }
+  }
+}
+
+export function readActs(raw: unknown, input: Input, today = "2026-01-01", minute = 720): Act[] {
   const refs = new Map(input.recent.map((r) => [r.ref, r.type]))
   const known = (rows: Named[], ids: unknown) => [...new Set((Array.isArray(ids) ? ids : [ids]).filter((id): id is string => rows.some((r) => r.id === id)))]
   const acts: Act[] = []
@@ -67,9 +89,23 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01"): Act[
       }
       case "drink": {
         const id = known(input.drinks, a.id)[0]
-        if (id || ref) act = { type, id, ml: whole(a.ml, [10, 3000]), count: whole(a.count, [1, 12]), at: parseTime(a.at, "training") }
+        // Not in the catalogue: written down under its own name, as the drinks page does it.
+        const name = id ? null : foodName(a.name)
+        if (id || name || ref) act = { type, id, name, ml: whole(a.ml, [10, 3000]), count: whole(a.count, [1, 12]), at: parseTime(a.at, "training") }
         break
       }
+      case "meal_fix": if (words) act = { type, words, slot: oneOf(SLOTS, a.slot), name: foodName(a.name) }; break
+      case "household": {
+        const told = {
+          adults: whole(a.adults, [1, 12]), children: whole(a.children, [0, 12]), cook_weekday: whole(a.cook_weekday, [5, 240]), cook_weekend: whole(a.cook_weekend, [5, 240]),
+          budget_chf: whole(a.budget_chf, [10, 5000]),
+        }
+        // Kept by the week, as the budget page does: a month is 52 weeks in 12.
+        if (told.budget_chf !== null && a.budget_per === "month") told.budget_chf = Math.max(10, Math.round(told.budget_chf * 12 / 52))
+        if (Object.values(told).some((v) => v !== null)) act = { type, ...told }
+        break
+      }
+      case "cook": act = { type, id: typeof a.id === "string" ? line(a.id, 60) : null, query: foodName(a.query), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }; break
       case "workout": {
         const kind = oneOf(WORKOUTS, a.kind)
         if (kind || ref) act = { type, kind, name: line(a.name, 60), minutes, at: parseTime(a.at, "training"), effort: oneOf(EFFORTS, a.effort) }
@@ -125,8 +161,14 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01"): Act[
         if (add.length + remove.length > 0) act = { type, add, remove }
         break
       }
+      case "shopping": act = shopping(a, ref, input, today, minute); break
       case "groceries": {
-        const add = foods(a.add, LIMITS.foods).map((f) => ({ name: f.name, qty: f.qty ?? (f.grams ? `${f.grams} g` : null) })).map((f) => compact(f as unknown as Act))
+        // A list is on the table: what they add goes on it, before the one yes.
+        if (input.proposal && !ref && !acts.some((x) => x.do === "make")) {
+          act = shopping({ do: "make", add: a.add }, input.proposal.ref, input, today, minute)
+          break
+        }
+        const add = foods(a.add, LIMITS.foods).map((f) => ({ name: f.name, en: f.en, qty: f.qty ?? (f.grams ? `${f.grams} g` : null), grams: f.grams }))
         if (add.length > 0) act = { type, add }
         break
       }
@@ -158,14 +200,15 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01"): Act[
     }
     // One of each: a second answer or a second list of dishes only hides the first.
     if (act && ["answer", "kitchen", "workout_short"].includes(type) && acts.some((x) => x.type === type)) continue
-    if (act) acts.push(compact({ ...act, ref }))
+    if (act?.do === "make" && acts.some((x) => x.do === "make")) continue
+    if (act) acts.push(compact(act.type === "shopping" ? act : { ...act, ref }))
   }
   // An ache is the app's own script and nothing beside it: no exercise, no tip and no answer in the same breath.
   return acts.some((a) => a.type === "discomfort") ? acts.filter((a) => !BESIDE_AN_ACHE.includes(a.type)) : acts
 }
 const BESIDE_AN_ACHE = ["show_workouts", "show_exercises", "suggest_actions", "tips", "question", "answer", "workout_short"]
 /** Asked for what only a practitioner may answer: nothing that could stand for an answer, a list of dishes "for" an illness included. */
-export const NOT_UNDER_A_REFERRAL = ["question", "answer", "tips", "show_exercises", "kitchen", "recipes", "workout_short"]
+export const NOT_UNDER_A_REFERRAL = ["question", "answer", "tips", "show_exercises", "kitchen", "recipes", "shopping", "cook", "workout_short"]
 
 /** For a build that does not know the newer acts, the nearest one it does. An `answer` goes into its sentence (orbi.ts). */
 export function forOlder(act: Act, said: string): Act[] {
@@ -174,9 +217,14 @@ export function forOlder(act: Act, said: string): Act[] {
     case "answer": return (act.articles as string[]).length > 0 ? [{ type: "show_articles", ids: act.articles }] : []
     case "day_change": return [{ type: "plan", scope: "today", words: line(said, LIMITS.words) }]
     case "pantry": return [{ type: "open", page: "pantry" }]
+    case "shopping":
     case "groceries": return [{ type: "open", page: "groceries" }]
     case "workout_short": return [{ type: "open", page: "workouts" }]
     case "spent": return []
+    case "drink": return act.id || act.ref ? [act] : [{ type: "note", words: line(said, LIMITS.words) }]
+    case "meal_fix": return [{ type: "open", page: "food" }]
+    case "cook": return [{ type: "open", page: "recipes" }]
+    case "household": return []
     case "photo": return act.of === "fridge" ? [{ type: "open", page: "pantry" }] : [act]
     default: return [act]
   }

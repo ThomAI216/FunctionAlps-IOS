@@ -39,8 +39,6 @@ enum OrbiResult: Sendable, Equatable {
     /// `gone` were taken off, `added` came in.
     case pantry(added: [String], gone: [String])
     case groceries(added: [String], already: [String])
-    /// A shopping list, to look over or to tick. Nothing of a proposal is written before the member's yes.
-    case shopping(OrbiShopping)
     /// Waits for a yes. Nothing takes it back afterwards: there is no such service.
     case spent(OrbiSpent)
     /// Waits for a yes.
@@ -53,6 +51,17 @@ enum OrbiResult: Sendable, Equatable {
     /// The foods the kitchen's service read on it, each to keep or not.
     case fridge([OrbiFood])
     case menu(OrbiMenu)
+    /// A shopping list proposed: waits for a yes, and stands with an Undo once it is on the groceries.
+    case shopList(OrbiShopList)
+    /// The list that is there, to tick. `names`: our foods in the member's language, by id.
+    case shopLive(GroceryList, names: [String: String])
+    /// Ticked, taken off, or put away.
+    case shopped(OrbiShop)
+    case household(OrbiHousehold)
+    /// A recipe to follow step by step.
+    case cook(OrbiCook, RecipeCard)
+    /// A recipe read on a photo: kept as their own after a yes.
+    case written(RecipeRead)
 }
 
 /// Orbi's own words of one turn.
@@ -198,7 +207,17 @@ struct OrbiConversation: Sendable, Equatable {
         // The ache form is nobody's to complete but the member's.
         allCards.filter { $0.act.type != .discomfort && ($0.state == .done || $0.state == .working || $0.state == .asks) }
             .suffix(Self.recentActs)
-            .map { OrbiRecent(ref: $0.ref, type: $0.act.type.rawValue, about: Self.about($0.act)) }
+            .map { OrbiRecent(ref: $0.ref, type: $0.act.type.rawValue, about: Self.about($0)) }
+    }
+
+    /// For the model: a list that is proposed can still be changed, one that is on the groceries cannot. No food and no dish of it is named.
+    static func about(_ card: OrbiCard) -> String {
+        var list: OrbiShopList?
+        if case .shopping(let shop) = card.act.payload { list = shop.list }
+        if case .shopList(let now) = card.result { list = now }
+        guard let list else { return about(card.act) }
+        let people = list.ask.people.map { ", \($0) people" } ?? ""
+        return (card.state == .asks ? "list proposed, waits for a yes" : "list put on the groceries") + ": from \(list.ask.from), \(list.ask.days) days" + people
     }
 
     static func about(_ act: OrbiAct) -> String {
@@ -213,6 +232,9 @@ struct OrbiConversation: Sendable, Equatable {
         case .menu(let menu): menu.picks.map(\.dish.name).joined(separator: "; ")
         case .short(let short): "\(short.minutes) min"
         case .days(let days): "\(days.kind.rawValue) \(days.from)"
+        case .shopping(let shop): shop.step.rawValue
+        case .cook(let cook): cook.title
+        case .mealFix(let fix): fix.name
         default: nil
         }
     }

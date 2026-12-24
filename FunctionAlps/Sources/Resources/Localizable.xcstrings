@@ -83223,13 +83223,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Today is already full. Take something off on your day page."
+            "value": "Today is already full. Tell me what to take off."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La journée est déjà pleine. Retirez quelque chose sur la page de votre journée."
+            "value": "La journée est déjà pleine. Dites-moi ce qu'il faut retirer."
           }
         }
       }
@@ -83255,13 +83255,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I don't know this drink yet. You can add it on the drinks page."
+            "value": "I didn't catch which drink. Tell me its name?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je ne connais pas encore cette boisson. Vous pouvez l'ajouter sur la page des boissons."
+            "value": "Je n'ai pas compris quelle boisson. Dites-moi son nom ?"
           }
         }
       }
@@ -84542,22 +84542,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dans votre cuisine."
-          }
-        }
-      }
-    },
-    "orbi.list.none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shopping list comes with your meal plan, and there is none at the moment."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La liste de courses vient avec votre plan de repas, et il n'y en a pas en ce moment."
           }
         }
       }
@@ -86999,13 +86983,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go to my recipes"
+            "value": "Read this recipe"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aller à mes recettes"
+            "value": "Lire cette recette"
           }
         }
       }
@@ -88146,22 +88130,6 @@
         }
       }
     },
-    "orbi.shop.see": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the whole page"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir toute la page"
-          }
-        }
-      }
-    },
     "orbi.shop.title": {
       "localizations": {
         "en": {
@@ -88334,6 +88302,1638 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moins cher"
+          }
+        }
+      }
+    },
+    "orbi.list.left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld left to buy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld à acheter"
+          }
+        }
+      }
+    },
+    "orbi.list.basket": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the basket: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le panier : %@"
+          }
+        }
+      }
+    },
+    "orbi.cook.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next step"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape suivante"
+          }
+        }
+      }
+    },
+    "orbi.cook.step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld of %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "orbi.home.adults": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adults: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adultes : %lld"
+          }
+        }
+      }
+    },
+    "orbi.home.budget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld CHF a week for food"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld CHF par semaine pour manger"
+          }
+        }
+      }
+    },
+    "orbi.home.children": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Children: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enfants : %lld"
+          }
+        }
+      }
+    },
+    "orbi.home.weekday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min to cook on weekdays"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min pour cuisiner en semaine"
+          }
+        }
+      }
+    },
+    "orbi.home.weekend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min at the weekend"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min le week-end"
+          }
+        }
+      }
+    },
+    "orbi.kind.cook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step by step"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas à pas"
+          }
+        }
+      }
+    },
+    "orbi.kind.household": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your home"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre foyer"
+          }
+        }
+      }
+    },
+    "orbi.kind.mealFix": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your meal, corrected"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre repas, corrigé"
+          }
+        }
+      }
+    },
+    "orbi.photo.limit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is all the photos I can read today. Tell me instead?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est tout ce que je peux lire comme photos aujourd'hui. Dites-le-moi plutôt ?"
+          }
+        }
+      }
+    },
+    "orbi.recipe.keep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep it with my recipes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La garder dans mes recettes"
+          }
+        }
+      }
+    },
+    "orbi.shop.away": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your shopping is in your kitchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos courses sont dans votre cuisine"
+          }
+        }
+      }
+    },
+    "orbi.shop.away.do": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put what I bought in my kitchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ranger mes achats dans ma cuisine"
+          }
+        }
+      }
+    },
+    "orbi.shop.back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back on the list: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De retour sur la liste : %@"
+          }
+        }
+      }
+    },
+    "orbi.shop.kept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticked off, it belongs to a dish: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coché, car il appartient à un plat : %@"
+          }
+        }
+      }
+    },
+    "orbi.shop.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing left to buy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus rien à acheter"
+          }
+        }
+      }
+    },
+    "orbi.shop.removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken off: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retiré : %@"
+          }
+        }
+      }
+    },
+    "orbi.shop.there": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is on your list already."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle est déjà sur votre liste."
+          }
+        }
+      }
+    },
+    "basket.about": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about CHF %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "environ CHF %@"
+          }
+        }
+      }
+    },
+    "basket.add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to this week's groceries"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter aux courses de la semaine"
+          }
+        }
+      }
+    },
+    "basket.allHome": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything it needs is at home already"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce qu’il faut est déjà à la maison"
+          }
+        }
+      }
+    },
+    "basket.change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change it to %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer à %@"
+          }
+        }
+      }
+    },
+    "basket.extra.allHome": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all of it at home"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tout est à la maison"
+          }
+        }
+      }
+    },
+    "basket.home.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld things are already at home"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld choses sont déjà à la maison"
+          }
+        }
+      }
+    },
+    "basket.home.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 thing is already at home"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 chose est déjà à la maison"
+          }
+        }
+      }
+    },
+    "basket.in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this week's groceries"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans les courses de la semaine"
+          }
+        }
+      }
+    },
+    "basket.open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the list"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la liste"
+          }
+        }
+      }
+    },
+    "basket.takeOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take it out"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer"
+          }
+        }
+      }
+    },
+    "basket.takeOut.of": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take %@ out of the list"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer %@ de la liste"
+          }
+        }
+      }
+    },
+    "grocery.empty.recipes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is made from your meal plan, and from the recipes you add to it with the cart."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle se fait à partir de votre plan de repas, et des recettes que vous y ajoutez avec le caddie."
+          }
+        }
+      }
+    },
+    "grocery.extras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recipes you added"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les recettes que vous avez ajoutées"
+          }
+        }
+      }
+    },
+    "grocery.loose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also for your recipes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussi pour vos recettes"
+          }
+        }
+      }
+    },
+    "kitchen.consent.agree": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I agree"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je suis d’accord"
+          }
+        }
+      }
+    },
+    "kitchen.photo.aiOff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI is turned off for your account, so I can't read photos. Your practitioner can help you turn it back on."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’IA est désactivée pour votre compte, je ne peux donc pas lire de photos. Votre praticien peut vous aider à la réactiver."
+          }
+        }
+      }
+    },
+    "kitchen.photo.another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another photo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autre photo"
+          }
+        }
+      }
+    },
+    "kitchen.photo.check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is this right?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Est-ce juste ?"
+          }
+        }
+      }
+    },
+    "kitchen.photo.check.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only what you keep goes into your kitchen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seul ce que vous gardez entre dans votre cuisine."
+          }
+        }
+      }
+    },
+    "kitchen.photo.checkRecipe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your recipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez votre recette"
+          }
+        }
+      }
+    },
+    "kitchen.photo.checkRecipe.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change what I read wrong. It then joins your own recipes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrigez ce que j’ai mal lu. Elle rejoint ensuite vos propres recettes."
+          }
+        }
+      }
+    },
+    "kitchen.photo.closed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I can't read photos right now. You can still type or say what you have."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je ne peux pas lire de photos pour le moment. Vous pouvez toujours écrire ou dire ce que vous avez."
+          }
+        }
+      }
+    },
+    "kitchen.photo.consent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To read a photo for you, I need your agreement to the processing of your health data. You can give it in your consents."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour lire une photo pour vous, j’ai besoin de votre accord pour le traitement de vos données de santé. Vous pouvez le donner dans vos consentements."
+          }
+        }
+      }
+    },
+    "kitchen.photo.fridge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photograph your fridge"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photographier votre frigo"
+          }
+        }
+      }
+    },
+    "kitchen.photo.fridge.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the door, take a step back. The freezer and the cupboard work too."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez la porte, reculez d’un pas. Le congélateur et le placard, ça marche aussi."
+          }
+        }
+      }
+    },
+    "kitchen.photo.limit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is all the photos I can read today. Come back tomorrow, or type what you have."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est tout ce que je peux lire comme photos aujourd’hui. Revenez demain, ou écrivez ce que vous avez."
+          }
+        }
+      }
+    },
+    "kitchen.photo.looking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking at your kitchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je regarde votre cuisine"
+          }
+        }
+      }
+    },
+    "kitchen.photo.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add another photo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une photo"
+          }
+        }
+      }
+    },
+    "kitchen.photo.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your photo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre photo"
+          }
+        }
+      }
+    },
+    "kitchen.photo.openRecipe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open your recipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir votre recette"
+          }
+        }
+      }
+    },
+    "kitchen.photo.read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See what is there"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir ce qu’il y a"
+          }
+        }
+      }
+    },
+    "kitchen.photo.readRecipe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the recipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire la recette"
+          }
+        }
+      }
+    },
+    "kitchen.photo.readingRecipe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the recipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je lis la recette"
+          }
+        }
+      }
+    },
+    "kitchen.photo.recipe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photograph a recipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photographier une recette"
+          }
+        }
+      }
+    },
+    "kitchen.photo.recipe.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A page of a book, a screen, a handwritten card."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une page de livre, un écran, une fiche écrite à la main."
+          }
+        }
+      }
+    },
+    "kitchen.photo.remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this photo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer cette photo"
+          }
+        }
+      }
+    },
+    "kitchen.photo.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is in your recipes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle est dans vos recettes"
+          }
+        }
+      }
+    },
+    "kitchen.photo.stocked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is in your kitchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est dans votre cuisine"
+          }
+        }
+      }
+    },
+    "kitchen.photo.unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I can't see any food in that one. Try again with the door wide open and some light."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je ne vois pas d’aliments sur celle-ci. Réessayez avec la porte grande ouverte et un peu de lumière."
+          }
+        }
+      }
+    },
+    "kitchen.photo.unreadableRecipe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I can't read a recipe in that one. Hold the phone flat over the page, with some light."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je n’arrive pas à lire de recette sur celle-ci. Tenez le téléphone à plat au-dessus de la page, avec un peu de lumière."
+          }
+        }
+      }
+    },
+    "kitchen.photo.upTo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to three photos. We never keep them."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jusqu’à trois photos. Nous ne les gardons jamais."
+          }
+        }
+      }
+    },
+    "kitchen.recipe.addLine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an ingredient"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un ingrédient"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the whole dish"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour tout le plat"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.minutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time to make it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps de préparation"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its name"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son nom"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.newLine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New ingredient"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvel ingrédient"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.portions.ask": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page does not say for how many it is. Tell me first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La page ne dit pas pour combien de personnes c’est. Dites-le-moi d’abord."
+          }
+        }
+      }
+    },
+    "kitchen.recipe.row.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the name or the amount"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer le nom ou la quantité"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save my recipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer ma recette"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %lld"
+          }
+        }
+      }
+    },
+    "kitchen.recipe.steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it is made"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment la faire"
+          }
+        }
+      }
+    },
+    "kitchen.review.keep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder %@"
+          }
+        }
+      }
+    },
+    "kitchen.review.name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it is"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que c’est"
+          }
+        }
+      }
+    },
+    "kitchen.review.remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer"
+          }
+        }
+      }
+    },
+    "kitchen.review.row.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the name, the amount or the place"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer le nom, la quantité ou l’endroit"
+          }
+        }
+      }
+    },
+    "kitchen.review.save.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put %lld things in my kitchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre %lld choses dans ma cuisine"
+          }
+        }
+      }
+    },
+    "kitchen.review.save.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put 1 thing in my kitchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre 1 chose dans ma cuisine"
+          }
+        }
+      }
+    },
+    "kitchen.review.unsure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I am not sure about these"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J’ai un doute sur ceux-ci"
+          }
+        }
+      }
+    },
+    "kitchen.review.unsure.line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tick what is right, or open it and tell me what it is."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cochez ce qui est juste, ou ouvrez la ligne et dites-moi ce que c’est."
+          }
+        }
+      }
+    },
+    "kitchen.unit.bottle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 bottle"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 bouteille"
+          }
+        }
+      }
+    },
+    "kitchen.unit.bottles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bottles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bouteilles"
+          }
+        }
+      }
+    },
+    "kitchen.unit.bunch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 bunch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 botte"
+          }
+        }
+      }
+    },
+    "kitchen.unit.bunches": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bunches"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bottes"
+          }
+        }
+      }
+    },
+    "kitchen.unit.jar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 jar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 bocal"
+          }
+        }
+      }
+    },
+    "kitchen.unit.jars": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jars"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bocaux"
+          }
+        }
+      }
+    },
+    "kitchen.unit.pack": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 pack"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 paquet"
+          }
+        }
+      }
+    },
+    "kitchen.unit.packs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld packs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld paquets"
+          }
+        }
+      }
+    },
+    "kitchen.unit.tin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 tin"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 boîte"
+          }
+        }
+      }
+    },
+    "kitchen.unit.tins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tins"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld boîtes"
+          }
+        }
+      }
+    },
+    "recipe.own.delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete my recipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer ma recette"
+          }
+        }
+      }
+    },
+    "recipe.own.delete.ask": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this recipe for good?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer définitivement cette recette ?"
+          }
+        }
+      }
+    },
+    "recipes.own": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own recipes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos propres recettes"
+          }
+        }
+      }
+    },
+    "orbi.cook.start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start cooking"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
+          }
+        }
+      }
+    },
+    "orbi.cook.back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        }
+      }
+    },
+    "orbi.cook.foods": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you need"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qu'il vous faut"
+          }
+        }
+      }
+    },
+    "orbi.cook.last": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That was the last step. Enjoy."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'était la dernière étape. Bon appétit."
+          }
+        }
+      }
+    },
+    "orbi.cook.this": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cook it step by step"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le cuisiner pas à pas"
+          }
+        }
+      }
+    },
+    "orbi.touch.adults": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adults"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adultes"
+          }
+        }
+      }
+    },
+    "orbi.touch.children": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Children"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enfants"
+          }
+        }
+      }
+    },
+    "orbi.touch.budget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHF a week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHF par semaine"
+          }
+        }
+      }
+    },
+    "orbi.shop.missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recipe found for: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune recette trouvée pour : %@"
           }
         }
       }

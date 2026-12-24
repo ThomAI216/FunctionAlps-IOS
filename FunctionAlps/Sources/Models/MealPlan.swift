@@ -187,10 +187,14 @@ struct GroceryList: Sendable, Equatable {
     let aisles: [GroceryAisle]
     /// The member's own lines (web).
     let custom: [GroceryCustomItem]
+    /// Recipes the member added to this week.
+    var extras: [GroceryExtra] = []
+    /// Their ingredients that no food of the catalogue stands for.
+    var loose: [GroceryLooseItem] = []
 
     static let empty = GroceryList(planId: nil, periodStart: nil, periodEnd: nil, aisles: [], custom: [])
 
-    var isEmpty: Bool { aisles.isEmpty && custom.isEmpty }
+    var isEmpty: Bool { aisles.isEmpty && custom.isEmpty && extras.isEmpty && loose.isEmpty }
 }
 
 struct GroceryAisle: Sendable, Equatable, Identifiable {
@@ -240,8 +244,29 @@ struct GroceryCustomItem: Sendable, Equatable, Identifiable {
     let checked: Bool
 }
 
-/// What a tick is written against: a catalogue food, or one of the member's own lines.
+struct GroceryExtra: Decodable, Sendable, Equatable, Identifiable {
+    let recipeId: String
+    let title: String
+    let portions: Double
+    let atHome: Int?
+    let toBuy: Int?
+    let chf: Double?
+
+    var id: String { recipeId }
+}
+
+struct GroceryLooseItem: Decodable, Sendable, Equatable, Identifiable {
+    let id: String
+    let label: String
+    /// The recipe it is for.
+    let recipe: String?
+    let qtyText: String?
+    var checked: Bool
+}
+
+/// What a tick is written against: a catalogue food, one of the member's own lines, or a line of an added recipe.
 enum GroceryTarget: Sendable, Equatable {
     case food(String)
     case custom(String)
+    case loose(String)
 }

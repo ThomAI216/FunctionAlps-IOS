@@ -18,7 +18,7 @@ Continue from the save point's first parent with real merges, then merge the sav
 | Supplements outside the wheel, Home capsule | be2fdb0 | type check 0 errors; 159 of 160 tests pass (the Bristol image, Linux only) |
 | Explainer films | 02103bc | three last fixes written, not checked |
 | Meal pages | 77cc5ae | type check 0 errors, tests not run; has its own copy of the day drawing: keep the merged one |
-| Kitchen, recipes | c6e283c | photo consent still to change (below) |
+| Kitchen, recipes | c6e283c | **brought in on 24 December**, with the recorded photo consent |
 | All nutrients: card, pages, structures | ad7d43a | half done |
 | Foods lifted off the plate | f26a1f7 | half done |
 
@@ -41,8 +41,5 @@ Decisions of the owner not built yet:
 - Nutrients: one card of fully coloured rows with white bars; a row opens in its colour; amino acids green, carotenoids orange, the others plum.
 - Drinks: count in espressos (flat white = two and a little milk); published averages for matcha and mate; what matters is the hour against bedtime.
   Nothing may say "only you see this": staff can read drinks, alcohol included.
-- Kitchen photos: a recorded, optional, withdrawable consent `kitchen_photo_ai` (feature_consent, `record_consent`), checked by the server with
-  `member_has_kitchen_photo_consent()`; `agreed: true` in the request is not enough. Its text, the function and the publishing migration
-  (privacy v14, AI notice v9) are still to write.
 
 Privacy text: `docs/legal/food-2026-12` (live v13/v8 plus the food passages, en and fr). The owner reads it before it is published.

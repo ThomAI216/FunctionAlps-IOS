@@ -7,6 +7,7 @@ enum OrbiCardWords {
         case .plan: String(localized: "orbi.plan.yes", defaultValue: "Yes, change it")
         case .days: String(localized: "orbi.days.yes", defaultValue: "Yes, change my days")
         case .spent: String(localized: "orbi.spent.yes", defaultValue: "Yes, note it")
+        case .written: String(localized: "orbi.recipe.keep", defaultValue: "Keep it with my recipes")
         default: String(localized: "orbi.yes", defaultValue: "Yes")
         }
     }
@@ -58,7 +59,7 @@ enum OrbiCardWords {
     /// For the kinds that are only words.
     static func figure(_ act: OrbiAct.Kind) -> OrbiFigure {
         switch act {
-        case .meal, .menu, .seen, .photo, .recipes: .art(.cloud)
+        case .meal, .mealFix, .menu, .seen, .photo, .recipes: .art(.cloud)
         case .drink: .sketch(.cups(1))
         case .workout, .workoutShort, .showWorkouts, .showExercises, .discomfort: .art(.move)
         case .moment: .art(.breath)
@@ -68,7 +69,7 @@ enum OrbiCardWords {
         case .plan, .dayChange, .open: .art(.contour)
         case .message, .note: .art(.talk)
         case .question, .answer, .showArticles, .tips: .art(.sun)
-        case .kitchen, .pantry, .groceries, .spent: .art(.hob)
+        case .kitchen, .pantry, .groceries, .spent, .shopping, .cook, .household: .art(.hob)
         }
     }
 
@@ -127,7 +128,7 @@ enum OrbiCardWords {
         case .menu: String(localized: "orbi.go.menu", defaultValue: "Read this menu")
         case .supplement: String(localized: "orbi.go.supplement", defaultValue: "Go to its label")
         case .fridge: String(localized: "orbi.go.fridge", defaultValue: "See what there is")
-        case .recipe: String(localized: "orbi.go.recipe", defaultValue: "Go to my recipes")
+        case .recipe: String(localized: "orbi.go.recipe", defaultValue: "Read this recipe")
         case .other: String(localized: "life.different.leave", defaultValue: "Leave it")
         }
     }

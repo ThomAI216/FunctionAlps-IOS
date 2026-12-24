@@ -29,6 +29,14 @@ struct OrbiView: View {
             .onChange(of: model?.choiceAsked) { old, new in choiceAsked(old, new) }
             .onChange(of: scenePhase) { _, phase in left(for: phase) }
             .onDisappear { gone() }
+            .sheet(item: Binding(get: { model?.kitchenConsent.map(OrbiKitchenChoice.init) }, set: { if $0 == nil { model?.leaveKitchenChoice() } })) { choice in
+                KitchenPhotoConsentView(row: choice.row, busy: model?.busy.contains(OrbiModel.choosing) == true, problem: model?.offerErrors[OrbiModel.choosing]) { yes in
+                    if yes { Task { await model?.agreeToKitchenPhotos() } } else { model?.leaveKitchenChoice() }
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .offGround()
+            }
             .fullScreenCover(item: Binding(get: { model?.cover }, set: { model?.cover = $0 })) { cover($0).offGround() }
     }
 
@@ -239,4 +247,10 @@ struct OrbiView: View {
         model.aim = nil
         if !speech.listening, !model.waiting { speech.toggle() }
     }
+}
+
+/// The choice before a photo of the kitchen: a consent of its own, asked over Orbi.
+private struct OrbiKitchenChoice: Identifiable {
+    let row: KitchenPhotoConsent
+    var id: String { row.consentKey }
 }
