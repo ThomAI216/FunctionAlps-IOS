@@ -93,6 +93,18 @@ struct SpokenTurns: Sendable, Equatable {
         return openings.contains { end.hasSuffix(" " + $0) }
     }
 
+    /// They count things up: "rice, salmon, some broccoli". There may be one more.
+    static func lists(_ words: String) -> Bool {
+        guard let last = words.split(whereSeparator: { ".!?".contains($0) }).last else { return false }
+        return last.contains(",") && plain(String(last.split(separator: ",").last ?? "")).count <= 4
+    }
+
+    /// "That's all": the telling is over, now.
+    static func isDone(_ words: String) -> Bool {
+        let said = " " + plain(words).suffix(6).joined(separator: " ")
+        return endings.contains { said.hasSuffix(" " + $0) }
+    }
+
     /// Something was said: not nothing, not a lone "um".
     static func isTurn(_ words: String) -> Bool { plain(words).contains { !fillers.contains($0) && ($0.count > 1 || $0.allSatisfy(\.isNumber)) } }
 
@@ -109,5 +121,6 @@ struct SpokenTurns: Sendable, Equatable {
         "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "fifteen", "twenty", "thirty", "forty", "fifty",
         "deux", "trois", "quatre", "cinq", "sept", "huit", "neuf", "dix", "quinze", "vingt", "trente", "quarante", "cinquante",
     ]
+    private static let endings = ["that s all", "that is all", "that s it", "i m done", "c est tout", "ce sera tout", "ca sera tout", "j ai fini", "das ist alles", "das war s", "das war alles", "e tutto", "tutto qui", "ho finito"]
     private static let openings = ["i want", "i would like", "i d like", "i had", "i have", "i m", "i am", "i need", "je veux", "je voudrais", "j aimerais", "j ai", "j ai mange", "j ai bu", "je suis", "il me faut", "c est", "vorrei", "voglio", "ho", "ho mangiato", "sono", "ich will", "ich mochte", "ich habe", "ich bin", "ich hatte"]
 }

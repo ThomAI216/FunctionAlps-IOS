@@ -1,15 +1,17 @@
 import Foundation
 
 /// How long he waits before a turn is over (owner, 2026-12-24: "a bit too fast, he should wait a bit longer after I have finished something"): longer after an
-/// unfinished sentence, and as long as this person pauses inside their own sentences.
+/// unfinished sentence or in a list, and as long as this person pauses inside their own sentences. Meanwhile the work is on its way already (`LiveSpeech.onLive`).
 struct SpokenPatience: Sendable, Equatable {
     /// The longest pause inside each of the last turns, in seconds.
     private(set) var pauses: [Double]
 
-    static let usual = 2.6, unfinished = 4.0
-    static let shortest = 2.0, longest = 5.0
+    static let usual = 3.0, unfinished = 4.5
+    static let shortest = 2.5, longest = 5.0
     /// "Yes", "the second one": there is nothing to wait for.
     static let command = 1.4
+    /// "That's all."
+    static let done = 0.5
     static let kept = 8
     /// Beyond their own longest pause.
     static let margin = 0.7
@@ -28,8 +30,9 @@ struct SpokenPatience: Sendable, Equatable {
     }
 
     func rest(after words: String, command: Bool = false) -> Double {
+        if SpokenTurns.isDone(words) { return Self.done }
         if command { return Self.command }
-        return SpokenTurns.goesOn(words) ? max(Self.unfinished, rest + 1) : rest
+        return SpokenTurns.goesOn(words) || SpokenTurns.lists(words) ? max(Self.unfinished, rest + 1) : rest
     }
 
     private static let key = "orbi.speech.pauses"

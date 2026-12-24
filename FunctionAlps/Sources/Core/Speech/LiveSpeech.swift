@@ -28,6 +28,9 @@ final class LiveSpeech {
 
     /// In a conversation: a turn, and when its first word was heard.
     var onTurn: (String, Date) -> Void = { _, _ in }
+    /// In a conversation: everything said so far, at each breath and every few seconds of steady talk, long before the turn is over. In the language it was said in.
+    var onLive: (String) -> Void = { _ in }
+    static let steady: Double = 5
     /// The language the last turn was said in, when it is known.
     private(set) var spoken: HeardLanguage?
     /// In a conversation: a word that settles something by itself ("yes", "the second one") needs no long wait.
@@ -60,6 +63,9 @@ final class LiveSpeech {
     /// The first word of what is being said, and the latest.
     private var since: Date?
     private var latest: Date?
+    /// What went to `onLive` last, and when.
+    private var told = ""
+    private var toldAt = Date.distantPast
     /// The longest pause inside this turn, and the one that ended the turn before too early.
     private var pause = 0.0
     private(set) var patience: SpokenPatience
@@ -237,6 +243,7 @@ final class LiveSpeech {
         text = SpokenText()
         since = nil
         pause = 0
+        told = ""
         startLimit()
         rest(true)
         let listener = self.listener
@@ -251,8 +258,11 @@ final class LiveSpeech {
         if after.all != before {
             if before.isEmpty { since = now; early = latest.map { now.timeIntervalSince($0) } } else if let latest { pause = max(pause, now.timeIntervalSince(latest)) }
             latest = now
+            if before.isEmpty { toldAt = now }
         }
         text = after
+        // Somebody who does not breathe is heard as well.
+        if now.timeIntervalSince(toldAt) > Self.steady * pace { tell() }
     }
 
     /// The turn before was cut too early: they went on with the same sentence. He waits longer for this person from now on.
@@ -267,14 +277,24 @@ final class LiveSpeech {
 
     /// A breath: the phrase is heard again in the other languages, on the phone, and stands in the one that understood it best. Its words are shown meanwhile.
     private func breathe() {
-        guard languages != nil, let listener, let now = languages?.now, let place = talk.breathe(now) else { return }
+        guard languages != nil, let listener, let now = languages?.now, let place = talk.breathe(now) else { tell(); return }
         let turn = talk.turn, live = talk.phrases[place].words, before = reading
         readings += 1
         reading = Task { [weak self] in
             await before?.value
             await self?.read(live, now, place, turn, listener)
-            self?.readings -= 1
+            guard let self else { return }
+            readings -= 1
+            if turn == talk.turn { tell() }
         }
+    }
+
+    private func tell() {
+        let words = text.all
+        guard words != told, SpokenTurns.isTurn(words) else { return }
+        told = words
+        toldAt = Date()
+        onLive(words)
     }
 
     private func read(_ live: String, _ now: HeardLanguage, _ place: Int, _ turn: Int, _ listener: any SpeechListener) async {

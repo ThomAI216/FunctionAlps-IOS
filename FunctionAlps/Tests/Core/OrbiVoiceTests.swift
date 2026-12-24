@@ -51,6 +51,14 @@ struct SpokenTurnsTests {
     @Test("A sentence that is one", arguments: ["I had eggs and bread.", "The first one", "Non merci", "J'ai bien dormi", "yes", "ho dormito bene", "ich habe gut geschlafen"])
     func done(_ words: String) { #expect(!SpokenTurns.goesOn(words)) }
 
+    @Test("A list may go on; a sentence with a comma in it is no list; \"that's all\" ends it")
+    func lists() {
+        #expect(SpokenTurns.lists("I had rice, salmon, some broccoli") && SpokenTurns.lists("J'ai lu, j'ai médité"))
+        #expect(!SpokenTurns.lists("I slept well") && !SpokenTurns.lists("When I got up, I had a large breakfast with my brother") && !SpokenTurns.lists("Rice, salmon. I slept well"))
+        for words in ["That's all", "ok c'est tout.", "Das ist alles", "È tutto"] { #expect(SpokenTurns.isDone(words), "\(words)") }
+        #expect(!SpokenTurns.isDone("That's all I had for lunch"))
+    }
+
     @Test("Phrases of one turn, each in its language, are one sentence; what comes too late is not written into the next turn")
     func phrases() throws {
         var talk = SpokenTurns()
@@ -82,19 +90,20 @@ struct SpokenPatienceTests {
     @Test("Longer than before, longer still when the sentence is not finished, short for a word that settles something")
     func usual() {
         let patience = SpokenPatience()
-        #expect(patience.rest(after: "I slept well") == 2.6 && patience.rest(after: "I slept well and") == 4)
+        #expect(patience.rest(after: "I slept well") == 3 && patience.rest(after: "I slept well and") == 4.5 && patience.rest(after: "I had rice, salmon, broccoli") == 4.5)
+        #expect(patience.rest(after: "I had rice and salmon, and that's all.") == SpokenPatience.done && patience.rest(after: "Voilà, c'est tout") < 1)
         #expect(patience.rest(after: "yes", command: true) < 2)
     }
 
-    @Test("It follows this person's own pauses, between two and five seconds, and forgets old ones")
+    @Test("It follows this person's own pauses, between two and a half and five seconds, and forgets old ones")
     func own() {
         var quick = SpokenPatience(), slow = SpokenPatience()
         for _ in 0..<4 { quick.learn(0.5); slow.learn(3.4) }
-        #expect(quick.rest == 2 && slow.rest > 4 && slow.rest <= 5 && slow.rest(after: "and") > slow.rest)
+        #expect(quick.rest == 2.5 && slow.rest > 4 && slow.rest <= 5 && slow.rest(after: "and") > slow.rest)
         slow.learn(30)
         #expect(slow.rest == 5)
         for _ in 0..<SpokenPatience.kept { slow.learn(0.6) }
-        #expect(slow.rest == 2)
+        #expect(slow.rest == 2.5)
         // A turn said in one breath teaches nothing.
         var none = SpokenPatience()
         none.learn(0.1)
