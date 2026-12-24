@@ -125,6 +125,36 @@ struct OrbiVoiceModeTests {
         #expect(!mode.listens && !mode.on)
     }
 
+    @Test("A call from a widget waits until the app is in front and the choice is settled, and is not used up meanwhile")
+    func calls() {
+        for active in [false, true] {
+            for open in [false, true] {
+                #expect(OrbiCall(count: 1, active: active, open: open).listens(wanted: true, shown: true) == (active && open))
+            }
+        }
+        let ready = OrbiCall(count: 1, active: true, open: true)
+        #expect(!ready.listens(wanted: false, shown: true) && !ready.listens(wanted: true, shown: false))
+        // Each step on the way asks again, and so does a second call while he is open.
+        #expect(OrbiCall(count: 1, active: false, open: true) != ready && OrbiCall(count: 1, active: true, open: false) != ready && OrbiCall(count: 2, active: true, open: true) != ready)
+    }
+
+    @Test("Called, he listens whatever rested him; over something that sounds, for one turn")
+    func called() {
+        var mode = OrbiVoiceMode()
+        mode.start()
+        mode.silent()
+        mode.call()
+        #expect(mode.listens)
+        // Called while he listens already: he goes on.
+        mode.call()
+        #expect(mode.listens)
+        mode.hold(.sound, true)
+        mode.call()
+        #expect(mode.listens)
+        mode.turned()
+        #expect(!mode.listens)
+    }
+
     @Test("With VoiceOver one tap is one turn")
     func single() {
         var mode = OrbiVoiceMode()

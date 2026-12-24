@@ -37,6 +37,7 @@ final class LiveSpeech {
     /// How long the talk rests before it counts as a pause, and before the microphone closes by itself.
     static let breath: Duration = .milliseconds(1100)
     static let silence: Duration = .seconds(30)
+    static let secondTry: Double = 0.5
 
     private let recorder: SpeechDictation
     private let askMicrophone: @Sendable () async -> Bool
@@ -152,9 +153,18 @@ final class LiveSpeech {
         talk = SpokenTurns()
         since = nil
         onStart()
-        guard let found else { preparing = false; record(); return }
+        guard var found else { preparing = false; record(); return }
         do {
-            let words = try await found.listen()
+            let words: AsyncThrowingStream<Heard, any Error>
+            do { words = try await found.listen() } catch where turns {
+                // Just called from the locked screen, the phone may not give the microphone yet: once more, a moment later.
+                Log.data.error("speech.early: \(String(describing: error), privacy: .public)")
+                try? await Task.sleep(for: .seconds(Self.secondTry * pace))
+                let next = await findListener()
+                guard mine == token else { return }
+                if let next { found = next }
+                words = try await found.listen()
+            }
             guard mine == token else { await found.stop(); return }
             preparing = false
             listener = found

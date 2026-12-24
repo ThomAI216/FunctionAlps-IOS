@@ -228,6 +228,8 @@ lives with the router: opening a page keeps it, the middle button brings it back
   - **When he does not listen** (`OrbiVoiceMode`, `OrbiTalk`): a tap pauses, another resumes; 60 s without a word and he rests; over something that sounds he rests by himself (a tap: one turn over it) and goes on
     when it is closed; the same behind the camera, the last 24 hours, a consent. Over at once when he closes, the app is left, a call takes the microphone, the keyboard opens. With VoiceOver one tap is one turn.
     A small line says "Listening", "Paused", or what a tap does. The screen stays lit while he listens.
+  - **Called from a widget** (`OrbiCall`): the call may come before the app is in front (a cold start, the locked screen, Face ID). It is kept until the app is active and the choice about Claude is settled, then
+    he listens, in the conversation under way when there is one. A microphone that does not open the first time is tried once more after half a second.
   - The sound stays on the phone, as before; only the words go to him. A phone without live words keeps tap to talk and says so. He answers in writing.
 - **The last 24 hours** are a page of their own (`OrbiHistoryView`), with the strokes of `OrbiTone.marks`; "Erase all" asks once.
 - Screenshots: `orbi-empty` (the opening), `-listening`, `-cards`, `-many`, `-photo`, `-menu`, `-kitchen`, `-shopping`, `-shopping-left`, `-workout`, `-answer`, `-offers`, `-plan`, `-days`, `-message`,

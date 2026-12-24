@@ -32,13 +32,13 @@ struct OrbiView: View {
             .onChange(of: covered) { _, on in talk?.hold(.page, on) }
             .onChange(of: model?.sounding.isEmpty) { _, quiet in talk?.hold(.sound, quiet == false) }
             .onReceive(Self.keyboard) { _ in talk?.off() }
+            .onChange(of: OrbiCall(count: router.orbiOpenings, active: scenePhase == .active, open: gate == .open && talk != nil), initial: true) { _, call in listen(call) }
     }
 
     var body: some View {
         watched
             .preferredColorScheme(asking || !paint.dark ? .light : .dark)
             .onAppear { open() }
-            .onChange(of: router.orbiOpenings) { listenIfAsked() }
             .onChange(of: model?.choiceAsked) { old, new in choiceAsked(old, new) }
             .onChange(of: scenePhase) { _, phase in left(for: phase) }
             .onDisappear { gone() }
@@ -210,7 +210,6 @@ struct OrbiView: View {
             }
         }
         gate = .open
-        listenIfAsked()
     }
 
     /// A yes is saved before Orbi opens. "Not now" closes him, and the middle button keeps the check-in talk.
@@ -237,7 +236,6 @@ struct OrbiView: View {
             gate = .open
             // Words that waited for the yes go now.
             await model.sendAgain()
-            listenIfAsked()
         }
     }
 
@@ -257,13 +255,16 @@ struct OrbiView: View {
         return talk
     }
 
-    /// Called from the middle button: he listens at once, visibly. Never once he is closed: an answer may arrive after that.
-    private func listenIfAsked() {
-        guard gate == .open, router.orbiShown, router.orbiWantsMic, let talk, let model else { return }
+    /// Called from the middle button or a widget: the conversation by voice begins, or goes on where it is. Too early, the call waits; never once he is closed.
+    private func listen(_ call: OrbiCall) {
+        guard call.listens(wanted: router.orbiWantsMic, shown: router.orbiShown), let talk, let model else { return }
         router.orbiWantsMic = false
+        // The keyboard would end it.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         model.page = router.orbiFrom
         history = false
         model.aim = nil
+        model.cover = nil
         talk.start()
     }
 }
