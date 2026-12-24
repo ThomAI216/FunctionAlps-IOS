@@ -87,20 +87,27 @@ struct OrbiStill: View {
 }
 
 /// Orbi listening, on the button: the website's own second orb, its points joined by threads (stage 1 of `heroOrb`, photographed from the site's code).
+/// In one colour, the logo's of that hour: it stands on glass.
 struct OrbiListening: View {
     let size: CGFloat
+    let color: Color
 
     var body: some View {
-        picture.frame(width: size, height: size).accessibilityHidden(true)
+        Image("orbi-connected").renderingMode(.template).resizable().foregroundStyle(color).frame(width: size, height: size).accessibilityHidden(true)
     }
+}
 
-    @ViewBuilder
-    private var picture: some View {
-        if #available(iOS 18.0, *) {
-            Image("orbi-connected").resizable().widgetAccentedRenderingMode(.fullColor)
-        } else {
-            Image("orbi-connected").resizable()
-        }
+/// Clear glass, drawn: a widget has no live glass of its own. The sky shows through, brighter at the top, with a lit rim.
+struct OrbiGlass: View {
+    let dark: Bool
+
+    var body: some View {
+        Capsule()
+            .fill(LinearGradient(colors: [Color.white.opacity(dark ? 0.26 : 0.5), Color.white.opacity(dark ? 0.1 : 0.2)], startPoint: .top, endPoint: .bottom))
+            .overlay {
+                Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(dark ? 0.7 : 1), Color.white.opacity(dark ? 0.16 : 0.4), Color.white.opacity(dark ? 0.4 : 0.8)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            }
     }
 }
 
