@@ -18,7 +18,8 @@ extension OrbiModel {
                 let reply = try await dependencies.backend.orbi(question)
                 // Over, or dropped, meanwhile: the end has the last word.
                 guard telling.talk == talk else { return }
-                conversation.heard(reply, preview: preview)
+                // A server that does not know this mode answers as to a question: none of it is shown, and it is not asked again.
+                if reply.mode == "live" { conversation.heard(reply, preview: preview) } else { enough = true }
             } catch CoachError.dailyLimit {
                 enough = true
             } catch {

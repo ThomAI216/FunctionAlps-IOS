@@ -214,6 +214,8 @@ final class OrbiModel {
             guard mine == asking else { return }
             unsent = nil
             looking = nil
+            // The cards made on the way are written whatever the server calls its answer.
+            if out.talk != nil, reply.fixed == nil { reply.mode = "end" }
             conversation.explored(reply, said: out.text)
             let work = conversation.received(reply)
             for item in work where item.change.type == .seen {
