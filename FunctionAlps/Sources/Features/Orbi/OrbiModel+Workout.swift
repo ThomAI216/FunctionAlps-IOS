@@ -14,6 +14,15 @@ extension OrbiModel {
 
     /// By touch, on the card: before the yes it is only shown, afterwards it is saved again a moment later.
     func changeWorkout(_ ref: String, _ change: (inout OrbiWorkoutLog) -> Void) {
+        if conversation.live.contains(where: { $0.ref == ref }) {
+            changeLive(ref) { act in
+                guard case .workoutLog(var log) = act.payload else { return }
+                change(&log)
+                log.recount()
+                act.payload = .workoutLog(log)
+            }
+            return
+        }
         guard let card = conversation.card(ref), card.state == .asks || card.state == .done || card.state == .working, case .workoutLog(var log) = card.result else { return }
         change(&log)
         log.recount()

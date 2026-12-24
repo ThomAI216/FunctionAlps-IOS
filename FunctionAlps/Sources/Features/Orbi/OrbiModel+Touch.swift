@@ -8,7 +8,14 @@ extension OrbiModel {
 
     /// "Three, not two": shown at once, then done again with what changed, as if it had been said.
     func amend(_ ref: String, _ change: @escaping (inout OrbiAct) -> Void) {
-        if conversation.live.contains(where: { $0.ref == ref }) { changeLive(ref, change); return }
+        if conversation.live.contains(where: { $0.ref == ref }) {
+            changeLive(ref) { act in
+                var now = OrbiAct(type: act.type, ref: act.ref)
+                change(&now)
+                act = act.settled(now)
+            }
+            return
+        }
         guard let card = conversation.card(ref), card.state != .undone, card.state != .declined else { return }
         var act = memory[ref]?.touched ?? OrbiAct(type: card.act.type, ref: ref)
         change(&act)

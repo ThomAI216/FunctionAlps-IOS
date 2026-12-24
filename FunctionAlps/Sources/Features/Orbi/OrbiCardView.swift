@@ -57,7 +57,9 @@ struct OrbiCardView: View {
         // A list on its way, or that could not be read, says so; another page is one quiet tap, because they asked to see it.
         case .open where card.act.page != "groceries": OrbiOpenCard(page: card.act.page ?? "home")
         default:
-            OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(card.act.type), detail: card.act.words, tone: OrbiTone(card.act.type), figure: OrbiCardWords.figure(card.act.type))
+            OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(card.act.type), detail: card.act.words, tone: OrbiTone(card.act.type), figure: OrbiCardWords.figure(card.act.type)) {
+                if card.state == .live { OrbiWordsEdit(model: model, card: card) }
+            }
         }
     }
 }

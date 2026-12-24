@@ -2,6 +2,9 @@ import Foundation
 
 // What is said by voice: a turn goes to Orbi, unless a word settles what is on the page (docs/orbi.md, "The conversation by voice").
 extension OrbiModel {
+    /// What they said last has no answer yet: on its way, or it could not be sent.
+    var unanswered: Bool { waiting || problem != nil }
+
     /// Returns what the page itself has to do: rest, or stop what plays.
     func heard(_ words: String, began: Date) -> Bool {
         lastUsed = Date()

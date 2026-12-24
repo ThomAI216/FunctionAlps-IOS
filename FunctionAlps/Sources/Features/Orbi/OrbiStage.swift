@@ -234,7 +234,8 @@ struct OrbiStage: View {
                 .id(turn.id)
             }
             if let problem = model.problem { trouble(problem) }
-            if live || !model.conversation.live.isEmpty {
+            // Over, and not answered yet: their cards stand under the turn (`OrbiNowView`).
+            if live || (!model.conversation.live.isEmpty && !model.unanswered) {
                 OrbiLiveTurn(model: model, words: words, seated: live).frame(minHeight: telling ? tall : 0, alignment: .top).id(Self.live).transition(.opacity)
             }
         }
@@ -441,7 +442,7 @@ struct OrbiLiveTurn: View {
                 .accessibilityLabel(String(localized: "coach.a11y.you", defaultValue: "You: \(words)"))
                 .accessibilityAddTraits(.updatesFrequently)
             listening
-            ForEach(model.conversation.live) { card in
+            ForEach(model.unanswered ? [] : model.conversation.live) { card in
                 OrbiCardView(model: model, card: card, subject: .constant(nil)).id(card.ref)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
             }

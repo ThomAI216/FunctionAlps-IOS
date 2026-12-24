@@ -25,6 +25,8 @@ struct OrbiNowView: View {
             if let words = turn.words, !hushed, words.asks.map(stands) != true || words.referral { OrbiAsks(model: model, words: words, beside: question != nil) }
             if let reply = turn.fixed { CheckinFixedReply(reply: reply, theme: paint.theme, paint: paint) { model.writeLetter() } }
             cards
+            // Made while they talked, until his answer makes them this turn's own.
+            if model.unanswered { ForEach(model.conversation.live) { card in OrbiCardView(model: model, card: card, subject: .constant(nil)).id(card.ref) } }
             OrbiAgain(model: model, cards: turn.again)
             // Used while they went on talking: its card is further up.
             if let ref = model.rating, !turn.cards.contains(where: { $0.ref == ref }) { OrbiHowWasIt(model: model, ref: ref) }

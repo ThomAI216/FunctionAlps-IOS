@@ -255,7 +255,7 @@ struct OrbiView: View {
             model.tells(words)
         }
         // Where the words come at the end, one talk is one turn.
-        ear.onFinal = { words in Task { await model.say(words) } }
+        ear.onFinal = { words in Task { await model.told(words) } }
         let talk = OrbiTalk(ear)
         talk.onTurn = { [weak talk] words, began in
             // It went on with the sentence he thought was over.

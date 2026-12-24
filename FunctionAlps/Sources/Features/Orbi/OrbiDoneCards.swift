@@ -36,7 +36,7 @@ struct OrbiMealCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(content?.when ?? OrbiTitles.kind(.meal)).font(FATypography.sans(14, relativeTo: .subheadline)).monospacedDigit().opacity(0.95)
                 Text(name(content)).font(FATypography.display(26, relativeTo: .title2)).padding(.top, 4)
-                if let content { read(content) } else { unread }
+                if card.state == .live { OrbiWordsEdit(model: model, card: card) } else if let content { read(content) } else { unread }
                 OrbiRule().padding(.top, 12).padding(.bottom, 4)
                 OrbiCardFoot(model: model, card: card, says: true)
             }
