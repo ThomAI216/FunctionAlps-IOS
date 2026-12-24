@@ -23,6 +23,8 @@ struct OrbiShopAsk: Codable, Sendable, Equatable {
     var without: [Food]
     var have: [Food]
     var add: [Food]
+    /// Recipes chosen by a tap.
+    var recipes: [String]
     /// Recipes, meals ("2026-12-25 lunch") and lines they tapped away.
     var not: [String]
     var skip: [String]
@@ -49,7 +51,7 @@ extension OrbiShopAsk {
         case .keep(let id): dropped.removeAll { $0 == id }
         case .another(let dish): not.append(dish.id)
         case .skip(let dish):
-            if let asked = dish.asked { dishes.removeAll { $0.name == asked } } else { skip.append(dish.date + " " + dish.slot) }
+            if let asked = dish.asked { dishes.removeAll { $0.name == asked } } else if let pinned = dish.pinned { recipes.removeAll { $0 == pinned } } else { skip.append(dish.date + " " + dish.slot) }
         case .add(let name, let qty):
             let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
             if !name.isEmpty, !add.contains(where: { $0.name.lowercased() == name.lowercased() }) { add.append(Food(name: name, qty: qty)) }
@@ -76,6 +78,8 @@ struct OrbiShopList: Decodable, Sendable, Equatable {
         var chfPerPortion: Double?
         /// The word they asked for it with.
         var asked: String?
+        /// The chosen recipe it stands for.
+        var pinned: String?
     }
 
     struct Line: Decodable, Sendable, Equatable, Identifiable {
@@ -141,6 +145,12 @@ struct OrbiShopList: Decodable, Sendable, Equatable {
     /// Dishes they named that no recipe answers to.
     let notFound: [String]
 
+    var count: Int { aisles.map(\.items.count).reduce(0, +) + own.count }
+    /// The yes would write nothing new: the plan's own list has all of it.
+    var isThere: Bool { own.isEmpty && !recipes.contains { $0.toAdd > 0 } }
+}
+
+extension OrbiShopList {
     private enum CodingKeys: String, CodingKey { case ask, recipes, aisles, own, atHome, dropped, totalChf, notFound }
 
     init(from decoder: any Decoder) throws {
@@ -154,10 +164,14 @@ struct OrbiShopList: Decodable, Sendable, Equatable {
         totalChf = try c.decodeIfPresent(Double.self, forKey: .totalChf)
         notFound = try c.decodeIfPresent([String].self, forKey: .notFound) ?? []
     }
+}
 
-    var count: Int { aisles.map(\.items.count).reduce(0, +) + own.count }
-    /// The yes would write nothing new: the plan's own list has all of it.
-    var isThere: Bool { own.isEmpty && !recipes.contains { $0.toAdd > 0 } }
+extension OrbiShopAsk {
+    /// "Make a shopping list" under his recipes: these, and nothing of the app's choosing.
+    init(recipes: [String], people: Int, day: String) {
+        self.init(from: day, days: 1, slots: ["dinner"], meals: false, people: people, maxMinutes: nil, cheap: false, dishes: [], without: [], have: [], add: [], recipes: recipes,
+                  not: [], skip: [], dropped: [])
+    }
 }
 
 /// The act as it comes: one of seven things.
@@ -220,6 +234,9 @@ struct OrbiProposal: Encodable, Sendable, Equatable {
     let ref: String
     let ask: OrbiShopAsk
     let picks: [Pick]
+
+    /// A list to be made from an ask alone.
+    init(ref: String, ask: OrbiShopAsk) { self.ref = ref; self.ask = ask; picks = [] }
 
     init(ref: String, list: OrbiShopList) {
         self.ref = ref

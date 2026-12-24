@@ -22,7 +22,7 @@ enum PageGround: Equatable, Sendable {
         }
     }
 
-    /// White signs, a white Orbi, a light status bar.
+    /// A light status bar.
     var dark: Bool {
         switch self {
         case .cream: false
@@ -31,12 +31,8 @@ enum PageGround: Equatable, Sendable {
         }
     }
 
-    /// The bar's signs.
-    var ink: Color {
-        switch self {
-        case .cream: HomeTheme.day.ink
-        case .night: Color(hex: 0xF6F4EE)
-        case .page(let page): page.ink
-        }
-    }
+    /// White signs and a white Orbi on every ground of its own, Home by day too: the ground deepens under them (`LivingFoot`). Cream
+    /// stays light down to its foot, so the signs are dark there.
+    var whiteSigns: Bool { self != .cream }
+    var ink: Color { whiteSigns ? Color.white : HomeTheme.day.ink }
 }

@@ -1,6 +1,6 @@
 # Orbi: the owner's test notes (round 1, build 87, 2026-12-23)
 
-Status, 2026-12-23: 3, 4 and 5 are built on the server and in `OrbiModel` (see `docs/orbi.md`); their screens and 1 come next.
+Status, 2026-12-24: all five are built, with their screens (`docs/orbi.md`, "The page").
 
 | # | What he said | What it needs |
 |---|---|---|
@@ -17,3 +17,10 @@ referral only for a real medical question; emergencies unchanged.
 
 **5, as built.** Where the 24 hours live: on the phone only, encrypted, gone after 24 hours and at sign-out, and the last turns go with
 the next question as they do now within one conversation. Across devices would need a table of health conversations on the server.
+
+## Round 2 (his iPhone, at night, 2026-12-24)
+
+| # | What he said | What was done |
+|---|---|---|
+| 6 | The background is all black; he wants the homepage's, the starry night that moves and shines a little | Orbi stands on Home's living ground of the moment, light by day |
+| 7 | "Do my groceries tomorrow" only offered a page, which did nothing: everything has to happen inside Orbi | Cards worked by touch; what needs a screen opens over him; the act `shopping` makes, changes, reads, ticks and puts away the list on his page, without a meal plan; a page or an unrelated action never stands in for it (`inside.ts`, tested) |

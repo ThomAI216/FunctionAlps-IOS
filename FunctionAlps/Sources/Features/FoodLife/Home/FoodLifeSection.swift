@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The kitchen on the food tab as one big card, and the recipes under it in a glass pane. The member's day stands on top of the page (`YourDayCard`).
+/// The kitchen on the food tab as one big card, and the recipes under it in a glass pane.
 struct FoodLifeSection: View {
     let life: FoodLifeService
 

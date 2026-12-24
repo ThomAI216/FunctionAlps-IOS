@@ -1,76 +1,67 @@
 import SwiftUI
 
-// What Orbi shows from the app, with the existing art. A tap opens it; nothing is added without its own button.
-
-/// "Add" then "Added · Undo" under something offered.
-struct OrbiAddRow: View {
-    let model: OrbiModel
-    let key: String
-    let title: String
-    let done: String
-    let theme: HomeTheme
-    let add: () -> Void
-    let undo: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if model.added.contains(key) {
-                HStack {
-                    Text(done).font(FATypography.sans(15, .semibold, relativeTo: .callout)).foregroundStyle(theme.ink)
-                    Spacer()
-                    TalkLink(title: String(localized: "story.undo", defaultValue: "Undo"), theme: theme, action: undo)
-                }
-            } else {
-                TalkButton(title: title, theme: theme, main: false, busy: model.busy.contains(key), action: add)
-                    .disabled(model.busy.contains(key))
-            }
-            if let error = model.offerErrors[key] {
-                Text(error).font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
+// What Orbi shows from the app, each on the ground of its kind. A tap opens it; nothing is added without its own button.
 
 struct OrbiWorkouts: View {
     let model: OrbiModel
     let ref: String
     let items: [WorkoutLibraryItem]
-    let theme: HomeTheme
-    @Environment(AppRouter.self) private var router
 
     var body: some View {
         ForEach(items) { item in
             let key = ref + "|" + item.id
-            VStack(spacing: 8) {
-                WorkoutBigCard(item: item, lead: "", height: 210) { router.push(.training(item.id.lowercased())) }
-                OrbiAddRow(model: model, key: key, title: String(localized: "orbi.workout.add", defaultValue: "Add to my day"),
-                           done: String(localized: "orbi.workout.added", defaultValue: "In your day."), theme: theme,
-                           add: { model.addToDay(item, ref: ref) }, undo: { model.removeFromDay(key) })
+            VStack(spacing: 10) {
+                WorkoutBigCard(item: item, lead: "", height: 210) { model.begin(item.id, entryId: nil, key: key + "|begin") }
+                OrbiOfferError(model: model, key: key + "|begin")
+                OrbiOffer(model: model, key: key, title: String(localized: "orbi.workout.add", defaultValue: "Add to my day"),
+                          done: String(localized: "orbi.workout.added", defaultValue: "In your day."),
+                          add: { model.addToDay(item, ref: ref) }, undo: { model.removeFromDay(key) })
             }
         }
     }
 }
 
+/// Exercises on their teal ground: a line each, with the way to do it one tap further, and the routine to add.
 struct OrbiExercises: View {
     let model: OrbiModel
     let ref: String
-    let key: String
     let items: [TrainingExercise]
     /// The name of the routine; nil = the muscle they work.
     let area: String?
-    let theme: HomeTheme
+    let title: String
+    var line: String?
     @State private var opened: TrainingExercise?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var key: String { ref + "|routine" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(items) { exercise in row(exercise) }
-            OrbiAddRow(model: model, key: key, title: String(localized: "orbi.routine.add", defaultValue: "Add to my routine"),
-                       done: String(localized: "orbi.routine.added", defaultValue: "In your actions."), theme: theme,
-                       add: { model.addRoutine(items, area: area, ref: ref) }, undo: { model.removeAction(key) })
+        OrbiDeepCard(tone: .mobility) {
+            VStack(alignment: .leading, spacing: 0) {
+                head.padding(.bottom, 14)
+                ForEach(Array(items.enumerated()), id: \.offset) { index, exercise in
+                    if index > 0 { OrbiRule() }
+                    row(exercise)
+                }
+                OrbiRule().padding(.bottom, 12)
+                OrbiOffer(model: model, key: key, title: String(localized: "orbi.routine.add", defaultValue: "Add to my routine"),
+                          done: String(localized: "orbi.routine.added", defaultValue: "In your actions."),
+                          add: { model.addRoutine(items, area: area, ref: ref) }, undo: { model.removeAction(key) })
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .modifier(HomeGlass(theme: theme, radius: 26))
-        .sheet(item: $opened) { OrbiExerciseSheet(exercise: $0, theme: theme) }
+        .sheet(item: $opened) { OrbiExerciseSheet(exercise: $0, theme: .day) }
+    }
+
+    private var head: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(FATypography.display(26, relativeTo: .title2)).accessibilityAddTraits(.isHeader)
+                if let line { Text(line).font(FATypography.sans(14.5, relativeTo: .footnote)).lineSpacing(3) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize { OrbiDrawing(sketch: .lean).frame(width: 128, height: 110) }
+        }
     }
 
     private func name(_ exercise: TrainingExercise) -> String {
@@ -79,27 +70,21 @@ struct OrbiExercises: View {
 
     private func row(_ exercise: TrainingExercise) -> some View {
         Button { opened = exercise } label: {
-            HStack(spacing: 14) {
-                AsyncImage(url: exercise.thumbUrl.flatMap(URL.init(string:))) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    FuelGround(.sport).overlay { FineArt(.move).padding(6) }
-                }
-                .frame(width: 76, height: 76)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name(exercise)).font(FATypography.display(20, relativeTo: .title3)).foregroundStyle(theme.ink)
-                    Text(BodyMap.known(exercise.primaryMuscles).map(BodyMap.label).joined(separator: ", "))
-                        .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(theme.muted)
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name(exercise)).font(FATypography.sans(16, relativeTo: .body))
+                    let muscles = BodyMap.known(exercise.primaryMuscles).map(BodyMap.label).joined(separator: ", ")
+                    if !muscles.isEmpty { Text(muscles).font(FATypography.sans(14, relativeTo: .footnote)) }
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).accessibilityHidden(true)
             }
+            .padding(.vertical, 8).frame(minHeight: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -132,25 +117,31 @@ struct OrbiExerciseSheet: View {
     }
 }
 
+/// Reads on the covers of the Library.
 struct OrbiArticles: View {
+    let model: OrbiModel
     let items: [LibraryArticle]
-    let theme: HomeTheme
-    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        ForEach(items) { article in
-            Button { router.push(.read(article.slug)) } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    FineArt(LibraryTopicArt.art(for: article.tags.first).kind).frame(height: 84)
-                    Text(article.title).font(FATypography.display(26, relativeTo: .title2))
-                    if !article.summary.isEmpty { Text(article.summary).font(FATypography.sans(15, relativeTo: .callout)).lineLimit(3) }
+        let covers = LibraryCovers.covers(for: items)
+        ForEach(Array(items.enumerated()), id: \.offset) { index, article in
+            Button { model.cover = .read(article.slug) } label: {
+                CoverCard(cover: covers[index], place: CoverPlace(x: 0.74, y: 0.42, reach: 64), fade: .track, radius: 30, minHeight: 140) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(line(article)).font(FATypography.sans(14, relativeTo: .footnote))
+                        Text(article.title).font(FATypography.display(23, relativeTo: .title2)).padding(.trailing, 84)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .multilineTextAlignment(.leading)
-                .fuelGroundCard(LibraryTopicArt.look(for: article.tags.first), padding: 20, radius: 36)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// "To read, 4 min"
+    private func line(_ article: LibraryArticle) -> String {
+        [OrbiTitles.kind(.showArticles), PlanLogic.minutesLabel(article.minutes)].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -158,86 +149,113 @@ struct OrbiBank: View {
     let model: OrbiModel
     let ref: String
     let cards: [ActionCardRow]
-    let theme: HomeTheme
 
     var body: some View {
         let locale = ConsentLogic.locale()
         ForEach(cards) { card in
             let key = ref + "|" + card.id
-            VStack(alignment: .leading, spacing: 8) {
-                Text(ActionCardLogic.pick(card.title, card.titleFr, locale: locale) ?? card.title)
-                    .font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(theme.ink)
-                if let words = ActionCardLogic.pick(card.description, card.descriptionFr, locale: locale) {
-                    Text(words).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(theme.muted).lineLimit(4)
+            OrbiDeepCard(tone: .action) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(ActionCardLogic.pick(card.title, card.titleFr, locale: locale) ?? card.title).font(FATypography.display(24, relativeTo: .title2))
+                    if let words = ActionCardLogic.pick(card.description, card.descriptionFr, locale: locale) {
+                        Text(words).font(FATypography.sans(15, relativeTo: .callout)).lineLimit(4)
+                    }
+                    OrbiOffer(model: model, key: key, title: String(localized: "orbi.bank.add", defaultValue: "Add"),
+                              done: String(localized: "orbi.routine.added", defaultValue: "In your actions."),
+                              add: { model.add(card, ref: ref) }, undo: { model.removeAction(key) })
+                        .padding(.top, 6)
                 }
-                OrbiAddRow(model: model, key: key, title: String(localized: "orbi.bank.add", defaultValue: "Add"),
-                           done: String(localized: "orbi.routine.added", defaultValue: "In your actions."), theme: theme,
-                           add: { model.add(card, ref: ref) }, undo: { model.removeAction(key) })
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
-            .modifier(HomeGlass(theme: theme, radius: 26))
         }
     }
 }
 
+/// Recipes found by a word: the dish itself, a tap reads it where it stands.
 struct OrbiRecipes: View {
+    let model: OrbiModel
     let recipes: [RecipeSuggestion]
     let prep: Bool
-    let theme: HomeTheme
-    @Environment(AppRouter.self) private var router
+    @State private var open: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ForEach(recipes) { recipe in
-            Button { router.push(.recipe(recipe.id)) } label: {
+            Button { withAnimation(reduceMotion ? nil : .spring(duration: 0.4)) { open = open == recipe.id ? nil : recipe.id } } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     Spacer(minLength: 56)
                     Text(recipe.title).font(FATypography.display(24, relativeTo: .title2))
-                    if let minutes = PlanLogic.minutesLabel(recipe.totalMinutes) { Text(minutes).font(FATypography.sans(15, relativeTo: .subheadline)) }
+                    let facts = OrbiKitchenWords.facts(recipe)
+                    if !facts.isEmpty { Text(facts).font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit() }
                 }
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(Color.white)
                 .padding(20)
                 .frame(maxWidth: .infinity, minHeight: 170, alignment: .bottomLeading)
-                .background { DishGround(path: recipe.imagePath, look: .recipe(tags: recipe.tags)) }
-                .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+                .background { ground(recipe) }
+                .modifier(DeepCardRim(radius: 30))
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            if open == recipe.id {
+                OrbiDeepCard(tone: .kitchen) {
+                    OrbiRecipeDetail(model: model, id: recipe.id, portions: Int((recipe.servings ?? 2).rounded())).fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
+                }
+            }
         }
         if prep {
-            TalkButton(title: String(localized: "orbi.recipes.prep", defaultValue: "Prepare ahead"), theme: theme, main: false) { router.push(.foodLife(.prep)) }
+            FuelButton(title: String(localized: "orbi.recipes.prep", defaultValue: "Prepare ahead")) { model.cover = .prep }
+        }
+    }
+
+    @ViewBuilder
+    private func ground(_ recipe: RecipeSuggestion) -> some View {
+        if RecipePhoto.canShow(recipe.imagePath) {
+            DishGround(path: recipe.imagePath, look: .recipe(tags: recipe.tags))
+        } else {
+            OrbiToneGround(tone: .kitchen).overlay(alignment: .topTrailing) { FineArt(.hob).frame(width: 104, height: 104).padding(12) }
         }
     }
 }
 
 struct OrbiTips: View {
     let tips: [OrbiTip]
-    let theme: HomeTheme
 
     var body: some View {
         ForEach(tips) { tip in
-            HStack(spacing: 14) {
-                FineArt(art(tip), tint: theme.dark ? .white : theme.green).frame(width: 64, height: 44).accessibilityHidden(true)
-                Text(tip.line).font(FATypography.display(19, relativeTo: .title3)).foregroundStyle(theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            OrbiDeepCard(tone: tone(tip)) {
+                HStack(spacing: 14) {
+                    Text(tip.line).font(FATypography.display(20, relativeTo: .title3))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    OrbiFigureView(figure: figure(tip)).frame(width: 84, height: 56)
+                }
+                .padding(.bottom, 6)
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .modifier(HomeGlass(theme: theme, radius: 22))
             .accessibilityElement(children: .combine)
         }
     }
 
-    private func art(_ tip: OrbiTip) -> FineArt.Kind {
+    private func tone(_ tip: OrbiTip) -> OrbiTone {
         switch tip {
-        case .water, .waterBetweenDrinks: .cloud
+        case .water, .waterBetweenDrinks, .lastCoffeeEarlier: .drink
         case .walkAfterMeal, .walkNextDay, .breakFromSitting, .easyDay: .move
-        case .eatBeforeGoingOut, .proteinBreakfast, .vegetablesNextDay, .lightDinner, .lastCoffeeEarlier: .molecule
+        case .eatBeforeGoingOut, .proteinBreakfast, .vegetablesNextDay, .lightDinner: .meal
         case .earlyNight: .sleep
-        case .daylight: .sun
-        case .breathe: .breath
+        case .daylight: .answer
+        case .breathe: .quiet
+        }
+    }
+
+    private func figure(_ tip: OrbiTip) -> OrbiFigure {
+        switch tip {
+        case .water, .waterBetweenDrinks, .lastCoffeeEarlier: .sketch(.cups(1))
+        case .walkAfterMeal, .walkNextDay: .art(.mind)
+        case .breakFromSitting, .easyDay: .art(.move)
+        case .eatBeforeGoingOut, .proteinBreakfast, .vegetablesNextDay, .lightDinner: .art(.cloud)
+        case .earlyNight: .art(.sleep)
+        case .daylight: .art(.sun)
+        case .breathe: .art(.breath)
         }
     }
 }

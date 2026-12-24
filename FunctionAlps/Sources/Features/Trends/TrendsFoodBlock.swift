@@ -3,10 +3,9 @@ import SwiftUI
 /// What the member ate and how it sat, newest first: the Food tab's own meal cards (owner, 2026-12-23), made from the meals Trends already read.
 struct TrendsFoodBlock: View {
     let page: TrendsEngine.Page
-    @Environment(AppDependencies.self) private var dependencies
+    /// The targets the signs and the instruments are read against.
+    let profile: MemberProfile?
     @Environment(\.groundInk) private var ground
-    /// The targets the signs and the instruments are read against. The member is kept by the app: no read of its own.
-    @State private var profile: MemberProfile?
     @State private var showAll = false
 
     private static let firstMeals = 4
@@ -25,7 +24,6 @@ struct TrendsFoodBlock: View {
             MealCardList(meals: showAll ? meals : Array(meals.prefix(Self.firstMeals)), profile: profile, today: page.today, felt: { felt[$0.id] })
             if meals.count > Self.firstMeals { earlier }
         }
-        .task { profile = try? await dependencies.members.currentMember().profile }
     }
 
     private static func words(_ plates: [TrendsEngine.FoodMeal]) -> [String: MealFeltWord] {

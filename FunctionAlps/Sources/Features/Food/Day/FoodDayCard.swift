@@ -1,37 +1,42 @@
 import SwiftUI
 
-/// The first card of Food (approved picture `OwnFood`, 2026-12-23): how many meals the day holds, the five instruments with what they
-/// brought, and the way to the camera. Its colour is the hour's, like the meal cards under it.
+/// "Your day so far", the first card of Food (approved picture `OwnFood`, 2026-12-23) and, on Trends, the one above the food scores: how
+/// many meals the day holds and their energy, the five instruments with what they brought, and the way to the camera. Its ground is a
+/// neutral grey glass, so that each drawing keeps its own colour on both pages (owner, 2026-12-24).
 struct FoodDayCard: View {
     /// Today's meals.
     let meals: [MealLog]
     let profile: MemberProfile?
-    /// The macros of the day, or the targets while body data is missing.
-    let onOpen: () -> Void
-    let onPart: (FuelShare.Kind) -> Void
     let onScan: () -> Void
+    @Environment(AppRouter.self) private var router
 
     private var title: String { String(localized: "coach.card.today", defaultValue: "Your day so far") }
+    private var energy: String? { FoodDayEnergy.line(FoodDayTotals(meals: meals).kcal, target: profile?.targetCalories) }
+    /// Known, and without the weight, height and age that the targets are worked out from.
+    private var lacksBody: Bool { profile.map { !$0.hasBodyData } ?? false }
 
     var body: some View {
-        let hour = HomeClock.hour()
-        let ground = FoodScanTop.ground(at: hour)
         VStack(alignment: .leading, spacing: 18) {
-            Button(action: onOpen) { words }
+            Button { router.push(lacksBody ? .nutritionTargets : .macros) } label: { words }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(title + ". " + FoodScanTop.count(meals.count))
+                .accessibilityLabel(spoken)
                 .accessibilityAddTraits(.isButton)
-            FuelInstrumentRow(shares: FuelShare.all(meals: meals, profile: profile), large: true, namesInColour: true, ground: ground, onOpen: onPart)
+            FuelInstrumentRow(shares: FuelShare.all(meals: meals, profile: profile), large: true, onOpen: { router.push($0.route) })
                 .padding(.horizontal, -6)
-            FuelButton(title: FoodScanTop.scan(at: hour), onDeep: true, action: onScan)
+            targets
+            FuelButton(title: FoodScanTop.scan(at: HomeClock.hour()), onDeep: true, action: onScan)
         }
         .foregroundStyle(Color.white)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { FuelGround(ground.look) }
-        .modifier(DeepCardRim(radius: 34))
+        .groundPane(radius: 34, grey: true)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var spoken: String {
+        let lines: [String] = [title, FoodScanTop.count(meals.count), energy ?? ""]
+        return lines.filter { !$0.isEmpty }.joined(separator: ". ")
     }
 
     private var words: some View {
@@ -42,8 +47,27 @@ struct FoodDayCard: View {
                 Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
             }
             Text(FoodScanTop.count(meals.count)).font(FATypography.sans(15, relativeTo: .subheadline)).opacity(0.9)
+            if let energy {
+                Text(energy).font(FATypography.sans(15, relativeTo: .subheadline)).monospacedDigit().opacity(0.9)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .multilineTextAlignment(.leading)
         .contentShape(Rectangle())
+    }
+
+    /// One quiet line, 44 points high to the finger and less to the eye.
+    private var targets: some View {
+        NavigationLink(value: Route.nutritionTargets) {
+            HStack(spacing: 4) {
+                Text(lacksBody ? String(localized: "rhythm.setTargets", defaultValue: "Set my targets") : String(localized: "life.week.targets", defaultValue: "Your targets"))
+                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -14)
     }
 }

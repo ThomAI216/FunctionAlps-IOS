@@ -103,7 +103,7 @@ export class Reads {
   /** The lines of recipes this member may read. Grams are for the whole recipe. */
   ingredients(ids: string[]): Promise<Raw[] | null> { return this.table("recipe_ingredients", "id,recipe_id,raw_text,food_item_id,grams,is_to_taste", "recipe_id", ids) }
   /** Recipes themselves, those on the list or in the plan that no card came with. */
-  recipesById(ids: string[]): Promise<Raw[] | null> { return this.table("recipes", "id,title,servings,source_kind,is_active,steps", "id", ids) }
+  recipesById(ids: string[]): Promise<Raw[] | null> { return this.table("recipes", "id,title,servings,prep_minutes,cook_minutes,generated_image_path,image_paths", "id", ids) }
   /** The groceries of this home: the plan's week, the recipes added to it, the member's own lines. */
   groceries(): Promise<unknown> { return this.rpc("member_home_groceries") }
   /** Rows of a table by a list of ids, under row level security like everything here. */

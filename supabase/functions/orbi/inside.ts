@@ -5,7 +5,7 @@ import type { Act, Input } from "./input.ts"
 import { guessShopping } from "./list.ts"
 
 /** Pages about something Orbi does himself. The others (settings, documents, results, the care plan…) have nothing to do in their place. */
-const HAS_AN_ACT = ["day", "food", "groceries", "pantry", "recipes", "workouts", "actions", "supplements"]
+const HAS_AN_ACT = ["day", "food", "pantry", "recipes", "workouts", "actions", "supplements"]
 const SHOW = /\b(ouvr\w*|montre\w*|affiche\w*|voir|page|onglet|ecran|emmene\w*|va (?:sur|dans|a)|aller (?:sur|dans|a)|ou (?:est|sont|se trouve\w*)|open|show|see|go to|take me|bring me|where (?:is|are|can i find)|screen|tab)\b/
 const HABIT = /\b(habitudes?|habits?|routines?|rituels?|rituals?|tous les (?:jours|matins|soirs)|chaque (?:jour|matin|soir)|every (?:day|morning|evening|night)|daily|petite? (?:action|chose|pas)|small (?:thing|step|action)|something small|mon plan d'action|actions?|(?:je (?:veux|voudrais)|j'aimerais|j'ai envie d'|i(?: want|'d like| would like) to|help me|aide[z-]*(?: ?moi| m')|comment|how (?:can|do) i)\b.{0,40}\b(?:etre|devenir|mieux|plus|moins|reduire|arreter|m'y mettre|be|become|better|more|less|stop|start|reduce))\b/
 /** "Ouvrez la page des courses pour le faire", "you can add it on the groceries page". */
@@ -18,15 +18,15 @@ export const sendsAway = (said: string) => SENDS_AWAY.test(normalise(said))
 /** What stays of the acts, with the act a page or an unrelated action stood for in its place. */
 export function inside(acts: Act[], input: Input, now: { date: string; minute: number }): Act[] {
   const shopping = guessShopping(input.text, now), told = acts.some((a) => ["shopping", "groceries", "spent", "discomfort"].includes(a.type))
-  const kept = acts.filter((a) => {
+  // Their groceries are shown here, never on their page.
+  const kept = acts.map((a): Act => (a.type === "open" && a.page === "groceries" ? shopping ?? { type: "shopping", do: "read" } : a)).filter((a) => {
     if (a.type === "open") return asksToSee(input.text) || !HAS_AN_ACT.includes(String(a.page))
     if (a.type === "suggest_actions") return shopping === null && wantsAHabit(input.text)
     return true
   })
   // They speak of shopping and nothing was made of it: the list is.
-  if (shopping && !told && !kept.some((a) => ["open", "pantry", "kitchen", "recipes", "checkin", "meal", "question", "message", "plan", "day_change"].includes(a.type))) return [...kept, shopping]
+  if (shopping && !told && !kept.some((a) => ["open", "shopping", "pantry", "kitchen", "recipes", "checkin", "meal", "question", "message", "plan", "day_change"].includes(a.type))) return [...kept, shopping]
   const gone = acts.filter((a) => a.type === "open" && !kept.includes(a))
   if (kept.length === 0 && gone.some((a) => a.page === "recipes" || a.page === "food")) return [{ type: "kitchen" }]
-  if (kept.length === 0 && gone.some((a) => a.page === "groceries")) return [{ type: "shopping", do: "read" }]
   return kept
 }

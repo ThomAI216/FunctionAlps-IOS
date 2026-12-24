@@ -2,12 +2,11 @@ import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-/// Where the page under the member's finger stands: at its top, at its end, or somewhere between. The bottom bar and the profile orb
-/// follow it. It works for every page without a word from the page: the finger tells which scroll it moves, and that one is watched.
+/// Whether the page under the member's finger has left its top: the profile orb follows it. It works for every page without a word from
+/// the page: the finger tells which scroll it moves, and that one is watched.
 @MainActor
 @Observable
 final class PageScroll {
-    private(set) var atEnd = false
     /// The tabs whose first page has left its top. Each tab keeps its place while another one shows.
     private(set) var scrolled: Set<AppRouter.Tab> = []
 
@@ -22,7 +21,6 @@ final class PageScroll {
         watch = nil
         page = nil
         self.root = root
-        if atEnd { atEnd = false }
     }
 
     func follow(_ page: UIScrollView) {
@@ -35,20 +33,9 @@ final class PageScroll {
     }
 
     private func read() {
-        guard let page, page.window != nil else { return }
-        let inset = page.adjustedContentInset
-        let end = PageScrollRule.atEnd(offset: page.contentOffset.y, height: page.bounds.height, content: page.contentSize.height + inset.bottom, was: atEnd)
-        if end != atEnd { atEnd = end }
-        guard let root else { return }
-        let left = page.contentOffset.y + inset.top > 24
+        guard let page, page.window != nil, let root else { return }
+        let left = page.contentOffset.y + page.adjustedContentInset.top > 24
         if left != scrolled.contains(root) { if left { scrolled.insert(root) } else { scrolled.remove(root) } }
-    }
-}
-
-enum PageScrollRule {
-    /// Reached 50 points before the end; it takes 110 points back up to leave it, so the bar never flickers.
-    static func atEnd(offset: CGFloat, height: CGFloat, content: CGFloat, was: Bool) -> Bool {
-        content - height - offset <= (was ? 110 : 50)
     }
 }
 

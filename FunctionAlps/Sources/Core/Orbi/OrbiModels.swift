@@ -134,6 +134,8 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         out.prep = later.prep ?? prep
         out.of = later.of ?? of
         out.area = later.area ?? area
+        // A yes adds nothing to the list it is said to.
+        if case .shopping(let shop) = later.payload, shop.step == .yes { return out }
         if later.payload != .none { out.payload = later.payload }
         return out
     }

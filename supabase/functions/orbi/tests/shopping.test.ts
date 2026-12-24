@@ -43,7 +43,7 @@ const lists: Partial<World> = {
     food_item_meta: [{ food_item_id: "f-bean", aisle_code: "tins_jars" }], food_unit_conversions: [{ food_item_id: "f-tom", unit_code: "piece", grams: 100, is_buy_unit: false }, { food_item_id: "f-bean", unit_code: "tin", grams: 250, is_buy_unit: true, buy_label_en: "tin (400 g)" }, { food_item_id: "f-milk", unit_code: "ml", grams: 1.03 }],
     food_price_estimates: ["f-salmon", "f-rice", "f-bean", "f-tom", "f-chick", "f-len"].map((food_item_id) => ({ food_item_id, chf_per_kg: 10 })),
     food_aisle_category_map: [["meat, egg and fish", "meat_fish"], ["cereal products", "grains_pasta"], ["fruits, vegetables, legumes and nuts", "produce"], ["milk and milk products", "dairy_eggs"]].map(([category, aisle_code]) => ({ source: "ciqual", category, aisle_code })),
-    recipes: [{ id: "r-planned", title: "Lentil soup", servings: 2 }],
+    recipes: [{ id: "r-planned", title: "Lentil soup", servings: 2 }, { id: "r-chili", title: "Bean chili", servings: 2 }, { id: "r-soup", title: "Lentil soup", servings: 2 }],
   },
 }
 const say = (acts: unknown[], words = "Voilà.") => ({ say: words, acts })
@@ -114,6 +114,12 @@ Deno.test("changed by touch: worked out again without a model and without counti
   const { body, sent, log } = await run({ text: "", locale: "fr", recount: true, proposal: { ref: "c1", ask: { ...act.ask, skip: ["2026-12-22 lunch"], dropped: ["f-tom"] }, picks: act.recipes }, recent: [{ ref: "c1", type: "shopping", about: "" }] }, [{}], { counted: true }, lists)
   assert.deepEqual([sent.length, log.some((l) => l.startsWith("member_ai_take"))], [0, false])
   assert.deepEqual([body.acts[0].recipes.map((r: { id: string }) => r.id), items(body.acts[0]).map((i) => i.id), body.acts[0].dropped], [["r-chili"], ["f-bean"], [{ id: "f-tom", name: "Tomates" }]])
+  // "Make a shopping list" under two recipes: these two, then another in the place of one.
+  const chosen = { from: "2026-12-22", days: 1, slots: ["dinner"], meals: false, people: 3, recipes: ["r-chili", "r-soup"] }
+  const by = async (ask: Record<string, unknown>) => (await run({ text: "", locale: "fr", recount: true, proposal: { ref: "c1", ask, picks: [] }, recent: [{ ref: "c1", type: "shopping", about: "" }] }, [{}], {}, lists)).body.acts[0]
+  const made = await by(chosen)
+  assert.deepEqual(made.recipes.map((r: { id: string; pinned: string; to_add: number }) => [r.id, r.pinned, r.to_add]), [["r-chili", "r-chili", 3], ["r-soup", "r-soup", 3]])
+  assert.deepEqual((await by({ ...chosen, not: ["r-soup"] })).recipes.map((r: { id: string }) => r.id), ["r-chili", "r-fish"])
   assert.equal((await run({ text: "", recount: true }, [{}], {}, lists)).status, 400)
 })
 

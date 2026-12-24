@@ -137,6 +137,7 @@ struct TrendLineChart: View {
             Text(line.dayText(value))
                 .font(FATypography.sans(13, last ? .semibold : .regular, relativeTo: .footnote))
                 .foregroundStyle(ground.ink)
+                .groundShade()
                 .fixedSize()
                 .position(x: point.x, y: point.y - 18)
         }
@@ -147,6 +148,7 @@ struct TrendLineChart: View {
         return Text(line.days.count < 28 ? TrendsFormat.weekdayInitial(line.days[i]) : TrendsFormat.monthDay(line.days[i]))
             .font(FATypography.sans(12, last ? .semibold : .regular, relativeTo: .caption))
             .foregroundStyle(last ? ground.ink : ground.muted)
+            .groundShade()
             .fixedSize()
     }
 }

@@ -212,7 +212,10 @@ struct OrbiConversation: Sendable, Equatable {
 
     /// For the model: a list that is proposed can still be changed, one that is on the groceries cannot. No food and no dish of it is named.
     static func about(_ card: OrbiCard) -> String {
-        guard case .shopList(let list) = card.result else { return about(card.act) }
+        var list: OrbiShopList?
+        if case .shopping(let shop) = card.act.payload { list = shop.list }
+        if case .shopList(let now) = card.result { list = now }
+        guard let list else { return about(card.act) }
         let people = list.ask.people.map { ", \($0) people" } ?? ""
         return (card.state == .asks ? "list proposed, waits for a yes" : "list put on the groceries") + ": from \(list.ask.from), \(list.ask.days) days" + people
     }

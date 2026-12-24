@@ -64,7 +64,7 @@ private func openingFoodSection() -> FoodSection {
     return .logging
 }
 
-/// Today (the ways to log a meal, the day so far, recent meals), the meal plan and the grocery list.
+/// Today (the day so far, the ways to log a meal, its qualities, recent meals), the meal plan and the grocery list.
 private struct FoodScreen: View {
     @Bindable var model: FoodViewModel
     @Bindable var plan: MealPlanViewModel
@@ -77,7 +77,7 @@ private struct FoodScreen: View {
     @State private var cameraOff = false
     @State private var showsEarlier = false
 
-    /// The rest of the page stands under the last meals: they must not push it out of reach.
+    /// The drinks, the supplements and the kitchen stand under the last meals: they must not push them out of reach.
     private static let firstMeals = 3
 
     /// Orbi may ask for the grocery list. Apart from `body`, whose chain is long enough for the type-checker.
@@ -187,7 +187,7 @@ private struct FoodScreen: View {
         }
     }
 
-    /// The page on its own ground: its name and the three sections, room for the molecules, then the cards (approved picture `OwnFood`).
+    /// The page on its own ground: its name, room for the molecules, the three sections, then the cards (approved picture `OwnFood`).
     private func page(_ content: FoodViewModel.Content) -> some View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
@@ -239,31 +239,26 @@ private struct FoodScreen: View {
         }
     }
 
-    /// Today's meals and the ways to add one, the last ones, what they add up to, then the rest of the member's day.
+    /// Today's meals and the ways to add one, how good they were, the last ones, then what goes with them (order: owner, 2026-12-24).
     @ViewBuilder
     private func logging(_ content: FoodViewModel.Content) -> some View {
-        FoodDayCard(meals: model.todayMeals(content), profile: content.member.profile, onOpen: { openMacros(content) }, onPart: { router.push($0.route) }) { capture.openScan() }
+        FoodDayCard(meals: model.todayMeals(content), profile: content.member.profile) { capture.openScan() }
         plannedNow(content.member.profile)
         // "I ate this" that did not go through is said here too, not only on the plan.
         if let message = plan.errorMessage { PlanNotice(message: message) { plan.errorMessage = nil } }
         VStack(alignment: .leading, spacing: 14) { logMeal }
-        VStack(alignment: .leading, spacing: 14) { recent(content) }.id("food-recent")
         VStack(alignment: .leading, spacing: 14) { today(content) }.id("food-today")
-        day
+        VStack(alignment: .leading, spacing: 14) { recent(content) }.id("food-recent")
+        around
     }
 
-    /// The day around the meals: its dial, the drinks, the supplements and the kitchen.
+    /// What goes with the meals: the drinks, the supplements and the kitchen.
     @ViewBuilder
-    private var day: some View {
-        YourDayCard(today: plan.range?.from, actions: HomeRows.dots(dependencies), supplements: true)
-        ExplainSpot(.foodDay)
+    private var around: some View {
+        // The film about the day drawing waits: that drawing left this page (owner, 2026-12-24).
         DrinksCard()
         FoodSupplementsSection().id("food-supplements")
         FoodLifeSection(life: dependencies.foodLife)
-    }
-
-    private func openMacros(_ content: FoodViewModel.Content) {
-        router.push(content.member.profile?.hasBodyData == true ? .macros : .nutritionTargets)
     }
 
     /// The meal the plan has for this hour, right under the day's card.
@@ -305,29 +300,12 @@ private struct FoodScreen: View {
         }
     }
 
+    /// What today's meals hold: the three qualities, then the micronutrients.
     @ViewBuilder
     private func today(_ content: FoodViewModel.Content) -> some View {
-        let profile = content.member.profile
         let meals = model.todayMeals(content)
-        HStack(spacing: 12) {
-            FuelHeading(String(localized: "food.soFar", defaultValue: "So far today"))
-            NavigationLink(value: Route.nutritionTargets) {
-                HStack(spacing: 4) {
-                    Text(String(localized: "life.week.targets", defaultValue: "Your targets")).font(FATypography.sans(15, .semibold, relativeTo: .subheadline))
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
-                }
-                .foregroundStyle(LivingPage.food.ink)
-                .groundShade()
-                .fixedSize()
-                .padding(.trailing, 8)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-        FoodTodayCard(meals: meals, profile: profile) { openMacros(content) }
         QualityCards(scores: MacroPageMath.quality(meals), fact: QualityFacts(meals: meals).line)
-        FoodMicrosPane(trend: model.microTrend(content), today: MicroCoverage.overallDetail(meals: meals, sex: profile?.sex))
+        FoodMicrosPane(trend: model.microTrend(content), today: MicroCoverage.overallDetail(meals: meals, sex: content.member.profile?.sex))
         CoachLink(topic: nil)
     }
 

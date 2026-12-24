@@ -186,7 +186,7 @@ jobs:
             shoot h03-home-evening home-evening 13
             shoot h04-home-bottom today-bottom 14
             # The ground of the hour: dawn, noon, early evening, night, and one page further down.
-            for H in dawn noon dusk night; do
+            for H in dawn copper noon green dusk night; do
               shoot "h20-home-$H" "home-$H" 13
               PAGE=2 shoot "h21-home-$H-lower" "home-$H" 14
             done
@@ -377,6 +377,20 @@ jobs:
           shootfr 00o4-orbi-ache-fr orbi-ache 14
           shoot 00o5-orbi-offers orbi-offers 14
           shootfr 00o5-orbi-offers-fr orbi-offers 14
+          shootfr 00o7a-orbi-listening-fr orbi-listening 14
+          shootfr 00o7b-orbi-many-fr orbi-many 14
+          shootfr 00o7c-orbi-photo-fr orbi-photo 14
+          shootfr 00o7d-orbi-menu-fr orbi-menu 14
+          shootfr 00o7e-orbi-kitchen-fr orbi-kitchen 14
+          shootfr 00o7f-orbi-shopping-fr orbi-shopping 14
+          shootfr 00o7g-orbi-shopping-left-fr orbi-shopping-left 14
+          shootfr 00o7h-orbi-workout-fr orbi-workout 14
+          shootfr 00o7i-orbi-answer-fr orbi-answer 14
+          shootfr 00o7j-orbi-checkin-fr orbi-checkin 14
+          shootfr 00o7k-orbi-checkin-done-fr orbi-checkin-done 14
+          shootfr 00o7l-orbi-message-fr orbi-message 14
+          shootfr 00o7m-orbi-days-fr orbi-days 14
+          shootfr 00o7n-orbi-history-fr orbi-history 14
           shoot 00o6-orbi-choice orbi-choice 14
           shootfr 00o6-orbi-choice-fr orbi-choice 14
           shoot 00g3-morning-rest morning-bottom 13

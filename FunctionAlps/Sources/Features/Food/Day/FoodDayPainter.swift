@@ -28,8 +28,6 @@ struct FoodDayPainter {
 
     static func isSmall(_ height: Double) -> Bool { height < 130 }
     static func inset(_ height: Double) -> Double { isSmall(height) ? 6 : 14 }
-    /// Where the hours are written, under the digestion's dots of the fullest meal.
-    static func hoursTop(_ height: Double) -> Double { height * 0.74 + 40 }
 
     private var room: Double { width - inset * 2 }
     private func x(_ hour: Double) -> Double { inset + picture.share(hour) * room }

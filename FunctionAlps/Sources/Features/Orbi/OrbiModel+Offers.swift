@@ -182,8 +182,9 @@ extension OrbiModel {
 
     // MARK: A page
 
-    /// Asked alone, the page opens; beside other things, its card offers it.
+    /// Asked alone, the page opens; beside other things, its card offers it. The shopping list is on Orbi's own page.
     func openPage(_ ref: String, at once: Bool) {
+        if conversation.card(ref)?.act.page == "groceries" { Task { await self.readList(ref, names: [:]) }; return }
         ready(ref)
         if once, let page = conversation.card(ref)?.act.page { router?.openOrbiPage(page) }
     }

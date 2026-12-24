@@ -34,9 +34,9 @@ extension OrbiModel {
             leaveIt(ref)
             Task { await self.show(jpeg, of: subject.rawValue) }
         case .supplement:
-            // Its page reads the label on the phone, front and back: it takes its own photos.
+            // The label is read on the phone, front and back: that step takes its own photos, over this page.
             ready(ref)
-            router?.push(.supplementScan)
+            cover = .scan
         case .fridge:
             Task { await self.readKitchen(jpeg, words: words, ref: ref) }
         case .recipe:
@@ -58,9 +58,9 @@ extension OrbiModel {
             ready(ref, .fridge(foods))
             if !words.isEmpty { await ask(words, foods: foods.filter { $0.sure != false }) }
         case .needsYes:
-            // Orbi's own consent does not cover this picture: it goes to somebody else. Nothing was sent.
+            // Orbi's own consent does not cover this picture: it goes to somebody else. Nothing was sent; the choice shows over his page.
+            memory[ref]?.photoIsRecipe = false
             kitchenChoice = ref
-            offerErrors[ref] = Self.kitchenTell
         case .closed, .recipe:
             offerErrors[ref] = Self.kitchenTell
         case .failed(let message):

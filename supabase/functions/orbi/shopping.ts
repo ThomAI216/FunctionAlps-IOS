@@ -22,6 +22,8 @@ export type ShopAsk = {
   meals: boolean
   people: number | null; max_minutes: number | null; cheap: boolean
   dishes: Food[]; without: Food[]; have: Food[]; add: Wanted[]
+  /** Recipes chosen by a tap, as they are ("Make a shopping list" under his recipes). */
+  recipes: string[]
   /** By touch: recipes they do not want, meals they need nothing for ("2026-12-25 lunch"), lines they took off. */
   not: string[]; skip: string[]; dropped: string[]
 }
@@ -49,6 +51,7 @@ export function readAsk(a: Raw, today: string, minute: number, before: ShopAsk |
     people: between(a.people, 1, 20) ?? before?.people ?? null, max_minutes: between(a.max_minutes, 5, 240) ?? before?.max_minutes ?? null, cheap: a.cheap === true || before?.cheap === true,
     dishes: union(before?.dishes ?? [], dishes, byName).filter((d) => !gone(d)).slice(0, 6), without: union((before?.without ?? []).filter((w) => !add.some((f) => names(w.en, f.en))), without, byName).slice(0, 20),
     have: union(before?.have ?? [], plain(foods(a.have, 30)), byName).slice(0, 40), add: union((before?.add ?? []).filter((f) => !gone(f)), add, byName).slice(0, 40),
+    recipes: [...new Set([...before?.recipes ?? [], ...ids(a.recipes, 12)])],
     not: [...new Set([...before?.not ?? [], ...ids(a.not, 40)])], skip: [...new Set([...before?.skip ?? [], ...(Array.isArray(a.skip) ? a.skip : []).filter((s): s is string => /^\d{4}-\d\d-\d\d (breakfast|lunch|snack|dinner)$/.test(String(s))).slice(0, 28)])],
     dropped: [...new Set([...before?.dropped ?? [], ...ids(a.dropped, 80)])],
   }
@@ -68,7 +71,7 @@ export function holds(food: Food, written: string): boolean {
   return group ? group[1].test(text) : names(food.en, written) || names(food.name, written)
 }
 
-export type Recipe = { id: string; title: string; date: string; slot: string; portions: number; to_add: number; planned: boolean; image_path: string | null; minutes: number | null; chf_per_portion: number | null; /** The word a dish was asked for with. */ asked?: string }
+export type Recipe = { id: string; title: string; date: string; slot: string; portions: number; to_add: number; planned: boolean; image_path: string | null; minutes: number | null; chf_per_portion: number | null; /** The word a dish was asked for with. */ asked?: string; /** The chosen recipe it stands for. */ pinned?: string }
 type Chosen = Recipe & { servings: number | null }
 export type Line = { id: string; name: string; for: string[]; staple?: true; chf?: number; [amount: string]: unknown }
 /** A thing they named, food or not. With its weight it is our food; any other amount ("3 bricks") stays in words, or the list would lose it. */
@@ -100,6 +103,17 @@ async function pickMeals(ask: ShopAsk, before: Picked[], people: number, reads: 
   const search = (query: string | null, slot: Slot | null) => reads.recipes({ p_query: query, p_meal: slot, p_tags: null, p_max_minutes: ask.max_minutes, p_nutrient: null, p_pantry_first: true, p_limit: 60 }).then(rows)
   const asked = (slot: Slot, date: string): Ask => ({ slot, date, maxMinutes: ask.max_minutes, query: null, people, have: ask.have })
 
+  if (ask.recipes.length > 0) {
+    const stored = await reads.recipesById(ask.recipes)
+    for (const id of ask.recipes) {
+      // They want another in its place: one that suits the evening.
+      const found = ask.not.includes(id) ? await first(choose(await search(null, "dinner"), asked("dinner", ask.from), await factsFor("dinner", ask.from, reads), 60, ask.cheap)) : (stored ?? []).find((r) => r.id === id)
+      if (!found) continue
+      used.add(found.id as string)
+      const images = Array.isArray(found.image_paths) ? found.image_paths : []
+      recipes.push({ ...card({ ...found, image_path: found.image_path ?? found.generated_image_path ?? images[0] }, ask.from, "dish", people), pinned: id })
+    }
+  }
   for (const dish of ask.dishes) {
     const words = [dish.name, dish.en].flatMap((w) => [w, w.replace(/s$/i, "")])
     let found: Raw[] = []

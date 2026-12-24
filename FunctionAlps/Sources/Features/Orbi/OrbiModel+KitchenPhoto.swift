@@ -37,21 +37,34 @@ extension OrbiModel {
         }
     }
 
-    /// The member's yes to photos of the kitchen, on the choice the page shows for `kitchenChoice`: written down by the server, then the same photo goes on.
-    func agreeToKitchenPhotos(_ granted: Bool) async {
-        guard let ref = kitchenChoice else { return }
-        let life = dependencies.foodLife
+    static let choosing = "kitchenChoice"
+    /// The words of the choice, while a photo waits for it (OrbiView shows them over his page).
+    var kitchenConsent: KitchenPhotoConsent? { kitchenChoice == nil ? nil : dependencies.foodLife.photoConsent }
+
+    /// The member's yes to photos of the kitchen: written down by the server, then the same photo goes on.
+    func agreeToKitchenPhotos() async {
+        guard let ref = kitchenChoice, !busy.contains(Self.choosing) else { return }
+        busy.insert(Self.choosing)
+        offerErrors[Self.choosing] = nil
+        defer { busy.remove(Self.choosing) }
         do {
-            try await life.choosePhotos(granted, channel: "orbi")
+            let life = dependencies.foodLife
+            try await life.choosePhotos(true, channel: "orbi")
+            guard life.photoAgreed else { offerErrors[Self.choosing] = OrbiConsentView.notSaved; return }
             kitchenChoice = nil
-            guard granted, life.photoAgreed else { memory[ref]?.photo = nil; return }
-            confirmPhoto(ref, as: photoSubject(ref))
+            confirmPhoto(ref, as: memory[ref]?.photoIsRecipe == true ? .recipe : .fridge)
         } catch {
-            offerErrors[ref] = await words(error)
+            offerErrors[Self.choosing] = await words(error)
         }
     }
 
-    private func photoSubject(_ ref: String) -> OrbiSeen.Subject { memory[ref]?.photoIsRecipe == true ? .recipe : .fridge }
+    /// "Not now", or closed: nothing was sent, nothing is written down, and he asks for the words instead. The question comes back with the next photo.
+    func leaveKitchenChoice() {
+        guard let ref = kitchenChoice else { return }
+        kitchenChoice = nil
+        offerErrors[Self.choosing] = nil
+        offerErrors[ref] = memory[ref]?.photoIsRecipe == true ? Self.recipeTell : Self.kitchenTell
+    }
 
     /// A written recipe, read here: what it says, to keep or not.
     func readWritten(_ jpeg: Data, ref: String) async {
@@ -64,8 +77,7 @@ extension OrbiModel {
             memory[ref]?.photo = nil
             conversation.set(ref, state: .asks, result: .written(recipe))
         case .needsYes: kitchenChoice = ref
-        case .closed, .foods:
-            offerErrors[ref] = String(localized: "orbi.recipe.tell", defaultValue: "I can't read this recipe for now. Tell me its name, and I'll look for it.")
+        case .closed, .foods: offerErrors[ref] = Self.recipeTell
         case .failed(let message): offerErrors[ref] = message
         }
     }
@@ -94,6 +106,9 @@ extension OrbiModel {
         try await putDish(recipe.id, more: max(1, Int((dependencies.foodLife.life.household?.portions ?? 1).rounded(.up))), key: key)
     }
 
+    static var recipeTell: String {
+        String(localized: "orbi.recipe.tell", defaultValue: "I can't read this recipe for now. Tell me its name, and I'll look for it.")
+    }
     static var kitchenTell: String {
         String(localized: "orbi.fridge.tell", defaultValue: "I can't read this photo for now. Tell me what you have, and I'll go from there.")
     }

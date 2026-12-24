@@ -22,7 +22,8 @@ extension OrbiModel {
         guard let card = conversation.card(ref), card.state != .undone, case .shopping(let shop) = work.change.payload else { return }
         switch shop.step {
         case .make:
-            guard let list = shop.list else { fail(ref, Self.couldNot); return }
+            // Made by a tap, from recipes: worked out by the server, no model asked.
+            guard let list = shop.list else { await makeAsked(ref); return }
             offerErrors[ref] = nil
             conversation.set(ref, state: .asks, result: .shopList(list))
             focus = ref
@@ -45,6 +46,43 @@ extension OrbiModel {
         return nil
     }
 
+    /// "Make a shopping list" under his recipes: a card of its own.
+    func makeList(_ recipes: [String], people: Int, from ref: String) {
+        guard !recipes.isEmpty else { return }
+        let work = conversation.received(OrbiReply(acts: [OrbiAct(type: .shopping, payload: .shopping(OrbiShop(step: .make)))]))
+        guard let item = work.first else { return }
+        asks[item.ref] = OrbiShopAsk(recipes: recipes, people: people, day: ISO8601.dayString(Date()))
+        focus = item.ref
+        run(work)
+    }
+
+    /// "See what is left to buy", from a card.
+    func showList() { act(OrbiAct(type: .shopping, payload: .shopping(OrbiShop(step: .read))), from: "") }
+
+    private func makeAsked(_ ref: String) async {
+        guard let ask = asks[ref] else { fail(ref, Self.couldNot); return }
+        do {
+            let (list, say) = try await workOut(OrbiProposal(ref: ref, ask: ask))
+            guard conversation.card(ref)?.state != .undone else { return }
+            if let list { conversation.set(ref, state: .asks, result: .shopList(list)) } else { fail(ref, say ?? Self.couldNot) }
+            focus = ref
+        } catch let error as OrbiError {
+            fail(ref, Self.words(error))
+        } catch {
+            await fail(ref, error)
+        }
+    }
+
+    private func workOut(_ proposal: OrbiProposal) async throws -> (list: OrbiShopList?, say: String?) {
+        var request = OrbiRequest(text: "", locale: ConsentLogic.locale(), timeZone: TimeZone.current.identifier, page: page, menu: nil, history: [],
+                                  drinks: [], actions: [], supplements: [], recent: conversation.recent)
+        request.proposal = proposal
+        request.recount = true
+        let reply = try await dependencies.backend.orbi(request)
+        if case .shopping(let shop) = reply.acts.first?.payload { return (shop.list, reply.say) }
+        return (nil, reply.say)
+    }
+
     /// A change by touch. The server works the list out again, without a model; one after the other.
     func changeList(_ ref: String, _ edit: OrbiShopEdit) {
         busy.insert(ref)
@@ -53,15 +91,11 @@ extension OrbiModel {
             defer { self.busy.remove(ref) }
             guard let card = self.conversation.card(ref), card.state == .asks, case .shopList(var list) = card.result else { return }
             list.ask.apply(edit)
-            var request = OrbiRequest(text: "", locale: ConsentLogic.locale(), timeZone: TimeZone.current.identifier, page: self.page, menu: nil, history: [],
-                                      drinks: [], actions: [], supplements: [], recent: self.conversation.recent)
-            request.proposal = OrbiProposal(ref: ref, list: list)
-            request.recount = true
             do {
-                let reply = try await self.dependencies.backend.orbi(request)
+                let (fresh, say) = try await self.workOut(OrbiProposal(ref: ref, list: list))
                 guard self.conversation.card(ref)?.state == .asks else { return }
                 // Nothing would be left on it: it stays as it was, and says why.
-                if case .shopping(let shop) = reply.acts.first?.payload, let fresh = shop.list { self.conversation.set(ref, result: .shopList(fresh)) } else { self.offerErrors[ref] = reply.say ?? Self.couldNot }
+                if let fresh { self.conversation.set(ref, result: .shopList(fresh)) } else { self.offerErrors[ref] = say ?? Self.couldNot }
             } catch let error as OrbiError {
                 self.offerErrors[ref] = Self.words(error)
             } catch {
@@ -87,7 +121,13 @@ extension OrbiModel {
                     for target in [GroceryTarget.food(off.id), .loose(off.id)] where open.contains(target) { try await tick(target, on: true, in: now, member: member, key: ref) }
                 }
             }
-            finish(ref)
+            // The card becomes the list itself, to tick as they shop.
+            if let now = try? await plan.groceries() {
+                let names = Dictionary(list.aisles.flatMap(\.items).map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+                finish(ref, .shopLive(now, names: names))
+            } else {
+                finish(ref)
+            }
         } catch {
             let message = await words(error)
             // Half a list is no list.
@@ -155,7 +195,7 @@ extension OrbiModel {
 
     // MARK: The list that is there
 
-    private func readList(_ ref: String, names: [String: String]) async {
+    func readList(_ ref: String, names: [String: String]) async {
         do {
             let list = try await dependencies.mealPlan.groceries()
             ready(ref, .shopLive(list, names: names))
@@ -178,6 +218,57 @@ extension OrbiModel {
                 self.offerErrors[ref] = await self.words(error)
                 // As it really is.
                 if let now = try? await self.dependencies.mealPlan.groceries() { self.conversation.set(ref, result: .shopLive(now, names: names)) }
+            }
+        }
+    }
+
+    /// A thing written under the list: one more line.
+    func addLine(_ ref: String, _ text: String) {
+        change(ref) {
+            let foods = PantryParser.drafts(from: text, source: "hand").map { OrbiFood(name: $0.name, qty: $0.qtyText, grams: $0.grams, foodItemId: $0.foodItemId) }
+            _ = try await self.shop(foods, key: ref)
+        }
+    }
+
+    /// One of their own lines leaves for good; it comes back with Undo.
+    func removeLine(_ ref: String, _ line: OrbiShopping.Line) {
+        change(ref) {
+            switch line.target {
+            case .custom(let id)?:
+                try await self.dependencies.mealPlan.removeItem(id: id)
+                self.memory[ref]?.lines.removeAll { $0 == id }
+                self.memory[ref, default: OrbiMemory()].shop.append(.custom(label: line.name, qty: line.amount.isEmpty ? nil : line.amount))
+            case .loose(let id)?:
+                guard case .shopLive(let list, _) = self.conversation.card(ref)?.result, let own = try await self.ownList(of: id, in: list) else { return }
+                try await self.dependencies.foodLife.removeOwnLine(id, of: own)
+                self.memory[ref, default: OrbiMemory()].shop.append(.line(OwnRecipeLine(name: line.name, grams: nil, foodItemId: nil)))
+            default: break
+            }
+        }
+    }
+
+    /// Which of their small lists holds this line.
+    private func ownList(of line: String, in list: GroceryList) async throws -> String? {
+        for extra in list.extras where OrbiOwnList.isList(extra.title) {
+            if try await dependencies.mealPlan.recipe(id: extra.recipeId)?.ingredients.contains(where: { $0.id == line }) == true { return extra.recipeId }
+        }
+        return nil
+    }
+
+    func canUndoList(_ ref: String) -> Bool {
+        guard conversation.card(ref)?.state == .done else { return false }
+        return !(memory[ref]?.shop.isEmpty ?? true) || !(memory[ref]?.lines.isEmpty ?? true)
+    }
+
+    /// One change of the list that is there, then the list as it is now.
+    private func change(_ ref: String, _ job: @escaping @MainActor () async throws -> Void) {
+        busy.insert(ref)
+        offerErrors[ref] = nil
+        chain {
+            defer { self.busy.remove(ref) }
+            do { try await job(); self.changed() } catch { self.offerErrors[ref] = await self.words(error) }
+            if case .shopLive(_, let names) = self.conversation.card(ref)?.result, let now = try? await self.dependencies.mealPlan.groceries() {
+                self.conversation.set(ref, result: .shopLive(now, names: names))
             }
         }
     }

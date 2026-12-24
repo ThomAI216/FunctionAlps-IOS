@@ -66,7 +66,23 @@ final class OrbiModel {
     var offerErrors: [String: String] = [:]
     /// Earlier cards the member opened again.
     var unfolded: Set<String> = []
+    /// The check-ins whose sliders are open on the page.
+    var corrects: Set<String> = []
+    /// What is open over the page.
+    var cover: OrbiCover?
+    /// The camera is asked for, and what for.
+    var aim: OrbiAim?
+    /// The photo that waits for his answer, to show it meanwhile. In memory only.
+    private(set) var looking: Data?
+    /// What the words said so far would answer in a check-in, shown while they talk (`OrbiModel+Hearing`). Nothing of it is written.
+    var hearing: [SignalKind: Int] = [:]
+    @ObservationIgnored var hearingRead = ""
+    @ObservationIgnored var hearingReads = 0
+    /// Who they are: the greeting's name, and the profile the signs of a meal are read against.
+    private(set) var member: Member?
     var checkins: [String: CheckinPageModel] = [:]
+    /// What a list made by a tap is to be made from, by its card.
+    @ObservationIgnored var asks: [String: OrbiShopAsk] = [:]
     var lastUsed = Date()
     /// The card whose photo waits for the member's yes to photos of the kitchen (a consent of its own). The page shows that choice; after the yes,
     /// `confirmPhoto(ref, as: .fridge)` goes on with the same photo.
@@ -161,10 +177,12 @@ final class OrbiModel {
         waiting = true
         defer { waiting = false }
         unsent = out
+        looking = out.jpeg
         await prepare()
         do {
             let reply = try await dependencies.backend.orbi(request(out))
             unsent = nil
+            looking = nil
             let work = conversation.received(reply)
             for item in work where item.change.type == .seen {
                 memory[item.ref, default: OrbiMemory()].photo = out.jpeg
@@ -225,6 +243,11 @@ final class OrbiModel {
         shelf.clear()
     }
 
+    #if DEBUG
+    /// The screenshots' day.
+    func showcase(_ day: OrbiLog) { log = day }
+    #endif
+
     // MARK: The lists Orbi may offer from
 
     /// Read once per conversation, each failing soft: what could not be read is simply not offered.
@@ -236,6 +259,7 @@ final class OrbiModel {
     }
 
     private func readLists() async {
+        member = try? await dependencies.members.currentMember()
         async let drinks: Void = readDrinks()
         async let supplements: Void = readSupplements()
         async let habits: Void = readHabits()
@@ -376,7 +400,7 @@ final class OrbiModel {
         let done: Bool
         switch card.result {
         case .meal where card.act.type == .mealFix: done = await restoreMeal(ref)
-        case .shopList: done = await takeOffGroceries(ref)
+        case .shopList, .shopLive: done = await removeLines(ref)
         case .shopped:
             let away = await removeStock(ref)
             done = away ? await takeOffGroceries(ref) : false

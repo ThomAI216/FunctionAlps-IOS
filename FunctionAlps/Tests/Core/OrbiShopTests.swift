@@ -3,7 +3,7 @@ import Testing
 @testable import FunctionAlps
 
 /// What the server answers to "a shopping list for tomorrow, for four, with milk and dish soap" (its own test's member).
-private let made = #"{"type":"shopping","do":"make","ask":{"from":"2026-12-22","days":1,"slots":["lunch","dinner"],"meals":true,"people":4,"max_minutes":null,"cheap":false,"dishes":[],"without":[],"have":[],"add":[{"name":"lait","en":"milk","qty":"1 l","grams":null},{"name":"liquide vaisselle","en":"dish soap","qty":null,"grams":null}],"not":[],"skip":[],"dropped":[]},"recipes":[{"id":"r-fish","title":"Baked salmon","date":"2026-12-22","slot":"lunch","portions":4,"to_add":4,"planned":false,"image_path":"r-fish.jpg","minutes":25,"chf_per_portion":4.2},{"id":"r-chili","title":"Bean chili","date":"2026-12-22","slot":"dinner","portions":4,"to_add":4,"planned":false,"image_path":"r-chili.jpg","minutes":25,"chf_per_portion":4.2}],"own":[{"name":"lait","qty":"1 l","grams":1000,"food_item_id":"f-milk"},{"name":"liquide vaisselle"}],"at_home":["Sel"],"dropped":[],"not_found":[],"aisles":[{"code":"produce","label":"Fruits et légumes","items":[{"id":"f-tom","name":"Tomates","qty":600,"unit":"g","approx_pieces":6,"chf":6,"for":["Bean chili"]}]},{"code":"meat_fish","label":"Viande et poisson","items":[{"id":"f-salmon","name":"Saumon","qty":600,"unit":"g","chf":6,"for":["Baked salmon"]}]},{"code":"grains_pasta","label":"Pâtes, riz et céréales","items":[{"id":"f-rice","name":"Riz","qty":300,"unit":"g","chf":3,"for":["Baked salmon"]}]},{"code":"tins_jars","label":"Conserves et légumineuses","items":[{"id":"f-bean","name":"Haricots rouges","buy_count":4,"buy_label":"boîte (400 g)","chf":8,"for":["Bean chili"]}]}],"total_chf":33}"#
+private let made = #"{"type":"shopping","do":"make","ask":{"from":"2026-12-22","days":1,"slots":["lunch","dinner"],"meals":true,"people":4,"max_minutes":null,"cheap":false,"dishes":[],"without":[],"have":[],"add":[{"name":"lait","en":"milk","qty":"1 l","grams":null},{"name":"liquide vaisselle","en":"dish soap","qty":null,"grams":null}],"recipes":[],"not":[],"skip":[],"dropped":[]},"recipes":[{"id":"r-fish","title":"Baked salmon","date":"2026-12-22","slot":"lunch","portions":4,"to_add":4,"planned":false,"image_path":"r-fish.jpg","minutes":25,"chf_per_portion":4.2},{"id":"r-chili","title":"Bean chili","date":"2026-12-22","slot":"dinner","portions":4,"to_add":4,"planned":false,"image_path":"r-chili.jpg","minutes":25,"chf_per_portion":4.2}],"own":[{"name":"lait","qty":"1 l","grams":1000,"food_item_id":"f-milk"},{"name":"liquide vaisselle"}],"at_home":["Sel"],"dropped":[],"not_found":[],"aisles":[{"code":"produce","label":"Fruits et légumes","items":[{"id":"f-tom","name":"Tomates","qty":600,"unit":"g","approx_pieces":6,"chf":6,"for":["Bean chili"]}]},{"code":"meat_fish","label":"Viande et poisson","items":[{"id":"f-salmon","name":"Saumon","qty":600,"unit":"g","chf":6,"for":["Baked salmon"]}]},{"code":"grains_pasta","label":"Pâtes, riz et céréales","items":[{"id":"f-rice","name":"Riz","qty":300,"unit":"g","chf":3,"for":["Baked salmon"]}]},{"code":"tins_jars","label":"Conserves et légumineuses","items":[{"id":"f-bean","name":"Haricots rouges","buy_count":4,"buy_label":"boîte (400 g)","chf":8,"for":["Bean chili"]}]}],"total_chf":33}"#
 
 private func shop(_ json: String) throws -> OrbiShop {
     let act = try JSON.decode(OrbiAct.self, from: Data(json.utf8))
@@ -82,6 +82,16 @@ struct OrbiShopTests {
         #expect(open.contains("proposed") && open.contains("4 people") && !open.contains("salmon"))
         card.state = .done
         #expect(!OrbiConversation.about(card).contains("proposed"))
+    }
+
+    @Test("A yes said by words leaves the list as it was made")
+    func yesByWords() throws {
+        var talk = OrbiConversation()
+        let ref = try #require(talk.received(OrbiReply(acts: [OrbiAct(type: .shopping, payload: .shopping(try shop(made)))])).first?.ref)
+        let work = talk.received(OrbiReply(acts: [OrbiAct(type: .shopping, ref: ref, payload: .shopping(OrbiShop(step: .yes)))]))
+        #expect(work.first?.isUpdate == true)
+        guard case .shopping(let kept) = talk.card(ref)?.act.payload else { Issue.record("no list"); return }
+        #expect(kept.list?.recipes.count == 2)
     }
 
     @Test("A small list of the member's own is no recipe, in both languages")

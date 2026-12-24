@@ -284,38 +284,3 @@ extension FoodDayPicture {
         return result
     }
 }
-
-// MARK: The hours under the line
-
-extension FoodDayPicture {
-    struct HourLabel: Equatable, Sendable, Identifiable {
-        let id: String
-        let text: String
-        /// Its middle, in points.
-        let x: Double
-        let state: State
-    }
-
-    /// The meals' hours under the line. Where two would touch, one stays: what was eaten first, then the main meals.
-    func labels(width: Double, inset: Double, label: Double) -> [HourLabel] {
-        guard width > label + 8 else { return [] }
-        func rank(_ meal: Meal) -> Int {
-            let base: Int = switch meal.state {
-            case .eaten: 0
-            case .coming: 2
-            case .passed: 4
-            }
-            return base + (meal.slot == .snack ? 1 : 0)
-        }
-        let order = meals.sorted { rank($0) == rank($1) ? $0.hour < $1.hour : rank($0) < rank($1) }
-        var kept: [HourLabel] = []
-        for meal in order {
-            // Under the middle of the meal's rise rather than its first minute.
-            let place: Double = inset + share(meal.hour + 0.3) * (width - inset * 2)
-            let x: Double = min(width - label / 2 - 4, max(label / 2 + 4, place))
-            guard kept.allSatisfy({ abs($0.x - x) >= label + 6 }) else { continue }
-            kept.append(HourLabel(id: meal.id, text: DialClock.text(Int((meal.hour * 60).rounded())), x: x, state: meal.state))
-        }
-        return kept.sorted { $0.x < $1.x }
-    }
-}

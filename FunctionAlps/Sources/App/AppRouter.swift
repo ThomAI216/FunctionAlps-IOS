@@ -598,7 +598,7 @@ struct MainTabView: View {
         if !router.hidesTabBar {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                BottomBar(selection: $router.tab, atEnd: scroll.atEnd, badges: [.library: router.libraryBadge], locked: lockedTabs, ground: router.ground) {
+                BottomBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, ground: router.ground) {
                     router.askOrbi { router.openCheckin(listening: true) }
                 }
             }
