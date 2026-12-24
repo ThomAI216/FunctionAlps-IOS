@@ -31,8 +31,11 @@ final class NutritionScreenModel {
             checkin = await day
             errorMessage = nil
         } catch let error as AppError {
+            // Something was written meanwhile and the page reads again: that is not a failure.
+            guard !Task.isCancelled else { return }
             errorMessage = error.userMessage
         } catch {
+            guard !Task.isCancelled else { return }
             errorMessage = String(localized: "food.error.title", defaultValue: "Couldn't load your meals")
         }
         loaded = true

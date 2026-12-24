@@ -66,6 +66,8 @@ struct FoodDayPicture: Equatable, Sendable {
         var marks: [Mark] = []
         /// The estimates of today's logged meals, by the log's id.
         var courses: [String: Course] = [:]
+        /// Hours of what stands under the drawing (`FoodDayLanes`): the line is long enough for them, nothing of them is drawn on it.
+        var hours: [Double] = []
     }
 
     struct Band: Equatable, Sendable {
@@ -119,7 +121,7 @@ struct FoodDayPicture: Equatable, Sendable {
         let bands: [Band] = plan?.training ?? []
         let hours: [Double] = all.map(\.hour)
         let marks: [Mark] = extras.marks.sorted { $0.hour < $1.hour }
-        let marked: [Double] = marks.map(\.hour)
+        let marked: [Double] = marks.map(\.hour) + extras.hours
         let earliest: Double = min((hours.min() ?? 7) - 1, (marked.min() ?? 7) - 0.5)
         let latest: Double = max((hours.max() ?? 0) + 2.5, (marked.max() ?? 0) + 0.5)
         self.now = now

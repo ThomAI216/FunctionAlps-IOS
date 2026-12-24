@@ -34,11 +34,16 @@ struct DrinksPage: View {
             }
             VStack(alignment: .leading, spacing: 18) {
                 DrinkTotals(day: day, empty: yesterday ? String(localized: "drinks.empty.yesterday", defaultValue: "Nothing noted yesterday") : DrinkWords.empty)
-                DrinkStream(points: DrinkLogic.points(day?.drinks ?? []), now: yesterday ? nil : DrinkLogic.minute(of: service.now()))
-                    .frame(height: 210)
+                stream.frame(height: 210)
             }
         }
         .padding(.top, 10)
+    }
+
+    @ViewBuilder
+    private var stream: some View {
+        let points = DrinkLogic.points(day?.drinks ?? [])
+        if yesterday { DrinkStream(points: points) } else { DrinkStreamToday(points: points, service: service) }
     }
 
     @ViewBuilder

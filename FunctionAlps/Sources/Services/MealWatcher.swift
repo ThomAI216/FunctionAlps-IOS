@@ -22,6 +22,8 @@ final class MealWatcher {
     private var started = false
     private var stopped = false
     private var realtimeLive = false
+    /// It was still being read when this watcher looked: its end is news. A meal that was done before is not.
+    private var sawWorking = false
     private(set) var transport: Transport = .initial
     private(set) var reads = 0
 
@@ -48,7 +50,11 @@ final class MealWatcher {
             // back to `.initial` (one run in three of MealWatcherTests on CI, 2026-09-25).
             if transport != .initial || self.transport == .initial { self.transport = transport }
             onMeal(meal)
-            if meal.status.isTerminal { self.stop() }
+            if meal.status.isWorking { self.sawWorking = true }
+            if meal.status.isTerminal {
+                self.stop()
+                if self.sawWorking { self.meals.settled() }
+            }
         }
         Task { await self.read(id, .initial, handle) }
         subscription = meals.subscribe(
