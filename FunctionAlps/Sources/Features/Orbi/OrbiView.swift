@@ -242,13 +242,17 @@ struct OrbiView: View {
     private func talk(with model: OrbiModel) -> OrbiTalk {
         let meals = dependencies.meals
         let recorder = SpeechDictation(purpose: .answer, maxSeconds: SpeechDictation.storySeconds) { audio, mime in try await meals.transcribe(audio: audio, mimeType: mime) }
-        let ear = LiveSpeech(recorder: recorder, silence: .seconds(OrbiVoiceMode.patience), turns: true)
+        let ear = LiveSpeech(recorder: recorder, silence: .seconds(OrbiVoiceMode.patience), turns: true,
+                             languages: LanguagesLately.choice(app: ConsentLogic.locale()), patience: SpokenPatience.read())
+        ear.isCommand = { words in OrbiSpoken.read(words) != nil && model.inView.settle(words, began: .distantFuture) != .send }
         ear.onStart = { model.startHearing() }
         ear.onPause = { words in Task { await model.hear(words) } }
         // Where the words come at the end, one talk is one turn.
         ear.onFinal = { words in Task { await model.say(words) } }
         let talk = OrbiTalk(ear)
         talk.onTurn = { [weak talk] words, began in
+            // It went on with the sentence he thought was over.
+            if model.joins { talk?.speech.cutTooEarly() }
             guard model.heard(words, began: began) else { return }
             if model.sounding.isEmpty { talk?.pause() } else { model.halts += 1 }
         }
