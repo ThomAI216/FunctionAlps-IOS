@@ -46,4 +46,4 @@ Nothing stands behind the bar: no band, blur or gradient. Two things happen inst
 
 Pictures: `home-dawn`, `home-copper`, `home-noon`, `home-green`, `home-dusk`, `home-night` in the showcase; `-FAPage 2` for further down the page.
 
-**Home's top (owner, 2026-12-24):** no veil over the mountain. A breath of shade under the clock and a soft patch behind the words and the ring (`LivingMountainView.shade`), nothing else. The late morning goes from copper by way of rose to a clear blue by ten; at night the picture keeps more of its light (`LivingSky.tints`).
+**Home's top (owner, 2026-12-24):** the mountain stays clear, under one light shade (0.28) that ends before the picture melts (`LivingMountainView.shade`). The shade lies OVER the finished picture: `colorEffect` runs on every layer drawn below it, and `livingMelt` answers with an alpha of 1, so a half-clear layer there comes out black. That was the black top of builds 91 to 97. The late morning goes from copper by way of rose to a clear blue by ten; at night the picture keeps more of its light (`LivingSky.tints`).
