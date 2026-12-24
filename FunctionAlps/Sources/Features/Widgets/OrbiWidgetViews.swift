@@ -17,7 +17,7 @@ struct OrbiSmallView: View {
             VStack(alignment: .leading, spacing: 0) {
                 OrbiStill(size: 88 * k, color: face.ground.orbColor).padding(.leading, -3 * k)
                 Spacer(minLength: 0)
-                OrbiWords(text: tellWords, width: 132 * k, height: 28 * k, size: 22 * k, lines: 1, color: face.ground.ink)
+                OrbiWidgetWords(text: tellWords, width: 132 * k, height: 28 * k, size: 22 * k, lines: 1, color: face.ground.ink)
             }
             .padding(.top, 10 * k).padding(.leading, 14 * k).padding(.bottom, 13 * k)
             .frame(width: g.size.width, height: g.size.height, alignment: .leading)
@@ -36,7 +36,7 @@ struct OrbiMediumView: View {
             HStack(spacing: 18 * k) {
                 OrbiStill(size: 126 * k, color: face.ground.orbColor)
                 VStack(alignment: .leading, spacing: 14 * k) {
-                    OrbiWords(text: tellWords, width: 166 * k, height: 34 * k, size: 27 * k, lines: 1, color: face.ground.ink)
+                    OrbiWidgetWords(text: tellWords, width: 166 * k, height: 34 * k, size: 27 * k, lines: 1, color: face.ground.ink)
                     OrbiTalkLabel(ground: face.ground, k: k)
                 }
                 Spacer(minLength: 0)
@@ -58,7 +58,7 @@ struct OrbiLargeView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 14 * k) {
                     OrbiStill(size: (face.rows.isEmpty ? 150 : 118) * k, color: face.ground.orbColor)
-                    OrbiWords(text: tellWords, width: 164 * k, height: 72 * k, size: 31 * k, lines: 2, color: face.ground.ink)
+                    OrbiWidgetWords(text: tellWords, width: 164 * k, height: 72 * k, size: 31 * k, lines: 2, color: face.ground.ink)
                     Spacer(minLength: 0)
                 }
                 .frame(maxHeight: face.rows.isEmpty ? .infinity : nil)
@@ -76,7 +76,7 @@ struct OrbiLargeView: View {
 // MARK: Pieces
 
 /// The words, as a picture where the phone would turn them white: by day they stand dark on a light sky.
-private struct OrbiWords: View {
+private struct OrbiWidgetWords: View {
     let text: String
     let width: CGFloat
     let height: CGFloat
