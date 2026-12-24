@@ -34,9 +34,9 @@ extension OrbiModel {
             leaveIt(ref)
             Task { await self.show(jpeg, of: subject.rawValue) }
         case .supplement:
-            // Its page reads the label on the phone, front and back: it takes its own photos.
+            // The label is read on the phone, front and back: that step takes its own photos, over this page.
             ready(ref)
-            router?.push(.supplementScan)
+            cover = .scan
         case .fridge:
             Task { await self.readKitchen(jpeg, words: words, ref: ref) }
         case .recipe:

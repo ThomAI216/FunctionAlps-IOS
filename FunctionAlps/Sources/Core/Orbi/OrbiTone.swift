@@ -92,7 +92,7 @@ enum OrbiTone: String, CaseIterable, Sendable {
     }
 
     /// The kind as ink for large words straight on the page: nearly white in the evening, the darkest of its ground by day.
-    func word(dark: Bool) -> SignalRGB { dark ? mark.lightened(0.34) : ground.from }
+    func word(dark: Bool) -> SignalRGB { dark ? mark.lightened(0.42) : ground.from }
 
     /// The same for a drawing or a stroke.
     func tint(dark: Bool) -> SignalRGB { dark ? mark : ground.from.mixed(with: ground.through, 0.5) }

@@ -5,7 +5,7 @@ extension OrbiModel {
     // MARK: The check-in
 
     /// Today's (or yesterday's) check-in as the page would open it, read again each time so nothing saved elsewhere is overwritten.
-    private func checkin(yesterday: Bool) async -> CheckinPageModel? {
+    func checkin(yesterday: Bool) async -> CheckinPageModel? {
         let checkins = dependencies.checkins
         let day = yesterday ? checkins.yesterday : checkins.today
         let model: CheckinPageModel
@@ -23,7 +23,7 @@ extension OrbiModel {
         return model.phase == .ready ? model : nil
     }
 
-    private func saved(_ model: CheckinPageModel) {
+    func saved(_ model: CheckinPageModel) {
         guard model.checkedIn, !model.catchingUp else { return }
         dependencies.notifications.momentDone(model.kind == .morning ? .morning : .evening, day: model.day)
         if model.kind == .morning {

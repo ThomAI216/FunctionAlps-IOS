@@ -40,7 +40,8 @@ extension OrbiConversation {
     /// The menu whose dish was taken gives the stage to the meal it became.
     func gaveWay(_ card: OrbiCard) -> Bool {
         guard case .menu = card.result, let turn = exchanges.first(where: { $0.cards.contains { $0.ref == card.ref } }) else { return false }
-        return turn.cards.last?.act.type == .meal
+        // Taken back, the menu is there again.
+        return turn.cards.contains { $0.act.type == .meal && $0.state != .undone }
     }
 }
 
