@@ -52,7 +52,7 @@ export async function memberMayUseAi(db: Db, locale: string): Promise<Result | n
  * `open`: another feature's own switch.
  */
 export async function passGates(
-  db: Db, feature: "talk" | "menu" | "kitchen" | "recipe" | "supplement_web" | "orbi", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
+  db: Db, feature: "talk" | "menu" | "kitchen" | "recipe" | "supplement_web" | "orbi" | "orbi_look", locale: string, last: (patient: string, profile: Profile | null) => Result | null | Promise<Result | null>,
   open: () => boolean = foodOpen,
 ): Promise<Gate> {
   const who = await member(db, locale)
@@ -68,7 +68,8 @@ export async function passGates(
 export const lang = (locale: unknown): "en" | "fr" => (typeof locale === "string" && locale.toLowerCase().startsWith("fr") ? "fr" : "en")
 
 /** `list` = the reply is one list: cut short, it still counts up to its last whole item. */
-export type Ask = { name: string; system: string; user: string; image?: string; maxTokens: number; list?: boolean }
+/** `stable` = what comes before `user` and lasts from one request to the next (the cache of ../_shared/orbi-anthropic.ts); elsewhere it is simply the beginning of `user`. */
+export type Ask = { name: string; system: string; stable?: string[]; user: string; image?: string; maxTokens: number; list?: boolean }
 /** `malformed` = the last answer was no JSON. `failed` = it did not answer. */
 export type Reply = { kind: "json"; value: unknown } | { kind: "malformed" } | { kind: "failed" }
 
@@ -142,12 +143,13 @@ async function callOnce(ask: Ask, jsonMode: boolean, left: number, stop: AbortSi
 export async function askModel(ask: Ask, options: AiOptions = {}): Promise<Reply> {
   const deadline = Date.now() + (options.budgetMs ?? MODEL_BUDGET_MS)
   if (options.claude) {
-    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], images: ask.image ? [ask.image] : [], fetch: options.fetch,
+    const text = await askAnthropic({ name: ask.name, system: ask.system, messages: [{ role: "user", content: ask.user }], images: ask.image ? [ask.image] : [], stable: ask.stable, fetch: options.fetch,
       // A caller with less time keeps a part of it for the usual model.
       ...(options.budgetMs ? { budgetMs: Math.min(ask.image ? ANTHROPIC_PHOTO_BUDGET_MS : ANTHROPIC_BUDGET_MS, options.budgetMs * 0.65) } : {}) })
     const value = text === null ? undefined : readJson({ content: text }, ask.list)
     if (value !== undefined) return { kind: "json", value }
   }
+  if (ask.stable) ask = { ...ask, user: [...ask.stable, ask.user].filter(Boolean).join("\n\n"), stable: undefined }
   const stop = new AbortController()
   const waiting = new Map<number, Promise<{ id: number; outcome: Outcome }>>()
   let calls = 0

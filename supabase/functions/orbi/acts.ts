@@ -16,6 +16,11 @@ const CHECKIN_DAYS = ["today", "yesterday"] as const
 /** A change is told from yesterday to 60 days ahead (`member_day_change`), two weeks at once at most. */
 const CHANGE_DAYS = { back: -1, ahead: 60, most: 14 } as const
 
+const PARTS = ["morning", "midday", "afternoon", "evening"] as const
+/** What only tells habits.ts where a gap is: it never leaves the server. */
+const gaps = (a: Raw) => ({ part: oneOf(PARTS, a.part), usual: a.usual === true ? true : null, loose: a.loose === true ? true : null })
+/** A few of their own words each. What a barrier stops is not ticked. */
+const ticks = (raw: unknown) => { const out = (Array.isArray(raw) ? raw : []).map((t) => line(t, 48)).filter((t) => t.length > 2 && precheck(t) === null).slice(0, 4); return out.length > 0 ? out : null }
 const whole = (v: unknown, range: readonly [number, number]): number | null => {
   const n = typeof v === "string" && /^\d{1,5}$/.test(v.trim()) ? Number(v) : v
   return typeof n === "number" && n >= range[0] && n <= range[1] ? bounded(n, range) : null
@@ -86,14 +91,14 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
     switch (type) {
       case "meal": {
         const slot = oneOf(SLOTS, a.slot)
-        if (words || (ref && (slot || a.at))) act = { type, slot, at: parseTime(a.at, slot ?? "lunch"), words }
+        if (words || a.usual === true || (ref && (slot || a.at))) act = { type, slot, at: parseTime(a.at, slot ?? "lunch"), words, ...gaps(a) }
         break
       }
       case "drink": {
         const id = known(input.drinks, a.id)[0]
         // Not in the catalogue: written down under its own name, as the drinks page does it.
         const name = id ? null : foodName(a.name)
-        if (id || name || ref) act = { type, id, name, ml: whole(a.ml, [10, 3000]), count: whole(a.count, [1, 12]), at: parseTime(a.at, "training") }
+        if (id || name || ref) act = { type, id, name, ml: whole(a.ml, [10, 3000]), count: whole(a.count, [1, 12]), at: parseTime(a.at, "training"), ...gaps(a) }
         break
       }
       case "meal_fix": if (words) act = { type, words, slot: oneOf(SLOTS, a.slot), name: foodName(a.name) }; break
@@ -110,7 +115,7 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
       case "cook": act = { type, id: typeof a.id === "string" ? line(a.id, 60) : null, query: foodName(a.query), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }; break
       case "workout": {
         const kind = oneOf(WORKOUTS, a.kind)
-        if (kind || ref) act = { type, kind, name: line(a.name, 60), minutes, at: parseTime(a.at, "training"), effort: oneOf(EFFORTS, a.effort) }
+        if (kind || ref) act = { type, kind, name: line(a.name, 60), minutes, at: parseTime(a.at, "training"), effort: oneOf(EFFORTS, a.effort), ...gaps(a) }
         break
       }
       case "workout_log": act = readWorkoutLog(a, ref, today); break
@@ -126,13 +131,16 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
       case "checkin": {
         if (!input.menu) break
         const answers = filterAnswers({ sliders: isObject(a.sliders) ? a.sliders : {}, pills: isObject(a.pills) ? a.pills : {} }, input.menu)
-        if (answers.sliders.length + answers.pills.length > 0) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", ...answers }
+        // A figure out of ten, said as such, is kept beside the step it falls on.
+        const scored = Object.entries(isObject(a.scores) ? a.scores : {}).flatMap(([path, v]) => { const score = whole(v, [1, 10]); return score !== null && input.menu!.sliders.some((s) => s.path === path) ? [{ path, index: Math.min(4, Math.round(score / 2.5)), score }] : [] })
+        const sliders = [...answers.sliders.filter((s) => !scored.some((x) => x.path === s.path)), ...scored], ticked = input.waits ? ticks(a.ticks) : null
+        if (sliders.length + answers.pills.length > 0 || ticked) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", sliders, pills: answers.pills, ticks: ticked }
         break
       }
       case "supplement":
       case "action": {
         const ids = known(type === "action" ? input.actions : input.supplements, a.ids)
-        if (ids.length > 0) act = { type, ids }
+        if (ids.length > 0 || type === "supplement" && a.usual === true) act = { type, ids, ...gaps(a) }
         break
       }
       case "show_workouts":

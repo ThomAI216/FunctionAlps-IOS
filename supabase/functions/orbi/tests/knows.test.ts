@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { mayRemember } from "../../_shared/orbi-anthropic.ts"
 import { withEnv } from "../../food-day/tests/fixtures.ts"
-import { BLOCK_CHARS, knownText, Knowledge, leftAside, sentences, sum } from "../contexts.ts"
+import { Knowledge, knownPackage, leftAside, PACKAGE_CHARS, sentences, sum } from "../contexts.ts"
 import { type Input, validInput } from "../input.ts"
 import { readNotes, SCOPES } from "../notes.ts"
 import { Reads } from "../reads.ts"
@@ -40,9 +40,14 @@ Deno.test("the figures: counted from their own rows, the week from its days, the
   assert.deepEqual([of("week", TODAY)?.days, (of("week", "2026-12-14") as { days: number }).days, (of("month", "2026-12-01") as { days: number }).days], [1, 4, 6])
   assert.deepEqual((of("month", "2026-12-01") as { rested: number[] }).rested, [2, 1, 1])
   // The very first time they are there before the answer; the second message counts nothing again.
-  assert.ok(first.sent[0].user.startsWith("WHAT YOU KNOW OF THEM") && first.sent[0].user.includes("Rested after the night: good 1, low 1, over 2 days") && first.sent[0].user.includes("the last around 16:30"))
+  assert.ok(first.sent[0].user.includes("WHAT YOU KNOW OF THEM") && first.sent[0].user.includes("Rested after the night: good 1, low 1, over 2 days") && first.sent[0].user.includes("the last around 16:30"))
   const second = await run({ text: "Bonjour", locale: "fr", acts_version: 4 }, [quiet], { memory: true }, world)
   assert.ok(!second.log.includes("habit_completions"))
+  // Ten minutes on, today is counted again beside the answer, and the package keeps its order.
+  const row = kept.rows.find((r) => r.scope === "day" && r.period_start === TODAY) as Row & { updated_at?: string }
+  row.updated_at = new Date(NOW.getTime() - 11 * 60_000).toISOString()
+  assert.ok((await run({ text: "Bonjour", locale: "fr", acts_version: 4 }, [quiet], { memory: true }, world)).log.includes("habit_completions"))
+  delete row.updated_at
   // What is known of the evening is not asked: no late dinner (21:10 is one, so it stays), a coffee at 16:30 stays too.
   const night = await run({ text: "J'ai mal dormi", locale: "fr", acts_version: 4 }, [{ say: "Mince.", acts: [] }], { memory: true }, world)
   assert.deepEqual(night.body.ask.choices.map((c: { key: string }) => c.key), ["screen", "late_meal", "coffee", "head", "skip"])
@@ -82,7 +87,7 @@ Deno.test("kept with the reply, then seen, corrected and forgotten by the phone;
   const told = await go("Je préfère m'entraîner tôt le matin", { say: "Je m'en souviendrai.", acts: [], remember: [{ kind: "schedule", scope: "general", text: "Préfère s'entraîner tôt le matin" }] })
   assert.deepEqual([told.body.remembered.length, kept.rows.find((r) => r.scope === "general")?.notes.length, told.sent[0].user.includes("1. taste: N'aime pas le poisson (said on 2026-12-12)")], [1, 3, true])
   const read = await go("Que sais-tu de moi ?", { say: "Vous courez.", acts: [] })
-  assert.deepEqual([read.body.say, read.body.acts[0].parts.map((p: { scope: string }) => p.scope), read.body.acts[0].parts[0].notes.length], ["Voici ce que je sais de vous.", ["general", "month", "week", "day"], 3])
+  assert.deepEqual([read.body.say, read.body.acts[0].parts.map((p: { scope: string }) => p.scope), read.body.acts[0].parts[0].notes.length], ["Voici ce que je sais de vous.", ["general", "month", "week", "day", "habits"], 3])
   assert.ok(read.body.acts[0].parts[1].facts.some((f: string) => f.startsWith("Repos après la nuit : bon 1, bas 1, sur 2 jours")))
   const page = await run({ text: "", known: true, locale: "fr", acts_version: 4 }, [], { memory: true, counted: true }, world), closed = await run({ text: "", known: true, locale: "fr", acts_version: 4 }, [], {}, world)
   assert.deepEqual([page.sent.length, page.body.acts, page.log.some((l) => l.startsWith("member_ai_take")), closed.body.acts], [0, read.body.acts, false, []])
@@ -99,10 +104,10 @@ Deno.test("the block for the model stays small, whatever is stored, and the note
   const full = { days: 28, rested: [28, 10, 12], energy: [28, 10, 12], mood: [28, 10, 12], calm: [28, 10, 12], digestion: [28, 10, 12], meals: [28, 90], breakfast: 20, dinner: [28, 33600], coffee: [28, 70], last_coffee: [28, 27000], moved: [12, 700], actions: [20, 60], supplements: 25 }
   const rows = [general(Array.from({ length: 20 }, (_, i) => note(`n-10${i + 10}`, "taste", `${i} ${long}`))), { scope: "month", period_start: "2026-12-01", facts: full, notes: [note("n-old1", "event", "Vieille note du mois", "2026-09-01")] }, { scope: "week", period_start: TODAY, facts: full, notes: [] }, { scope: "day", period_start: TODAY, facts: full, notes: [] }]
   rows[0].facts = full
-  const known = await Knowledge.load(new Reads({ rpc: () => Promise.resolve({ data: rows, error: null }) } as never, { date: TODAY, minute: 1040 }, NOW, "Europe/Zurich", "fr")), text = knownText(known)
-  assert.ok(text.length <= BLOCK_CHARS, String(text.length))
-  assert.ok(text.includes("TODAY SO FAR") && !text.includes("Vieille note") && text.indexOf("What they said") < text.indexOf("TODAY SO FAR"))
-  const usual = knownText(Object.assign(known, { all: [{ scope: "general", from: "1970-01-01", facts: full, notes: rows[0].notes.slice(0, 6).map((n, i) => ({ ...(n as object), text: `Aime cuisiner le dimanche ${i}` })) }, ...known.all.slice(1)] }))
+  const known = await Knowledge.load(new Reads({ rpc: () => Promise.resolve({ data: rows, error: null }) } as never, { date: TODAY, minute: 1040 }, NOW, "Europe/Zurich", "fr")), text = knownPackage(known)
+  assert.ok(text.length <= PACKAGE_CHARS, String(text.length))
+  assert.ok(text.includes("so_far") && !text.includes("Vieille note") && Object.keys(JSON.parse(text)).join() === "general,month,week,today,habits")
+  const usual = knownPackage(Object.assign(known, { all: [{ scope: "general", from: "1970-01-01", facts: full, notes: rows[0].notes.slice(0, 6).map((n, i) => ({ ...(n as object), text: `Aime cuisiner le dimanche ${i}` })) }, ...known.all.slice(1)] }))
   console.log(`what he knows: ${text.length} characters at most seen, ${usual.length} on an ordinary member`)
 })
 

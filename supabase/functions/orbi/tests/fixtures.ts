@@ -50,7 +50,10 @@ export const member = (more: Partial<World> = {}): World => world({
   calendar: [{ ...workout(TODAY, "Knee rehab, block two", "18:30", 45), id: "entry1", session_id: "sess1", block_count: 5 }], ...more, rpcs: { ...RPCS, ...more.rpcs }, tables: { ...TABLES, ...more.tables },
 })
 
-export type Sent = { host: string; system: string; user: string; image: boolean }
+/** `body` = the request as it was sent. */
+// deno-lint-ignore no-explicit-any
+export type Sent = { host: string; system: string; user: string; image: boolean; body: any }
+export const flat = (content: string | { text?: string }[]): string => (Array.isArray(content) ? content.map((p) => p.text ?? "").join("\n\n") : content)
 /** Runs one request; `answers` = what the model says, call after call (the last one repeats). */
 // deno-lint-ignore no-explicit-any
 export async function run(input: Record<string, unknown>, answers: unknown[], options: OrbiOptions = {}, more: Partial<World> = {}): Promise<{ status: number; body: any; sent: Sent[]; log: string[] }> {
@@ -58,8 +61,8 @@ export async function run(input: Record<string, unknown>, answers: unknown[], op
   const send = ((url: string, init: RequestInit) => {
     const anthropic = !url.includes("infomaniak"), said = JSON.parse(String(init.body)), last = said.messages.at(-1).content
     sent.push({
-      host: new URL(url).hostname, system: anthropic ? said.system : said.messages[0].content, image: Array.isArray(last),
-      user: Array.isArray(last) ? last.map((p: { text?: string }) => p.text ?? "").join("") : last,
+      host: new URL(url).hostname, system: anthropic ? flat(said.system) : said.messages[0].content, image: Array.isArray(last) && last.some((p: { type: string }) => p.type !== "text"),
+      user: flat(last), body: said,
     })
     const text = JSON.stringify(answers[Math.min(sent.length, answers.length) - 1])
     const json = anthropic ? { id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "text", text }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } } : { choices: [{ message: { content: text } }] }
