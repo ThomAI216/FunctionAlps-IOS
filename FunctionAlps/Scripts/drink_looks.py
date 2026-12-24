@@ -24,7 +24,7 @@ MAX = 20 * 1024 * 1024
 # The catalogue's key → a look; the second word is used while the first has no picture yet.
 KEYS = {
     'water': 'water', 'sparkling_water': 'sparkling-water sparkling water',
-    'espresso': 'espresso', 'cafe_creme': 'espresso', 'americano': 'coffee filter', 'cappuccino': 'cappuccino', 'flat_white': 'flat-white cappuccino',
+    'espresso': 'espresso', 'cafe_creme': 'cafe-creme espresso', 'americano': 'coffee filter', 'cappuccino': 'cappuccino', 'flat_white': 'flat-white cappuccino',
     'latte': 'latte', 'macchiato': 'macchiato espresso', 'cortado': 'cortado macchiato latte', 'latte_macchiato': 'latte-macchiato latte', 'mocha': 'hot-chocolate cappuccino',
     'filter_coffee': 'coffee filter', 'instant_coffee': 'coffee filter', 'decaf_coffee': 'coffee filter', 'iced_latte': 'iced-latte latte', 'iced_americano': 'iced-coffee coffee filter',
     'cold_brew': 'iced-coffee coffee filter', 'iced_coffee': 'iced-latte latte',
@@ -47,7 +47,7 @@ KEYS = {
     # `shot_dark` is no drink of the list: a shot the member called whisky, rum or another dark one.
     'shot': 'shot vodka whisky', 'shot_dark': 'shot-amber whisky', 'whisky': 'whisky', 'vodka': 'vodka shot whisky', 'gin': 'shot vodka whisky', 'rum': 'shot-amber whisky',
     'tequila': 'shot vodka whisky', 'spirits': 'shot vodka whisky',
-    'sports_drink': 'sports-drink energy water', 'coconut_water': 'coconut-water water', 'kombucha': 'kombucha iced-tea black-tea green-tea',
+    'sports_drink': 'sports-drink energy water', 'coconut_water': 'coconut water', 'kombucha': 'kombucha iced-tea black-tea green-tea',
 }
 # Nobody sees how full these are: no surface is drawn or pointed at, only the figure says it.
 OPAQUE = {'mate', 'moscow-mule'}
