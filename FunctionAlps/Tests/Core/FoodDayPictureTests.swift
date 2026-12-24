@@ -40,7 +40,7 @@ struct FoodDayPictureTests {
         let near = picture([log("a", nil, 12)], plan(), at: 12.5)
         #expect(near.meals.first { $0.id == "lunch-0" }?.state == .eaten)
         let far = picture([log("a", nil, 10)], plan(), at: 10.5)
-        #expect(far.meals.count == 5)
+        #expect(far.meals.map(\.id) == ["a", "lunch-0", "snack-0", "dinner-0"])
         #expect(far.meals.contains { $0.id == "a" })
     }
 
@@ -74,12 +74,23 @@ struct FoodDayPictureTests {
         #expect(empty.first == 6 && empty.last == 23)
     }
 
-    @Test("A planned meal long past and never logged is neither eaten nor coming, and shows no amounts")
-    func passed() {
-        let day = picture([], plan(), at: 9.5)
-        #expect(day.meals.first?.state == .passed)
-        #expect(day.meals.first?.digests == 0)
-        #expect(picture([], plan(), at: 8.5).meals.first?.state == .coming)
+    @Test("A day without eating stays flat: a planned meal is only ever ahead, without amounts or digestion, and leaves nothing behind")
+    func fasting() {
+        for hour in stride(from: 6.0, to: 24, by: 0.25) {
+            let day = picture([], plan(), at: hour)
+            #expect(day.nothingEaten && !day.hasAmounts)
+            #expect(day.meals.allSatisfy { $0.state == .coming && $0.hour >= hour - 0.75 && $0.digests == 0 && $0.size == 0 && $0.light == 0 })
+        }
+        #expect(picture([], plan(), at: 8).meals.first?.slot == .breakfast && picture([], plan(), at: 8.5).meals.first?.slot == .lunch)
+        #expect(picture([], plan(), at: 21).meals.isEmpty)
+    }
+
+    @Test("Eaten hours late, it rises at its real hour and is digested from there")
+    func late() throws {
+        let day = picture([log("a", .lunch, 15, 30)], plan(), at: 16)
+        let lunch = try #require(day.meals.first)
+        #expect(lunch.id == "lunch-0" && lunch.hour == 15.5 && lunch.state == .eaten && lunch.digests == 1 && lunch.light == 1)
+        #expect(day.meals.dropFirst().allSatisfy { $0.state == .coming } && !day.nothingEaten)
     }
 
     @Test("Digestion lasts as long as on the day's circle")
@@ -154,7 +165,7 @@ struct FoodDayPictureTests {
         #expect(half.meals.first { $0.id == "x" }?.presence == 0.5)
         let back = before.from(after, share: 0.5)
         #expect(back.meals.first { $0.id == "x" }?.presence == 0.5)
-        #expect(before.from(after, share: 1).meals.count == 4)
+        #expect(before.from(after, share: 1).meals.count == 3)
     }
 }
 

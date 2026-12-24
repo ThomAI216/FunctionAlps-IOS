@@ -55,6 +55,20 @@ enum DrinkLogic {
         return sum / max(scaleMl, total * 1.12)
     }
 
+    // MARK: The day in a few figures
+
+    struct Sums: Equatable, Sendable {
+        /// Without the decafs, as in the head of the day's card.
+        let coffees: Int
+        let teas: Int
+        let waterMl: Int
+        let caffeineMg: Double
+    }
+
+    static func sums(_ day: DrinkDay) -> Sums {
+        Sums(coffees: CaffeineCourse.coffees(day.drinks), teas: day.drinks.filter { $0.kind == .tea }.count, waterMl: day.waterMl, caffeineMg: day.caffeineMg)
+    }
+
     // MARK: Caffeine by time
 
     static func caffeineTimes(_ drinks: [Drink], calendar: Calendar = .current) -> [(minute: Int, mg: Double)] {

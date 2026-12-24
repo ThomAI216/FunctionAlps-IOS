@@ -85,7 +85,7 @@ struct DrinksPage: View {
 }
 
 /// "07:30 · Cappuccino", its amount and its espressos.
-private struct DrinkRow: View {
+struct DrinkRow: View {
     let drink: Drink
     let onOpen: () -> Void
 

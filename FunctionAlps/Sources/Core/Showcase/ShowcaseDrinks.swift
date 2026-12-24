@@ -53,12 +53,14 @@ enum ShowcaseDrinks {
     static let favourites = [DrinkFavourite(key: "espresso", ml: 40), DrinkFavourite(key: "water", ml: 250), DrinkFavourite(key: "mate", ml: 500)]
 
     static func day(_ key: String) -> DrinkDay {
-        let drinks = [
+        let whole = [
             drink("d1", "water", at(6, 50), 250), drink("d2", "cappuccino", at(7, 30), 180, caffeine: 80, sugar: 5.2, shots: 1),
             drink("d3", "water", at(9, 40), 250), drink("d4", "water", at(12, 20), 250),
             drink("d5", "flat_white", at(13, 10), 160, caffeine: 160, sugar: 4.6, shots: 2), drink("d6", "mate", at(15, 45), 500, caffeine: 100),
             drink("d7", "sparkling_water", at(16, 50), 250),
         ]
+        // A scene with its own hour has only drunk what came before it.
+        let drinks = whole.filter { one in Showcase.homeClock.map { DrinkLogic.minute(of: one.takenAt) <= Int($0 * 60) } ?? true }
         let water = drinks.filter { $0.kind == .water }.reduce(0) { $0 + $1.ml }
         return DrinkDay(day: key, drinks: drinks, totalMl: drinks.reduce(0) { $0 + $1.ml }, waterMl: water,
                         caffeineMg: drinks.reduce(0) { $0 + ($1.caffeineMg ?? 0) }, sugarG: 9.8, alcoholG: 0, caffeineUnknown: 0,

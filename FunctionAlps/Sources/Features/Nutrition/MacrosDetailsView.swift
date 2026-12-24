@@ -40,6 +40,7 @@ struct MacrosDetailsView: View {
             FoodDayCurveSection(meals: model.todayMeals)
             TodayMacroCards(profile: model.profile, meals: model.todayMeals)
             TodayQualitySection(meals: model.todayMeals) { qualityOpen = true }
+            TodayDrinksSection()
             TodayMicrosSection(load: model.dayNutrients) { await model.loadNutrients(dependencies) }
             TodayMealsSection(meals: model.todayMeals, sex: model.sex)
             CoachLink(topic: nil)

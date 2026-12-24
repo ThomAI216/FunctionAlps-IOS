@@ -1,12 +1,13 @@
 import Foundation
 
-/// Today's food as the drawing shows it: what was logged at its real hour, then the rest of the member's own day. Pure and free of view
+/// Today's food as the drawing shows it: what was logged at its real hour, and what is still ahead of the member's own day as a faint
+/// outline. The past is only what was logged (`MealTruth`): a day without eating stays flat. Pure and free of view
 /// code, so it can be tested and a widget can draw it. Hours run on after midnight (00:15 of a late day is 24.25), as in `RhythmDayCurve`.
 struct FoodDayPicture: Equatable, Sendable {
     enum State: Equatable, Sendable {
-        case eaten, coming
-        /// Planned, its hour is well over and nothing was logged: only its place on the line stays.
-        case passed
+        case eaten
+        /// Planned, its hour is still to come. Nothing of it is drawn but its outline: no amounts, no digestion.
+        case coming
     }
 
     struct Meal: Equatable, Sendable, Identifiable {
@@ -98,26 +99,13 @@ struct FoodDayPicture: Equatable, Sendable {
     /// `minute` = now, in minutes after midnight. Without a `plan` only what was logged stands on the line.
     init(logged: [MealLog], plan: Plan?, extras: Extras = Extras(), minute: Int, calendar: Calendar = .current) {
         let now: Double = Double(minute) / 60
-        var ahead: [Meal] = plan?.pictured ?? []
-        var eaten: [Meal] = []
-        for log in logged.sorted(by: { $0.loggedAt < $1.loggedAt }) {
-            var meal = Meal(log, calendar: calendar)
-            if let index = Self.stoodFor(meal, in: ahead) {
-                let planned = ahead.remove(at: index)
-                meal.id = planned.id
-                if meal.slot == nil {
-                    meal.slot = planned.slot
-                    meal.digestion = planned.digestion
-                }
-            }
-            if let course = extras.courses[log.id] {
-                meal.digestion = course.hours
-                meal.course = course.left
-            }
-            eaten.append(meal)
+        let truth = MealTruth(logged: MealTruth.logged(logged, calendar: calendar), planned: plan?.meals ?? [], now: minute)
+        let logs: [String: MealLog] = Dictionary(logged.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let eaten: [Meal] = truth.eaten.compactMap { one in
+            guard let log = logs[one.meal.id] else { return nil }
+            return Meal(one, log: log, course: extras.courses[log.id])
         }
-        for i in ahead.indices where ahead[i].hour < now - Self.grace { ahead[i].pass() }
-        let all: [Meal] = (eaten + ahead).sorted { $0.hour < $1.hour }
+        let all: [Meal] = (eaten + truth.ahead.map { Meal($0) }).sorted { $0.hour < $1.hour }
         let bands: [Band] = plan?.training ?? []
         let hours: [Double] = all.map(\.hour)
         let marks: [Mark] = extras.marks.sorted { $0.hour < $1.hour }
@@ -134,19 +122,9 @@ struct FoodDayPicture: Equatable, Sendable {
         self.last = max(23, latest, through, bands.map(\.to).max() ?? 0, now + 0.25)
     }
 
-    /// Not logged yet, but it may just be on the table.
-    static let grace = 1.5
-
-    /// The planned meal a logged one stands for: the same kind of meal around that time, or for a log without a kind the nearest one.
-    private static func stoodFor(_ meal: Meal, in ahead: [Meal]) -> Int? {
-        let reach: Double = meal.slot == nil ? 1.5 : (meal.slot == .snack ? 2.5 : 5)
-        let near = ahead.indices.filter { i in
-            (meal.slot == nil || ahead[i].slot == meal.slot) && abs(ahead[i].hour - meal.hour) <= reach
-        }
-        return near.min { abs(ahead[$0].hour - meal.hour) < abs(ahead[$1].hour - meal.hour) }
-    }
-
-    var hasAmounts: Bool { meals.contains { $0.known > 0 } }
+    /// Nothing was logged today: the line is flat, whatever was planned.
+    var nothingEaten: Bool { !meals.contains { $0.state == .eaten } }
+    var hasAmounts: Bool { meals.contains { $0.known > 0 && $0.state == .eaten } }
 
     /// Where an hour stands, 0 to 1.
     func share(_ hour: Double) -> Double { (hour - first) / max(1, last - first) }
@@ -166,24 +144,20 @@ struct FoodDayPicture: Equatable, Sendable {
 }
 
 extension FoodDayPicture.Meal {
-    fileprivate init(_ log: MealLog, calendar: Calendar) {
-        let slot: LifeMeal.Slot? = switch log.mealType {
-        case .breakfast: .breakfast
-        case .lunch: .lunch
-        case .snack: .snack
-        case .dinner: .dinner
-        case .other, nil: nil
-        }
-        let clock = calendar.dateComponents([.hour, .minute], from: log.loggedAt)
-        let hour: Double = Double(clock.hour ?? 0) + Double(clock.minute ?? 0) / 60
-        self.init(id: log.id, slot: slot, state: .eaten, hour: hour, light: 1, digestion: FoodDayPicture.digestion(slot))
+    /// A logged meal takes the place of the planned one it stands for, and its kind when the log has none.
+    fileprivate init(_ one: MealTruth.Eaten, log: MealLog, course: FoodDayPicture.Course?) {
+        let slot = one.meal.slot ?? one.instead?.slot
+        self.init(id: one.instead?.id ?? log.id, slot: slot, state: .eaten, hour: Double(one.meal.minute) / 60, light: 1, digestion: FoodDayPicture.digestion(slot))
         // Still being read, or never understood: nothing is guessed.
         if let protein = log.totalProteinG, let carbs = log.totalCarbsG, let fat = log.totalFatG { take(protein, carbs, fat) }
+        if let course {
+            digestion = course.hours
+            self.course = course.left
+        }
     }
 
-    fileprivate init(slot: LifeMeal.Slot, number: Int, hour: Double, amounts: FoodAmounts?) {
-        self.init(id: slot.rawValue + "-" + String(number), slot: slot, state: .coming, hour: hour, digestion: FoodDayPicture.digestion(slot))
-        if let amounts { take(Double(amounts.proteinG), Double(amounts.carbsG), Double(amounts.fatG)) }
+    fileprivate init(_ planned: MealTruth.Planned) {
+        self.init(id: planned.id, slot: planned.slot, state: .coming, hour: Double(planned.minute) / 60, digestion: FoodDayPicture.digestion(planned.slot), digests: 0)
     }
 
     private mutating func take(_ protein: Double, _ carbs: Double, _ fat: Double) {
@@ -197,31 +171,22 @@ extension FoodDayPicture.Meal {
         self.fat = max(0, fat)
         known = 1
     }
-
-    fileprivate mutating func pass() {
-        state = .passed
-        protein = 0
-        carbs = 0
-        fat = 0
-        known = 0
-        digests = 0
-    }
 }
 
 // MARK: The member's own day
 
 extension FoodDayPicture {
-    /// The hours the member told us, with the day's amounts when the server gives them.
+    /// The hours the member told us.
     struct Plan: Equatable, Sendable {
-        fileprivate let pictured: [Meal]
+        fileprivate let meals: [MealTruth.Planned]
         fileprivate let training: [Band]
 
         init(_ day: FoodDay) {
-            self.init(wake: day.wake, meals: day.meals.map { ($0.slot, $0.at, $0.amounts) }, training: day.training)
+            self.init(wake: day.wake, meals: day.meals.map { ($0.slot, $0.at) }, training: day.training)
         }
 
         init(_ day: LifeDay) {
-            self.init(wake: day.wake, meals: day.meals.map { ($0.slot, $0.at, nil) }, training: day.training)
+            self.init(wake: day.wake, meals: day.meals.map { ($0.slot, $0.at) }, training: day.training)
         }
 
         /// Nil until the meal times are the member's own: a standard day is never shown as theirs.
@@ -230,18 +195,10 @@ extension FoodDayPicture {
             if let day { self.init(day) } else { self.init(read.life.day(weekday: weekday)) }
         }
 
-        private init(wake: String, meals: [(slot: LifeMeal.Slot, at: String, amounts: FoodAmounts?)], training: [LifeTraining]) {
+        private init(wake: String, meals: [(slot: LifeMeal.Slot, at: String)], training: [LifeTraining]) {
             let up: Double = RhythmClock.hour(wake) ?? 0
             func along(_ at: String) -> Double? { RhythmClock.hour(at).map { $0 < up ? $0 + 24 : $0 } }
-            var count: [LifeMeal.Slot: Int] = [:]
-            var pictured: [Meal] = []
-            for meal in meals {
-                guard let hour = along(meal.at) else { continue }
-                let number: Int = count[meal.slot, default: 0]
-                count[meal.slot] = number + 1
-                pictured.append(Meal(slot: meal.slot, number: number, hour: hour, amounts: meal.amounts))
-            }
-            self.pictured = pictured
+            self.meals = MealTruth.planned(meals, wake: wake)
             self.training = training.compactMap { session in
                 guard let start = along(session.at) else { return nil }
                 return Band(from: start, to: start + Double(max(5, session.minutes)) / 60, light: session.kind == .walk)
