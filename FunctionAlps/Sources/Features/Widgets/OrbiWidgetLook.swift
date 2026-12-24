@@ -16,11 +16,9 @@ extension OrbiScene {
     }
 }
 
-/// The coloured ground of a widget.
+/// The coloured ground of the supplements' page.
 struct OrbiSky: View {
     let scene: OrbiScene
-    /// Where the light comes from: behind Orbi.
-    var light = UnitPoint(x: 0.82, y: 0.08)
 
     var body: some View {
         let c = scene.colors
@@ -28,7 +26,7 @@ struct OrbiSky: View {
             LinearGradient(stops: [.init(color: Color(hex: c.top), location: 0), .init(color: Color(hex: c.middle), location: 0.48), .init(color: Color(hex: c.bottom), location: 1)],
                            startPoint: UnitPoint(x: 0.67, y: 0), endPoint: UnitPoint(x: 0.33, y: 1))
             EllipticalGradient(stops: [.init(color: Color(hex: c.glow), location: 0), .init(color: Color(hex: c.glow, opacity: 0), location: 0.72)],
-                               center: light, startRadiusFraction: 0, endRadiusFraction: 0.85)
+                               center: UnitPoint(x: 0.82, y: 0.08), startRadiusFraction: 0, endRadiusFraction: 0.85)
         }
     }
 }

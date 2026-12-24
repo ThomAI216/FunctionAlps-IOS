@@ -14,14 +14,14 @@ import Foundation
 enum ShowcaseHabits {
     static var isOn: Bool {
         switch Showcase.screen {
-        case .habits?, .habitOpen?, .habitPage?, .habitFirst?: true
+        case .habits?, .habitPage?, .habitFirst?: true
         default: false
         }
     }
 
     static var defaultDay: Int? {
         switch Showcase.screen {
-        case .habits?, .habitOpen?, .habitFirst?: 8
+        case .habits?, .habitFirst?: 8
         case .habitPage?: 10
         default: nil
         }
@@ -30,13 +30,10 @@ enum ShowcaseHabits {
     /// The phone's hour in a habits scene (the shots are otherwise taken at 9:00): midday, where the pack is fullest.
     static var hourOverride: Int? {
         switch Showcase.screen {
-        case .habits?, .habitOpen?: 12
+        case .habits?: 12
         default: nil
         }
     }
-
-    /// The row opened a little in `habit-open`.
-    static var expandedKey: String? { Showcase.screen == .habitOpen ? "protein" : nil }
 
     static var pageKey: String { Showcase.screen == .habitFirst ? "protein" : "daylight" }
 
