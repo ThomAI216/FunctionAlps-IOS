@@ -1,5 +1,15 @@
 import SwiftUI
 
+/// Today's drawing with its own look at the clock: standing still on the hour the page was opened at, it hid what was drunk since.
+struct DrinkStreamToday: View {
+    let points: [DrinkPoint]
+    let service: DrinksService
+
+    var body: some View {
+        TimelineView(.everyMinute) { _ in DrinkStream(points: points, now: DrinkLogic.minute(of: service.now())) }
+    }
+}
+
 /// The day's drinks as one white drawing: fine strokes from morning to midnight whose level rises with every drink, and a warm
 /// drop at the hour of each one with caffeine, larger with more of it. No line says how high it should stand.
 struct DrinkStream: View {
@@ -47,7 +57,8 @@ struct DrinkStream: View {
         for index in 0..<count {
             let place: Double = (Double(index) + 0.5) / Double(count)
             let x: CGFloat = size.width * CGFloat(place)
-            let passed = place <= end
+            // The stroke that holds the minute now belongs to what has passed.
+            let passed = place - 0.5 / Double(count) <= end
             let top: CGFloat = passed ? min(surface(place), floor - 3) : floor - 3
             var stroke = Path()
             stroke.move(to: CGPoint(x: x, y: floor))

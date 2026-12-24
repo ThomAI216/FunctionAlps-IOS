@@ -23,6 +23,12 @@ final class PageScroll {
         self.root = root
     }
 
+    /// Back to the top of the page that was last moved.
+    func toTop() {
+        guard let page, page.window != nil else { return }
+        page.setContentOffset(CGPoint(x: page.contentOffset.x, y: -page.adjustedContentInset.top), animated: true)
+    }
+
     func follow(_ page: UIScrollView) {
         guard page !== self.page else { return }
         watch?.invalidate()

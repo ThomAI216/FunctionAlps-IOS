@@ -43,6 +43,13 @@ struct DrinkLogicTests {
         #expect(DrinkLogic.place(60) == 0 && DrinkLogic.place(1440) == 1)
     }
 
+    @Test("A drink noted now stands in the drawing now, not half an hour later")
+    func levelNow() {
+        let points = [DrinkPoint(minute: 480, ml: 250, caffeineMg: 0), DrinkPoint(minute: 780, ml: 500, caffeineMg: 0)]
+        #expect(abs(DrinkLogic.level(points, at: DrinkLogic.place(780)) - 750 / DrinkLogic.scaleMl) < 0.0001)
+        #expect(abs(DrinkLogic.level(points, at: DrinkLogic.place(740)) - 250 / DrinkLogic.scaleMl) < 0.0001)
+    }
+
     @Test("Only drinks with caffeine are times for the dial, on the phone's clock")
     func times() {
         let times = DrinkLogic.caffeineTimes([drink("a", at(7, 30), caffeine: 80), drink("b", at(9), caffeine: 0), drink("c", at(10))], calendar: calendar)

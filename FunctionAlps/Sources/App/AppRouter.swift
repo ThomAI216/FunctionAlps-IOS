@@ -602,7 +602,8 @@ struct MainTabView: View {
         if !router.hidesTabBar {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                BottomBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, ground: router.ground) {
+                BottomBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, ground: router.ground,
+                          onAgain: { if !router.backToRoot() { scroll.toTop() } }) {
                     router.askOrbi { router.openCheckin(listening: true) }
                 }
             }
@@ -683,6 +684,7 @@ struct MainTabView: View {
     var body: some View {
         dressed
         .background { PageScrollFinger(scroll: scroll).frame(width: 0, height: 0) }
+        .onAppear { EdgeSwipe.atRoot = { [weak router] in router?.toTheLeft() } }
         .onChange(of: router.place, initial: true) { _, _ in scroll.turned(to: router.isAtRoot ? router.tab : nil) }
         .task {
             guard let member = try? await dependencies.members.currentMember() else { return }

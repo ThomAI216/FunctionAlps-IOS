@@ -46674,22 +46674,6 @@
         }
       }
     },
-    "trends.sentence.none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not enough check-ins yet to see a trend. A few more days and it will show here."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore assez de check-ins pour voir une tendance. Encore quelques jours et elle apparaîtra ici."
-          }
-        }
-      }
-    },
     "trends.sentence.sleep.dipped": {
       "localizations": {
         "en": {
@@ -91966,6 +91950,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "D’habitude"
+          }
+        }
+      }
+    },
+    "food.curve.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your day, hour by hour"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre journée, heure par heure"
+          }
+        }
+      }
+    },
+    "food.curve.caffeine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caffeine: on average, half of it has left the body after about 4 hours, from 2 to 8 depending on the person (EFSA, 2015). The band shows that average, not a measurement."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caféine : en moyenne, la moitié a quitté le corps après environ 4 heures, de 2 à 8 selon la personne (EFSA, 2015). La bande montre cette moyenne, pas une mesure."
+          }
+        }
+      }
+    },
+    "food.curve.supplements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supplements: a band only where our team has approved how long one acts."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compléments : une bande seulement là où notre équipe a validé la durée d’effet."
+          }
+        }
+      }
+    },
+    "food.coffees.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No coffee yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de café"
+          }
+        }
+      }
+    },
+    "food.coffees.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One coffee"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un café"
+          }
+        }
+      }
+    },
+    "food.coffees.many": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld coffees"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cafés"
+          }
+        }
+      }
+    },
+    "trends.sentence.none.now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough check-ins to see a trend yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore assez de check-ins pour voir une tendance."
+          }
+        }
+      }
+    },
+    "trends.sentence.none.soon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few more days and it will show here."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore quelques jours et elle apparaîtra ici."
           }
         }
       }

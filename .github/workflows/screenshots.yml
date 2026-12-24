@@ -216,6 +216,8 @@ jobs:
             shoot f04-plan food-plan 12
             shoot f05-groceries food-groceries 12
             shoot f06-macros macros 12
+            shoot f06c-macros-curve macros-curve 14
+            shootfr f06c-macros-curve-fr macros-curve 14
             shoot f06b-macros-quality macros-quality 13
             shoot f07-macros-bottom macros-bottom 13
             shoot f08-protein macro-protein 12

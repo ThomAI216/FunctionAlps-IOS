@@ -7,7 +7,7 @@ import Testing
 struct DrinksServiceTests {
     private let now = PlanLogic.date(from: "2026-12-23") ?? .distantPast   // noon, on the phone's clock
 
-    private func make(_ transport: MockTransport) -> DrinksService {
+    private func make(_ transport: any HTTPTransport) -> DrinksService {
         let sessions = SessionManager(auth: SupabaseAuthClient(environment: Fixtures.environment, transport: transport), store: InMemorySessionStore(session: Fixtures.session(expiresAt: .distantFuture)))
         let requester = AuthorizedRequester(sessions: sessions, transport: transport)
         let backend = SupabaseBackend(rest: PostgRESTClient(environment: Fixtures.environment, requester: requester),
@@ -90,5 +90,27 @@ struct DrinksServiceTests {
         let other = make(broken)
         await other.load()
         if case .failed = other.phase {} else { Issue.record("expected a failure, got \(other.phase)") }
+    }
+
+    /// The day's read is slow and carries what was true when it was asked; everything else answers at once.
+    private struct SlowDay: HTTPTransport {
+        let answers: [String: String]
+
+        func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+            let name = request.url.lastPathComponent
+            if name == "member_drinks" { try await Task.sleep(for: .milliseconds(150)) }
+            return HTTPResponse(status: 200, headers: ["Content-Type": "application/json"], body: Data((answers[name] ?? "[]").utf8))
+        }
+    }
+
+    @Test("A coffee added while the day is still being read does not vanish when that read arrives")
+    func olderRead() async {
+        let service = make(SlowDay(answers: ["member_drinks": day("2026-12-23", ["a"]), "drink_catalogue": list, "member_drinks_add": day("2026-12-23", ["a", "b"])]))
+        async let reading: Void = service.load()
+        try? await Task.sleep(for: .milliseconds(40))
+        #expect(await service.add([DrinkDraft(key: "espresso", ml: 40)], day: "2026-12-23"))
+        #expect(service.today?.drinks.count == 2)
+        await reading
+        #expect(service.phase == .loaded && service.today?.drinks.map(\.id) == ["a", "b"])
     }
 }

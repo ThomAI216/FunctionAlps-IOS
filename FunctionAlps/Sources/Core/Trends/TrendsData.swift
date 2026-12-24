@@ -41,6 +41,9 @@ enum TrendSignal: String, CaseIterable, Sendable, Hashable, Identifiable {
 enum TrendWindow: Int, CaseIterable, Sendable, Hashable, Identifiable {
     case week = 7, fortnight = 14, month = 28
 
+    /// Until the member picks another (owner, 2026-12-24).
+    static let usual: TrendWindow = .week
+
     var id: Int { rawValue }
     var days: Int { rawValue }
     var label: String { String(localized: "trends.window.days", defaultValue: "\(rawValue) days") }

@@ -13,6 +13,8 @@ struct BottomBar: View {
     var locked: Set<AppRouter.Tab> = []
     /// What the page stands on.
     var ground: PageGround = .cream
+    /// The sign of the page one is already on: back to its beginning (owner, 2026-12-24).
+    var onAgain: () -> Void = {}
     let onOrbi: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -86,8 +88,7 @@ struct BottomBar: View {
     private func button(_ item: Item, wide: CGFloat) -> some View {
         let chosen = selection == item.tab
         return Button {
-            guard !chosen else { return }
-            selection = item.tab
+            if chosen { onAgain() } else { selection = item.tab }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
             VStack(spacing: 4) {
