@@ -208,3 +208,72 @@ struct LiveSpeechTests {
         #expect(listener.closed && !speech.listening && diary.final == "j'ai mal dormi")
     }
 }
+
+/// The same ear in a conversation: the microphone stays open from turn to turn.
+@Suite("LiveSpeech: a conversation")
+@MainActor
+struct LiveConversationTests {
+    @MainActor private final class Diary { var turns: [String] = [], silences = 0, ends: [LiveSpeech.End] = [], final: String? }
+
+    private func make(_ listener: FakeListener, silence: Duration = .seconds(60)) -> (LiveSpeech, Diary) {
+        // A rest of 1.4 s is 70 ms here.
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, silence: silence, turns: true, pace: 0.05, askMicrophone: { true }, findListener: { listener })
+        let diary = Diary()
+        speech.onTurn = { words, _ in diary.turns.append(words) }
+        speech.onSilence = { diary.silences += 1 }
+        speech.onEnd = { diary.ends.append($0) }
+        speech.onFinal = { diary.final = $0 }
+        return (speech, diary)
+    }
+
+    private func wait(_ until: () -> Bool) async {
+        for _ in 0..<500 where !until() { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test("A rest hands the turn over, once, and he goes on listening")
+    func turns() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener)
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("the first one"))
+        await wait { diary.turns.count == 1 }
+        #expect(speech.live && speech.text.all.isEmpty && !listener.closed)
+        listener.say(.settled("The first one."))
+        listener.say(.tentative("close it"))
+        await wait { diary.turns.count == 2 }
+        #expect(diary.turns == ["the first one", "close it"] && speech.live && diary.final == nil)
+    }
+
+    @Test("An \"um\" is no turn, and a long silence is said without closing anything by itself")
+    func silence() async {
+        let listener = FakeListener()
+        let (speech, diary) = make(listener, silence: .milliseconds(150))
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("um"))
+        await wait { diary.silences > 0 }
+        #expect(diary.turns.isEmpty && diary.silences == 1 && speech.live)
+    }
+
+    @Test("Paused in the middle of a sentence, the sentence goes; taken by a call, it says so")
+    func ends() async {
+        let first = FakeListener()
+        let (speech, diary) = make(first)
+        speech.toggle()
+        await wait { speech.listening }
+        first.say(.tentative("I had eggs and"))
+        await wait { !speech.text.all.isEmpty }
+        speech.leave()
+        await wait { !diary.ends.isEmpty }
+        #expect(diary.turns == ["I had eggs and"] && diary.ends == [.asked] && !speech.busy && speech.error == nil)
+
+        let second = FakeListener()
+        let (other, seen) = make(second)
+        other.toggle()
+        await wait { other.listening }
+        await second.stop()
+        await wait { !seen.ends.isEmpty }
+        #expect(seen.ends == [.cut] && seen.turns.isEmpty && !other.listening)
+    }
+}

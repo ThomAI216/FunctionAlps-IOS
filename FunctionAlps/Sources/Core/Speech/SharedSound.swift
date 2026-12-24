@@ -18,6 +18,8 @@ enum SharedSound {
         } else {
             try session.setCategory(.record, mode: .default)
         }
+        // He may listen through a whole workout: its taps in the hand go on.
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
     }
 
