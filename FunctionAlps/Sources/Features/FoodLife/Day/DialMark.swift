@@ -28,6 +28,8 @@ struct DialMark: Equatable, Sendable {
 
     /// How much light is left on everything else while one thing is chosen.
     static let dimmed = 0.35
+    /// How much light a thing still to come has, on the day as it really goes.
+    static let ahead = 0.6
     /// The length of a bar of free time that has passed.
     static let pastLength = 0.065
 
@@ -97,7 +99,7 @@ struct DialMark: Equatable, Sendable {
         var gone = false
         if bar.kind == .awake {
             tone = DialTint.free(along(day, at: i))
-            if let passed, DialClock.span(from: day.wake ?? 0, to: middle(i)) < passed {
+            if bar.state == .passed || (passed.map { DialClock.span(from: day.wake ?? 0, to: middle(i)) < $0 } ?? false) {
                 tone = DialTint.past
                 gone = true
             }
@@ -135,6 +137,24 @@ struct DialMark: Equatable, Sendable {
             next.length = 0.12
             next.script = 1
         }
+        switch bar.state {
+        case .usual: break
+        case .ahead:
+            // Still to come, tonight's sleep as well: there, but not as if it had happened.
+            next.alpha *= ahead
+            next.wave = 0
+        case .passed:
+            // Over, and nobody said it happened: a trace without a colour or a movement of its own.
+            guard bar.kind != .awake else { break }
+            next.red = DialTint.past.r
+            next.green = DialTint.past.g
+            next.blue = DialTint.past.b
+            next.alpha = 0.5
+            next.length *= 0.6
+            next.breath = 0
+            next.swell = 0
+            next.script = 0
+        }
         if !lit.isEmpty {
             if lit.contains(where: { day.shows($0, at: i) }) {
                 next.alpha = 1
@@ -147,7 +167,7 @@ struct DialMark: Equatable, Sendable {
     }
 
     private static func nightPlace(_ day: DialDay, at i: Int) -> Double {
-        guard let bed = day.bed else { return Double(i) }
+        guard let bed = day.asleepFrom else { return Double(i) }
         return Double(DialClock.span(from: bed, to: i * DialClock.step)) / Double(DialClock.step)
     }
 

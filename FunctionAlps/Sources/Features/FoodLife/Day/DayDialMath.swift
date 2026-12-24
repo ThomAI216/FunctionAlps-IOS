@@ -51,12 +51,16 @@ struct DialDay: Equatable, Sendable {
         var digestion: Double
         /// A walk or a movement break: the same orange, a shorter bar.
         var light = false
+        /// Only on the day as it really goes (`LiveDay`): still to come, or over without anybody having said it happened.
+        var state: State = .usual
+
+        enum State: Equatable, Sendable { case usual, ahead, passed }
     }
 
     /// A meal, a training or a small moment, with its real time.
     struct Moment: Equatable, Sendable {
         let kind: DialKind
-        let start: Int
+        var start: Int
         /// What is drawn: whole bars, so five minutes can be seen.
         let length: Int
         /// What it really takes, when that is known.
@@ -66,8 +70,17 @@ struct DialDay: Equatable, Sendable {
         /// The practice's workouts carry their own name.
         var title: String? = nil
         var small: LifeMoment.Kind? = nil
-        /// Counted by a watch or the phone: it happened.
+        /// It happened: logged, told, ticked, or counted by a watch or the phone.
         var counted = false
+        /// Its hour is over and nobody said it happened: it stays as a trace, claiming nothing.
+        var passed = false
+        /// The title is the app's or the member's words, not the practice's.
+        var own = false
+        /// How long this meal is digested, from its first minute; 0 = nothing to digest. Nil = the usual length.
+        var digests: Int? = nil
+
+        /// When its digestion is over, in minutes from its start.
+        var digested: Int { digests ?? length + (slot == .snack ? DialMath.snackDigestion : DialMath.mealDigestion) }
 
         var light: Bool { small == .move || sport == .walk }
         /// Who wins a bar two things share.
@@ -82,7 +95,7 @@ struct DialDay: Equatable, Sendable {
         }
 
         init(kind: DialKind, start: Int, length: Int, minutes: Int? = nil, slot: LifeMeal.Slot? = nil, sport: LifeTraining.Kind? = nil, title: String? = nil, small: LifeMoment.Kind? = nil,
-             counted: Bool = false) {
+             counted: Bool = false, own: Bool = false, digests: Int? = nil) {
             self.kind = kind
             self.start = start
             self.length = length
@@ -92,6 +105,8 @@ struct DialDay: Equatable, Sendable {
             self.title = title
             self.small = small
             self.counted = counted
+            self.own = own
+            self.digests = digests
         }
 
         init?(_ moment: LifeMoment) {
@@ -106,6 +121,10 @@ struct DialDay: Equatable, Sendable {
     let bed: Int?
     let workStart: Int?
     let workEnd: Int?
+    /// Last night as it really was; nil = the usual one, from bed to waking.
+    let night: NightRing?
+    /// The day as it really goes: what is not `counted` is still to come, or passed.
+    let live: Bool
 
     /// `known`: only these are drawn, for a day the member is still telling. Nil = everything. The small moments are
     /// always drawn: a usual day has none, so they are the member's own.
@@ -117,15 +136,16 @@ struct DialDay: Equatable, Sendable {
         self.init(wake: day.wake, sleep: day.sleep, work: day.work, meals: day.meals.map { ($0.slot, $0.at) }, training: day.training, small: day.moments ?? [], known: nil)
     }
 
-    /// The same day with more in it.
-    init(_ day: DialDay, adding new: [Moment]) {
-        let list = day.moments + new
-        wake = day.wake
-        bed = day.bed
+    /// The day as it really goes (`LiveDay`): last night's end is its waking, `bed` stays tonight's usual one.
+    init(_ day: DialDay, night: NightRing?, moments list: [Moment]) {
+        self.night = night
+        live = true
+        wake = night?.end ?? day.wake
+        bed = night?.bed ?? day.bed
         workStart = day.workStart
         workEnd = day.workEnd
         moments = list.sorted { $0.start < $1.start }
-        bars = DialMath.bars(wake: day.wake, bed: day.bed, workStart: day.workStart, workEnd: day.workEnd, moments: list)
+        bars = DialMath.bars(wake: wake, bed: bed, workStart: workStart, workEnd: workEnd, moments: list, night: night, live: true)
     }
 
     private init(wake: String, sleep: String, work: LifeWork?, meals: [(LifeMeal.Slot, String)], training: [LifeTraining], small: [LifeMoment], known: Set<DialKind>?) {
@@ -159,6 +179,8 @@ struct DialDay: Equatable, Sendable {
         bed = hasNight ? down : nil
         workStart = hasWork ? from : nil
         workEnd = hasWork ? to : nil
+        night = nil
+        live = false
         moments = list.sorted { $0.start < $1.start }
         bars = DialMath.bars(wake: hasNight ? up : nil, bed: hasNight ? down : nil, workStart: hasWork ? from : nil, workEnd: hasWork ? to : nil, moments: list)
     }
@@ -182,13 +204,17 @@ struct DialDay: Equatable, Sendable {
         case .work:
             guard let workStart, let workEnd else { return 0 }
             return DialClock.span(from: workStart, to: workEnd)
-        case .training, .calm, .writing: return moments.filter { $0.kind == kind }.reduce(0) { $0 + ($1.minutes ?? $1.length) }
+        case .training, .calm, .writing: return moments.filter { $0.kind == kind }.reduce(0) { $0 + ($1.passed ? 0 : $1.minutes ?? $1.length) }
         case .digesting: return bars.filter { $0.kind == .digesting }.count * DialClock.step
         case .meal: return 0
         }
     }
 
+    /// When the last night began.
+    var asleepFrom: Int? { night?.start ?? bed }
+
     var asleepMinutes: Int? {
+        if let night { return night.minutes }
         guard let wake, let bed else { return nil }
         return DialClock.span(from: bed, to: wake)
     }
@@ -346,14 +372,17 @@ enum DialMath {
         return DialClock.span(from: now, to: wake) < DialClock.span(from: bed, to: now) ? 0 : whole
     }
 
-    static func bars(wake: Int?, bed: Int?, workStart: Int?, workEnd: Int?, moments: [DialDay.Moment]) -> [DialDay.Bar] {
+    /// `night`: last night as it was. `live`: the day as it really goes, where only what happened is digested.
+    static func bars(wake: Int?, bed: Int?, workStart: Int?, workEnd: Int?, moments: [DialDay.Moment], night real: NightRing? = nil, live: Bool = false) -> [DialDay.Bar] {
         let night = wake.flatMap { up in bed.map { DialClock.span(from: $0, to: up) } } ?? 0
+        let eaten = live ? moments.filter(\.counted) : moments
         let shift = workEnd.flatMap { end in workStart.map { DialClock.span(from: $0, to: end) } } ?? 0
         return (0..<count).map { i in
-            let asleep = bed.map { inside(i, start: $0, length: night) } ?? false
+            let part = real?.part(at: i * DialClock.step + DialClock.step / 2)
+            let asleep = real == nil ? bed.map { inside(i, start: $0, length: night) } ?? false : part == .asleep || part == .tonight
             let working = workStart.map { inside(i, start: $0, length: shift) } ?? false
             let here = moments.filter { covers($0, bar: i) }
-            let digestion = moments.map { digestShare(after: $0, bar: i) }.max() ?? 0
+            let digestion = eaten.map { digestShare(after: $0, bar: i) }.max() ?? 0
 
             let top = here.max { $0.rank < $1.rank }
 
@@ -367,19 +396,28 @@ enum DialMath {
             } else {
                 kind = working ? .work : .awake
             }
-            return DialDay.Bar(kind: kind, working: working, asleep: kind == .sleep, digestion: kind == .digesting ? digestion : 0, light: top?.light ?? false)
+            var bar = DialDay.Bar(kind: kind, working: working, asleep: kind == .sleep, digestion: kind == .digesting ? digestion : 0, light: top?.light ?? false)
+            if let top {
+                if live, !top.counted { bar.state = top.passed ? .passed : .ahead }
+            } else if part == .tonight {
+                bar.state = .ahead
+            } else if part == .lived {
+                bar.state = .passed
+            }
+            return bar
         }
     }
 
     /// 1 in the first quarter of an hour after a meal, less with every bar, 0 when it is over.
     private static func digestShare(after moment: DialDay.Moment, bar: Int) -> Double {
         guard moment.kind == .meal else { return 0 }
-        let length = moment.slot == .snack ? snackDigestion : mealDigestion
+        let length = moment.digested - moment.length
+        guard length > 0 else { return 0 }
         let start = DialClock.wrap(moment.start + moment.length)
         guard inside(bar, start: start, length: length) else { return 0 }
         let day = Double(DialClock.day)
         let along = (middle(bar) - Double(start) + day).truncatingRemainder(dividingBy: day)
-        let steps = Double(length / DialClock.step)
+        let steps = max(1, Double(length / DialClock.step))
         return 1 - (along / Double(DialClock.step)).rounded(.down) / steps
     }
 

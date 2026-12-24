@@ -24,9 +24,12 @@ extension DialDay {
                             length: moment.length, kind: moment.kind)
         }
         let bar = bars[DialMath.bar(of: minute)]
-        if bar.asleep, let bed, let asleep = asleepMinutes {
-            let aim: Double = Double(bed) + Double(asleep) / 2
-            return DialStop(minute: bed, aim: aim, name: DialWords.name(.sleep, self), length: asleep, kind: .sleep)
+        if bar.asleep, bar.state == .ahead, let night {
+            return DialStop(minute: night.bed, aim: Double(night.bed), name: LifeDayNames.bed, length: night.gap.tonight)
+        }
+        if bar.asleep, let from = asleepFrom, let asleep = asleepMinutes {
+            let aim: Double = Double(from) + Double(asleep) / 2
+            return DialStop(minute: from, aim: aim, name: DialWords.name(.sleep, self), length: asleep, kind: .sleep)
         }
         if bar.working, let workStart, let workEnd {
             let shift = DialClock.span(from: workStart, to: workEnd)

@@ -1107,7 +1107,7 @@ struct SupabaseBackend: FunctionAlpsBackend {
             PG.eq("patient_id", patientId), PG.neq("status", "cancelled"), PG.order("created_at"),
         ])
         let completions: [HabitCompletionRow] = try await rest.select("habit_completions", query: [
-            PG.select("id,habit_id,completion_date"), PG.eq("patient_id", patientId),
+            PG.select("id,habit_id,completion_date,completed_at"), PG.eq("patient_id", patientId),
             PG.gte("completion_date", since), PG.lte("completion_date", day),
         ])
         // Patient-renderable columns only: `gate_criteria` is clinician prose and is never selected.

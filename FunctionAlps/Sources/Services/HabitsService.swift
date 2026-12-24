@@ -72,15 +72,16 @@ final class HabitsService {
     func toggle(_ action: HabitAction) async {
         guard case .loaded(let plan) = phase, let request else { return }
         if let completionId = action.completionId {
+            let kept = plan.completions.first { $0.id == completionId }
             remove(completionId: completionId)
             do {
                 try await backend.deleteHabitCompletion(id: completionId)
             } catch {
-                append(HabitCompletionRow(id: completionId, habitId: action.id, completionDate: plan.day))
+                append(kept ?? HabitCompletionRow(id: completionId, habitId: action.id, completionDate: plan.day))
                 report(error, context: "habits.undo")
             }
         } else {
-            let pending = HabitCompletionRow(id: "pending:\(UUID().uuidString)", habitId: action.id, completionDate: plan.day)
+            let pending = HabitCompletionRow(id: "pending:\(UUID().uuidString)", habitId: action.id, completionDate: plan.day, completedAt: now())
             append(pending)
             do {
                 let id = try await backend.completeHabit(patientId: request.patientId, habitId: action.id, day: plan.day, at: now())
@@ -236,7 +237,7 @@ final class HabitsService {
     private func replace(pendingId: String, with id: String) {
         mutate { rows in
             if let i = rows.firstIndex(where: { $0.id == pendingId }) {
-                rows[i] = HabitCompletionRow(id: id, habitId: rows[i].habitId, completionDate: rows[i].completionDate)
+                rows[i] = HabitCompletionRow(id: id, habitId: rows[i].habitId, completionDate: rows[i].completionDate, completedAt: rows[i].completedAt)
             }
         }
     }

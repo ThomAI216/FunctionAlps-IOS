@@ -202,7 +202,15 @@ struct HabitCompletionRow: Decodable, Sendable, Equatable {
     let id: String
     let habitId: String
     let completionDate: String
+    /// When it was ticked. Nil from a read that does not ask for it.
+    var completedAt: Date? = nil
     var day: String { String(completionDate.prefix(10)) }
+
+    /// Minutes after midnight, for a tick given on its own day.
+    func minute(calendar: Calendar = .current) -> Int? {
+        guard let completedAt, ISO8601.dayString(completedAt, calendar: calendar) == day else { return nil }
+        return DrinkLogic.minute(of: completedAt, calendar: calendar)
+    }
 }
 
 /// The active `care_plans` header — patient-renderable columns only.
