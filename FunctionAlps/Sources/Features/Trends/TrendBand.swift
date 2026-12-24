@@ -8,7 +8,7 @@ struct TrendBand: View {
     let kind: SignalKind?
     let window: TrendWindow
     let onWindow: (TrendWindow) -> Void
-    /// Opened under its card: in the signal's own colours, with the average of the chosen days at the right. Otherwise the tide lies behind.
+    /// Opened under its card: with the average of the chosen days at the right. Otherwise the tide lies behind.
     var opened = false
 
     @Environment(\.groundInk) private var ground
@@ -29,6 +29,7 @@ struct TrendBand: View {
                 average
             }
         }
+        .groundShade()
         .padding(.horizontal, 26)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
@@ -47,7 +48,7 @@ struct TrendBand: View {
     }
 
     private var curve: some View {
-        TrendLineChart(line: line, kind: kind, height: TrendsTop.curve, top: 30, dated: false, toned: opened)
+        TrendLineChart(line: line, kind: kind, height: TrendsTop.curve, top: 30, dated: false)
             .background(alignment: .top) { if !opened { tide } }
             .allowsHitTesting(false)
             .overlay { spoken }
@@ -66,12 +67,14 @@ struct TrendBand: View {
     }
 }
 
-/// Behind what is opened straight on Trends' ground: the page's own navy, over the whole width and soft above and below, so it has no edge
-/// and is no card. Without it small words and a red day would be lost where the ground is at its lightest.
+/// Behind what is opened straight on Trends' ground: a breath of the page's own navy, over the whole width, that comes and goes so slowly
+/// that no shape shows. What is opened floats (owner, 2026-12-24): it is as faint as small words allow where the ground is at its lightest.
 struct TrendDusk: View {
-    nonisolated static let share: Double = 0.67
+    nonisolated static let share: Double = 0.33
     /// How far it takes to come and to go, above and below what stands on it.
-    nonisolated static let soft: CGFloat = 44
+    nonisolated static let soft: CGFloat = 110
+    /// The dark close around a coloured line, before it is blurred.
+    nonisolated static let halo: Double = 0.6
 
     var body: some View {
         VStack(spacing: 0) {
@@ -86,8 +89,8 @@ struct TrendDusk: View {
 
     private static func tone(_ part: Double) -> Color { Color(hex: LivingPage.trends.deepTone, opacity: share * part) }
 
-    private static let stops: [Gradient.Stop] = (0...6).map { step in
-        let t: Double = Double(step) / 6
+    private static let stops: [Gradient.Stop] = (0...10).map { step in
+        let t: Double = Double(step) / 10
         return Gradient.Stop(color: tone(LivingMath.smooth(0, 1, t)), location: CGFloat(t))
     }
 }

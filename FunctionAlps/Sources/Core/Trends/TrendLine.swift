@@ -118,7 +118,7 @@ struct TrendLine: Sendable, Equatable {
 }
 
 extension TrendLine {
-    /// The lightest ground a coloured line stands on in Trends: at the ring's foot, and through the dusk behind an opened signal.
+    /// The lightest ground a coloured line stands on in Trends: at the ring's foot, and in the dark close around the line.
     static let navy = SignalRGB(hex: 0x26457A)
 
     /// The colour of a day: how good it was, in its card's own tones, by the scale the cards and the ring take theirs from

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The curve of the approved mockup (2026-12-22): one soft line that takes each day's own colour, its average as dots behind it,
 /// today's figure over the last day. Seven days carry all their figures. A day not logged leaves the line faint.
-/// On a page's own ground the line is white over a soft light, and only the figures' dots keep the day's colour; `toned`, all of it is in
-/// the signal's colours: the line, the light under it and the days, each as good as its day was, without a rim.
+/// On a page's own ground the functional score is white over a soft light. A signal there is all in its own colours: the line, the light
+/// under it and the days, each as good as its day was, without a rim (owner, 2026-12-24).
 struct TrendLineChart: View {
     let line: TrendLine
     /// Whose colours; nil = the functional score's green.
@@ -13,8 +13,6 @@ struct TrendLineChart: View {
     var top: CGFloat = 34
     /// The days written under the curve.
     var dated = true
-    /// Only on a page's own ground.
-    var toned = false
 
     @Environment(\.groundInk) private var ground
 
@@ -28,7 +26,7 @@ struct TrendLineChart: View {
             ZStack(alignment: .topLeading) {
                 drawing(points)
                 ForEach(marked, id: \.self) { i in
-                    if let point = points[i], let value = line.values[i] { mark(value, at: point, last: i == line.last, tint: dot(i)) }
+                    if let point = points[i], let value = line.values[i] { mark(value, at: point, last: i == line.last, tint: tint(i)) }
                 }
                 ForEach(ticks, id: \.self) { i in
                     tick(i).position(x: x(i, width: geo.size.width), y: height - 10)
@@ -63,16 +61,15 @@ struct TrendLineChart: View {
         return n < 28 ? Array(line.days.indices) : line.days.indices.filter { (n - 1 - $0) % 7 == 0 }
     }
 
-    /// A day's own tone, where the whole curve is in them.
-    private func own(_ i: Int) -> Color? {
-        guard toned, ground.onDark, let kind, let score = line.scores[i] else { return nil }
+    /// A signal on a page's own ground.
+    private var toned: Bool { ground.onDark && kind != nil }
+
+    /// A day's colour, for the line and for its dot; the functional score has one, white on a ground.
+    private func tint(_ i: Int) -> Color {
+        guard ground.onDark else { return Self.tint(kind, score: line.scores[i]) }
+        guard let kind, let score = line.scores[i] else { return Color.white }
         return Color(TrendLine.tone(kind, score: score))
     }
-
-    private func tint(_ i: Int) -> Color { own(i) ?? (ground.onDark ? Color.white : Self.tint(kind, score: line.scores[i])) }
-
-    /// The dot of a day with its figure; the functional score has one colour, white on a ground.
-    private func dot(_ i: Int) -> Color { own(i) ?? (ground.onDark && kind == nil ? Color.white : Self.tint(kind, score: line.scores[i])) }
 
     static func tint(_ kind: SignalKind?, score: Double?) -> Color {
         guard let kind, let score else { return HomeTheme.day.green }
@@ -94,7 +91,7 @@ struct TrendLineChart: View {
         let onDark = ground.onDark
         // With one figure alone, every other day keeps a small dot.
         let days: [TonedDay] = onDark && marked.count < 2 ? points.indices.compactMap { i in points[i].map { TonedDay(at: $0, color: tint(i)) } } : []
-        let toned = self.toned && onDark
+        let toned = self.toned
         return Canvas { context, size in
             let left = CGPoint(x: inset, y: 0), right = CGPoint(x: size.width - inset, y: 0)
             let shading = GraphicsContext.Shading.linearGradient(Gradient(stops: stops), startPoint: left, endPoint: right)
@@ -112,6 +109,7 @@ struct TrendLineChart: View {
             }
             var curve = Path()
             for run in runs { curve.addPath(TrendCurveShape.path(run)) }
+            if toned { Self.shade(curve, in: context) }
             if toned { Self.glow(under: runs, floor: floor, shading: shading, width: size.width, in: context) }
             else if onDark { Self.light(under: runs, floor: floor, in: &context) }
             context.drawLayer { layer in
@@ -126,6 +124,16 @@ struct TrendLineChart: View {
             }
             context.stroke(curve, with: shading, style: StrokeStyle(lineWidth: onDark ? 2.4 : 3, lineCap: .round, lineJoin: .round))
             for day in days { context.fill(Path(ellipseIn: CGRect(x: day.at.x - 2.2, y: day.at.y - 2.2, width: 4.4, height: 4.4)), with: .color(day.color)) }
+        }
+    }
+
+    /// A coloured line has a little of the page's dark close around it, as small words have (`groundShade`): it stands out on light places
+    /// of the ground, and no shape shows.
+    private static func shade(_ curve: Path, in context: GraphicsContext) {
+        context.drawLayer { layer in
+            layer.opacity = TrendDusk.halo
+            layer.addFilter(.blur(radius: 5))
+            layer.stroke(curve, with: .color(Color(hex: LivingPage.trends.deepTone)), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
         }
     }
 
@@ -166,7 +174,7 @@ struct TrendLineChart: View {
     }
 
     private func mark(_ value: Double, at point: CGPoint, last: Bool, tint: Color) -> some View {
-        let bare = toned && ground.onDark
+        let bare = toned
         let size: CGFloat = bare ? (last ? 11 : 7) : (last ? 14 : 9)
         return ZStack {
             if !bare {

@@ -108,6 +108,7 @@ struct TrendsSignalsBlock: View {
             ForEach(lines, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
         }
         .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(ground.muted)
+        .groundShade()
         .accessibilityElement(children: .combine)
     }
 
@@ -117,5 +118,6 @@ struct TrendsSignalsBlock: View {
             TrendTextLink(title: String(localized: "trends.detail.byDay", defaultValue: "Day by day"), thin: true) { onDays(signal) }
             if let key = SignalAboutKey(rawValue: signal.rawValue), let learn = onLearn(key) { TrendTextLink(title: key.linkTitle, thin: true, action: learn) }
         }
+        .groundShade()
     }
 }
