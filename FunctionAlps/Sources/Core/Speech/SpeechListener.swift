@@ -157,7 +157,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         request.endAudio()
         let once = FirstAnswer()
         return await withCheckedContinuation { answer in
-            nonisolated(unsafe) let task = recognizer.recognitionTask(with: request) { result, error in
+            let task = recognizer.recognitionTask(with: request) { result, error in
                 if let result, result.isFinal {
                     let segments = result.bestTranscription.segments
                     let sure: Double? = segments.isEmpty ? nil : segments.map { Double($0.confidence) }.reduce(0, +) / Double(segments.count)
@@ -167,9 +167,11 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
                     answer.resume(returning: nil)
                 }
             }
+            // The task is held by the lock's keeper: handed to another task directly, the compiler sees a race.
+            once.hold(task)
             Task {
                 try? await Task.sleep(for: .seconds(4))
-                if once.take() { task.cancel(); answer.resume(returning: nil) }
+                if once.take() { once.cancel(); answer.resume(returning: nil) }
             }
         }
     }
@@ -231,5 +233,8 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
 private final class FirstAnswer: @unchecked Sendable {
     private let lock = NSLock()
     private var taken = false
+    private var task: SFSpeechRecognitionTask?
     func take() -> Bool { lock.withLock { defer { taken = true }; return !taken } }
+    func hold(_ task: SFSpeechRecognitionTask) { lock.withLock { self.task = task } }
+    func cancel() { lock.withLock { task }?.cancel() }
 }
