@@ -6,7 +6,7 @@ import Foundation
 struct NutrientSkeleton: Sendable, Equatable {
     struct Atom: Sendable, Equatable {
         let point: CGPoint
-        /// "C", "N", "O", "S", "H"; "*" where the chain goes on.
+        /// "C", "N", "O", "S", "P", "Co", "H"; "*" where the chain goes on.
         let element: String
         /// Written for every atom but carbon, whose hydrogens follow from its bonds.
         let hydrogens: Int?
@@ -15,11 +15,20 @@ struct NutrientSkeleton: Sendable, Equatable {
     }
 
     struct Bond: Sendable, Equatable {
-        enum Kind: Character, Sendable { case single = "-", double = ":", doubleRight = "=", doubleLeft = "~", wedge = "w", hash = "h" }
+        /// `dative`: a pair of electrons one atom lends to a metal, as four of B12's nitrogens do to its cobalt.
+        enum Kind: Character, Sendable { case single = "-", double = ":", doubleRight = "=", doubleLeft = "~", wedge = "w", hash = "h", triple = "#", dative = ">" }
         let from: Int
         let to: Int
         let kind: Kind
-        var order: Int { kind == .double || kind == .doubleLeft || kind == .doubleRight ? 2 : 1 }
+        /// What it takes of an atom's bonds; the pair lent to a metal takes nothing.
+        var order: Int {
+            switch kind {
+            case .single, .wedge, .hash: 1
+            case .double, .doubleLeft, .doubleRight: 2
+            case .triple: 3
+            case .dative: 0
+            }
+        }
     }
 
     /// A letter, or the small hydrogens and charge beside it.
@@ -73,7 +82,8 @@ struct NutrientSkeleton: Sendable, Equatable {
                      to: CGPoint(x: end.to.x + across.x * side - along.x * cutTo, y: end.to.y + across.y * side - along.y * cutTo))
             }
             switch bond.kind {
-            case .single, .wedge: return [line(0)]
+            case .single, .wedge, .dative: return [line(0)]
+            case .triple: return [line(0), line(-14), line(14)]
             case .double: return [line(-8), line(8)]
             case .doubleRight: return [line(0), line(17, end.freeFrom ? 14 : 0, end.freeTo ? 14 : 0)]
             case .doubleLeft: return [line(0), line(-17, end.freeFrom ? 14 : 0, end.freeTo ? 14 : 0)]
@@ -113,9 +123,10 @@ struct NutrientSkeleton: Sendable, Equatable {
         let bits = text.split(separator: ",")
         guard bits.count >= 2, let x = Double(bits[0]), let y = Double(bits[1]) else { return nil }
         let point = CGPoint(x: x, y: y)
-        guard bits.count == 3, let letter = bits[2].first else { return Atom(point: point, element: "C", hydrogens: nil, charge: 0) }
+        guard bits.count == 3 else { return Atom(point: point, element: "C", hydrogens: nil, charge: 0) }
         let charge = bits[2].hasSuffix("+") ? 1 : bits[2].hasSuffix("-") ? -1 : 0
-        return Atom(point: point, element: String(letter), hydrogens: bits[2].dropFirst().first?.wholeNumberValue ?? 0, charge: charge)
+        let element = bits[2] == "*" ? "*" : String(bits[2].prefix { $0.isLetter })
+        return Atom(point: point, element: element, hydrogens: bits[2].first { $0.isNumber }?.wholeNumberValue ?? 0, charge: charge)
     }
 
     private static func bond(_ text: Substring) -> Bond? {
@@ -167,7 +178,8 @@ extension NutrientSkeleton {
         for (index, atom) in atoms.enumerated() where atom.element != "*" {
             let used = bonds.filter { $0.from == index || $0.to == index }.reduce(0) { $0 + $1.order }
             let hydrogens = atom.hydrogens ?? 4 - used
-            guard hydrogens >= 0, let full = Self.bondsOf(atom), used + hydrogens == full else { return nil }
+            // A metal has no fixed number of bonds.
+            guard hydrogens >= 0, atom.element == "Co" || used + hydrogens == Self.bondsOf(atom) else { return nil }
             counts[atom.element, default: 0] += 1
             if hydrogens > 0 { counts["H", default: 0] += hydrogens }
         }
@@ -180,6 +192,7 @@ extension NutrientSkeleton {
         case "N": 3 + atom.charge
         case "O": 2 + atom.charge
         case "S": 2
+        case "P": 5
         case "H": 1
         default: nil
         }
@@ -191,7 +204,7 @@ extension NutrientSkeleton {
         var element = "", number = ""
         func close() { if !element.isEmpty { counts[element, default: 0] += Int(number) ?? 1 } }
         for letter in formula {
-            if letter.isNumber { number.append(letter) } else if letter.isUppercase { close(); element = String(letter); number = "" }
+            if letter.isNumber { number.append(letter) } else if letter.isLowercase { element.append(letter) } else if letter.isUppercase { close(); element = String(letter); number = "" }
         }
         close()
         return counts

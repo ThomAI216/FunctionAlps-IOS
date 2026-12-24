@@ -1,0 +1,97 @@
+key	name	formula	source	smiles
+ala_g	alpha-linolenic acid	C18H30O2	PubChem CID 5280934	CC/C=C\C/C=C\C/C=C\CCCCCCCC(=O)O
+alanine_g	L-alanine	C3H7NO2	PubChem CID 5950	C[C@@H](C(=O)O)N
+alcohol_g	ethanol	C2H6O	PubChem CID 702	CCO
+alpha_carotene_mcg	alpha-carotene	C40H56	PubChem CID 6419725	CC1=C(C(CCC1)(C)C)/C=C/C(=C/C=C/C(=C/C=C/C=C(\C)/C=C/C=C(\C)/C=C/[C@H]2C(=CCCC2(C)C)C)/C)/C
+ara_g	arachidonic acid	C20H32O2	PubChem CID 444899	CCCCC/C=C\C/C=C\C/C=C\C/C=C\CCCC(=O)O
+arginine_g	L-arginine	C6H14N4O2	CHEBI:16467	N=C(N)NCCC[C@H](N)C(=O)O
+aspartic_acid_g	L-aspartic acid	C4H7NO4	PubChem CID 5960	C([C@@H](C(=O)O)N)C(=O)O
+b12_mcg	cyanocobalamin	C63H88CoN14O14P	CHEBI:17439	CC1=C2[N]3[Co+]456([C]#N)<-[N]7=C1[C@@H](CCC(N)=O)C(C)(C)C7=CC1=[N]->4C(=C(C)C4=[N]->5[C@@](C)([C@H]3[C@H](CC(N)=O)[C@@]2(C)CCC(=O)NC[C@@H](C)OP(=O)([O-])O[C@H]2[C@@H](O)[C@@H](n3c[n]->6c5cc(C)c(C)cc53)O[C@@H]2CO)[C@@](C)(CC(N)=O)[C@@H]4CCC(N)=O)[C@@](C)(CC(N)=O)[C@@H]1CCC(N)=O
+b6_mg	pyridoxine	C8H11NO3	PubChem CID 1054	CC1=NC=C(C(=C1O)CO)CO
+beta_carotene_mcg	beta-carotene	C40H56	PubChem CID 5280489	CC1=C(C(CCC1)(C)C)/C=C/C(=C/C=C/C(=C/C=C/C=C(/C=C/C=C(/C=C/C2=C(CCCC2(C)C)C)\C)\C)/C)/C
+beta_cryptoxanthin_mcg	beta-cryptoxanthin	C40H56O	PubChem CID 5281235	CC1=C(C(CCC1)(C)C)/C=C/C(=C/C=C/C(=C/C=C/C=C(\C)/C=C/C=C(\C)/C=C/C2=C(C[C@H](CC2(C)C)O)C)/C)/C
+betaine_mg	betaine	C5H11NO2	PubChem CID 247	C[N+](C)(C)CC(=O)[O-]
+biotin_mcg	biotin	C10H16N2O3S	PubChem CID 171548	C1[C@H]2[C@@H]([C@@H](S1)CCCCC(=O)O)NC(=O)N2
+caffeine_mg	caffeine	C8H10N4O2	PubChem CID 2519	CN1C=NC2=C1C(=O)N(C(=O)N2C)C
+cellulose	cellulose, two units	C12H20O11	CHEBI:36217 (beta-cellobiose), both ends open	OC[C@H]1O[C@@H](O[C@H]2[C@H](O)[C@@H](O)[C@H](O*)O[C@@H]2CO)[C@H](O)[C@@H](O)[C@@H]1O*
+cholesterol_mg	cholesterol	C27H46O	PubChem CID 5997	C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C
+choline_mg	choline	C5H14NO+	PubChem CID 305	C[N+](C)(C)CCO
+citric_acid	citric acid	C6H8O7	PubChem CID 311	C(C(=O)O)C(CC(=O)O)(C(=O)O)O
+cystine_g	L-cystine	C6H12N2O4S2	PubChem CID 67678	C([C@@H](C(=O)O)N)SSC[C@@H](C(=O)O)N
+dgla_g	dihomo-gamma-linolenic acid	C20H34O2	PubChem CID 5280581	CCCCC/C=C\C/C=C\C/C=C\CCCCCCC(=O)O
+dha_g	docosahexaenoic acid	C22H32O2	CHEBI:28125	CC/C=C\C/C=C\C/C=C\C/C=C\C/C=C\C/C=C\CCC(=O)O
+dihydro_k1_mcg	dihydrophylloquinone	C31H48O2	PubChem CID 152059	CC1=C(C(=O)C2=CC=CC=C2C1=O)CCC(C)CCCC(C)CCCC(C)CCCC(C)C
+dpa_g	7,10,13,16,19-docosapentaenoic acid	C22H34O2	CHEBI:53488	CC/C=C\C/C=C\C/C=C\C/C=C\C/C=C\CCCCCC(=O)O
+elaidic_acid	elaidic acid	C18H34O2	PubChem CID 637517	CCCCCCCC/C=C/CCCCCCCC(=O)O
+epa_g	eicosapentaenoic acid	C20H30O2	CHEBI:28364	CC/C=C\C/C=C\C/C=C\C/C=C\C/C=C\CCCC(=O)O
+folic_acid_mcg	folic acid	C19H19N7O6	PubChem CID 135398658	C1=CC(=CC=C1C(=O)N[C@@H](CCC(=O)O)C(=O)O)NCC2=CN=C3C(=N2)C(=O)NC(=N3)N
+fructose_g	beta-D-fructofuranose	C6H12O6	CHEBI:28645	OC[C@H]1O[C@](O)(CO)[C@@H](O)[C@@H]1O
+galactose_g	beta-D-galactopyranose	C6H12O6	PubChem CID 439353	C([C@@H]1[C@@H]([C@@H]([C@H]([C@@H](O1)O)O)O)O)O
+gla_g	gamma-linolenic acid	C18H30O2	PubChem CID 5280933	CCCCC/C=C\C/C=C\C/C=C\CCCCC(=O)O
+glucose_g	beta-D-glucopyranose	C6H12O6	PubChem CID 64689	C([C@@H]1[C@H]([C@@H]([C@H]([C@@H](O1)O)O)O)O)O
+glutamic_acid_g	L-glutamic acid	C5H9NO4	PubChem CID 33032	C(CC(=O)O)[C@@H](C(=O)O)N
+glutamine_g	L-glutamine	C5H10N2O3	PubChem CID 5961	C(CC(=O)N)[C@@H](C(=O)O)N
+glycine_g	glycine	C2H5NO2	PubChem CID 750	C(C(=O)O)N
+histidine_g	L-histidine	C6H9N3O2	PubChem CID 6274	C1=C(NC=N1)C[C@@H](C(=O)O)N
+hydroxyproline_g	trans-4-hydroxy-L-proline	C5H9NO3	PubChem CID 5810	C1[C@H](CN[C@@H]1C(=O)O)O
+isoleucine_g	L-isoleucine	C6H13NO2	CHEBI:17191	CC[C@H](C)[C@H](N)C(=O)O
+la_g	linoleic acid	C18H32O2	PubChem CID 5280450	CCCCC/C=C\C/C=C\CCCCCCCC(=O)O
+lactose_g	beta-lactose	C12H22O11	PubChem CID 6134	C([C@@H]1[C@@H]([C@@H]([C@H]([C@@H](O1)O[C@@H]2[C@H](O[C@H]([C@@H]([C@H]2O)O)O)CO)O)O)O)O
+leucine_g	L-leucine	C6H13NO2	PubChem CID 6106	CC(C)C[C@@H](C(=O)O)N
+lutein_mcg	lutein	C40H56O2	PubChem CID 5281243	CC1=C(C(C[C@@H](C1)O)(C)C)/C=C/C(=C/C=C/C(=C/C=C/C=C(\C)/C=C/C=C(\C)/C=C/[C@H]2C(=C[C@@H](CC2(C)C)O)C)/C)/C
+lycopene_mcg	lycopene	C40H56	PubChem CID 446925	CC(=CCC/C(=C/C=C/C(=C/C=C/C(=C/C=C/C=C(/C=C/C=C(/C=C/C=C(/CCC=C(C)C)\C)\C)\C)/C)/C)/C)C
+lysine_g	L-lysine	C6H14N2O2	PubChem CID 5962	C(CCN)C[C@@H](C(=O)O)N
+maltose_g	beta-maltose	C12H22O11	PubChem CID 6255	C([C@@H]1[C@H]([C@@H]([C@H]([C@H](O1)O[C@@H]2[C@H](O[C@H]([C@@H]([C@H]2O)O)O)CO)O)O)O)O
+methionine_g	L-methionine	C5H11NO2S	PubChem CID 6137	CSCC[C@@H](C(=O)O)N
+mufa_16_1_g	palmitoleic acid	C16H30O2	PubChem CID 445638	CCCCCC/C=C\CCCCCCCC(=O)O
+mufa_18_1_g	oleic acid	C18H34O2	CHEBI:16196	CCCCCCCC/C=C\CCCCCCCC(=O)O
+mufa_20_1_g	cis-11-eicosenoic acid	C20H38O2	PubChem CID 5282768	CCCCCCCC/C=C\CCCCCCCCCC(=O)O
+mufa_22_1_g	erucic acid	C22H42O2	PubChem CID 5281116	CCCCCCCC/C=C\CCCCCCCCCCCC(=O)O
+niacin_mg	nicotinic acid	C6H5NO2	PubChem CID 938	C1=CC(=CN=C1)C(=O)O
+pantothenic_mg	D-pantothenic acid	C9H17NO5	PubChem CID 6613	CC(C)(CO)[C@H](C(=O)NCCC(=O)O)O
+pectin	pectin, two galacturonic units	C12H16O13	CHEBI:40583, both ends open	O=C(O)[C@H]1O[C@H](O[C@@H]2[C@H](O)[C@@H](O)[C@@H](O*)O[C@@H]2C(=O)O)[C@H](O)[C@@H](O)[C@H]1O*
+phenylalanine_g	L-phenylalanine	C9H11NO2	CHEBI:17295	N[C@@H](Cc1ccccc1)C(=O)O
+proline_g	L-proline	C5H9NO2	PubChem CID 145742	C1C[C@H](NC1)C(=O)O
+retinol_mcg	retinol	C20H30O	PubChem CID 445354	CC1=C(C(CCC1)(C)C)/C=C/C(=C/C=C/C(=C/CO)/C)/C
+riboflavin_mg	riboflavin	C17H20N4O6	PubChem CID 493570	CC1=CC2=C(C=C1C)N(C3=NC(=O)NC(=O)C3=N2)C[C@@H]([C@@H]([C@@H](CO)O)O)O
+rumenic_acid	rumenic acid	C18H32O2	PubChem CID 5280644	CCCCCC/C=C/C=C\CCCCCCCC(=O)O
+sda_g	stearidonic acid	C18H28O2	PubChem CID 5312508	CC/C=C\C/C=C\C/C=C\C/C=C\CCCCC(=O)O
+serine_g	L-serine	C3H7NO3	PubChem CID 5951	C([C@@H](C(=O)O)N)O
+sfa_10_0_g	decanoic acid	C10H20O2	CHEBI:30813	CCCCCCCCCC(=O)O
+sfa_12_0_g	lauric acid	C12H24O2	PubChem CID 3893	CCCCCCCCCCCC(=O)O
+sfa_14_0_g	myristic acid	C14H28O2	PubChem CID 11005	CCCCCCCCCCCCCC(=O)O
+sfa_15_0_g	pentadecanoic acid	C15H30O2	PubChem CID 13849	CCCCCCCCCCCCCCC(=O)O
+sfa_16_0_g	palmitic acid	C16H32O2	PubChem CID 985	CCCCCCCCCCCCCCCC(=O)O
+sfa_17_0_g	heptadecanoic acid	C17H34O2	CHEBI:32365	CCCCCCCCCCCCCCCCC(=O)O
+sfa_18_0_g	stearic acid	C18H36O2	CHEBI:28842	CCCCCCCCCCCCCCCCCC(=O)O
+sfa_20_0_g	arachidic acid	C20H40O2	CHEBI:28822	CCCCCCCCCCCCCCCCCCCC(=O)O
+sfa_22_0_g	behenic acid	C22H44O2	CHEBI:28941	CCCCCCCCCCCCCCCCCCCCCC(=O)O
+sfa_24_0_g	lignoceric acid	C24H48O2	CHEBI:28866	CCCCCCCCCCCCCCCCCCCCCCCC(=O)O
+sfa_4_0_g	butyric acid	C4H8O2	CHEBI:30772	CCCC(=O)O
+sfa_6_0_g	hexanoic acid	C6H12O2	CHEBI:30776	CCCCCC(=O)O
+sfa_8_0_g	octanoic acid	C8H16O2	CHEBI:28837	CCCCCCCC(=O)O
+sitosterol	beta-sitosterol	C29H50O	CHEBI:27693	[H][C@@]12CC=C3C[C@@H](O)CC[C@]3(C)[C@@]1([H])CC[C@@]1(C)[C@@]2([H])CC[C@]1([H])[C@H](C)CC[C@@H](CC)C(C)C
+sorbitol	sorbitol	C6H14O6	CHEBI:17924	OC[C@@H](O)[C@@H](O)[C@H](O)[C@@H](O)CO
+starch_g	starch (amylose), two units	C12H20O11	CHEBI:18167 (alpha-maltose), both ends open	OC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@@H](O)[C@@H](O*)O[C@@H]2CO)[C@H](O)[C@@H](O)[C@@H]1O*
+sucrose_g	sucrose	C12H22O11	CHEBI:17992	OC[C@H]1O[C@@](CO)(O[C@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2O)[C@@H](O)[C@@H]1O
+theobromine_mg	theobromine	C7H8N4O2	CHEBI:28946	Cn1cnc2c1c(=O)[nH]c(=O)n2C
+thiamin_mg	thiamine(1+)	C12H17N4OS+	CHEBI:18385	Cc1ncc(C[n+]2csc(CCO)c2C)c(N)n1
+threonine_g	L-threonine	C4H9NO3	CHEBI:16857	C[C@@H](O)[C@H](N)C(=O)O
+tocopherol_beta_mg	beta-tocopherol	C28H48O2	CHEBI:47771	Cc1cc(O)c(C)c2c1O[C@](C)(CCC[C@H](C)CCC[C@H](C)CCCC(C)C)CC2
+tocopherol_delta_mg	delta-tocopherol	C27H46O2	CHEBI:47772	Cc1cc(O)cc2c1O[C@](C)(CCC[C@H](C)CCC[C@H](C)CCCC(C)C)CC2
+tocopherol_gamma_mg	gamma-tocopherol	C28H48O2	CHEBI:18185	Cc1c(O)cc2c(c1C)O[C@](C)(CCC[C@H](C)CCC[C@H](C)CCCC(C)C)CC2
+tocotrienol_alpha_mg	alpha-tocotrienol	C29H44O2	CHEBI:33270	CC(C)=CCC/C(C)=C/CC/C(C)=C/CC[C@]1(C)CCc2c(C)c(O)c(C)c(C)c2O1
+tocotrienol_beta_mg	beta-tocotrienol	C28H42O2	CHEBI:33275	CC(C)=CCC/C(C)=C/CC/C(C)=C/CC[C@]1(C)CCc2c(C)c(O)cc(C)c2O1
+tocotrienol_delta_mg	delta-tocotrienol	C27H40O2	CHEBI:33276	CC(C)=CCC/C(C)=C/CC/C(C)=C/CC[C@]1(C)CCc2cc(O)cc(C)c2O1
+tocotrienol_gamma_mg	gamma-tocotrienol	C28H42O2	CHEBI:33277	CC(C)=CCC/C(C)=C/CC/C(C)=C/CC[C@]1(C)CCc2cc(O)c(C)c(C)c2O1
+tryptophan_g	L-tryptophan	C11H12N2O2	CHEBI:16828	N[C@@H](Cc1c[nH]c2ccccc12)C(=O)O
+tyrosine_g	L-tyrosine	C9H11NO3	CHEBI:17895	N[C@@H](Cc1ccc(O)cc1)C(=O)O
+valine_g	L-valine	C5H11NO2	CHEBI:16414	CC(C)[C@H](N)C(=O)O
+vitamin_c_mg	ascorbic acid	C6H8O6	CHEBI:29073	[H][C@]1([C@@H](O)CO)OC(=O)C(O)=C1O
+vitamin_d2_mcg	ergocalciferol	C28H44O	CHEBI:28934	[H][C@@]12CC[C@]([H])([C@H](C)/C=C/[C@H](C)C(C)C)[C@@]1(C)CCC/C2=C\C=C1\C[C@@H](O)CCC1=C
+vitamin_d3_mcg	cholecalciferol	C27H44O	CHEBI:28940	[H][C@@]12CC[C@]([H])([C@H](C)CCCC(C)C)[C@@]1(C)CCC/C2=C\C=C1\C[C@@H](O)CCC1=C
+vitamin_e_mg	RRR-alpha-tocopherol	C29H50O2	CHEBI:18145	Cc1c(C)c2c(c(C)c1O)CC[C@@](C)(CCC[C@H](C)CCC[C@H](C)CCCC(C)C)O2
+vitamin_k2_mcg	menatetrenone	C31H40O2	CHEBI:78277	CC(C)=CCC/C(C)=C/CC/C(C)=C/CC/C(C)=C/CC1=C(C)C(=O)c2ccccc2C1=O
+vitamin_k_mcg	phylloquinone	C31H46O2	CHEBI:18067	CC1=C(C/C=C(\C)CCC[C@H](C)CCC[C@H](C)CCCC(C)C)C(=O)c2ccccc2C1=O
+water_g	water	H2O	CHEBI:15377	[H]O[H]
+zeaxanthin_mcg	zeaxanthin	C40H56O2	CHEBI:27547	CC1=C(/C=C/C(C)=C/C=C/C(C)=C/C=C/C=C(C)/C=C/C=C(C)/C=C/C2=C(C)C[C@@H](O)CC2(C)C)C(C)(C)C[C@H](O)C1

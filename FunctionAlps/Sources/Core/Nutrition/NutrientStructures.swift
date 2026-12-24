@@ -1,22 +1,17 @@
 import CoreGraphics
 import Foundation
 
-/// What the app draws for one nutrient. A nutrient is drawn as what it really is: a molecule has its structure, a mineral
-/// has its element, and a number that stands for several molecules at once (a sum, an average, a ratio) gets a mark that
-/// says so. Nothing here is invented: a nutrient we cannot draw honestly keeps the `notDrawn` mark.
+/// What the app draws for one nutrient. A nutrient is drawn as what it really is: a molecule has its structure, a mineral has its
+/// element with its electron shells, and only a number that is no substance at all (energy, a ratio, a whole macro) gets a mark.
 enum NutrientDrawing: Sendable, Equatable {
-    /// A structure in `Resources/Media/molecules.json`, under this name.
-    case molecule(String)
-    /// A structure drawn for this app, in `NutrientSkeletonData`.
     case skeleton(NutrientSkeleton)
-    /// An element: its symbol and its atomic number.
-    case element(symbol: String, number: Int)
+    case element(NutrientElement)
     case mark(NutrientMark)
 }
 
 /// The honest marks, for numbers that are not one molecule.
 enum NutrientMark: String, Sendable, Equatable, CaseIterable {
-    /// Several molecules added together, or a family of them: saturated fat, total sugars, phytosterols.
+    /// A whole macro: protein, fat, carbohydrate, ash.
     case family
     /// One number compared with another: omega-6 to omega-3.
     case ratio
@@ -26,54 +21,83 @@ enum NutrientMark: String, Sendable, Equatable, CaseIterable {
     case notDrawn
 }
 
-/// Which drawing belongs to which nutrient key. The keys are the database's own (`nb_nutrients.key`).
+/// An element of the periodic table and how its electrons stand around it, from the innermost shell out: the ground state of the free
+/// atom (NIST Atomic Spectra Database).
+struct NutrientElement: Sendable, Equatable {
+    let symbol: String
+    let number: Int
+    let shells: [Int]
+}
+
+/// Which drawing belongs to which nutrient key. The keys are the database's own (`nb_nutrients.key`); the catalogue's short ones
+/// ("vitamin_c", "epa") are understood too.
 enum NutrientStructures {
     static let skeletons: [String: NutrientSkeleton] = NutrientSkeletonData.rows.compactMapValues { NutrientSkeleton(row: $0) }
 
-    /// The nutrients already drawn in `molecules.json`, by the name the file uses. The totals of vitamins A and D and of folate are drawn
-    /// as their own pages draw them, by their main form.
-    static let bundled: [String: String] = [
-        "vitamin_a_mcg": "vitamin_a", "vitamin_a_re_mcg": "vitamin_a", "vitamin_d_mcg": "vitamin_d3", "vitamin_d3_mcg": "vitamin_d3",
-        "folate_mcg": "folate", "folate_dfe_mcg": "folate", "food_folate_mcg": "folate", "folic_acid_mcg": "folate",
-        "vitamin_c_mg": "vitamin_c", "b12_mcg": "vitamin_b12", "biotin_mcg": "biotin", "vitamin_e_mg": "vitamin_e",
-        "vitamin_k2_mcg": "vitamin_k2", "choline_mg": "choline",
+    /// A number that counts several molecules together, and the one of them that is drawn for it. The nutrient's page says which one it is.
+    static let standsFor: [String: String] = [
+        "vitamin_a_mcg": "retinol_mcg", "vitamin_a_re_mcg": "retinol_mcg", "vitamin_d_mcg": "vitamin_d3_mcg",
+        "folate_mcg": "folic_acid_mcg", "folate_dfe_mcg": "folic_acid_mcg", "food_folate_mcg": "folic_acid_mcg",
+        "saturated_fat_g": "sfa_16_0_g", "mufa_g": "mufa_18_1_g", "pufa_g": "la_g", "trans_fat_g": "elaidic_acid", "tfa_18_1_g": "elaidic_acid",
+        "cla_g": "rumenic_acid", "fa_18_3_g": "ala_g", "omega3_total_g": "epa_g", "omega6_total_g": "la_g", "epa_dha_mg": "epa_g", "epa_dha_dpa_mg": "epa_g",
+        "phytosterols_mg": "sitosterol", "sugar_g": "sucrose_g", "polyols_g": "sorbitol", "organic_acids_g": "citric_acid",
+        "fiber_g": "cellulose", "fiber_insoluble_g": "cellulose", "fiber_soluble_g": "pectin", "lutein_zeaxanthin_mcg": "lutein_mcg",
     ]
 
-    /// The minerals: an element has no molecule, it has a symbol and an atomic number.
-    static let elements: [String: (symbol: String, number: Int)] = [
-        "calcium_mg": ("Ca", 20), "iron_mg": ("Fe", 26), "magnesium_mg": ("Mg", 12),
-        "phosphorus_mg": ("P", 15), "potassium_mg": ("K", 19), "sodium_mg": ("Na", 11),
-        "zinc_mg": ("Zn", 30), "copper_mg": ("Cu", 29), "manganese_mg": ("Mn", 25),
-        "selenium_mcg": ("Se", 34), "iodine_mcg": ("I", 53), "chloride_mg": ("Cl", 17),
-        "molybdenum_mcg": ("Mo", 42), "fluoride_mcg": ("F", 9), "chromium_mcg": ("Cr", 24),
-        "sulfur_mg": ("S", 16), "boron_mcg": ("B", 5), "nickel_mcg": ("Ni", 28), "cobalt_mcg": ("Co", 27),
+    static let elements: [String: NutrientElement] = [
+        "boron_mcg": NutrientElement(symbol: "B", number: 5, shells: [2, 3]),
+        "fluoride_mcg": NutrientElement(symbol: "F", number: 9, shells: [2, 7]),
+        "sodium_mg": NutrientElement(symbol: "Na", number: 11, shells: [2, 8, 1]),
+        "magnesium_mg": NutrientElement(symbol: "Mg", number: 12, shells: [2, 8, 2]),
+        "phosphorus_mg": NutrientElement(symbol: "P", number: 15, shells: [2, 8, 5]),
+        "sulfur_mg": NutrientElement(symbol: "S", number: 16, shells: [2, 8, 6]),
+        "chloride_mg": NutrientElement(symbol: "Cl", number: 17, shells: [2, 8, 7]),
+        "potassium_mg": NutrientElement(symbol: "K", number: 19, shells: [2, 8, 8, 1]),
+        "calcium_mg": NutrientElement(symbol: "Ca", number: 20, shells: [2, 8, 8, 2]),
+        "chromium_mcg": NutrientElement(symbol: "Cr", number: 24, shells: [2, 8, 13, 1]),
+        "manganese_mg": NutrientElement(symbol: "Mn", number: 25, shells: [2, 8, 13, 2]),
+        "iron_mg": NutrientElement(symbol: "Fe", number: 26, shells: [2, 8, 14, 2]),
+        "cobalt_mcg": NutrientElement(symbol: "Co", number: 27, shells: [2, 8, 15, 2]),
+        "nickel_mcg": NutrientElement(symbol: "Ni", number: 28, shells: [2, 8, 16, 2]),
+        "copper_mg": NutrientElement(symbol: "Cu", number: 29, shells: [2, 8, 18, 1]),
+        "zinc_mg": NutrientElement(symbol: "Zn", number: 30, shells: [2, 8, 18, 2]),
+        "selenium_mcg": NutrientElement(symbol: "Se", number: 34, shells: [2, 8, 18, 6]),
+        "molybdenum_mcg": NutrientElement(symbol: "Mo", number: 42, shells: [2, 8, 18, 13, 1]),
+        "iodine_mcg": NutrientElement(symbol: "I", number: 53, shells: [2, 8, 18, 18, 7]),
     ]
 
-    /// Numbers that stand for more than one molecule, and the two ratios. Each says what it really is.
+    /// Numbers that are no substance: energy, two ratios, the whole macros.
     static let marks: [String: NutrientMark] = [
         "energy_kcal": .energy, "energy_kj": .energy,
         "omega6_omega3_ratio": .ratio, "ara_epa_ratio": .ratio,
         "protein_g": .family, "fat_g": .family, "carbs_g": .family, "ash_g": .family,
-        "saturated_fat_g": .family, "mufa_g": .family, "pufa_g": .family, "trans_fat_g": .family,
-        "phytosterols_mg": .family, "sugar_g": .family, "polyols_g": .family, "organic_acids_g": .family,
-        "fiber_g": .family, "fiber_soluble_g": .family, "fiber_insoluble_g": .family,
-        "omega3_total_g": .family, "omega6_total_g": .family, "epa_dha_mg": .family, "epa_dha_dpa_mg": .family,
-        // 18:3 undifferentiated is whichever 18:3 isomers the food table did not separate, so it is a family, not one acid.
-        // The same for the conjugated and the trans fats: several molecules counted together.
-        "lutein_zeaxanthin_mcg": .family, "fa_18_3_g": .family, "cla_g": .family, "tfa_18_1_g": .family,
     ]
 
+    /// The database's key for one of the catalogue's; EPA and DHA are counted in milligrams there and in grams here.
+    static func databaseKey(_ key: String) -> String {
+        switch key {
+        case "omega3", "omega3_g": return "omega3_total_g"
+        case "omega6_g": return "omega6_total_g"
+        case "epa", "epa_mg": return "epa_g"
+        case "dha", "dha_mg": return "dha_g"
+        default: return MicroCoverage.field(for: key)
+        }
+    }
+
+    /// The structure or element drawn for a nutrient: two nutrients with one drawing have the same.
+    static func drawnKey(_ key: String) -> String {
+        let own = databaseKey(key)
+        return standsFor[own] ?? own
+    }
+
     static func drawing(for key: String) -> NutrientDrawing {
-        if let element = elements[key] { return .element(symbol: element.symbol, number: element.number) }
-        if let mark = marks[key] { return .mark(mark) }
-        if let name = bundled[key] { return .molecule(name) }
-        if let skeleton = skeletons[key] { return .skeleton(skeleton) }
+        let own = drawnKey(key)
+        if let element = elements[own] { return .element(element) }
+        if let mark = marks[own] { return .mark(mark) }
+        if let skeleton = skeletons[own] { return .skeleton(skeleton) }
         return .mark(.notDrawn)
     }
 
-    /// True when the app has a real structure or element for this nutrient, drawn from what it is.
-    static func isDrawn(_ key: String) -> Bool {
-        if case .mark(let mark) = drawing(for: key) { return mark != .notDrawn }
-        return true
-    }
+    /// True when the app has the real structure or element of this nutrient, or an honest mark for what is no substance.
+    static func isDrawn(_ key: String) -> Bool { drawing(for: key) != .mark(.notDrawn) }
 }
