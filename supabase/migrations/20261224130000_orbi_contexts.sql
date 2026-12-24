@@ -1,6 +1,6 @@
 -- What Orbi knows of a member (owner, 2026-12-24: "a day context, a week context, a month context, a general context"). Contract: docs/orbi.md, "He knows the person".
 --
--- ADDITIVE and IDEMPOTENT: one new table and five functions; no existing object is changed. NOT APPLIED: the owner's side does it, in ONE transaction (`set local`), after a dry run that ends in
+-- ADDITIVE and IDEMPOTENT: one new table and six functions; no existing object is changed. NOT APPLIED: the owner's side does it, in ONE transaction (`set local`), after a dry run that ends in
 -- ROLLBACK; then get_advisors(security) and the types. Local test: supabase/tests/orbi_contexts_local.sql.
 --
 -- The member's own and nobody else's: they read, write and delete their rows; there is no policy for the clinic and no grant for the service key, on purpose. The functions run as the caller, so row
@@ -11,16 +11,17 @@ set local lock_timeout = '5s';
 create table if not exists public.orbi_contexts (
   id           uuid primary key default gen_random_uuid(),
   patient_id   uuid not null default public.current_member_patient_id() references public.patients(id) on delete cascade,
-  scope        text not null check (scope in ('day','week','month','general')),
+  scope        text not null check (scope in ('day','week','month','general','habits')),
   period_start date not null,
   facts        jsonb not null default '{}' check (jsonb_typeof(facts) = 'object' and octet_length(facts::text) <= 4000),
   notes        jsonb not null default '[]' check (jsonb_typeof(notes) = 'array' and jsonb_array_length(notes) <= 24 and octet_length(notes::text) <= 12000),
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   constraint orbi_contexts_one unique (patient_id, scope, period_start),
-  -- A week begins on Monday, a month on its first, and there is one general row.
+  -- A week begins on Monday, a month on its first, and there is one general row and one of habits.
   constraint orbi_contexts_period check (case scope when 'week' then extract(isodow from period_start) = 1 when 'month' then extract(day from period_start) = 1
-                                                    when 'general' then period_start = date '1970-01-01' else true end)
+                                                    when 'general' then period_start = date '1970-01-01'
+                                                    when 'habits' then period_start = date '1970-01-01' else true end)
 );
 comment on table public.orbi_contexts is
   'What Orbi knows of a member, by day, week, month and in general. facts = figures worked out by code from what is stored; notes = short things they said, each {id, kind, text, on}. Theirs alone: no clinic policy, no service key. They see, correct and delete it in the app.';
@@ -55,10 +56,10 @@ on conflict (table_name) do nothing;
 create or replace function public.member_orbi_contexts()
 returns jsonb language sql stable security invoker set search_path = public, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('scope', c.scope, 'period_start', c.period_start, 'facts', c.facts, 'notes', c.notes, 'updated_at', c.updated_at)
-                            order by array_position(array['general','month','week','day'], c.scope), c.period_start desc), '[]')
+                            order by array_position(array['general','month','week','day','habits'], c.scope), c.period_start desc), '[]')
     from (select x.*, row_number() over (partition by x.scope order by x.period_start desc) as n from public.orbi_contexts x
            where x.patient_id = (select public.current_member_patient_id())) c
-   where c.n <= case c.scope when 'day' then 8 when 'general' then 1 when 'week' then 5 else 3 end;
+   where c.n <= case c.scope when 'day' then 8 when 'general' then 1 when 'habits' then 1 when 'week' then 5 else 3 end;
 $$;
 
 -- The figures of some periods, all at once: [{scope, period_start, facts}]. The notes stay as they are. What is too old goes.
@@ -68,12 +69,15 @@ declare v_patient uuid := public.current_member_patient_id(); v_count int;
 begin
   if v_patient is null then raise exception 'not a member session' using errcode = '42501'; end if;
   if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) > 60 then raise exception 'rows must be a list of at most 60' using errcode = '22023'; end if;
-  if exists (select 1 from jsonb_array_elements(p_rows) r where (r ->> 'scope') is distinct from 'general' and (r ->> 'period_start')::date not between current_date - 100 and current_date + 1) then
+  if exists (select 1 from jsonb_array_elements(p_rows) r where coalesce(r ->> 'scope', '') not in ('general','habits') and (r ->> 'period_start')::date not between current_date - 100 and current_date + 1) then
     raise exception 'a period too far away' using errcode = '22023';
   end if;
   insert into public.orbi_contexts as c (patient_id, scope, period_start, facts)
   select v_patient, r ->> 'scope', (r ->> 'period_start')::date, r -> 'facts' from jsonb_array_elements(p_rows) r
-  on conflict (patient_id, scope, period_start) do update set facts = excluded.facts where c.facts is distinct from excluded.facts;
+  on conflict (patient_id, scope, period_start) do update
+    -- What they had forgotten of their habits stays forgotten, whatever is counted.
+    set facts = excluded.facts || case when c.scope = 'habits' and c.facts ? 'off' then jsonb_build_object('off', c.facts -> 'off') else '{}' end
+    where c.facts is distinct from excluded.facts;
   get diagnostics v_count = row_count;
   delete from public.orbi_contexts c where c.patient_id = v_patient
      and c.period_start < current_date - case c.scope when 'day' then 14 when 'week' then 70 when 'month' then 400 else 100000 end;
@@ -91,6 +95,7 @@ begin
     raise exception 'not a note' using errcode = '22023';
   end if;
   v_note := jsonb_build_object('id', p_note ->> 'id', 'kind', p_note ->> 'kind', 'text', btrim(p_note ->> 'text'), 'on', p_note ->> 'on');
+  if p_scope = 'habits' then raise exception 'a habit is counted, not written' using errcode = '22023'; end if;
   if p_replaces is not null then perform public.member_orbi_note_forget(p_replaces); end if;
   insert into public.orbi_contexts (patient_id, scope, period_start) values (v_patient, p_scope, p_period_start) on conflict (patient_id, scope, period_start) do nothing;
   update public.orbi_contexts c
@@ -107,11 +112,28 @@ returns jsonb language plpgsql security invoker set search_path = public, pg_tem
 declare v_patient uuid := public.current_member_patient_id(); v_row public.orbi_contexts%rowtype; v_note jsonb;
 begin
   if v_patient is null then raise exception 'not a member session' using errcode = '42501'; end if;
+  -- A habit: it stays counted and is not used, nor learnt again from the days before today. member_orbi_habit_back() makes it count again.
+  if p_id like 'habit:%' then
+    update public.orbi_contexts c set facts = jsonb_set(c.facts, '{off}', coalesce(c.facts -> 'off', '{}') || jsonb_build_object(substr(p_id, 7), to_char(public.patient_local_today(v_patient), 'YYYY-MM-DD')))
+     where c.patient_id = v_patient and c.scope = 'habits' and exists (select 1 from jsonb_array_elements(coalesce(c.facts -> 'list', '[]')) h where h ->> 'k' = substr(p_id, 7)) returning * into v_row;
+    if not found then return null; end if;
+    return jsonb_build_object('scope', 'habits', 'period_start', v_row.period_start, 'note', jsonb_build_object('id', p_id, 'kind', 'habit', 'text', substr(p_id, 7), 'on', to_char(current_date, 'YYYY-MM-DD')));
+  end if;
   select * into v_row from public.orbi_contexts c where c.patient_id = v_patient and c.notes @> jsonb_build_array(jsonb_build_object('id', p_id)) for update limit 1;
   if not found then return null; end if;
   select n into v_note from jsonb_array_elements(v_row.notes) n where n ->> 'id' = p_id;
   update public.orbi_contexts c set notes = (select coalesce(jsonb_agg(n order by o), '[]') from jsonb_array_elements(c.notes) with ordinality e(n, o) where n ->> 'id' <> p_id) where c.id = v_row.id;
   return jsonb_build_object('scope', v_row.scope, 'period_start', v_row.period_start, 'note', v_note);
+end $$;
+
+-- The Undo of a forgotten habit.
+create or replace function public.member_orbi_habit_back(p_id text)
+returns boolean language plpgsql security invoker set search_path = public, pg_temp as $$
+declare v_patient uuid := public.current_member_patient_id();
+begin
+  if v_patient is null then raise exception 'not a member session' using errcode = '42501'; end if;
+  update public.orbi_contexts c set facts = jsonb_set(c.facts, '{off}', coalesce(c.facts -> 'off', '{}') - substr(p_id, 7)) where c.patient_id = v_patient and c.scope = 'habits';
+  return found;
 end $$;
 
 -- All of it, for good.
@@ -126,7 +148,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['member_orbi_contexts()','member_orbi_facts_put(jsonb)','member_orbi_note_put(text,date,jsonb,text)','member_orbi_note_forget(text)','member_orbi_forget_all()'] loop
+  foreach f in array array['member_orbi_contexts()','member_orbi_facts_put(jsonb)','member_orbi_note_put(text,date,jsonb,text)','member_orbi_note_forget(text)','member_orbi_habit_back(text)','member_orbi_forget_all()'] loop
     execute format('revoke all on function public.%s from public, anon, service_role', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

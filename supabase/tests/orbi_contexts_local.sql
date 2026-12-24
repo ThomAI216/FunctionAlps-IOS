@@ -81,6 +81,15 @@ select _fails('figures as a list', $$select member_orbi_facts_put(jsonb_build_ar
 select _fails('a row for somebody else', $$insert into orbi_contexts (patient_id, scope, period_start) values ('00000000-0000-0000-0000-0000000000b1','day',current_date)$$, '42501');
 select _fails('their row handed to somebody else', $$update orbi_contexts set patient_id = '00000000-0000-0000-0000-0000000000b1'$$, '42501');
 
+select _ok('habits are counted', member_orbi_facts_put('[{"scope":"habits","period_start":"1970-01-01","facts":{"list":[{"k":"drink|coffee|morning","id":"espresso","n":9}]}}]') = 1);
+select _ok('one is forgotten', member_orbi_note_forget('habit:drink|coffee|morning') -> 'note' ->> 'kind' = 'habit');
+select _ok('an unknown one is not', member_orbi_note_forget('habit:nothing') is null);
+select member_orbi_facts_put('[{"scope":"habits","period_start":"1970-01-01","facts":{"list":[{"k":"drink|coffee|morning","id":"latte","n":10}]}}]') \g /dev/null
+select _ok('counted again, still forgotten', (select c -> 'facts' -> 'off' ? 'drink|coffee|morning' and c -> 'facts' -> 'list' -> 0 ->> 'id' = 'latte' from jsonb_array_elements(member_orbi_contexts()) c where c ->> 'scope' = 'habits'));
+select _ok('Undo', member_orbi_habit_back('habit:drink|coffee|morning'));
+select _ok('it counts again', (select not (c -> 'facts' -> 'off' ? 'drink|coffee|morning') from jsonb_array_elements(member_orbi_contexts()) c where c ->> 'scope' = 'habits'));
+select _fails('a habit cannot be written as a note', $$select member_orbi_note_put('habits','1970-01-01','{"id":"n-0009","kind":"goal","text":"x y","on":"2026-12-24"}')$$, '22023');
+
 -- ── Too old goes ──
 reset role;
 insert into orbi_contexts (patient_id, scope, period_start) values (:a, 'day', current_date - 20), (:a, 'day', current_date - 10), (:b, 'day', current_date - 20);
