@@ -157,5 +157,6 @@ end $$;
 do $$ begin
   assert (select relrowsecurity from pg_class where oid = 'public.orbi_contexts'::regclass), 'orbi_contexts: RLS off';
   assert not has_table_privilege('anon', 'public.orbi_contexts', 'select') and not has_table_privilege('service_role', 'public.orbi_contexts', 'select'), 'orbi_contexts: somebody else may read';
-  assert (select count(*) from pg_policy where polrelid = 'public.orbi_contexts'::regclass) = 5, 'orbi_contexts: policies';
+  -- The database fences the demo account off every new table by itself (`demo_fence`): not counted here.
+  assert (select count(*) from pg_policy where polrelid = 'public.orbi_contexts'::regclass and polname <> 'demo_fence') = 5, 'orbi_contexts: policies';
 end $$;
