@@ -3,7 +3,16 @@ import Foundation
 // His question answered by a tap, the one thing that starts here, and the light question after it (docs/orbi.md, "Curious first, then one thing").
 extension OrbiModel {
     /// An answer tapped: its words, and its key.
-    func answer(_ choice: OrbiAsk.Choice) async { await say(choice.label, key: choice.key) }
+    func answer(_ choice: OrbiAsk.Choice) async {
+        guard choice.key == OrbiAsk.skip else { await say(choice.label, key: choice.key); return }
+        // "Never mind": he leaves it there, and no server is asked.
+        guard !waiting else { return }
+        lastUsed = Date()
+        conversation.leaveQuestion()
+        conversation.said(choice.label)
+        conversation.says(String(localized: "orbi.skip.reply", defaultValue: "Of course. I'm here."))
+        focus = conversation.items.last?.id
+    }
 
     func somethingElse() async { await say(String(localized: "orbi.else", defaultValue: "Something else?")) }
 

@@ -4,13 +4,17 @@ import { normalise } from "../nutrition-coach/guard.ts"
 import type { Act, Input } from "./input.ts"
 import { readMind } from "./explore.ts"
 import { guessShopping } from "./list.ts"
+import { four } from "./tongues.ts"
 
 /** Pages about something Orbi does himself. The others (settings, documents, results, the care plan…) have nothing to do in their place. */
 const HAS_AN_ACT = ["day", "food", "pantry", "recipes", "workouts", "actions", "supplements"]
-const SHOW = /\b(ouvr\w*|montre\w*|affiche\w*|voir|page|onglet|ecran|emmene\w*|va (?:sur|dans|a)|aller (?:sur|dans|a)|ou (?:est|sont|se trouve\w*)|open|show|see|go to|take me|bring me|where (?:is|are|can i find)|screen|tab)\b/
-const HABIT = /\b(habitudes?|habits?|routines?|rituels?|rituals?|tous les (?:jours|matins|soirs)|chaque (?:jour|matin|soir)|every (?:day|morning|evening|night)|daily|petite? (?:action|chose|pas)|small (?:thing|step|action)|something small|mon plan d'action|actions?|(?:je (?:veux|voudrais)|j'aimerais|j'ai envie d'|i(?: want|'d like| would like) to|help me|aide[z-]*(?: ?moi| m')|comment|how (?:can|do) i)\b.{0,40}\b(?:etre|devenir|mieux|plus|moins|reduire|arreter|m'y mettre|be|become|better|more|less|stop|start|reduce))\b/
+const SHOW = four(/\b(ouvr\w*|montre\w*|affiche\w*|voir|page|onglet|ecran|emmene\w*|va (?:sur|dans|a)|aller (?:sur|dans|a)|ou (?:est|sont|se trouve\w*)|open|show|see|go to|take me|bring me|where (?:is|are|can i find)|screen|tab)\b/,
+  /\b(offne\w*|zeig\w*|seite|wo (?:ist|sind|finde ich)|bring mich|apri\w*|mostra\w*|pagina|dov'?e|dove (?:sono|trovo)|portami|fammi vedere|vedere)\b/)
+const HABIT = four(/\b(habitudes?|habits?|routines?|rituels?|rituals?|tous les (?:jours|matins|soirs)|chaque (?:jour|matin|soir)|every (?:day|morning|evening|night)|daily|petite? (?:action|chose|pas)|small (?:thing|step|action)|something small|mon plan d'action|actions?|(?:je (?:veux|voudrais)|j'aimerais|j'ai envie d'|i(?: want|'d like| would like) to|help me|aide[z-]*(?: ?moi| m')|comment|how (?:can|do) i)\b.{0,40}\b(?:etre|devenir|mieux|plus|moins|reduire|arreter|m'y mettre|be|become|better|more|less|stop|start|reduce))\b/,
+  /\b(gewohnheit\w*|ritual\w*|jeden (?:tag|morgen|abend)|taglich|kleinen? schritt|etwas kleines|abitudin\w*|ogni (?:giorno|mattina|sera)|(?:ich (?:will|mochte|wurde gern\w*)|hilf mir|helfen sie mir|wie kann ich|vorrei|voglio|aiutami|mi aiuti|come (?:posso|faccio))\b.{0,40}\b(?:besser|mehr|weniger|aufhoren|anfangen|reduzieren|meglio|piu|meno|smettere|iniziare|ridurre))\b/)
 /** "Ouvrez la page des courses pour le faire", "you can add it on the groceries page". */
-const SENDS_AWAY = /\b(ouvr\w*|open|allez|rendez-vous|va|go|tap|touche\w*|head)\b.{0,40}\b(pages?|onglet|ecran|section|screen|tab)\b|\b(sur|dans|on|in) (?:la|votre|the|your) (?:page|section|tab)\b/
+const SENDS_AWAY = four(/\b(ouvr\w*|open|allez|rendez-vous|va|go|tap|touche\w*|head)\b.{0,40}\b(pages?|onglet|ecran|section|screen|tab)\b|\b(sur|dans|on|in) (?:la|votre|the|your) (?:page|section|tab)\b/,
+  /\b(offnen sie|offne|gehen sie|tippen sie|apra|apri|vada|vai|tocchi)\b.{0,40}\b(seite|reiter|bereich|pagina|scheda|sezione)\b|\b(auf|in|nella|sulla) (?:der |ihrer )?(?:seite|pagina|scheda)\b/)
 
 export const asksToSee = (text: string) => SHOW.test(normalise(text))
 export const wantsAHabit = (text: string) => HABIT.test(normalise(text))

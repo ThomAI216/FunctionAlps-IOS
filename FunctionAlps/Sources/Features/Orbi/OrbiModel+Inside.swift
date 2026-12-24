@@ -50,15 +50,6 @@ extension OrbiModel {
 
 // The cards worked by touch: an amount changed, an answer moved, a dish read, a session begun, all on Orbi's page. Each goes the same road as the words.
 extension OrbiModel {
-    /// "Three, not two": the card is done again with what changed, as if it had been said.
-    func amend(_ ref: String, _ change: (inout OrbiAct) -> Void) {
-        guard let card = conversation.card(ref), card.state != .working else { return }
-        var act = OrbiAct(type: card.act.type, ref: ref)
-        change(&act)
-        let work = conversation.received(OrbiReply(acts: [act]))
-        if !work.isEmpty { run(work) }
-    }
-
     /// Dates or an amount moved while the card still waits for its yes.
     func adjust(_ ref: String, _ result: OrbiResult) {
         guard conversation.card(ref)?.state == .asks else { return }

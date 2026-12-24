@@ -40,7 +40,7 @@ extension AppRouter {
         return switch top {
         case .messages, .messagesAbout: "messages"
         case .supplements, .supplement, .supplementScan, .orbiSupplements: "supplements"
-        case .workouts, .training, .trainingEntry, .trainingExercise: "workouts"
+        case .workouts, .training, .trainingEntry, .trainingExercise, .exerciseHistory: "workouts"
         case .carePlan: "careplan"
         case .documents, .reportDoc: "documents"
         case .settings: "settings"

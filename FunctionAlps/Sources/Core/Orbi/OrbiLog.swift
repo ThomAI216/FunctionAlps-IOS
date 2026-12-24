@@ -19,6 +19,8 @@ struct OrbiLog: Codable, Sendable, Equatable {
         var photo: String?
         var reply: String?
         var done: [Done] = []
+        /// What he was curious about (`topic`): not again within the day.
+        var asked: String?
     }
 
     static let keep: TimeInterval = 24 * 3600
@@ -55,6 +57,14 @@ struct OrbiLog: Codable, Sendable, Equatable {
     }
 
     mutating func clear() { entries = [] }
+
+    mutating func ask(_ topic: String, for id: UUID) {
+        guard let i = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[i].asked = topic
+    }
+
+    /// The questions about their day of the last 24 hours.
+    func asked(now: Date) -> [String] { Array(Set(shown(now: now).compactMap(\.asked))).sorted() }
 
     /// The last turns before `start`, for a conversation that begins again within the day. Oldest first.
     func turns(before start: Date, now: Date, limit: Int) -> [OrbiTurn] {

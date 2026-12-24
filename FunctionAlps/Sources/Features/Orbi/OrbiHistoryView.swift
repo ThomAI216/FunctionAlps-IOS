@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The last 24 hours: by the hour, what was said and what it became, in the colour of its kind. All of it can be erased.
+/// The last 24 hours: by the hour, what was said and what it became, each on a large card. All of it can be erased.
 struct OrbiHistoryView: View {
     let model: OrbiModel
     let onBack: () -> Void
@@ -22,7 +22,7 @@ struct OrbiHistoryView: View {
                     }
                     ForEach(OrbiDayPage.parts(entries, now: Date())) { part in
                         if let title = part.title {
-                            Text(title).font(FATypography.sans(14, .medium, relativeTo: .footnote)).padding(.leading, 61).padding(.top, 26)
+                            Text(title).font(FATypography.sans(14, .medium, relativeTo: .footnote)).padding(.top, 26)
                                 .accessibilityAddTraits(.isHeader)
                         }
                         ForEach(part.entries) { OrbiDayRow(entry: $0, dark: paint.dark) }
@@ -63,38 +63,41 @@ struct OrbiHistoryView: View {
     }
 }
 
+/// One entry of the day: the hour and their words, then each thing it became on the large ground of its kind.
 private struct OrbiDayRow: View {
     let entry: OrbiLog.Entry
     let dark: Bool
     @Environment(\.orbiPaint) private var paint
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Text(entry.at.formatted(date: .omitted, time: .shortened)).font(FATypography.sans(14, relativeTo: .footnote)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .frame(width: typeSize.isAccessibilitySize ? 74 : 46, alignment: .trailing)
-            stroke
+        VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(OrbiDayPage.said(entry)).font(FATypography.sans(14.5, relativeTo: .footnote)).lineLimit(2)
-                Text(OrbiDayPage.became(entry)).font(FATypography.display(20, relativeTo: .title3)).lineLimit(3)
+                Text(entry.at.formatted(date: .omitted, time: .shortened)).font(FATypography.sans(14, .medium, relativeTo: .footnote)).monospacedDigit()
+                Text(OrbiDayPage.said(entry)).font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3).lineLimit(6)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(CheckinHush(paint: paint))
+            if entry.done.isEmpty {
+                Text(OrbiDayPage.became(entry)).font(FATypography.display(18, relativeTo: .headline)).lineLimit(4).fixedSize(horizontal: false, vertical: true).modifier(CheckinHush(paint: paint))
+            }
+            ForEach(Array(entry.done.enumerated()), id: \.offset) { _, done in thing(done) }
         }
-        .modifier(CheckinHush(paint: paint))
-        .padding(.top, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 22)
         .accessibilityElement(children: .combine)
     }
 
-    private var stroke: some View {
-        let marks = OrbiTone.marks(kinds: entry.done.map(\.kind), dark: dark)
-        return VStack(spacing: 0) {
-            ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in Color(mark) }
+    private func thing(_ done: OrbiLog.Done) -> some View {
+        let kind = OrbiAct.Kind(rawValue: done.kind)
+        return OrbiDeepCard(tone: kind.map(OrbiTone.init) ?? .plan) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(done.title).font(FATypography.display(28, relativeTo: .title))
+                if done.undone == true { Text(String(localized: "orbi.undone", defaultValue: "Taken back.")).font(FATypography.sans(16, relativeTo: .body)) }
+            }
+            .padding(.trailing, 110)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+            .overlay(alignment: .topTrailing) { if let kind { OrbiFigureView(figure: OrbiCardWords.figure(kind)).frame(width: 110, height: 92) } }
         }
-        .frame(width: 5)
-        .clipShape(Capsule())
-        .shadow(color: Color(marks[0]).opacity(dark ? 0.5 : 0), radius: 7)
-        .accessibilityHidden(true)
     }
 }

@@ -62,6 +62,8 @@ Lists = what the phone sends with every request: drinks, actions, supplements, w
 | A member can | Orbi | Needs | Missing |
 |---|---|---|---|
 | tell a workout or a quiet moment | Yes, `workout`, `moment` | | not linked to the planned session: the player ticks that one |
+| tell a workout with its exercises, correct it by words or touch | Yes, `workout_log`: matched to the library when it is surely the same, "as last time, five kilos more" from their own history | exercises, their history, by code | sets of a superset or a circuit are listed one after the other |
+| ask what they lifted last time | Yes, `exercise_history`; a page for each exercise from Workouts | their own workouts | |
 | do today's session in less time | Yes, `workout_short`: its own exercises, fewer sets | the session, by code | |
 | find a workout or exercises | Yes, `show_workouts`, `show_exercises` | lists | |
 | add a workout to today | Yes, a tap | | |
@@ -77,6 +79,15 @@ Lists = what the phone sends with every request: drinks, actions, supplements, w
 | tick a supplement | Yes, `supplement` | supplements (list) | |
 | add one from its label | `seen` supplement → its page, which reads the label on the phone | | the page takes its own photos |
 | ask what to take, how much | **Never** | | the referral |
+
+### What he knows, and looking back
+| A member can | Orbi | Needs | Missing |
+|---|---|---|---|
+| see their cards appear while they talk, correct them on the way | Yes, `mode: "live"`; written only at the end | their lists, habits | an ache and a plan wait for the end |
+| say it vaguely ("a coffee", "my walk") | Yes, filled from what is usual for them, marked `as_usual` | habits, counted by code | needs five times in three weeks |
+| ask what he knows, correct it, forget it, all of it | Yes, `memory` | their own rows, nobody else's | closed for members until a text that names it is approved |
+| ask about their own weeks ("do I rest worse after a late coffee?") | Yes, `history`, `compare`, `find`: counts and averages with the number of days, never a cause | six months of their own logs | a watch's figures, weights and lab values are not in it |
+| have everything said again | Yes, `recap`, by itself after a rest | | |
 
 ### Library, messages, documents, settings
 | A member can | Orbi | Needs | Missing |

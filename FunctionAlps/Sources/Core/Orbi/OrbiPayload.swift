@@ -239,6 +239,10 @@ enum OrbiPayload: Sendable, Equatable {
     case cook(OrbiCook)
     case mealFix(OrbiMealFix)
     case play(OrbiPlay)
+    case workoutLog(OrbiWorkoutLog)
+    case history(OrbiExerciseHistory)
+    case memory(OrbiRecall)
+    case recap(OrbiRecap)
 
     init(_ type: OrbiAct.Kind, from decoder: any Decoder) throws {
         switch type {
@@ -256,6 +260,10 @@ enum OrbiPayload: Sendable, Equatable {
         case .cook: self = .cook(try OrbiCook(from: decoder))
         case .mealFix: self = .mealFix(try OrbiMealFix(from: decoder))
         case .play: self = .play(try OrbiPlay(from: decoder))
+        case .workoutLog: self = .workoutLog(try OrbiWorkoutLog(from: decoder))
+        case .exerciseHistory: self = .history(try OrbiExerciseHistory(from: decoder))
+        case .memory: self = .memory(try OrbiRecall(from: decoder))
+        case .recap: self = .recap(try OrbiRecap(from: decoder))
         default: self = .none
         }
     }

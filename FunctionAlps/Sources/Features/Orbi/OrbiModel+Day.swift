@@ -49,6 +49,10 @@ extension OrbiModel {
                 try await store(next, date: now.date)
                 memory[key, default: OrbiMemory()].day = OrbiMemory.DayWrite(date: now.date, before: written?.before ?? now.change, written: next, entry: entry)
             }
+            else if written == nil {
+                // It stood in the day already (planned, or told before): from here on a change is a change of that one.
+                memory[key, default: OrbiMemory()].day = OrbiMemory.DayWrite(date: now.date, before: now.change, written: now.day, entry: entry)
+            }
             if key == ref { finish(ref, .entry(entry)) } else { added.insert(key); changed() }
         } catch {
             refuse(ref, key: key, await words(error))

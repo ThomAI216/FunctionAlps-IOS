@@ -11,6 +11,7 @@ extension OrbiModel {
         case .short(let short): ready(ref, .short(short))
         case .seen(let seen): ready(ref, .seen(seen))
         case .menu(let menu): ready(ref, .menu(menu))
+        case .history(let history): ready(ref, .exerciseHistory(history))
         case .answer(let answer):
             await prepare()
             ready(ref, .reply(answer, answer.articles.compactMap { slug in articles?.first { $0.slug == slug } }))
@@ -101,6 +102,8 @@ extension OrbiModel {
         case .spent(let spent): acceptSpent(ref, spent)
         case .shopList: chain { await self.putList(ref) }
         case .written(let read): keepWritten(ref, read)
+        case .workoutLog: acceptWorkout(ref)
+        case .recalled(.forgetAll): acceptForgetting(ref)
         default: break
         }
     }

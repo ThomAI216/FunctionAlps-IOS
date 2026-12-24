@@ -66,8 +66,7 @@ struct OrbiOpeningView: View {
     }
 }
 
-/// While the words come: large, what he understands in its colour, and the kind of it named under them. Two signals or more are a check-in: its squares
-/// stand there and fill in.
+/// The very first words, before a card has come of them: large, what he understands in its colour, and the kind of it named under them.
 struct OrbiListeningView: View {
     let model: OrbiModel
     let words: String
@@ -83,19 +82,14 @@ struct OrbiListeningView: View {
     var body: some View {
         let shown = self.shown
         let marks = OrbiEar.marks(in: shown, french: model.french), all = OrbiEar.marks(in: words, french: model.french)
-        let signals = OrbiEar.signals(all), checkin = signals.count >= OrbiModel.fewest
         VStack(spacing: 20) {
-            OrbiSeat(size: checkin || typeSize.isAccessibilitySize ? 132 : 252).padding(.top, checkin ? 0 : 20)
-            Text(tinted(shown, marks)).font(FATypography.display(checkin ? min(size, 26) : size, relativeTo: .largeTitle)).lineSpacing(4)
+            OrbiSeat(size: typeSize.isAccessibilitySize ? 132 : 252).padding(.top, 20)
+            Text(tinted(shown, marks)).font(FATypography.display(size, relativeTo: .largeTitle)).lineSpacing(4)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .modifier(CheckinHush(paint: paint))
                 .accessibilityAddTraits(.updatesFrequently)
-            if checkin {
-                OrbiSignalGrid(signals: OrbiTone.signals, step: { model.hearing[$0] }, near: signals)
-            } else {
-                kinds(OrbiEar.kinds(all))
-            }
+            kinds(OrbiEar.kinds(all))
         }
         .foregroundStyle(inks.ink)
     }

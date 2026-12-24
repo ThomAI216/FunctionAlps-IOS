@@ -30,8 +30,9 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var photoOf: String?
     /// The foods of a kitchen photo, read by the kitchen's own service: they count as being at home for this question.
     var kitchenSeen: [OrbiKitchenFood]?
-    /// The acts this build knows (docs/orbi.md). 3 = also a question with answers to tap, and `play`.
-    let actsVersion = 3
+    /// The acts this build knows (docs/orbi.md). 3 = also a question with answers to tap, and `play`. 4 = also a workout with its exercises, what he knows, the recap.
+    /// 5 = also cards while they talk, habits in the gaps, `looking`.
+    let actsVersion = 5
     /// What can start inside the conversation.
     var play: [OrbiPlayItem]?
     /// The exploration under way, and their sentences of the last 24 hours.
@@ -40,6 +41,20 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     /// The shopping list that waits for a yes, and whether it only has to be worked out again (a change by touch: no model is asked).
     var proposal: OrbiProposal?
     var recount: Bool?
+    /// The language the ear heard: fr, en, de or it.
+    var heard: String?
+    /// The last workout told, as its card stands.
+    var workout: OrbiWorkoutDraft?
+    /// The cards a recap has shown, and what he was curious about in the last 24 hours: neither comes twice.
+    var recapped: [String]?
+    var asked: [String]?
+    /// A paragraph told aloud (docs/orbi.md, "While they talk, and when they have finished"): "live" at a breath, "end" once; nil = typed, or tapped.
+    var mode: String?
+    var talk: String?
+    var part: Int?
+    var cardsSoFar: [OrbiLiveCard]?
+    /// What he wanted to look at, sent back as it came.
+    var look: [OrbiLook]?
 }
 
 /// One thing to do. A field the member did not say is nil. The decoder has converted the wire's snake_case.
@@ -51,6 +66,7 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         case kitchen, pantry, groceries, spent, answer, seen, menu
         case dayChange = "day_change", workoutShort = "workout_short"
         case shopping, household, cook, play, mealFix = "meal_fix"
+        case workoutLog = "workout_log", exerciseHistory = "exercise_history", memory, recap
     }
 
     let type: Kind
@@ -82,10 +98,17 @@ struct OrbiAct: Decodable, Sendable, Equatable {
     var of: String?
     /// Where it is, for the app's own form (`OrbiAche`).
     var area: String?
+    /// A check-in's one subject, the figure they said for it, and a few lines in their own words.
+    var about: String?
+    var score: Int?
+    var ticks: [String] = []
+    /// The fields filled from their habits.
+    var asUsual: [String] = []
     /// What the newer acts carry (`OrbiPayload`).
     var payload: OrbiPayload = .none
 
-    private enum CodingKeys: String, CodingKey { case type, ref, slot, at, words, id, ml, count, kind, name, minutes, effort, day, ids, scope, page, query, maxMinutes, prep, of, area }
+    private enum CodingKeys: String, CodingKey { case type, ref, slot, at, words, id, ml, count, kind, name, minutes, effort, day, ids, scope, page, query, maxMinutes, prep, of, area, about, sliders, ticks, asUsual }
+    private struct Scored: Decodable { let score: Int? }
 
     init(type: Kind, ref: String? = nil, slot: String? = nil, at: String? = nil, words: String? = nil, id: String? = nil, ml: Int? = nil, count: Int? = nil,
          kind: String? = nil, name: String? = nil, minutes: Int? = nil, effort: String? = nil, day: String? = nil,
@@ -111,6 +134,10 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         answers = (try? NoteExtraction.Proposal(from: decoder)) ?? NoteExtraction.Proposal()
         query = text(.query); of = text(.of); area = text(.area); maxMinutes = number(.maxMinutes)
         prep = (try? c.decodeIfPresent(Bool.self, forKey: .prep)) ?? nil
+        about = text(.about)
+        ticks = ((try? c.decodeIfPresent([String].self, forKey: .ticks)) ?? nil) ?? []
+        asUsual = ((try? c.decodeIfPresent([String].self, forKey: .asUsual)) ?? nil) ?? []
+        score = ((try? c.decodeIfPresent([Scored].self, forKey: .sliders)) ?? nil)?.compactMap(\.score).first
         payload = try OrbiPayload(type, from: decoder)
     }
 
@@ -139,6 +166,10 @@ struct OrbiAct: Decodable, Sendable, Equatable {
         out.prep = later.prep ?? prep
         out.of = later.of ?? of
         out.area = later.area ?? area
+        out.about = later.about ?? about
+        out.score = later.score ?? (later.answers.sliders.isEmpty ? score : nil)
+        out.ticks = ticks + later.ticks.filter { !ticks.contains($0) }
+        if !later.asUsual.isEmpty { out.asUsual = later.asUsual }
         // A yes adds nothing to the list it is said to.
         if case .shopping(let shop) = later.payload, shop.step == .yes { return out }
         if later.payload != .none { out.payload = later.payload }
@@ -161,13 +192,19 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     let looked: [String]
     /// The exploration goes on (`OrbiThread`); nil = over, or none.
     let topic: String?
+    /// "end" = the answer to a whole paragraph: the cards made on the way are written now, and by nothing else.
+    var mode: String?
+    /// "end": the cards made on the way that were a mistake.
+    var gone: [String] = []
+    /// He looks further before he answers: the words to show, and what to send back.
+    var looking: OrbiLooking?
 
     init(say: String? = nil, ask: String? = nil, asks: OrbiAsk? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false, looked: [String] = [], topic: String? = nil) {
         self.topic = topic
         self.say = say; self.asks = asks ?? ask.map { OrbiAsk($0) }; self.acts = acts; self.fixed = fixed; self.referral = referral; self.looked = looked
     }
 
-    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic }
+    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic, mode, gone, looking }
     /// An act this build does not know is skipped, never a failed reply.
     private struct Lossy: Decodable {
         let act: OrbiAct?
@@ -183,6 +220,9 @@ struct OrbiReply: Decodable, Sendable, Equatable {
         fixed = try c.decodeIfPresent(Fixed.self, forKey: .fixed)
         referral = try c.decodeIfPresent(Bool.self, forKey: .referral) ?? false
         looked = (try? c.decodeIfPresent([String].self, forKey: .looked)) ?? []
+        gone = ((try? c.decodeIfPresent([String].self, forKey: .gone)) ?? nil) ?? []
+        mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? nil
+        looking = try c.decodeIfPresent(OrbiLooking.self, forKey: .looking)
     }
 }
 

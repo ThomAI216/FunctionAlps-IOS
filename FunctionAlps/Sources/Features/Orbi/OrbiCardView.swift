@@ -1,22 +1,16 @@
 import SwiftUI
 
-/// One card of the conversation. Earlier ones, and those taken back, are one line that opens again with a tap.
+/// One card of the conversation: always whole and large, in every turn and every state (owner, build 97: "I only want the large card").
 struct OrbiCardView: View {
     let model: OrbiModel
     let card: OrbiCard
-    /// Several things were said at once: every card is slim.
-    var slim = false
     /// How many of the things it proposes show (`OrbiPile`).
     var most = Int.max
     @Binding var subject: OrbiSeen.Subject?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if model.folds(card) { OrbiFoldedCard(card: card, onOpen: unfold) } else { whole }
-    }
-
-    private func unfold() {
-        withAnimation(reduceMotion ? nil : .spring(duration: 0.4)) { _ = model.unfolded.insert(card.ref) }
+        // The menu whose dish was taken gave its place to the meal.
+        if !model.conversation.gaveWay(card) { whole }
     }
 
     @ViewBuilder
@@ -37,18 +31,19 @@ struct OrbiCardView: View {
         case .shopLive(let list, let names): OrbiShoppingCard(list: OrbiShopping(list: list, names: names), touch: .live(model, card, list))
         case .play(let play, let thing): OrbiPlayCard(model: model, card: card, play: play, thing: thing)
         case .cook(let cook, let recipe): OrbiCookCard(model: model, card: card, cook: cook, recipe: recipe)
-        case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days, .shopped, .household, .written: OrbiWrittenCard(model: model, card: card, slim: slim)
+        case .drinks, .entry, .checkin, .ticked, .pantry, .groceries, .spent, .days, .shopped, .household, .written: OrbiWrittenCard(model: model, card: card)
+        case .workoutLog(let log): OrbiWorkoutLogCard(model: model, card: card, log: log)
+        case .exerciseHistory(let history): OrbiHistoryCard(history: history)
+        case .recap(let title, let refs): OrbiRecapCard(model: model, title: title, refs: refs)
+        case .known(let parts): OrbiKnownCard(model: model, ref: card.ref, parts: parts)
+        case .recalled(.forgetAll): OrbiAskCard(model: model, card: card, title: OrbiTitles.title(card), detail: OrbiTitles.detail(card) ?? "", tone: .plan, figure: .art(.talk)) { EmptyView() }
+        case .recalled: OrbiSlimCard(model: model, card: card, title: OrbiTitles.title(card), detail: OrbiTitles.detail(card), tone: .plan, figure: .art(.talk))
         case .nothing: bare
         }
     }
 
-    @ViewBuilder
     private func meal(_ id: String?, _ row: MealLog?) -> some View {
-        if slim, !model.unfolded.contains(card.ref) {
-            OrbiSlimCard(model: model, card: card, title: row?.name ?? card.act.words ?? OrbiTitles.kind(.meal), detail: OrbiTitles.kind(.meal), tone: .meal, figure: .art(.cloud), open: unfold)
-        } else {
-            OrbiMealCard(model: model, card: card, id: id, row: row)
-        }
+        OrbiMealCard(model: model, card: card, id: id, row: row)
     }
 
     /// Before anything came back, and the cards that only wait for the member.
@@ -62,7 +57,9 @@ struct OrbiCardView: View {
         // A list on its way, or that could not be read, says so; another page is one quiet tap, because they asked to see it.
         case .open where card.act.page != "groceries": OrbiOpenCard(page: card.act.page ?? "home")
         default:
-            OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(card.act.type), detail: card.act.words, tone: OrbiTone(card.act.type), figure: OrbiCardWords.figure(card.act.type))
+            OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(card.act.type), detail: card.act.words, tone: OrbiTone(card.act.type), figure: OrbiCardWords.figure(card.act.type)) {
+                if card.state == .live { OrbiWordsEdit(model: model, card: card) }
+            }
         }
     }
 }
@@ -90,7 +87,6 @@ private struct OrbiOfferCards: View {
 private struct OrbiWrittenCard: View {
     let model: OrbiModel
     let card: OrbiCard
-    let slim: Bool
 
     private var tone: OrbiTone { OrbiTone(card.act.type) }
     private var figure: OrbiFigure { OrbiCardWords.figure(card.act.type) }
@@ -103,7 +99,7 @@ private struct OrbiWrittenCard: View {
         case .entry(let entry):
             OrbiSlimCard(model: model, card: card, title: OrbiTitles.entryTitle(entry, name: card.act.name), detail: OrbiCardWords.entry(entry),
                          tone: OrbiCardWords.tone(entry), figure: OrbiCardWords.figure(entry)) { OrbiEntryTools(model: model, card: card, entry: entry) }
-        case .checkin(let day, let signals): OrbiCheckinCard(model: model, card: card, day: day, signals: signals, slim: slim)
+        case .checkin(let day, let signals): OrbiCheckinCard(model: model, card: card, day: day, signals: signals)
         case .ticked(let names, let already): ticked(names, already)
         case .pantry(let added, _) where added.isEmpty: simple(OrbiTitles.kind(.pantry), OrbiTitles.detail(card), tone, figure)
         case .pantry(let added, _):
@@ -139,7 +135,9 @@ private struct OrbiWrittenCard: View {
         let all = names.isEmpty ? already : names
         let words = names.isEmpty ? String(localized: "orbi.ticked.already", defaultValue: "Already ticked.") : String(localized: "orbi.ticked", defaultValue: "Ticked for today.")
         let more: String? = names.isEmpty || already.isEmpty ? nil : String(localized: "orbi.ticked.already", defaultValue: "Already ticked.") + " " + already.joined(separator: ", ")
-        return simple(all.joined(separator: ", "), [words, more].compactMap { $0 }.joined(separator: "\n"), tone, figure)
+        return OrbiSlimCard(model: model, card: card, title: all.joined(separator: ", "), detail: [words, more].compactMap { $0 }.joined(separator: "\n"), tone: tone, figure: figure) {
+            OrbiTickTools(model: model, card: card, names: names)
+        }
     }
 
     private func groceries(_ added: [String], _ already: [String]) -> some View {
@@ -149,35 +147,5 @@ private struct OrbiWrittenCard: View {
         return OrbiSlimCard(model: model, card: card, title: OrbiTitles.kind(.groceries), detail: [new, there].compactMap { $0 }.joined(separator: "\n"), tone: tone, figure: figure) {
             OrbiLink(title: String(localized: "orbi.shop.whole", defaultValue: "See what is left to buy")) { model.showList() }
         }
-    }
-}
-
-/// An earlier card: its colour and its name.
-struct OrbiFoldedCard: View {
-    let card: OrbiCard
-    let onOpen: () -> Void
-    @Environment(\.orbiPaint) private var paint
-    @Environment(\.groundInk) private var inks
-
-    private var gone: Bool { card.state == .undone }
-
-    private var words: String {
-        gone ? OrbiTitles.title(card) + " · " + String(localized: "orbi.undone", defaultValue: "Taken back.") : OrbiTitles.title(card)
-    }
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 12) {
-                Capsule().fill(Color(OrbiTone(card.act.type).tint(dark: paint.dark)).opacity(gone ? 0.4 : 1)).frame(width: 5, height: 24)
-                Text(words).font(FATypography.sans(15, .medium, relativeTo: .callout)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                if !gone { Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true) }
-            }
-            .foregroundStyle(inks.ink)
-            .padding(.horizontal, 16).frame(minHeight: 48)
-            .modifier(CheckinPane(paint: paint, radius: 20))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(gone)
     }
 }

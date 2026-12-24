@@ -98,11 +98,11 @@ enum Showcase {
         case coach
         /// Orbi everywhere (docs/orbi.md): the opening, a meal, a change of the day, the ache form, what he offers, the choice about Claude.
         case orbiEmpty = "orbi-empty", orbiCards = "orbi-cards", orbiPlan = "orbi-plan", orbiAche = "orbi-ache", orbiOffers = "orbi-offers", orbiChoice = "orbi-choice"
-        /// The words as they come, several things at once, a photo and what he sees, a menu, recipes from the kitchen, the shorter workout, an answer.
-        case orbiListening = "orbi-listening", orbiMany = "orbi-many", orbiPhoto = "orbi-photo", orbiMenu = "orbi-menu", orbiKitchen = "orbi-kitchen"
+        /// The words as they come, the recap of a stretch, a photo and what he sees, a menu, recipes from the kitchen, the shorter workout, an answer.
+        case orbiListening = "orbi-listening", orbiRecap = "orbi-recap", orbiPhoto = "orbi-photo", orbiMenu = "orbi-menu", orbiKitchen = "orbi-kitchen"
         case orbiWorkout = "orbi-workout", orbiAnswer = "orbi-answer"
-        /// The check-in filling in, then saved; a letter; days, money, pantry and list; the last 24 hours.
-        case orbiCheckin = "orbi-checkin", orbiCheckinDone = "orbi-checkin-done", orbiMessage = "orbi-message", orbiDays = "orbi-days", orbiHistory = "orbi-history"
+        /// Cards while they talk; a workout told, with its exercises; what he knows; a letter; days, money, pantry and list; the last 24 hours.
+        case orbiCheckin = "orbi-checkin", orbiTold = "orbi-told", orbiKnows = "orbi-knows", orbiMessage = "orbi-message", orbiDays = "orbi-days", orbiHistory = "orbi-history"
         /// A shopping list to look over, and what is left to buy.
         case orbiShopping = "orbi-shopping", orbiShoppingLeft = "orbi-shopping-left"
         /// He asks before he proposes; the one thing; it is open and he waits beside it; an article read here.
@@ -181,11 +181,11 @@ enum Showcase {
         case .homeEvening, .homeEveningBottom, .homeRecipeEvening, .homeWaitingEvening, .feelEvening: 20
         case .checkinNight: 22
         // Orbi on Home's ground: light by day, the evening, the stars.
-        case .orbiCheckin, .orbiMany: 9
+        case .orbiCheckin, .orbiRecap: 9
         case .orbiEmpty, .orbiListening, .orbiCards: 11
         case .orbiAnswer, .orbiWorkout, .orbiOffers, .orbiDays, .orbiReading, .orbiVoice: 15
         case .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiAche, .orbiPlan, .orbiShopping, .orbiCooking: 19
-        case .orbiCheckinDone, .orbiMessage, .orbiHistory, .orbiShoppingLeft, .orbiQuestion, .orbiPlay, .orbiInside, .orbiAway: 21
+        case .orbiTold, .orbiKnows, .orbiMessage, .orbiHistory, .orbiShoppingLeft, .orbiQuestion, .orbiPlay, .orbiInside, .orbiAway: 21
         default: nil
         }
     }
@@ -227,8 +227,8 @@ enum Showcase {
 
     static var isOrbiShot: Bool {
         switch screen {
-        case .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiMany, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout, .orbiAnswer,
-             .orbiCheckin, .orbiCheckinDone, .orbiMessage, .orbiDays, .orbiHistory, .orbiShopping, .orbiShoppingLeft,
+        case .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiRecap, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout, .orbiAnswer,
+             .orbiCheckin, .orbiTold, .orbiKnows, .orbiMessage, .orbiDays, .orbiHistory, .orbiShopping, .orbiShoppingLeft,
              .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading, .orbiVoice, .orbiAway: true
         default: false
         }
@@ -284,8 +284,8 @@ enum Showcase {
         let link: String = switch screen {
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
              .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .actionSigns: "functionalps://home"
-        case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiMany, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout,
-             .orbiAnswer, .orbiCheckin, .orbiCheckinDone, .orbiMessage, .orbiDays, .orbiHistory, .orbiShopping, .orbiShoppingLeft,
+        case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiRecap, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout,
+             .orbiAnswer, .orbiCheckin, .orbiTold, .orbiKnows, .orbiMessage, .orbiDays, .orbiHistory, .orbiShopping, .orbiShoppingLeft,
              .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading, .orbiVoice, .orbiAway: "functionalps://orbi"
         case .orbiSupplements: "functionalps://orbi/supplements/morning"
         case .focusAction: "functionalps://focus/card/\(ShowcaseFocus.actionCardId)"

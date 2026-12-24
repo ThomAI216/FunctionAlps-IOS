@@ -372,7 +372,7 @@ jobs:
           shoot 00o5-orbi-offers orbi-offers 14
           shootfr 00o5-orbi-offers-fr orbi-offers 14
           shootfr 00o7a-orbi-listening-fr orbi-listening 14
-          shootfr 00o7b-orbi-many-fr orbi-many 14
+          shootfr 00o7b-orbi-recap-fr orbi-recap 14
           shootfr 00o7c-orbi-photo-fr orbi-photo 14
           shootfr 00o7d-orbi-menu-fr orbi-menu 14
           shootfr 00o7e-orbi-kitchen-fr orbi-kitchen 14
@@ -381,7 +381,8 @@ jobs:
           shootfr 00o7h-orbi-workout-fr orbi-workout 14
           shootfr 00o7i-orbi-answer-fr orbi-answer 14
           shootfr 00o7j-orbi-checkin-fr orbi-checkin 14
-          shootfr 00o7k-orbi-checkin-done-fr orbi-checkin-done 14
+          shootfr 00o7k-orbi-told-fr orbi-told 14
+          shootfr 00o7p-orbi-knows-fr orbi-knows 14
           shootfr 00o7l-orbi-message-fr orbi-message 14
           shootfr 00o7m-orbi-days-fr orbi-days 14
           shootfr 00o7n-orbi-history-fr orbi-history 14

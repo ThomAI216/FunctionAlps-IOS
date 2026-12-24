@@ -73,6 +73,8 @@ enum Route: Hashable {
     /// Messages opened FROM a meal: the thread starts with that meal as its context chip.
     case messagesAbout(mealId: String, name: String?)
     case help
+    /// What Orbi knows of the member, to see, correct and forget.
+    case orbiKnows
     case wearables
     /// The member's own Apple Health page (today next to their week).
     case health
@@ -121,6 +123,8 @@ enum Route: Hashable {
     /// The same session opened from a calendar entry (Home's next session / "Your week", a workout reminder): finishing it marks the entry done.
     case trainingEntry(sessionId: String, entryId: String)
     case trainingExercise(sessionId: String, blockId: String)
+    /// One exercise of their own workouts over time: the library's id when it is one of its exercises, and its name.
+    case exerciseHistory(id: String?, name: String)
 }
 
 @MainActor
@@ -803,6 +807,7 @@ struct MainTabView: View {
         case .messages: MessagesView()
         case .messagesAbout(let id, let name): MessagesView(initialContext: .meal(id: id), contextMealName: name)
         case .help: HelpView()
+        case .orbiKnows: OrbiKnownPage()
         case .wearables: WearablesView()
         case .health: HealthView()
         case .macros: MacrosDetailsView()
@@ -833,6 +838,7 @@ struct MainTabView: View {
         case .training(let id): SessionOverviewView(sessionId: id)
         case .trainingEntry(let sessionId, let entryId): SessionOverviewView(sessionId: sessionId, entryId: entryId)
         case .trainingExercise(let sessionId, let blockId): ExerciseDetailView(sessionId: sessionId, blockId: blockId)
+        case .exerciseHistory(let id, let name): ExerciseHistoryPage(id: id, name: name)
         }
     }
 }
