@@ -98,8 +98,9 @@ jobs:
           ONLY_COACH: ${{ contains(github.event.head_commit.message, '[coach-screens]') && '1' || '0' }}
           ONLY_DRINKS: ${{ contains(github.event.head_commit.message, '[drinks-screens]') && '1' || '0' }}
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
+          # Here and not in the script: a script with an expression in it may not be longer than 21000 characters.
+          UDID: ${{ steps.sim.outputs.udid }}
         run: |
-          UDID=${{ steps.sim.outputs.udid }}
           BUNDLE=com.functionalps.patient
           H=$(date -u +%H); N=$(( (9 - 10#$H + 24) % 24 ))
           if [ "$N" -le 14 ]; then TZONE="Etc/GMT-$N"; else TZONE="Etc/GMT+$(( 24 - N ))"; fi
