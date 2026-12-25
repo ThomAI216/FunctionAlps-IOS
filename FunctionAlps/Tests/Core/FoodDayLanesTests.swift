@@ -107,14 +107,11 @@ struct FoodDayLanesTests {
         func row(_ id: String, _ taken: Bool) -> SupplementLogic.Row {
             SupplementLogic.Row(supplementId: id, name: id, dose: nil, moment: .morning, taken: taken, isCurrent: false)
         }
-        func day(_ drinks: [Drink]) -> DrinkDay {
-            DrinkDay(day: "2026-12-24", drinks: drinks, totalMl: 0, waterMl: 0, caffeineMg: 0, sugarG: 0, alcoholG: 0, caffeineUnknown: 0)
-        }
         let unknown = FoodDayCounts(drinks: nil, supplements: [])
         #expect(unknown.coffees == nil && unknown.isEmpty && unknown.spoken.isEmpty)
-        let none = FoodDayCounts(drinks: day([]), supplements: [])
+        let none = FoodDayCounts(drinks: [], supplements: [])
         #expect(none.coffees == 0 && none.planned == 0 && none.spoken.count == 1)
-        let some = FoodDayCounts(drinks: day([drink("a", "coffee", 8, mg: 80), drink("b", "coffee", 9, mg: 80)]), supplements: [row("x", true), row("y", false), row("z", true)])
+        let some = FoodDayCounts(drinks: [drink("a", "coffee", 8, mg: 80), drink("b", "coffee", 9, mg: 80)], supplements: [row("x", true), row("y", false), row("z", true)])
         #expect(some.coffees == 2 && some.taken == 2 && some.planned == 3)
         #expect(some.spoken.count == 2 && some.spoken[0].contains("2") && some.spoken[1].contains("3"))
     }

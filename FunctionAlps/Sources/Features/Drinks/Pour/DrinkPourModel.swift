@@ -13,6 +13,8 @@ final class DrinkPourModel {
     /// One they had, opened to be changed.
     let editing: Drink?
     private let editedDay: String
+    /// The drink it opens on, from a button or "Again"; else their usual one.
+    private let first: DrinkFavourite?
     private let via: DrinkDraft.Via
 
     private(set) var index = 0
@@ -33,7 +35,7 @@ final class DrinkPourModel {
     private var names: [String: String] = [:]
 
     var day: String
-    /// Minutes after midnight; nil = now.
+    /// Minutes of the drink's day (`DrinkNight`: 1464 is 00:24); nil = now.
     var minute: Int?
     /// Added since the screen opened, for the count and the way back.
     private(set) var added: [Drink] = []
@@ -47,15 +49,17 @@ final class DrinkPourModel {
         let name: String
     }
 
-    init(service: DrinksService, day: String, via: DrinkDraft.Via = .app, editing: Drink? = nil, looks: DrinkLooks = .bundled) {
+    init(service: DrinksService, day: String, via: DrinkDraft.Via = .app, editing: Drink? = nil, first: DrinkFavourite? = nil, looks: DrinkLooks = .bundled) {
         self.service = service
         self.looks = looks
         self.editing = editing
         self.via = via
-        self.day = day
+        self.first = first
+        // One that an older app wrote under another day goes to the day it belongs to.
+        self.day = editing.map { DrinkNight.day(of: $0.takenAt) } ?? day
         editedDay = day
         level = DrinkLevel(sizes: [])
-        if let editing { minute = DrinkLogic.minute(of: editing.takenAt) } else if day != service.todayKey { minute = 12 * 60 }   // another day has no "now"
+        if let editing { minute = DrinkNight.minute(of: editing.takenAt) } else if day != service.todayKey { minute = 12 * 60 }   // another day has no "now"
         settle()
     }
 
@@ -75,14 +79,17 @@ final class DrinkPourModel {
         problem = nil
         await service.load()
         // One of their own was named meanwhile: that one stays.
-        if own != nil { shelf = DrinkShelf(service.catalogue) } else { settle() }
+        if own != nil { shelf = DrinkShelf(offered) } else { settle() }
         guard stand != .ready else { return }
         if case .failed(let message) = service.phase { problem = message } else { problem = AppError.notFound.userMessage }
     }
 
+    /// Without what they do not drink, but always with the one that is opened.
+    private var offered: [DrinkKind] { service.offered(also: editing?.key ?? first?.key) }
+
     /// Which drink stands there first.
     private func settle() {
-        shelf = DrinkShelf(service.catalogue)
+        shelf = DrinkShelf(offered)
         // One without a key was never of the list.
         guard !shelf.kinds.isEmpty || (editing != nil && editing?.key == nil) else { return }
         if let editing {
@@ -90,7 +97,7 @@ final class DrinkPourModel {
             if let key = editing.key { names[key] = editing.label }
             if let at = shelf.index(of: editing.key) { index = at } else { own = editing.label ?? editing.name(french: Kitchen.french) }
         } else {
-            if let usual = service.usualNow, let key = usual.key {
+            if let usual = first ?? service.usualNow, let key = usual.key {
                 chosen[key] = (usual.ml, usual.servings)
                 index = shelf.index(of: key) ?? 0
             }
@@ -136,11 +143,20 @@ final class DrinkPourModel {
         fill()
     }
 
-    var tab: DrinkTab? { kind.map(DrinkTab.of) }
+    var tab: DrinkTab? { kind.map(shelf.tab) }
 
     func choose(_ tab: DrinkTab) {
-        guard self.tab != tab, let start = shelf.start(of: tab, usual: service.favourites) else { return }
+        guard self.tab != tab, let start = shelf.start(of: tab, usual: service.favourites, free: service.takesNoCaffeine) else { return }
         choose(start)
+    }
+
+    /// Found by its name although it was left out: from then on it stands among the others.
+    func choose(found kind: DrinkKind) {
+        if shelf.index(of: kind.key) == nil { shelf = DrinkShelf(service.offered(also: kind.key)) }
+        guard let at = shelf.index(of: kind.key) else { return }
+        own = nil
+        index = at
+        fill()
     }
 
     func chooseOwn(_ name: String) {
@@ -222,14 +238,13 @@ final class DrinkPourModel {
     /// Nil = now, by the server's clock.
     private var at: Date? {
         guard let minute else { return nil }
-        let clock = Calendar.current.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: service.now()) ?? service.now()
-        return DrinkLogic.date(day: day, time: clock, now: service.now())
+        return DrinkNight.date(day: day, minute: minute, now: service.now())
     }
 
     func turnDay() {
         day = today ? service.yesterdayKey : service.todayKey
         if !today, minute == nil { minute = 12 * 60 }
-        if today, let minute { self.minute = min(minute, DrinkLogic.minute(of: service.now())) }
+        if today, let minute { self.minute = min(minute, DrinkNight.minute(of: service.now())) }
     }
 
     func backToNow() {

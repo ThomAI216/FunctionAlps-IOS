@@ -7,6 +7,7 @@ extension SupabaseBackend {
     private struct AddBody: Encodable, Sendable { let pDrinks: [OneBody]; let pDay: String; let pVia: String }
     private struct UpdateBody: Encodable, Sendable { let pId: String; let pMl: Int?; let pServings: Double?; let pAt: String?; let pDay: String? }
     private struct RemoveBody: Encodable, Sendable { let pId: String }
+    private struct HabitsBody: Encodable, Sendable { let pAlcohol: String?; let pCaffeine: String? }
 
     func drinkCatalogue() async throws -> [DrinkKind] {
         let columns = "key,grp,name_en,name_fr,sizes,aliases,caffeine_mg_per_serving,alcohol_percent"
@@ -36,6 +37,11 @@ extension SupabaseBackend {
 
     func removeDrink(id: String) async throws -> DrinkDay { try await rest.rpc("member_drink_remove", body: RemoveBody(pId: id)) }
     func favouriteDrinks() async throws -> [DrinkFavourite] { try await rest.rpc("member_drink_favourites", body: EmptyBody()) }
+
+    func drinkHabits() async throws -> DrinkHabits { try await rest.rpc("member_drink_profile", body: EmptyBody()) }
+    func setDrinkHabits(alcohol: DrinkHabits.Answer?, caffeine: DrinkHabits.Answer?) async throws -> DrinkHabits {
+        try await rest.rpc("member_drink_profile_set", body: HabitsBody(pAlcohol: alcohol?.rawValue, pCaffeine: caffeine?.rawValue))
+    }
 
     private static func stamp(_ date: Date?) -> String? { date?.formatted(.iso8601) }
 }

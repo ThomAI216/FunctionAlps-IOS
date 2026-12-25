@@ -75,6 +75,8 @@ enum Route: Hashable {
     case help
     /// What Orbi knows of the member, to see, correct and forget.
     case orbiKnows
+    /// Whether they drink alcohol and caffeine.
+    case drinkHabits
     case wearables
     /// The member's own Apple Health page (today next to their week).
     case health
@@ -804,6 +806,7 @@ struct MainTabView: View {
         case .messagesAbout(let id, let name): MessagesView(initialContext: .meal(id: id), contextMealName: name)
         case .help: HelpView()
         case .orbiKnows: OrbiKnownPage()
+        case .drinkHabits: DrinkHabitsPage()
         case .wearables: WearablesView()
         case .health: HealthView()
         case .macros: MacrosDetailsView()

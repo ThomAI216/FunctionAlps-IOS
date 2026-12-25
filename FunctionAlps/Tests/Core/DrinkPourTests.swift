@@ -134,13 +134,13 @@ struct DrinkPourTests {
         #expect(ml == level.stops.first)
     }
 
-    @Test("The slider covers the day up to now in steps of five minutes")
+    @Test("The slider covers the drink's day, from four up to now or to four the next morning, in steps of five minutes")
     func hours() {
-        let first = DrinkHour.first(today: true, now: 1042), last = DrinkHour.last(today: true, now: 1042)
+        let first = DrinkHour.first, last = DrinkHour.last(today: true, now: 1042)
         #expect(DrinkHour.minute(at: 1.3, first: first, last: last) == 1042 && DrinkHour.minute(at: -1, first: first, last: last) == 240)
         #expect(DrinkHour.minute(at: 0.5, first: first, last: last) % 5 == 0)
         #expect(abs(DrinkHour.place(DrinkHour.minute(at: 0.4, first: first, last: last), first: first, last: last) - 0.4) < 0.01)
-        #expect(DrinkHour.first(today: true, now: 60) == 0 && DrinkHour.last(today: false, now: 60) == 1435 && DrinkHour.place(5, first: 5, last: 5) == 1)
+        #expect(DrinkHour.last(today: true, now: 1464) == 1464 && DrinkHour.last(today: false, now: 600) == 1675 && DrinkHour.place(5, first: 5, last: 5) == 1)
     }
 
     // MARK: The pictures

@@ -14,7 +14,7 @@ struct DrinksServiceTests {
                                       functions: EdgeFunctionClient(environment: Fixtures.environment, requester: requester),
                                       storage: StorageClient(environment: Fixtures.environment, requester: requester))
         let now = self.now
-        return DrinksService(backend: backend, auth: AuthService(sessions: sessions, state: AppState()), now: { now })
+        return DrinksService(backend: backend, auth: AuthService(sessions: sessions, state: AppState()), defaults: UserDefaults(suiteName: "drinks.service") ?? .standard, now: { now })
     }
 
     /// Answers by the name of the call, whatever the order.

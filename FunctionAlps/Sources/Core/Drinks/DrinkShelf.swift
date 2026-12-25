@@ -10,8 +10,9 @@ enum DrinkTab: Hashable, CaseIterable, Sendable {
     /// A cocktail without alcohol is looked for among the cocktails.
     private static let mocktails: Set<String> = ["virgin_mojito"]
 
-    static func of(_ kind: DrinkKind) -> DrinkTab {
-        if mocktails.contains(kind.key) { return .cocktails }
+    /// `dry`: no drink with alcohol is shown, so there are no cocktails either; the one without stands with the sodas.
+    static func of(_ kind: DrinkKind, dry: Bool = false) -> DrinkTab {
+        if mocktails.contains(kind.key) { return dry ? .soft : .cocktails }
         switch kind.group {
         case .coffee: return .coffee
         case .tea: return .tea
@@ -36,13 +37,18 @@ struct DrinkShelf: Equatable, Sendable {
     let kinds: [DrinkKind]
     /// Only the ones that hold a drink, in the order of the row.
     let tabs: [DrinkTab]
+    private let dry: Bool
 
     /// Within a tab the list's own order stays: the server puts neighbours together that belong together.
     init(_ catalogue: [DrinkKind]) {
-        let held = Dictionary(grouping: catalogue, by: DrinkTab.of)
+        let dry = !catalogue.contains { $0.group == .alcohol }
+        self.dry = dry
+        let held = Dictionary(grouping: catalogue) { DrinkTab.of($0, dry: dry) }
         tabs = DrinkTab.allCases.filter { held[$0] != nil }
         kinds = tabs.flatMap { held[$0] ?? [] }
     }
+
+    func tab(_ kind: DrinkKind) -> DrinkTab { DrinkTab.of(kind, dry: dry) }
 
     func index(of key: String?) -> Int? { key.flatMap { key in kinds.firstIndex { $0.key == key } } }
 
@@ -61,10 +67,10 @@ struct DrinkShelf: Equatable, Sendable {
         return min(max(0, kinds.count - 1), max(0, index + step))
     }
 
-    /// Where a tab opens: their usual drink in it, else its first.
-    func start(of tab: DrinkTab, usual: [DrinkFavourite]) -> Int? {
-        let theirs = usual.first { item in kinds.contains { $0.key == item.key && DrinkTab.of($0) == tab } }
-        return index(of: theirs?.key) ?? kinds.firstIndex { DrinkTab.of($0) == tab }
+    /// Where a tab opens: their usual drink in it, else its first; for who takes no caffeine, its first without.
+    func start(of tab: DrinkTab, usual: [DrinkFavourite], free: Bool = false) -> Int? {
+        let theirs = usual.first { item in kinds.contains { $0.key == item.key && self.tab($0) == tab } }
+        return index(of: theirs?.key) ?? (free ? kinds.firstIndex { self.tab($0) == tab && DrinkHabits.isFree($0) } : nil) ?? kinds.firstIndex { self.tab($0) == tab }
     }
 }
 
@@ -81,8 +87,8 @@ enum DrinkUsual {
     }
 
     /// What they had most often at this time of day, as far as the last days are known, in the size they took last; else what they drink most;
-    /// else a coffee in the morning and water for the rest of the day.
-    static func start(minute: Int, days: [DrinkDay], favourites: [DrinkFavourite], catalogue: [DrinkKind], calendar: Calendar = .current) -> DrinkFavourite? {
+    /// else a coffee in the morning (a decaf for who takes no caffeine) and water for the rest of the day.
+    static func start(minute: Int, days: [DrinkDay], favourites: [DrinkFavourite], catalogue: [DrinkKind], free: Bool = false, calendar: Calendar = .current) -> DrinkFavourite? {
         let here = part(minute)
         let had = days.flatMap(\.drinks).filter { drink in
             drink.key != nil && part(DrinkLogic.minute(of: drink.takenAt, calendar: calendar)) == here && catalogue.contains { $0.key == drink.key }
@@ -97,7 +103,8 @@ enum DrinkUsual {
             return DrinkFavourite(key: best.key, ml: last.ml, servings: last.servings)
         }
         if let known { return known }
-        let plain = here == 0 ? ["espresso", "water"] : ["water", "espresso"]
+        let coffee = free ? "decaf_coffee" : "espresso"
+        let plain = here == 0 ? [coffee, "water"] : ["water", coffee]
         guard let kind = plain.lazy.compactMap({ key in catalogue.first { $0.key == key } }).first ?? catalogue.first else { return nil }
         return DrinkFavourite(key: kind.key, ml: kind.usualMl)
     }
@@ -158,11 +165,11 @@ struct DrinkLevel: Equatable, Sendable {
     }
 }
 
-/// A time on the slim slider: the whole day up to now, in steps of five minutes.
+/// A time on the slim slider: the drink's day from four in the morning up to now, or to four the next morning, in steps of five minutes.
+/// The minutes are those of `DrinkNight`: 1464 is 00:24.
 enum DrinkHour {
-    static func last(today: Bool, now: Int) -> Int { today ? max(5, now) : 1435 }
-    /// Four in the morning, or midnight for who is up earlier than that.
-    static func first(today: Bool, now: Int) -> Int { today && now < 300 ? 0 : 240 }
+    static let first = DrinkNight.start
+    static func last(today: Bool, now: Int) -> Int { today ? max(first + 5, now) : DrinkNight.whole.upperBound - 5 }
 
     static func minute(at place: Double, first: Int, last: Int) -> Int {
         guard place < 1 else { return last }

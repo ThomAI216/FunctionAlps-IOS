@@ -25,8 +25,8 @@ struct DrinkPourScreen: View {
         let start: Double
     }
 
-    init(service: DrinksService, day: String, via: DrinkDraft.Via = .app, editing: Drink? = nil) {
-        let model = DrinkPourModel(service: service, day: day, via: via, editing: editing)
+    init(service: DrinksService, day: String, via: DrinkDraft.Via = .app, editing: Drink? = nil, first: DrinkFavourite? = nil) {
+        let model = DrinkPourModel(service: service, day: day, via: via, editing: editing, first: first)
         _model = State(initialValue: model)
         _position = State(initialValue: Double(model.index))
     }
@@ -189,8 +189,8 @@ struct DrinkPourScreen: View {
     }
 
     private var list: some View {
-        DrinkListSheet(catalogue: model.shelf.kinds) { kind in
-            if let at = model.shelf.index(of: kind.key) { model.choose(at) }
+        DrinkListSheet(offered: model.shelf.kinds, catalogue: model.service.catalogue) { kind in
+            model.choose(found: kind)
             land(jump: true)
         } onOwn: { name in
             model.chooseOwn(name)
@@ -366,7 +366,7 @@ struct DrinkPourScreen: View {
 
     private var water: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let state = model.hydration { HydrationLine(state: state) }
+            if let state = model.hydration { HydrationLine(state: state, alcohol: model.service.showsAlcohol || model.kind?.group == .alcohol) }
             if let total = model.total {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {

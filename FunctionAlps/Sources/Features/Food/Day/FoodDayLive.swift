@@ -11,7 +11,7 @@ struct FoodDayLive<Content: View>: View {
     @State private var courses: [String: FoodDayPicture.Course] = [:]
 
     private var lanes: FoodDayLanes {
-        FoodDayLanes(drinks: dependencies.drinks.today?.drinks ?? [], supplements: dependencies.supplements.today, french: Kitchen.french)
+        FoodDayLanes(drinks: dependencies.drinks.clockToday ?? [], supplements: dependencies.supplements.today, french: Kitchen.french)
     }
 
     var body: some View {

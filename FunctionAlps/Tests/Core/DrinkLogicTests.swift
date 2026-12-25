@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FunctionAlps
 
-/// Drinks: the drawing's sums, the marks for a dial, the search, sizes and times.
+/// Drinks: the marks for a dial, the search and the sizes.
 @Suite("Drinks")
 struct DrinkLogicTests {
     private static var calendar: Calendar {
@@ -28,26 +28,6 @@ struct DrinkLogicTests {
     private var catalogue: [DrinkKind] {
         [kind("water", "water", "Water", "Eau", ml: 250), kind("espresso", "coffee", "Espresso", "Expresso", ml: 40), kind("cafe_creme", "coffee", "Café crème", "Café crème"),
          kind("black_tea", "tea", "Black tea", "Thé noir"), kind("cappuccino", "coffee", "Cappuccino", "Cappuccino")]
-    }
-
-    @Test("The level is flat before the first drink, rises with each, and never leaves the drawing")
-    func level() {
-        let points = [DrinkPoint(minute: 480, ml: 250, caffeineMg: 0), DrinkPoint(minute: 780, ml: 500, caffeineMg: 0)]
-        #expect(DrinkLogic.level(points, at: DrinkLogic.place(360)) == 0)
-        let morning = DrinkLogic.level(points, at: DrinkLogic.place(600))
-        let evening = DrinkLogic.level(points, at: DrinkLogic.place(1200))
-        #expect(abs(morning - 250 / DrinkLogic.scaleMl) < 0.0001 && abs(evening - 750 / DrinkLogic.scaleMl) < 0.0001)
-        let much = [DrinkPoint(minute: 600, ml: 3000, caffeineMg: 0), DrinkPoint(minute: 700, ml: 3000, caffeineMg: 0)]
-        #expect(DrinkLogic.level(much, at: 1) < 1)
-        #expect(DrinkLogic.level([], at: 1) == 0)
-        #expect(DrinkLogic.place(60) == 0 && DrinkLogic.place(1440) == 1)
-    }
-
-    @Test("A drink noted now stands in the drawing now, not half an hour later")
-    func levelNow() {
-        let points = [DrinkPoint(minute: 480, ml: 250, caffeineMg: 0), DrinkPoint(minute: 780, ml: 500, caffeineMg: 0)]
-        #expect(abs(DrinkLogic.level(points, at: DrinkLogic.place(780)) - 750 / DrinkLogic.scaleMl) < 0.0001)
-        #expect(abs(DrinkLogic.level(points, at: DrinkLogic.place(740)) - 250 / DrinkLogic.scaleMl) < 0.0001)
     }
 
     @Test("The day in a few figures: decafs are no coffees, and what is not there is left out")
@@ -141,10 +121,6 @@ struct DrinkLogicTests {
         let json = #"{"key":"americano","grp":"coffee","name_en":"Americano","name_fr":"Café allongé","aliases":["lungo"],"caffeine_mg_per_serving":80,"sizes":[{"key":"cup","ml":180},{"key":"large","ml":300,"servings":2}]}"#
         let kind = try JSON.decode(DrinkKind.self, from: Data(json.utf8))
         #expect(kind.countsEspressos && kind.servings(kind.sizes[0]) == 1 && kind.servings(kind.sizes[1]) == 2)
-        var two = drink("a", at(9), ml: 160, caffeine: 160)
-        two.servings = 2
-        let line = DrinkWords.line(two), other = DrinkWords.line(drink("b", at(9), ml: 160, caffeine: 50))
-        #expect(line.contains("2") && !line.contains("160 mg") && other.contains("50"))
     }
 
     @Test("Late caffeine is one sentence about the clock; without it nothing is said")
@@ -158,14 +134,6 @@ struct DrinkLogicTests {
         #expect(DrinkWords.late(day(DrinkLate(id: "a", beforeBedMin: -30, bedtime: "23:00")), calendar: calendar)?.contains("23:00") == true)
     }
 
-    @Test("A time is put on its day and never lies ahead")
-    func dates() {
-        let now = at(17, 20)
-        #expect(DrinkLogic.date(day: "2026-12-23", time: at(7, 30), now: now, calendar: calendar) == at(7, 30))
-        #expect(DrinkLogic.date(day: "2026-12-22", time: at(22, 15), now: now, calendar: calendar) == at(22, 15, day: 22))
-        #expect(DrinkLogic.date(day: "2026-12-23", time: at(21), now: now, calendar: calendar) == now)
-    }
-
     @Test("No figure stays no figure when it is read")
     func decoding() throws {
         let json = #"{"day":"2026-12-23","drinks":[{"id":"1","key":"matcha","name_en":"Matcha","name_fr":"Matcha","group":"tea","icon":"cup","ml":100,"taken_at":"2026-12-23T07:30:00.123456+00:00"},{"id":"2","label":"Tonic","group":"new","ml":200,"taken_at":"2026-12-23T09:00:00+00:00","caffeine_mg":0}],"total_ml":300,"water_ml":0,"caffeine_mg":0,"sugar_g":0.5,"alcohol_g":0,"caffeine_unknown":1}"#
@@ -173,8 +141,6 @@ struct DrinkLogicTests {
         #expect(day.drinks[0].caffeineMg == nil && day.drinks[0].kind == .tea && day.drinks[1].caffeineMg == 0)
         #expect(day.drinks[1].kind == .other && day.drinks[1].name(french: true) == "Tonic")
         #expect(day.caffeineUnknown == 1 && day.totalMl == 300)
-        let line = DrinkWords.line(day.drinks[0])
-        #expect(line == "100 ml")
     }
 }
 

@@ -222,7 +222,10 @@ private struct FoodScreen: View {
             #if DEBUG
             .task { await Showcase.scroll(proxy, to: "food-bottom", on: .foodBottom, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "food-today", on: .foodToday, anchor: UnitPoint(x: 0.5, y: 0.08)) }
-            .task { await Showcase.scroll(proxy, to: "food-supplements", on: .foodSupplements, anchor: .center) }
+            .task {
+                await Showcase.scroll(proxy, to: "food-supplements", on: .foodSupplements, anchor: .center)
+                await Showcase.scroll(proxy, to: "food-drinks", on: .foodDrinks, anchor: .center)
+            }
             .task {
                 await Showcase.scroll(proxy, to: "food-recent", on: .foodRecent, anchor: UnitPoint(x: 0.5, y: 0.08))
                 await Showcase.scroll(proxy, to: "food-recent", on: .foodRecentOpen, anchor: UnitPoint(x: 0.5, y: 0.08))
@@ -264,7 +267,7 @@ private struct FoodScreen: View {
     @ViewBuilder
     private var around: some View {
         // The film about the day drawing waits: that drawing left this page (owner, 2026-12-24).
-        DrinksCard()
+        DrinksCard().id("food-drinks")
         FoodSupplementsSection().id("food-supplements")
         FoodLifeSection(life: dependencies.foodLife)
     }

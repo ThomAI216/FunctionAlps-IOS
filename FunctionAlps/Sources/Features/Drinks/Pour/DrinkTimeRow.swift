@@ -4,8 +4,8 @@ import SwiftUI
 struct DrinkTimeRow: View {
     @Bindable var model: DrinkPourModel
 
-    private var now: Int { DrinkLogic.minute(of: model.service.now()) }
-    private var first: Int { DrinkHour.first(today: model.today, now: now) }
+    private var now: Int { DrinkNight.minute(of: model.service.now()) }
+    private var first: Int { DrinkHour.first }
     private var last: Int { DrinkHour.last(today: model.today, now: now) }
 
     var body: some View {

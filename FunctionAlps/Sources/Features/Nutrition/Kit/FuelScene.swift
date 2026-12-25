@@ -63,7 +63,8 @@ struct FuelGround: View {
         case .targets: return stops(0x0A4358, 0x126277, 0x20798A, 0x2F8A8C, 0.42, 0.76)
         // The food day: deep green for the coloured lines to stand on, the orange of the calories only at its foot.
         case .foodDay: return stops(0x0C4F48, 0x12604A, 0x2C6A3E, 0x8A5A1E, 0.4, 0.72)
-        case .drinks: return stops(0x0A6680, 0x0C7289, 0x0E7B8C, 0x107A84, 0.4, 0.76)
+        // Deep enough for the small coloured words of the drinks page (2026-12-25).
+        case .drinks: return stops(0x094F69, 0x0A5C72, 0x0B6575, 0x0C6A76, 0.4, 0.76)
         // Sapphire to cyan: blue beside the food page's green, and neither carbs' royal blue nor the minerals' teal.
         case .supplements: return stops(0x0A3459, 0x0C5784, 0x0D719A, 0x117CA2, 0.42, 0.8)
         // The two films about fats fill the screen, where the deep gold of the page reads brown: saffron, melting into orange under the words.
@@ -104,7 +105,7 @@ struct FuelGround: View {
         case .energy: [Glow(color: 0xF4742C, alpha: 0.6, x: 0.9, y: 0.92, w: 0.96, h: 1.1), Glow(color: 0x6078AA, alpha: 0.5, x: 0.3, y: 0, w: 1, h: 1)]
         case .targets: [Glow(color: 0xFFC48C, alpha: 0.36, x: 1, y: 0.96, w: 0.9, h: 0.7), Glow(color: 0x2C8CCB, alpha: 0.42, x: 0.08, y: 0.1, w: 0.92, h: 0.88)]
         case .foodDay: [Glow(color: 0xFF8A2E, alpha: 0.4, x: 0.96, y: 1, w: 0.9, h: 0.55), Glow(color: 0x2FB4A0, alpha: 0.34, x: 0.08, y: 0.1, w: 0.9, h: 0.72)]
-        case .drinks: [Glow(color: 0x86F0E4, alpha: 0.34, x: 0.92, y: 0.66, w: 0.96, h: 0.8), Glow(color: 0x1FA0C8, alpha: 0.3, x: 0.1, y: 0.1, w: 0.92, h: 0.88)]
+        case .drinks: [Glow(color: 0x3FB4B4, alpha: 0.2, x: 0.92, y: 0.46, w: 0.96, h: 0.6), Glow(color: 0x157FA0, alpha: 0.3, x: 0.1, y: 0.06, w: 0.92, h: 0.5)]
         case .supplements: [Glow(color: 0x5FE0F0, alpha: 0.2, x: 0.9, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x1F7CCB, alpha: 0.42, x: 0.1, y: 0.08, w: 0.92, h: 0.88)]
         case .fatsFilm: [Glow(color: 0xFFD02A, alpha: 0.17, x: 0.94, y: 0.33, w: 0.86, h: 0.46), Glow(color: 0xF0401C, alpha: 0.2, x: 0.04, y: 1, w: 0.9, h: 0.44)]
         case .digest: [Glow(color: 0xFF9030, alpha: 0.5, x: 0.92, y: 0.9, w: 0.96, h: 0.96), Glow(color: 0x2FAA6A, alpha: 0.42, x: 0.08, y: 0.1, w: 0.92, h: 0.88)]
