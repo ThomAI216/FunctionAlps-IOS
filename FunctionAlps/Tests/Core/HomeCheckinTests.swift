@@ -62,15 +62,4 @@ struct HomeCheckinTests {
         #expect(!long.row.contains("13"))
         #expect(Set([none.row, one.row, two.row, long.row]).count == 4)
     }
-
-    @Test("The words on Trends' button stand out on every signal's colour, at every score")
-    func button() {
-        for kind in TrendSignal.allCases.map(\.kind) {
-            for score in 1...10 {
-                let color = TrendCheckinButton.color(kind, score: Double(score))
-                #expect(MealInk.contrast(TrendCheckinButton.ink(on: color), color) >= 4.1)
-            }
-        }
-        #expect(TrendCheckinButton.color(nil, score: 3) == SignalRGB(r: 1, g: 1, b: 1))
-    }
 }

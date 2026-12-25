@@ -1,28 +1,22 @@
 import SwiftUI
 
-/// The way to the check-in, on the row of the days (owner, 2026-12-25): white for the functional score, in the signal's own colours for a
-/// signal. Once answered today it carries a check mark and still opens, to change an answer.
+/// The way to the check-in, on the row of the days (owner, 2026-12-25): a small piece of the signal's own card, with its ground, its slow
+/// glows and its white edge, coloured by the same score. The functional score has no card: its button wears the ring's six colours around the
+/// page's navy. Once answered today it carries a check mark and still opens, to change an answer.
 struct TrendCheckinButton: View {
     let line: TrendLine
     /// nil = the functional score.
     let kind: SignalKind?
     let action: () -> Void
 
-    nonisolated private static let dark = SignalRGB(hex: 0x1A1A16)
-    nonisolated private static let white = SignalRGB(r: 1, g: 1, b: 1)
+    private static let height: CGFloat = 34
+    /// The ground is drawn taller than the pill, so that the card's deep middle lies under the words.
+    private static let field: CGFloat = 58
 
-    /// One plain colour: the bright end of the signal's own curve at its last score.
-    nonisolated static func color(_ kind: SignalKind?, score: Double?) -> SignalRGB {
-        kind.map { SignalPalette.line($0, score: score ?? 7, light: false).to } ?? white
-    }
-
-    /// White or dark words, whichever stand out more.
-    nonisolated static func ink(on color: SignalRGB) -> SignalRGB {
-        MealInk.contrast(white, color) >= MealInk.contrast(dark, color) ? white : dark
-    }
+    /// The score the card's ground is drawn at; a good day where there is none yet.
+    private var score: Double { line.last.flatMap { line.scores[$0] } ?? 7 }
 
     var body: some View {
-        let color = Self.color(kind, score: line.last.flatMap { line.scores[$0] })
         Button(action: action) {
             HStack(spacing: 5) {
                 if line.answeredToday { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
@@ -30,13 +24,11 @@ struct TrendCheckinButton: View {
                     .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(Color(Self.ink(on: color)))
-            .padding(.horizontal, 14)
-            .frame(minHeight: 32)
-            .background {
-                Capsule().fill(Color(color))
-                    .overlay { Capsule().strokeBorder(Color.white.opacity(0.3), lineWidth: 1) }
-            }
+            .foregroundStyle(Color.white)
+            .shadow(color: Color.black.opacity(0.4), radius: 2)
+            .padding(.horizontal, 15)
+            .frame(minHeight: Self.height)
+            .background { ground }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -45,6 +37,34 @@ struct TrendCheckinButton: View {
         .accessibilityValue(line.answeredToday ? String(localized: "trends.pill.done", defaultValue: "Answered today")
                                                : String(localized: "trends.pill.open", defaultValue: "Not answered today yet"))
     }
+
+    private var ground: some View {
+        ZStack {
+            if let kind {
+                SignalField(kind: kind, score: score).frame(height: Self.field)
+                Color.black.opacity(0.12)
+            } else {
+                Capsule().fill(Color(hex: 0x14286A))
+                Capsule().stroke(Self.ring, lineWidth: 14).blur(radius: 7)
+            }
+            Capsule().stroke(Color.white.opacity(0.28), lineWidth: 8).blur(radius: 5)
+        }
+        .frame(maxHeight: .infinity)
+        .clipShape(Capsule())
+        .overlay { Capsule().strokeBorder(Color.white.opacity(0.34), lineWidth: 1) }
+        .shadow(color: glow.opacity(0.5), radius: 8)
+        .allowsHitTesting(false)
+    }
+
+    private var glow: Color {
+        guard let kind else { return Color(hex: 0x5C74E0) }
+        return Color(SignalPalette.line(kind, score: score, light: false).to)
+    }
+
+    /// The six signals around it, where the ring has them: sleep first, clockwise from the top.
+    private static let ring = AngularGradient(
+        colors: (FeelingValues.order + [FeelingValues.order[0]]).map { Color(SignalPalette.line($0, score: 8, light: false).to) },
+        center: .center, startAngle: .degrees(-60), endAngle: .degrees(300))
 
     private var label: String {
         let word = String(localized: "trends.checkin", defaultValue: "Check in")
