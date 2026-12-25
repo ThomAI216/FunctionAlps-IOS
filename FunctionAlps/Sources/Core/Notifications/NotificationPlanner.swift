@@ -27,6 +27,8 @@ enum NotificationPlanner {
         case supplements = "supp"
         /// A walk after a meal, counted by the phone or a watch: said once, right away; never planned ahead.
         case walk = "walk"
+        /// Orbi has a question (docs/orbi-coach.md): only once they allowed it, one at a time, and it says nothing of what it is about.
+        case orbiCoach = "orbi.coach"
     }
 
     struct Planned: Sendable, Equatable, Identifiable {
@@ -57,11 +59,13 @@ enum NotificationPlanner {
         var supplements: [Supplement] = []
         /// When the member eats, from their food life; nil = the fixed times.
         var mealTimes: MealReminderTimes?
+        /// The day Orbi will have a question ("yyyy-MM-dd"); nil = none, or not allowed.
+        var coachDay: String?
 
         static func == (a: State, b: State) -> Bool {
             a.now == b.now && a.momentsDone == b.momentsDone && a.mealsToday == b.mealsToday && a.appleHealthConnected == b.appleHealthConnected
                 && a.appleHealthLastSync == b.appleHealthLastSync && a.unratedRecentMeals.map(\.id) == b.unratedRecentMeals.map(\.id)
-                && a.track == b.track && a.supplements == b.supplements && a.mealTimes == b.mealTimes
+                && a.track == b.track && a.supplements == b.supplements && a.mealTimes == b.mealTimes && a.coachDay == b.coachDay
         }
     }
 
@@ -144,6 +148,13 @@ enum NotificationPlanner {
                         String(localized: "notif.dinner.body", defaultValue: "Photograph or describe it — 20 seconds."),
                         "functionalps://home")   // the meal is the large card there
                 }
+            }
+
+            if state.coachDay == dayKey {
+                add(.orbiCoach, at("18:30"),
+                    String(localized: "notif.orbi.title", defaultValue: "Orbi"),
+                    String(localized: "notif.orbi.body", defaultValue: "I have a question for you, whenever you like."),
+                    "functionalps://orbi")
             }
 
             // Weekly summary — Sunday 18:00.

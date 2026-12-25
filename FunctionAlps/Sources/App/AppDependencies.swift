@@ -141,6 +141,7 @@ final class AppDependencies {
         self.signals = SignalContentService(backend: backend)
         self.backend = backend
         orbiKnowledge = OrbiKnowledge(backend: backend)
+        notifications.coachDay = { [weak auth] in OrbiCoachStore.shared.read(userId: auth?.currentUserId ?? "").reminder(after: Date()) }
         let widgets = OrbiWidgetSync(supplements: supplements, habits: habits, track: track, members: members, auth: auth)
         self.widgets = widgets
         let walks = WalkService(wearables: wearables, members: members, habits: habits, notifications: notifications)
@@ -160,6 +161,7 @@ final class AppDependencies {
             await training.forgetDone()
             await YourDayWriter.clear()
             OrbiLogStore.shared.clear()
+            OrbiCoachStore.shared.clear()
             CoachFeature.orbiAnswered(false)
             await widgets.clear()
             await AppDelegate.sessionEnded()

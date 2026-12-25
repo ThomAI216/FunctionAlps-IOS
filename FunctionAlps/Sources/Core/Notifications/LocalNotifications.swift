@@ -128,7 +128,7 @@ final class LocalNotifications {
         case .lunchNotLogged, .dinnerNotLogged: Self.categoryMeal
         case .mealReaction: Self.categoryReaction
         case .supplements: Self.categorySupplement
-        case .weeklySummary, .wearableStale, .trackMorning, .trackMidday, .trackEvening: ""
+        case .weeklySummary, .wearableStale, .trackMorning, .trackMidday, .trackEvening, .orbiCoach: ""
         }
     }
 }

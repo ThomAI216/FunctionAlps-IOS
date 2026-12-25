@@ -31,6 +31,8 @@ final class NotificationService {
     private(set) var workoutRemindersEnabled = true
     /// "Your walks" (Settings → Notifications): on unless turned off, kept on this phone like the workouts.
     private(set) var walksEnabled = true
+    /// The day Orbi will have a question, read from his own file on this phone (`OrbiCoachDiary.reminder`).
+    var coachDay: @MainActor () -> String? = { nil }
     /// The calendar as last read, so a toggle re-plans without a new read.
     private var workouts: [ScheduledWorkout] = []
 
@@ -121,6 +123,7 @@ final class NotificationService {
         state.track = track
         state.supplements = supplements
         state.mealTimes = mealTimes
+        state.coachDay = coachDay()
         if let fresh = snapshot { lastSnapshot = fresh }
         // A kept Today counts only while it is still today (an app left open overnight must not carry yesterday's ticks).
         if let snapshot = snapshot ?? lastSnapshot.flatMap({ $0.day == ISO8601.dayString(Date()) ? $0 : nil }) {

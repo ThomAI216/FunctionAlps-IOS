@@ -13,6 +13,8 @@ per member (`member_ai_take('orbi')`; most messages take one, see "Calls"), 1000
 
 What he can do, section by section, and how acts go together: **`docs/orbi-capabilities.md`**.
 
+He is also a coach who speaks first, with his own questions and barriers: **`docs/orbi-coach.md`**.
+
 ## `supabase/functions/orbi`
 `input` (bounds, closed lists) · `inside` (the rule below) · `explore` (curious first, then one thing) · `live` (cards while they talk) · `calm`, `triggers` (nothing offered while they tell, one question that matters) · `contexts`, `notes`, `habits` (what he knows) · `look` (looking further) · `logbook` (workouts with exercises) · `night` (the hours of a night) · `recall` (recap, memory) · `tongues` (four languages) · `shopping`, `list`, `foods` (the shopping list) · `prompt` · `acts` (checks each act) · `reads` (the closed reads) · `kitchen`, `workout` (the picking, code only) · `fill`
 (completes an act from the member's data) · `photo` · `say` (what a sentence must pass) · `orbi` (the turn).

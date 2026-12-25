@@ -79,6 +79,11 @@ final class OrbiModel {
     /// Said while he looks at a photo: it goes when he has answered.
     @ObservationIgnored var later = ""
     @ObservationIgnored private var question: Task<OrbiReply, any Error>?
+    /// The question he opens with (`OrbiModel+Coach`), until it is answered or left.
+    var coach: OrbiCoachAsk?
+    @ObservationIgnored var coachAsked = false
+    @ObservationIgnored var coachTaken: String?
+    @ObservationIgnored let coachShelf: OrbiCoachStore
     /// The last 24 hours, on this phone only.
     private(set) var log: OrbiLog
     @ObservationIgnored private let shelf: OrbiLogStore
@@ -105,10 +110,11 @@ final class OrbiModel {
     static let forget: TimeInterval = 30 * 60
     static let listMost = 120
 
-    init(dependencies: AppDependencies, router: AppRouter?, shelf: OrbiLogStore = .shared) {
+    init(dependencies: AppDependencies, router: AppRouter?, shelf: OrbiLogStore = .shared, coachShelf: OrbiCoachStore = .shared) {
         self.dependencies = dependencies
         self.router = router
         self.shelf = shelf
+        self.coachShelf = coachShelf
         log = shelf.read(userId: dependencies.auth.currentUserId ?? "")
     }
 
@@ -141,9 +147,11 @@ final class OrbiModel {
             conversation.endLive()
             conversation.said(text, stopped: true)
             conversation.fixed(CoachCopy.reply(for: reason, to: text))
+            coachRests()
             focus = conversation.items.last?.id
             return
         }
+        takesUpCoach()
         conversation.said(text.isEmpty ? OrbiTitles.kind(.photo) : text)
         focus = conversation.items.last?.id
         rating = nil
@@ -171,6 +179,7 @@ final class OrbiModel {
             unsent = nil
             conversation.reword(said: text, stopped: true)
             conversation.fixed(CoachCopy.reply(for: reason, to: text))
+            coachRests()
             focus = conversation.items.last?.id
             return
         }
@@ -216,6 +225,7 @@ final class OrbiModel {
             looking = nil
             // The cards made on the way are written whatever the server calls its answer.
             if out.talk != nil, reply.fixed == nil { reply.mode = "end" }
+            if reply.fixed != nil { coachRests() } else { coachHeard(reply) }
             conversation.explored(reply, said: out.text)
             let work = conversation.received(reply)
             for item in work where item.change.type == .seen {

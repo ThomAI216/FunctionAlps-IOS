@@ -213,6 +213,7 @@ struct OrbiView: View {
             }
         }
         gate = .open
+        await model.opensAsCoach()
     }
 
     /// A yes is saved before Orbi opens. "Not now" closes him, and the middle button keeps the check-in talk.
@@ -239,6 +240,7 @@ struct OrbiView: View {
             gate = .open
             // Words that waited for the yes go now.
             await model.sendAgain()
+            await model.opensAsCoach()
         }
     }
 

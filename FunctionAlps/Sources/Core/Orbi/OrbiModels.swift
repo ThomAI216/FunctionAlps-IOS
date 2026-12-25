@@ -33,7 +33,8 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     /// The acts this build knows (docs/orbi.md). 3 = also a question with answers to tap, and `play`. 4 = also a workout with its exercises, what he knows, the recap.
     /// 5 = also cards while they talk, habits in the gaps, `looking`.
     /// 6 = also the hours of a night (`OrbiNight`).
-    let actsVersion = 6
+    /// 7 = also his own question when he opens (`mode: "coach"`).
+    let actsVersion = 7
     /// What can start inside the conversation.
     var play: [OrbiPlayItem]?
     /// The exploration under way, and their sentences of the last 24 hours.
@@ -56,6 +57,8 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var cardsSoFar: [OrbiLiveCard]?
     /// What he wanted to look at, sent back as it came.
     var look: [OrbiLook]?
+    /// `mode: "coach"`: the questions he opened with lately, and how much he may.
+    var coach: OrbiCoachSent?
 }
 
 /// One thing to do. A field the member did not say is nil. The decoder has converted the wire's snake_case.
@@ -203,13 +206,16 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     var gone: [String] = []
     /// He looks further before he answers: the words to show, and what to send back.
     var looking: OrbiLooking?
+    /// `mode: "coach"`: his question, and the next day he will have one.
+    var coach: OrbiCoachAsk?
+    var later: String?
 
     init(say: String? = nil, ask: String? = nil, asks: OrbiAsk? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false, looked: [String] = [], topic: String? = nil) {
         self.topic = topic
         self.say = say; self.asks = asks ?? ask.map { OrbiAsk($0) }; self.acts = acts; self.fixed = fixed; self.referral = referral; self.looked = looked
     }
 
-    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic, mode, gone, looking }
+    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic, mode, gone, looking, coach, later }
     /// An act this build does not know is skipped, never a failed reply.
     private struct Lossy: Decodable {
         let act: OrbiAct?
@@ -228,6 +234,8 @@ struct OrbiReply: Decodable, Sendable, Equatable {
         gone = ((try? c.decodeIfPresent([String].self, forKey: .gone)) ?? nil) ?? []
         mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? nil
         looking = try c.decodeIfPresent(OrbiLooking.self, forKey: .looking)
+        coach = (try? c.decodeIfPresent(OrbiCoachAsk.self, forKey: .coach)) ?? nil
+        later = (try? c.decodeIfPresent(String.self, forKey: .later)) ?? nil
     }
 }
 

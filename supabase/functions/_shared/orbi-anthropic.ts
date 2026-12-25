@@ -27,6 +27,15 @@ export function onAnthropic(userId: string | null | undefined): boolean {
 /** Orbi is offered to every member (secret ORBI_OPEN=true). He runs on Claude (owner, 2026-12-23), so a member has him once they said yes. */
 export const orbiOpen = (): boolean => Deno.env.get("ORBI_OPEN") === "true"
 
+/**
+ * Orbi as a coach who speaks first (orbi/coach.ts). The owner's list has him; for every other member it takes the secret ORBI_COACH=true, and ORBI_COACH_SIGNALS=true as well before he may
+ * open with how they said they felt (docs/orbi-coach.md, "Before a member gets it"). ORBI_COACH=off takes him away from everybody at once, the owner's list included.
+ */
+export function orbiCoach(userId: string | null | undefined): { coach: boolean; signals: boolean } {
+  const set = Deno.env.get("ORBI_COACH"), own = onAnthropic(userId), coach = set !== "off" && (own || set === "true")
+  return { coach, signals: coach && (own || Deno.env.get("ORBI_COACH_SIGNALS") === "true") }
+}
+
 type Rpc = { rpc(fn: string): PromiseLike<{ data: unknown; error: unknown }> }
 /**
  * May THIS member's words go to Anthropic? The owner's list, or their own yes to the current approved text of the consent `orbi_claude`,

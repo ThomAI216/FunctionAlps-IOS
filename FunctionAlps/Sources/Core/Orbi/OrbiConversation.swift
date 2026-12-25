@@ -168,6 +168,12 @@ struct OrbiConversation: Sendable, Equatable {
     /// A sentence of the phone's own, without the server.
     mutating func says(_ words: String) { items.append(.orbi(number: next(), words: OrbiWords(say: words))) }
 
+    /// The question he opened with, once they answer it: his turn, and the thread it begins.
+    mutating func opens(with ask: OrbiCoachAsk) {
+        items.append(.orbi(number: next(), words: OrbiWords(say: nil, asks: ask.asks)))
+        thread = OrbiThread(topic: ask.topic, step: ask.step, asking: true, said: [], shown: [], key: nil)
+    }
+
     /// A question of his left aside: nothing goes on from it.
     mutating func leaveQuestion() { thread = nil }
 

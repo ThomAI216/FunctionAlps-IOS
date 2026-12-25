@@ -64,13 +64,15 @@ export type Input = {
   /** They changed that list by touch: it is only worked out again, no model is asked. */
   recount: boolean
   /** While they talk ("live") and when they have finished ("end"), docs/orbi.md; null = as always. `talk` = the paragraph, `part` = which breath of it. */
-  mode: "live" | "end" | null; talk: string; part: number; cards: Card[]
+  mode: "live" | "end" | "coach" | null; talk: string; part: number; cards: Card[]
   /** 5: it shows `looking` and sends the question again; what it sends back of it (look.ts reads it again). */
   waits: boolean; look: unknown
   /** 6: it writes down the hours of a night (night.ts). */
   nights: boolean
   /** The page "What Orbi knows" asks for it: no words, no model. */
   known: boolean
+  /** `mode: "coach"`: what he asked lately and how often he may (coach.ts reads it). */
+  coach: Raw
 }
 
 export const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v)
@@ -88,8 +90,8 @@ export function validInput(raw: unknown): Input | null {
   const seen = (Array.isArray(raw.kitchen_seen) ? raw.kitchen_seen : []).filter(isObject).map((r) => ({ id: line(r.food_item_id, 60), name: line(r.name, 80) })).filter((f) => f.name).slice(0, LIMITS.seen)
   const text = said.replace(/"{3,}/g, '"').trim()
   // A photo speaks for itself.
-  if (text.length < 2 && !photo && raw.recount !== true && raw.known !== true) return null
-  const version = typeof raw.acts_version === "number" ? Math.min(6, raw.acts_version) : 1
+  if (text.length < 2 && !photo && raw.recount !== true && raw.known !== true && raw.mode !== "coach") return null
+  const version = typeof raw.acts_version === "number" ? Math.min(7, raw.acts_version) : 1
   const locale = lang(raw.locale), before = (Array.isArray(raw.history) ? raw.history : []).filter(isObject).filter((t) => t.role !== "orbi").slice(-LIMITS.turns).map((t) => line(t.text, LIMITS.turnChars))
   const menu = raw.menu == null ? null : validMenu(raw.menu)
   if (raw.menu != null && !menu) return null
@@ -108,12 +110,12 @@ export function validInput(raw: unknown): Input | null {
     plays: (Array.isArray(raw.play) ? raw.play : []).filter(isObject).map((p) => ({ id: line(p.id, 60), name: line(p.name, 80), kind: ["breath", "nsdr", "video"].includes(String(p.kind)) ? p.kind as Play["kind"] : null, minutes: count(p.minutes, 600) }))
       .filter((p): p is Play => p.id !== "" && p.name !== "" && p.kind !== null).slice(0, LIMITS.plays),
     thread: isObject(raw.thread) && raw.thread.topic ? {
-      topic: line(raw.thread.topic, 20), step: count(raw.thread.step, 3) ?? 0, asking: raw.thread.asking === true, said: texts(raw.thread.said, 8, 300), shown: texts(raw.thread.shown, 20, 60), key: line(raw.thread.key, 24) || null,
+      topic: line(raw.thread.topic, 60), step: count(raw.thread.step, 3) ?? 0, asking: raw.thread.asking === true, said: texts(raw.thread.said, 8, 300), shown: texts(raw.thread.shown, 20, 60), key: line(raw.thread.key, 24) || null,
     } : null,
     daySaid: texts(raw.day_said, 20, 160),
     proposal: open && ref && isObject(open.ask) ? { ref, ask: open.ask, picks } : null, recount: raw.recount === true, waits: version >= 5, nights: version >= 6, look: raw.look ?? null,
-    mode: raw.mode === "live" || raw.mode === "end" ? raw.mode : null, talk: line(raw.talk, 60), part: count(raw.part, 999) ?? 1,
+    mode: raw.mode === "live" || raw.mode === "end" || raw.mode === "coach" ? raw.mode : null, talk: line(raw.talk, 60), part: count(raw.part, 999) ?? 1,
     cards: (Array.isArray(raw.cards_so_far) ? raw.cards_so_far : []).filter(isObject).filter((c) => isObject(c.act) && typeof c.act.type === "string" && line(c.ref, 40)).slice(0, LIMITS.cards)
-      .map((c) => ({ ref: line(c.ref, 40), act: { ...(c.act as Act), ref: line(c.ref, 40) }, touched: c.touched === true })), known: raw.known === true,
+      .map((c) => ({ ref: line(c.ref, 40), act: { ...(c.act as Act), ref: line(c.ref, 40) }, touched: c.touched === true })), known: raw.known === true, coach: raw,
   }
 }

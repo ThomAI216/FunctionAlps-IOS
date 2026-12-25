@@ -31,6 +31,7 @@ struct OrbiKnownPage: View {
                 }
             }
             .padding(.top, 26)
+            if CoachFeature.isOpenForMember { OrbiCoachChoice().padding(.top, 34) }
         }
         .task { await load() }
         .alert(String(localized: "error.title", defaultValue: "Something went wrong"), isPresented: $problem) {

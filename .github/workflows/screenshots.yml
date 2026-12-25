@@ -28,7 +28,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[drinks-screens]') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[drinks-screens]') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]') || contains(github.event.head_commit.message, '[coach-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -95,6 +95,7 @@ jobs:
           ONLY_CHECKIN: ${{ (contains(github.event.head_commit.message, '[checkin-screens]') || inputs.set == 'checkin') && '1' || '0' }}
           ONLY_WIDGETS: ${{ contains(github.event.head_commit.message, '[widget-screens]') && '1' || '0' }}
           ONLY_KITCHEN: ${{ contains(github.event.head_commit.message, '[kitchen-screens]') && '1' || '0' }}
+          ONLY_COACH: ${{ contains(github.event.head_commit.message, '[coach-screens]') && '1' || '0' }}
           ONLY_DRINKS: ${{ contains(github.event.head_commit.message, '[drinks-screens]') && '1' || '0' }}
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
@@ -152,6 +153,11 @@ jobs:
             shootfr w-app-orbi-fr orbi-ask 12
             shootfr w-app-supplements-fr orbi-supplements 12
             shootfr w-talk-over-fr talk-over 12
+            ls -la shots; exit 0
+          fi
+          if [ "$ONLY_COACH" = "1" ]; then
+            for page in orbi-coach orbi-coach-follow orbi-coach-next orbi-coach-end; do shootfr "c-$page-fr" $page 14; shoot "c-$page" $page 14; done
+            shootfr c-orbi-empty-fr orbi-empty 14
             ls -la shots; exit 0
           fi
           if [ "$ONLY_DRINKS" = "1" ]; then
