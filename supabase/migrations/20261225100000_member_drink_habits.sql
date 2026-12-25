@@ -4,7 +4,7 @@
 -- One row per member with two answers, each with who gave it and when. Nothing said there: what their intake questionnaire says, read by a small CLOSED rule (_drink_answer): only a plain
 -- "never" or "no" means none, only the questionnaire's own choices mean they do, and anything else means nobody knows. Neither function ever returns the questionnaire's words.
 --
--- ADDITIVE and IDEMPOTENT: one table, three functions; no existing object is changed. NOT APPLIED: in ONE transaction (`set local`), after a dry run that ends in ROLLBACK; then get_advisors(security)
+-- ADDITIVE and IDEMPOTENT: one table, three functions; no existing object is changed. APPLIED live 2026-12-25, after a dry run: in ONE transaction (`set local`); then get_advisors(security)
 -- and the types. Needs 20261222_food_life.sql (_food_member). Local test: supabase/tests/member_drink_habits_local.sql. An app that calls it before it is live treats it as "nobody said".
 --
 -- RIGHTS follow member_workouts: the member reads their own row, the practice reads those of the patients it can access, nobody writes the table directly. The member writes through
