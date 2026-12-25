@@ -155,10 +155,11 @@ jobs:
             ls -la shots; exit 0
           fi
           if [ "$ONLY_DRINKS" = "1" ]; then
-            shoot d-stress trends-stress-open 18
-            for K in energy sleep digestion; do PAGE=$K shootfr "d-$K" trends-energy-open 18; done
-            for D in water.pull espresso milk whisky mojito spritz mate pina_colada beer; do PAGE=life/drinks/$D shootfr "d-$D" nutrition-page 18; done
-            PAGE=life/drinks shootfr d-list nutrition-page 18
+            for D in "" "?none=1" "?touch=espresso" "?party=1" /red_wine /espresso /water.pull; do PAGE="life/drinks$D" shootfr "d-page$(echo "$D" | tr -c 'a-z0-9\n' '-')" nutrition-page 18; done
+            PAGE=life/drinks shoot d-page-en nutrition-page 18
+            PAGE=life/drinks BOTTOM=1 shootfr d-page-end nutrition-page 18
+            shootfr d-food food-drinks 18
+            shootfr d-day macros-quality 18
             ls -la shots; exit 0
           fi
           if [ "$ONLY_KITCHEN" = "1" ]; then
