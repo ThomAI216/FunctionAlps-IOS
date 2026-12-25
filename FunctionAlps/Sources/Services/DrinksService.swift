@@ -17,10 +17,16 @@ final class DrinksService {
     /// What is being added right now; a second tap waits.
     private(set) var adding: DrinkFavourite?
     private(set) var message: String?
+    /// Whether they drink alcohol and caffeine, as last known; kept on the phone so that nobody who said no sees a glass of wine flash up.
+    private(set) var habits: DrinkHabits
+    /// The server has answered, or cannot know: until then, and without an earlier answer, no alcohol is offered.
+    private(set) var habitsKnown: Bool
 
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
     @ObservationIgnored let now: @Sendable () -> Date
+    @ObservationIgnored private let defaults: UserDefaults
+    private static let habitsKey = "drinks.habits"
     /// The read on its way. Whoever asks meanwhile waits for that one.
     @ObservationIgnored private var reading: Task<Void, Never>?
     /// The writes saved, by the day they answered. A read of that day that was already on its way is older: it is let go.
@@ -28,14 +34,29 @@ final class DrinksService {
     @ObservationIgnored private var pastRead: String?
     @ObservationIgnored private var written: [String: Int] = [:]
 
-    init(backend: any FunctionAlpsBackend, auth: AuthService, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(backend: any FunctionAlpsBackend, auth: AuthService, defaults: UserDefaults = .standard, now: @escaping @Sendable () -> Date = { Date() }) {
         self.backend = backend
         self.auth = auth
+        self.defaults = defaults
         self.now = now
+        let kept = defaults.data(forKey: Self.habitsKey).flatMap { try? JSONDecoder().decode(DrinkHabits.self, from: $0) }
+        habits = kept ?? DrinkHabits()
+        habitsKnown = kept != nil
     }
 
-    var todayKey: String { PlanLogic.dayKey(now()) }
-    var yesterdayKey: String { PlanLogic.dayKey(Calendar.current.date(byAdding: .day, value: -1, to: now()) ?? now()) }
+    /// The day of a drink runs from four to four (`DrinkNight`).
+    var todayKey: String { DrinkNight.day(of: now()) }
+    var yesterdayKey: String { key(before: todayKey) }
+    func key(before day: String) -> String {
+        guard let noon = PlanLogic.date(from: day), let eve = Calendar.current.date(byAdding: .day, value: -1, to: noon) else { return day }
+        return PlanLogic.dayKey(eve)
+    }
+    /// What was drunk since midnight, for the food pages, whose day follows the clock. Nil while today is not known.
+    var clockToday: [Drink]? {
+        guard let today else { return nil }
+        let day = PlanLogic.dayKey(now()), eve = days[yesterdayKey]?.drinks ?? []
+        return (eve + today.drinks).filter { PlanLogic.dayKey($0.takenAt) == day }
+    }
     var today: DrinkDay? { days[todayKey] }
     var quick: [DrinkFavourite] { DrinkLogic.quick(favourites, catalogue: catalogue) }
     func kind(_ key: String?) -> DrinkKind? { key.flatMap { key in catalogue.first { $0.key == key } } }
@@ -43,7 +64,55 @@ final class DrinksService {
     /// Today's caffeine by the clock, for the day's dial (`DrinkLogic.caffeineMarks`).
     var caffeineTimes: [(minute: Int, mg: Double)] { DrinkLogic.caffeineTimes(today?.drinks ?? []) }
 
+    // MARK: What they drink at all
+
+    var showsAlcohol: Bool { habitsKnown && habits.alcohol != DrinkHabits.Answer.none }
+    var takesNoCaffeine: Bool { habits.caffeine == DrinkHabits.Answer.none }
+    /// The list as this member is offered it. `also`: one they had all the same.
+    func offered(also key: String? = nil) -> [DrinkKind] { DrinkHabits.offered(catalogue, alcohol: showsAlcohol, also: key) }
+    var buttons: [DrinkButton] {
+        DrinkButton.all(minute: DrinkLogic.minute(of: now()), days: Array(days.values), favourites: favourites, catalogue: catalogue, habits: habits, showsAlcohol: showsAlcohol)
+    }
+
+    /// Said by the member; nil leaves the other answer as it is. It holds at once and goes back when it could not be written.
+    func say(alcohol: DrinkHabits.Answer? = nil, caffeine: DrinkHabits.Answer? = nil) async -> Bool {
+        let before = habits, known = habitsKnown
+        message = nil
+        var next = habits
+        if let alcohol { next.alcohol = alcohol; next.alcoholFrom = .member }
+        if let caffeine { next.caffeine = caffeine; next.caffeineFrom = .member }
+        keep(next)
+        do {
+            keep(try await backend.setDrinkHabits(alcohol: alcohol, caffeine: caffeine))
+            return true
+        } catch {
+            habits = before
+            habitsKnown = known
+            store()
+            message = await handle(error, "drinks.habits").userMessage
+            return false
+        }
+    }
+
+    func loadHabits() async {
+        do { keep(try await backend.drinkHabits()) } catch {
+            // A database that does not know the question yet: nobody said anything. Any other miss leaves what was known.
+            if case .notFound = (error as? AppError) ?? .unknown(detail: "") { habitsKnown = true } else { Log.data.error("drinks.habits: not read") }
+        }
+    }
+
+    private func keep(_ fresh: DrinkHabits) {
+        habits = fresh
+        habitsKnown = true
+        store()
+    }
+
+    private func store() {
+        if habitsKnown, let data = try? JSONEncoder().encode(habits) { defaults.set(data, forKey: Self.habitsKey) } else { defaults.removeObject(forKey: Self.habitsKey) }
+    }
+
     func reset() {
+        habits = DrinkHabits(); habitsKnown = false; store()
         phase = .idle; catalogue = []; favourites = []; days = [:]
         justAdded = []; adding = nil; message = nil; written = [:]; pastRead = nil
     }
@@ -68,6 +137,8 @@ final class DrinksService {
         do {
             async let day = backend.drinks(day: key)
             async let list = catalogue.isEmpty ? backend.drinkCatalogue() : catalogue
+            // Before the list: what is offered from it depends on this.
+            await loadHabits()
             // The list first: it stays when only the day could not be read.
             catalogue = try await list
             let fresh = try await day
@@ -95,7 +166,7 @@ final class DrinksService {
         let today = now()
         guard pastRead != todayKey else { return }
         pastRead = todayKey
-        let keys = (1...6).compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: today) }.map { PlanLogic.dayKey($0) }.filter { days[$0] == nil }
+        let keys = (1...6).compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: today) }.map { DrinkNight.day(of: $0) }.filter { days[$0] == nil }
         let backend = self.backend
         let read = await withTaskGroup(of: DrinkDay?.self) { group in
             for key in keys { group.addTask { try? await backend.drinks(day: key) } }
@@ -104,12 +175,12 @@ final class DrinksService {
             return found
         }
         // Signed out meanwhile, or read by the page itself.
-        guard pastRead == PlanLogic.dayKey(today) else { return }
+        guard pastRead == DrinkNight.day(of: today) else { return }
         for day in read where days[day.day] == nil { days[day.day] = day }
     }
 
     /// Where the drinks screen opens now.
-    var usualNow: DrinkFavourite? { DrinkUsual.start(minute: DrinkLogic.minute(of: now()), days: Array(days.values), favourites: favourites, catalogue: catalogue) }
+    var usualNow: DrinkFavourite? { DrinkUsual.start(minute: DrinkLogic.minute(of: now()), days: Array(days.values), favourites: favourites, catalogue: offered(), free: takesNoCaffeine) }
 
     /// The card stands without them.
     private func loadFavourites() async {

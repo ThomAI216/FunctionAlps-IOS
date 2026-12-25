@@ -14,6 +14,10 @@ protocol DrinksBackend: Sendable {
     func removeDrink(id: String) async throws -> DrinkDay
     /// `member_drink_favourites()`
     func favouriteDrinks() async throws -> [DrinkFavourite]
+    /// `member_drink_profile()`: do they drink alcohol, caffeine, and who said so.
+    func drinkHabits() async throws -> DrinkHabits
+    /// `member_drink_profile_set`: nil keeps an answer.
+    func setDrinkHabits(alcohol: DrinkHabits.Answer?, caffeine: DrinkHabits.Answer?) async throws -> DrinkHabits
 }
 
 extension DrinksBackend {
@@ -23,4 +27,6 @@ extension DrinksBackend {
     func updateDrink(id: String, ml: Int?, servings: Double?, at: Date?, day: String?) async throws -> DrinkDay { throw AppError.notFound }
     func removeDrink(id: String) async throws -> DrinkDay { throw AppError.notFound }
     func favouriteDrinks() async throws -> [DrinkFavourite] { throw AppError.notFound }
+    func drinkHabits() async throws -> DrinkHabits { throw AppError.notFound }
+    func setDrinkHabits(alcohol: DrinkHabits.Answer?, caffeine: DrinkHabits.Answer?) async throws -> DrinkHabits { throw AppError.notFound }
 }

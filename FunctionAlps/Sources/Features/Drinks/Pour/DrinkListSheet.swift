@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Every drink by name: searched in both languages, or kept as the member's own when the list does not know it.
 struct DrinkListSheet: View {
+    /// What this member is shown; the rest of `catalogue` is found by its own name.
+    let offered: [DrinkKind]
     let catalogue: [DrinkKind]
     let onKind: (DrinkKind) -> Void
     let onOwn: (String) -> Void
@@ -30,7 +32,7 @@ struct DrinkListSheet: View {
     }
 
     private var list: some View {
-        let found = DrinkLogic.search(catalogue, text: text, group: nil, groupName: DrinkWords.group)
+        let found = DrinkLogic.search(catalogue, offered: offered, text: text, groupName: DrinkWords.group)
         return LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(found) { kind in
                 row(kind.name(french: Kitchen.french), detail: DrinkWords.group(kind.group)) { onKind(kind) }

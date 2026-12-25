@@ -1,13 +1,5 @@
 import Foundation
 
-/// A drink on the day's drawing.
-struct DrinkPoint: Equatable, Sendable {
-    /// Minutes from midnight.
-    let minute: Int
-    let ml: Int
-    let caffeineMg: Double
-}
-
 /// Caffeine on a 24 hour dial: where the bar stands and how strong it is drawn. It says when and how much, never for how long.
 struct CaffeineMark: Equatable, Sendable {
     /// On the dial's grid, 0 to 1439.
@@ -19,40 +11,9 @@ struct CaffeineMark: Equatable, Sendable {
 
 /// The sums and places behind the drinks pages. Amounts of caffeine, sugar and alcohol come from the server; nothing here judges them.
 enum DrinkLogic {
-    /// The drawing runs from 5 in the morning to midnight; earlier drinks stand at its left edge.
-    static let firstMinute = 300
-    static let lastMinute = 1440
-    /// The drink that fills the height when little was drunk yet. A scale for the drawing, not a goal: it is never shown.
-    static let scaleMl = 1500.0
-
     static func minute(of date: Date, calendar: Calendar = .current) -> Int {
         let c = calendar.dateComponents([.hour, .minute], from: date)
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
-    }
-
-    static func points(_ drinks: [Drink], calendar: Calendar = .current) -> [DrinkPoint] {
-        drinks.map { DrinkPoint(minute: minute(of: $0.takenAt, calendar: calendar), ml: $0.ml, caffeineMg: $0.caffeineMg ?? 0) }
-    }
-
-    /// 0 to 1 across the drawing.
-    static func place(_ minute: Int) -> Double {
-        let span = Double(lastMinute - firstMinute)
-        return min(1, max(0, Double(minute - firstMinute) / span))
-    }
-
-    /// How high the level stands at a place of the day, 0 to 1: it climbs over the half hour before each drink and is whole at its minute,
-    /// so one noted now is seen now.
-    static func level(_ points: [DrinkPoint], at place: Double) -> Double {
-        let total = Double(points.reduce(0) { $0 + $1.ml })
-        guard total > 0 else { return 0 }
-        let rise = 0.028
-        var sum = 0.0
-        for point in points {
-            let start = self.place(point.minute)
-            let part = min(1, max(0, (place - start) / rise + 1))
-            sum += Double(point.ml) * part * part * (3 - 2 * part)
-        }
-        return sum / max(scaleMl, total * 1.12)
     }
 
     // MARK: The day in a few figures
@@ -118,6 +79,19 @@ enum DrinkLogic {
         }
     }
 
+    /// For who does not drink alcohol: `catalogue` is the whole list, `offered` what they are shown. A drink that is left out is found only when
+    /// nothing else is meant and it is called by a whole word of its name: "wine" finds the wines, "cola" never a piña colada.
+    static func search(_ catalogue: [DrinkKind], offered: [DrinkKind], text: String, groupName: (DrinkGroup) -> String) -> [DrinkKind] {
+        let found = search(offered, text: text, group: nil, groupName: groupName)
+        guard found.isEmpty, offered.count < catalogue.count else { return found }
+        let words = plain(text).split(separator: " ").map(String.init)
+        guard !words.isEmpty else { return [] }
+        return catalogue.filter { kind in
+            let own = Set(plain(([kind.nameEn, kind.nameFr] + (kind.aliases ?? [])).joined(separator: " ")).split { !$0.isLetter && !$0.isNumber }.map(String.init))
+            return words.allSatisfy(own.contains)
+        }
+    }
+
     /// The sizes offered for a drink the list does not know.
     static let ownSizes = [DrinkSize(key: "glass", ml: 250), DrinkSize(key: "cup", ml: 200), DrinkSize(key: "bottle", ml: 500)]
 
@@ -147,13 +121,5 @@ enum DrinkLogic {
         guard let first = times.first, times.count < most else { return times }
         let six = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: first) ?? first
         return [min(first, max(six, first.addingTimeInterval(-9000)))] + times
-    }
-
-    /// A clock time on a day, never later than now.
-    static func date(day: String, time: Date, now: Date, calendar: Calendar = .current) -> Date {
-        guard let noon = PlanLogic.date(from: day, calendar: calendar) else { return min(time, now) }
-        let c = calendar.dateComponents([.hour, .minute], from: time)
-        let set = calendar.date(bySettingHour: c.hour ?? 12, minute: c.minute ?? 0, second: 0, of: noon) ?? noon
-        return min(set, now)
     }
 }

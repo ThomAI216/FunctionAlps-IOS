@@ -7,7 +7,7 @@ enum CaffeineCourse {
     /// doi 10.2903/j.efsa.2015.4102, and "EFSA explains risk assessment: caffeine", 27 May 2015). The same source as the amounts, and as the
     /// note in `20261223160000_drinks_amounts.sql`. Change the sentence `food.curve.caffeine` with it.
     static let halfLife = 4.0
-    /// The caffeine that fills the drawing's height: two espressos, as the drops of `DrinkStream`. A scale for the drawing, not a goal.
+    /// The caffeine that fills the drawing's height: two espressos. A scale for the drawing, not a goal.
     static let scale = 160.0
     /// Milligrams in 100 ml under which a drink is not one with caffeine: a decaf coffee has about 1, a black tea 23.
     static let least = 3.0
@@ -24,6 +24,15 @@ enum CaffeineCourse {
             let since: Double = hour - cup.hour
             return since < 0 ? sum : sum + cup.mg * pow(0.5, since / halfLife)
         }
+    }
+
+    /// The first three quarters of an hour, in which the line climbs. For the drawing only; every sentence counts from the minute it was noted.
+    static let uptake = 0.75
+
+    /// One cup of the course as the drinks page draws it.
+    static func drawn(_ cup: Cup, at hour: Double) -> Double {
+        let way = min(1, max(0, (hour - cup.hour) / uptake))
+        return left([cup], at: hour) * way * way * (3 - 2 * way)
     }
 
     /// Nil = no figure: it may have some, and nothing is said about how much.

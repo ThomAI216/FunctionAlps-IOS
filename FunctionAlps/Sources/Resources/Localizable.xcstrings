@@ -76882,22 +76882,6 @@
         }
       }
     },
-    "drinks.a11y.add": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter : %@"
-          }
-        }
-      }
-    },
     "drinks.about.caffeine": {
       "localizations": {
         "en": {
@@ -76910,38 +76894,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "environ %@ mg de caféine"
-          }
-        }
-      }
-    },
-    "drinks.about.g": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "about %@ g"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "environ %@ g"
-          }
-        }
-      }
-    },
-    "drinks.about.mg": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "about %@ mg"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "environ %@ mg"
           }
         }
       }
@@ -77186,22 +77138,6 @@
         }
       }
     },
-    "drinks.inside": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What was in them"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qu'elles contenaient"
-          }
-        }
-      }
-    },
     "drinks.loading": {
       "localizations": {
         "en": {
@@ -77246,22 +77182,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre propre boisson, sans chiffres"
-          }
-        }
-      }
-    },
-    "drinks.page.empty": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add what you drink, with its time. A coffee, a glass of water, anything."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez ce que vous buvez, avec l'heure. Un café, un verre d'eau, ce que vous voulez."
           }
         }
       }
@@ -77490,22 +77410,6 @@
         }
       }
     },
-    "drinks.sugar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sugar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sucre"
-          }
-        }
-      }
-    },
     "drinks.title": {
       "localizations": {
         "en": {
@@ -77518,38 +77422,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boissons"
-          }
-        }
-      }
-    },
-    "drinks.unknown.many": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of them have no caffeine figure, so they are not in this number."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nous n'avons pas de chiffre de caféine pour %lld d'entre elles : elles ne sont pas comptées ici."
-          }
-        }
-      }
-    },
-    "drinks.unknown.one": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One of them has no caffeine figure, so it is not in this number."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nous n'avons pas de chiffre de caféine pour l'une d'elles : elle n'est pas comptée ici."
           }
         }
       }
@@ -84606,22 +84478,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre d'expressos"
-          }
-        }
-      }
-    },
-    "drinks.espressos.day": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espressos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expressos"
           }
         }
       }
@@ -92894,6 +92750,534 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seuls le nom, la marque et le code-barres sont recherchés."
+          }
+        }
+      }
+    },
+    "drinks.effect.half.short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "half gone %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moitié partie à %@"
+          }
+        }
+      }
+    },
+    "drinks.effect.until.short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until about %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jusque vers %@"
+          }
+        }
+      }
+    },
+    "drinks.effect.half": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half of its caffeine is gone by about %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La moitié de sa caféine est partie vers %@"
+          }
+        }
+      }
+    },
+    "drinks.effect.until": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcohol until about %@, with what was drunk around it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcool jusque vers %@, avec ce qui a été bu autour"
+          }
+        }
+      }
+    },
+    "drinks.effect.longer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "longer than water"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plus longtemps que l’eau"
+          }
+        }
+      }
+    },
+    "drinks.effect.like": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "like water"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "comme l’eau"
+          }
+        }
+      }
+    },
+    "drinks.effect.less": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a little less than water"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "un peu moins que l’eau"
+          }
+        }
+      }
+    },
+    "drinks.note.averages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are averages, yours may be faster or slower."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce sont des moyennes, chez vous cela peut aller plus ou moins vite."
+          }
+        }
+      }
+    },
+    "drinks.note.caffeine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half the caffeine is gone after about 4 hours."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La moitié de la caféine est partie après environ 4 heures."
+          }
+        }
+      }
+    },
+    "drinks.note.alcohol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcohol goes at a steady pace."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’alcool part à un rythme régulier."
+          }
+        }
+      }
+    },
+    "drinks.note.driving": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never use this to decide whether to drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne vous en servez jamais pour décider de conduire."
+          }
+        }
+      }
+    },
+    "drinks.habits.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What I drink"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que je bois"
+          }
+        }
+      }
+    },
+    "drinks.habits.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcohol and caffeine, or not: the drinks pages follow it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcool et caféine, ou non : les pages des boissons en tiennent compte"
+          }
+        }
+      }
+    },
+    "drinks.habits.intro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you don't drink is not offered to you. Something you add all the same is shown as any other drink."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que vous ne buvez pas ne vous est pas proposé. Si vous en ajoutez quand même, cela s’affiche comme les autres boissons."
+          }
+        }
+      }
+    },
+    "drinks.alcohol.yes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I drink alcohol"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bois de l’alcool"
+          }
+        }
+      }
+    },
+    "drinks.alcohol.no": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I don't drink alcohol"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je ne bois pas d’alcool"
+          }
+        }
+      }
+    },
+    "drinks.caffeine.yes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I take caffeine"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je prends de la caféine"
+          }
+        }
+      }
+    },
+    "drinks.caffeine.no": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I don't take caffeine"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je ne prends pas de caféine"
+          }
+        }
+      }
+    },
+    "drinks.habits.unknown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not said yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore indiqué"
+          }
+        }
+      }
+    },
+    "drinks.habits.member": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You told us"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous nous l’avez dit"
+          }
+        }
+      }
+    },
+    "drinks.habits.practice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your practice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indiqué par votre cabinet"
+          }
+        }
+      }
+    },
+    "drinks.habits.questionnaire": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your questionnaire"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’après votre questionnaire"
+          }
+        }
+      }
+    },
+    "drinks.category.soft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soft"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soft"
+          }
+        }
+      }
+    },
+    "drinks.category.coffee.long": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coffee, tea and energy drinks"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Café, thé et boissons énergisantes"
+          }
+        }
+      }
+    },
+    "drinks.about.alcohol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about %@ g of alcohol"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "environ %@ g d’alcool"
+          }
+        }
+      }
+    },
+    "drinks.button.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens it, to choose how much and add it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’ouvre, pour choisir la quantité et l’ajouter"
+          }
+        }
+      }
+    },
+    "drinks.change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier"
+          }
+        }
+      }
+    },
+    "drinks.again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore un"
+          }
+        }
+      }
+    },
+    "drinks.remove.one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove one"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En retirer un"
+          }
+        }
+      }
+    },
+    "drinks.about.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where this comes from"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’où cela vient"
+          }
+        }
+      }
+    },
+    "drinks.about.caffeine.course": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In healthy adults half the caffeine is gone after about 4 hours; between people it is 2 to 8."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chez l’adulte en bonne santé, la moitié de la caféine est partie après environ 4 heures ; d’une personne à l’autre, de 2 à 8."
+          }
+        }
+      }
+    },
+    "drinks.about.alcohol.course": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcohol leaves at a steady pace of about 0.15 grams per litre of blood an hour in people who drink moderately; between people it is 0.10 to 0.35. The drawing uses your weight when you gave it, else 70 kg. It is not a blood alcohol level."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’alcool part à un rythme régulier d’environ 0,15 gramme par litre de sang et par heure chez les personnes qui en boivent modérément ; d’une personne à l’autre, de 0,10 à 0,35. Le dessin utilise votre poids si vous l’avez donné, sinon 70 kg. Ce n’est pas un taux d’alcoolémie."
+          }
+        }
+      }
+    },
+    "drinks.hydration.about.longer.dry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milk and drinks for oral rehydration stay longer: about one and a half times what stays of water after two hours. Coffee, tea, cola, orange juice and a sports drink did not differ from water."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le lait et les solutions de réhydratation restent plus longtemps : environ une fois et demie ce qui reste de l’eau après deux heures. Le café, le thé, le cola, le jus d’orange et une boisson pour le sport n’ont pas montré de différence avec l’eau."
           }
         }
       }

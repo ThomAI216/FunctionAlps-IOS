@@ -92,7 +92,7 @@ enum Showcase {
         case workouts, workoutsMore = "workouts-more", libraryWorkouts = "library-workouts"
         case focusHomeMissed = "focus-home-missed", focusHomeLate = "focus-home-late", focusTrackHome = "focus-track-home"
         // The food pages in Home's language (2026-12-22): the tab's three sections, "Tell me what you ate", the macro, micro and target pages, the coach.
-        case foodToday = "food-today", foodBottom = "food-bottom", foodRecent = "food-recent", foodRecentOpen = "food-recent-open", foodSupplements = "food-supplements", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
+        case foodToday = "food-today", foodBottom = "food-bottom", foodRecent = "food-recent", foodRecentOpen = "food-recent-open", foodSupplements = "food-supplements", foodDrinks = "food-drinks", foodPlan = "food-plan", foodGroceries = "food-groceries", foodDescribe = "food-describe"
         case macros, macrosCurve = "macros-curve", macrosQuality = "macros-quality", macrosBottom = "macros-bottom", macrosNutrients = "macros-nutrients", macroProtein = "macro-protein", macroProteinBottom = "macro-protein-bottom", nutritionTargets = "nutrition-targets", nutritionTargetsBottom = "nutrition-targets-bottom"
         case micros, microsBottom = "micros-bottom", microVitamins = "micro-vitamins", microMinerals = "micro-minerals", microVitaminD = "micro-vitamin-d", microMagnesium = "micro-magnesium", microOmega = "micro-omega"
         case coach
@@ -301,7 +301,7 @@ enum Showcase {
         case .profile: "functionalps://profile"
         case .checkin, .checkinMood, .checkinSleep, .checkinWearable, .checkinStool, .checkinNote, .bristolChart, .checkinNight: "functionalps://checkin/evening"
         case .meal: "functionalps://meal/\(ShowcaseData.heroMealId)"
-        case .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen, .foodSupplements, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
+        case .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen, .foodSupplements, .foodDrinks, .foodPlan, .foodGroceries, .foodDescribe: "functionalps://food"
         case .mealDrawn, .mealQuality, .mealDigestion, .mealNutrients: "functionalps://meal/\(ShowcaseData.drawnMealId)"
         case .mealFelt: "functionalps://meal/\(ShowcaseData.drawnMealId)?rate=1"
         case .macros, .macrosCurve, .macrosQuality, .macrosBottom, .macrosNutrients: "functionalps://nutrition/macros"

@@ -98,16 +98,66 @@ enum DrinkWords {
         return word + " · " + ml(size.ml)
     }
 
-    /// The day's amount, in litres from one litre on: ("1.2", "l").
-    static func amount(_ ml: Int) -> (value: String, unit: String) {
-        guard ml >= 1000 else { return (String(ml), "ml") }
-        return ((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...1))), "l")
+    // MARK: The drinks page
+
+    static func category(_ one: DrinkButton.Category) -> String {
+        switch one {
+        case .coffee: group(.coffee)
+        case .water: group(.water)
+        case .soft: String(localized: "drinks.category.soft", defaultValue: "Soft")
+        case .alcohol: group(.alcohol)
+        }
     }
 
-    static func usual(_ usual: DrinkFavourite, kind: DrinkKind?, french: Bool) -> String {
-        let name = usual.label ?? kind?.name(french: french) ?? ""
-        guard let kind, kind.usualMl != usual.ml else { return name }
-        return name + " " + ml(usual.ml)
+    /// For VoiceOver: the first button holds more than coffee.
+    static func categoryLong(_ one: DrinkButton.Category) -> String {
+        one == .coffee ? String(localized: "drinks.category.coffee.long", defaultValue: "Coffee, tea and energy drinks") : category(one)
+    }
+
+    static var noAlcohol: String { String(localized: "drinks.alcohol.no", defaultValue: "I don't drink alcohol") }
+
+    /// "1.7 l", also "0.3 l": the counters stand side by side.
+    static func litres(_ ml: Int) -> String { (Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...1))) + " l" }
+    static func mg(_ mg: Double) -> String { Int(mg.rounded()).formatted() + " mg" }
+    static func g(_ g: Double) -> String { figure(g.rounded()) + " g" }
+
+    static func time(_ drink: Drink, calendar: Calendar = .current) -> String { DialClock.text(DrinkLogic.minute(of: drink.takenAt, calendar: calendar)) }
+
+    static func effect(_ effect: DrinkTimeline.Effect) -> String {
+        switch effect {
+        case .until(let time): DrinkEffectWords.until(time)
+        case .half(let time): DrinkEffectWords.half(time)
+        case .water(let state): DrinkEffectWords.hydration(state)
+        }
+    }
+
+    /// "8 drinks that hydrate, 1.7 l. 4 with caffeine, 273 mg. 3 with alcohol, 40 g."
+    static func counted(_ counts: DrinkCounts) -> String {
+        func number(_ count: Int, _ dose: String) -> String { "\(count), \(dose)" }
+        var lines = [group(.water) + ": " + number(counts.water.number, litres(Int(counts.water.dose)))]
+        if let caffeine = counts.caffeine { lines.append(String(localized: "drinks.caffeine", defaultValue: "Caffeine") + ": " + number(caffeine.number, mg(caffeine.dose))) }
+        if let alcohol = counts.alcohol { lines.append(group(.alcohol) + ": " + number(alcohol.number, g(alcohol.dose))) }
+        return lines.joined(separator: ". ")
+    }
+
+    /// "5 × Red wine, 00:24, until about 16:30"
+    static func spoken(_ one: DrinkTimeline.Group, _ timeline: DrinkTimeline) -> String {
+        let name = (one.count > 1 ? "\(one.count) × " : "") + one.last.name(french: Kitchen.french)
+        return ([name, time(one.last), timeline.effect(one.last).map(effect)] as [String?]).compactMap { $0 }.joined(separator: ", ")
+    }
+
+    /// "14:25 · 40 ml · 80 mg of caffeine": for several, their hours from the first to the last, and all of them together.
+    static func facts(_ one: DrinkTimeline.Group, calendar: Calendar = .current) -> String {
+        let first = time(one.drinks[0], calendar: calendar), last = time(one.last, calendar: calendar)
+        var parts = [first == last ? first : first + " – " + last, ml(one.drinks.reduce(0) { $0 + $1.ml })]
+        let caffeine = one.drinks.reduce(0) { $0 + ($1.caffeineMg ?? 0) }, alcohol = one.drinks.reduce(0) { $0 + ($1.alcoholG ?? 0) }
+        if one.kind != .alcohol, let shots = one.last.espressos, shots > 0 { parts.append(espressos(one.drinks.reduce(0) { $0 + ($1.espressos ?? 0) })) }
+        if one.kind == .caffeine { parts.append(self.caffeine(caffeine)) }
+        if one.kind == .alcohol {
+            let grams = figure(alcohol)
+            parts.append(String(localized: "drinks.about.alcohol", defaultValue: "about \(grams) g of alcohol"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private static func figure(_ value: Double) -> String {
@@ -117,16 +167,6 @@ enum DrinkWords {
     static func caffeine(_ mg: Double) -> String {
         let amount = figure(mg.rounded())
         return String(localized: "drinks.about.caffeine", defaultValue: "about \(amount) mg of caffeine")
-    }
-
-    static func aboutMg(_ mg: Double) -> String {
-        let amount = figure(mg.rounded())
-        return String(localized: "drinks.about.mg", defaultValue: "about \(amount) mg")
-    }
-
-    static func aboutG(_ g: Double) -> String {
-        let amount = figure(g)
-        return String(localized: "drinks.about.g", defaultValue: "about \(amount) g")
     }
 
     static func number(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1))) }
@@ -149,13 +189,6 @@ enum DrinkWords {
         return String(localized: "drinks.late", defaultValue: "\(name) at \(time), about \(hours) h before your usual bedtime: some people still feel it then.")
     }
 
-    /// "160 ml · 2 espressos" for a coffee, "250 ml · about 50 mg of caffeine" for the rest.
-    static func line(_ drink: Drink) -> String {
-        if let shots = drink.espressos, shots > 0 { return ml(drink.ml) + " · " + espressos(shots) }
-        guard let mg = drink.caffeineMg, mg >= 1 else { return ml(drink.ml) }
-        return ml(drink.ml) + " · " + caffeine(mg)
-    }
-
     /// "2 coffees · One tea · Water 750 ml": what is not there is left out.
     static func sums(_ sums: DrinkLogic.Sums) -> String {
         var parts: [String] = []
@@ -164,20 +197,6 @@ enum DrinkWords {
         if sums.teas > 1 { parts.append(String(localized: "drinks.teas.many", defaultValue: "\(sums.teas) teas")) }
         if sums.waterMl > 0 { parts.append(group(.water) + " " + ml(sums.waterMl)) }
         return parts.joined(separator: " · ")
-    }
-
-    static func unknown(_ count: Int) -> String {
-        count == 1
-            ? String(localized: "drinks.unknown.one", defaultValue: "One of them has no caffeine figure, so it is not in this number.")
-            : String(localized: "drinks.unknown.many", defaultValue: "\(count) of them have no caffeine figure, so they are not in this number.")
-    }
-
-    /// What the drawing shows, for VoiceOver.
-    static func spoken(_ day: DrinkDay?) -> String {
-        guard let day, !day.drinks.isEmpty else { return empty }
-        let total = amount(day.totalMl)
-        let sum = total.value + " " + total.unit
-        return late(day).map { sum + ". " + $0 } ?? sum
     }
 
     static var empty: String { String(localized: "drinks.empty", defaultValue: "Nothing yet today") }

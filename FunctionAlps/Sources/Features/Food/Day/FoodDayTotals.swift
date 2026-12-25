@@ -31,8 +31,8 @@ struct FoodDayCounts: Equatable, Sendable {
     let taken: Int
     let planned: Int
 
-    init(drinks: DrinkDay?, supplements: [SupplementLogic.Row]) {
-        coffees = drinks.map { CaffeineCourse.coffees($0.drinks) }
+    init(drinks: [Drink]?, supplements: [SupplementLogic.Row]) {
+        coffees = drinks.map(CaffeineCourse.coffees)
         taken = supplements.filter(\.taken).count
         planned = supplements.count
     }

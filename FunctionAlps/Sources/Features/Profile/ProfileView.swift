@@ -437,6 +437,8 @@ private struct ProfileScreen: View {
                 ProfileRow(title: String(localized: "orbi.knows.title", defaultValue: "What Orbi knows"),
                            sub: String(localized: "orbi.knows.sub", defaultValue: "By day, week, month and in general. Yours to correct or delete")) { router.profilePath.append(.orbiKnows) }
             }
+            ProfileRow(title: String(localized: "drinks.habits.title", defaultValue: "What I drink"),
+                       sub: String(localized: "drinks.habits.sub", defaultValue: "Alcohol and caffeine, or not: the drinks pages follow it")) { router.profilePath.append(.drinkHabits) }
             ProfileRow(
                 title: String(localized: "profile.learn.title", defaultValue: "How this app works"),
                 sub: String(localized: "profile.learn.sub.films", defaultValue: "Every screen explained, and the short films to see again")

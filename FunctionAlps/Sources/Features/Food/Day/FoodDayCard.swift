@@ -16,7 +16,7 @@ struct FoodDayCard: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var counts: FoodDayCounts { FoodDayCounts(drinks: dependencies.drinks.today, supplements: dependencies.supplements.rows()) }
+    private var counts: FoodDayCounts { FoodDayCounts(drinks: dependencies.drinks.clockToday, supplements: dependencies.supplements.rows()) }
     private var title: String { String(localized: "coach.card.today", defaultValue: "Your day so far") }
     private var energy: String? { FoodDayEnergy.line(FoodDayTotals(meals: meals).kcal, target: profile?.targetCalories) }
     /// Known, and without the weight, height and age that the targets are worked out from.
