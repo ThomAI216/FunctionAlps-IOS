@@ -43,7 +43,8 @@ struct HomeCheckinTests {
     @Test("Seven days, today last: a missed one stays dark, a morning fills half of today")
     func week() throws {
         let card = try #require(HomeCheckin(today: today([.morning], past: ["2026-12-24", "2026-12-23", "2026-12-20"]), hour: 19))
-        #expect(card.week.map(\.told) == [.nothing, .whole, .nothing, .nothing, .whole, .whole, .part])
+        let told: [HomeCheckin.Told] = [.nothing, .whole, .nothing, .nothing, .whole, .whole, .part]
+        #expect(card.week.map(\.told) == told)
         #expect(card.week.last?.id == day)
         #expect(card.streak == 3 && card.toldToday)
     }
@@ -53,7 +54,10 @@ struct HomeCheckinTests {
         let past = (1...13).map { String(format: "2026-12-%02d", 25 - $0) }
         let none = try #require(HomeCheckin(today: today(), hour: 8)), two = try #require(HomeCheckin(today: today(past: Array(past.prefix(2))), hour: 8))
         let one = try #require(HomeCheckin(today: today(past: Array(past.prefix(1))), hour: 8)), long = try #require(HomeCheckin(today: today(past: past), hour: 8))
-        #expect([none.streak, one.streak, two.streak, long.streak] == [0, 1, 2, 13])
+        #expect(none.streak == 0)
+        #expect(one.streak == 1)
+        #expect(two.streak == 2)
+        #expect(long.streak == 13)
         #expect(two.row.contains("2") && two.row.contains("3"))
         #expect(!long.row.contains("13"))
         #expect(Set([none.row, one.row, two.row, long.row]).count == 4)
