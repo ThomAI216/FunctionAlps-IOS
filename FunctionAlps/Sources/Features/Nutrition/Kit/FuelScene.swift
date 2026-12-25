@@ -373,6 +373,8 @@ struct FuelStepper: View {
 /// Chips that wrap onto as many lines as they need.
 struct FuelFlow: Layout {
     var spacing: CGFloat = 8
+    /// Each row in the middle, under words that are centred.
+    var centred = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
@@ -382,8 +384,12 @@ struct FuelFlow: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let rows = place(width: bounds.width, subviews: subviews)
+        let ends: [CGFloat: CGFloat] = centred ? Dictionary(grouping: rows.points.indices, by: { rows.points[$0].y }).mapValues { row in
+            row.map { rows.points[$0].x + min(bounds.width, subviews[$0].sizeThatFits(.unspecified).width) }.max() ?? 0
+        } : [:]
         for (index, point) in rows.points.enumerated() {
-            subviews[index].place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: ProposedViewSize(width: bounds.width, height: nil))
+            let shift = ends[point.y].map { max(0, (bounds.width - $0) / 2) } ?? 0
+            subviews[index].place(at: CGPoint(x: bounds.minX + shift + point.x, y: bounds.minY + point.y), proposal: ProposedViewSize(width: bounds.width, height: nil))
         }
     }
 
