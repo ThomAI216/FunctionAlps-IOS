@@ -208,7 +208,7 @@ enum Showcase {
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
         if nutritionPage == "due" { return false }   // a morning nobody has told yet
-        switch screen {
+        return switch screen {
         case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom,
              .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight,
              .actionToday, .actionOpen, .actionDoing, .actionDone: true
