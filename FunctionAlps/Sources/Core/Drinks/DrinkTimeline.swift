@@ -56,7 +56,9 @@ struct DrinkTimeline: Equatable, Sendable {
         hydrating = sorted.filter { (DrinkHydration.percent($0) ?? 0) < DrinkHydration.lessFrom }.map { (hour($0), $0.ml) }
 
         let first = min(6, (sorted.first.map(hour) ?? 6).rounded(.down))
-        let old = before.filter(AlcoholCourse.has).sorted { $0.takenAt < $1.takenAt }
+        // Never twice: a glass of today that is also in yesterday's list (a day changed meanwhile) counts once.
+        let known = Set(drinks.map(\.id))
+        let old = before.filter { AlcoholCourse.has($0) && !known.contains($0.id) }.sorted { $0.takenAt < $1.takenAt }
         let glasses = (old + sorted.filter(AlcoholCourse.has)).map { drink in (drink: drink, glass: AlcoholCourse.Glass(hour: hour(drink), grams: drink.alcoholG ?? 0)) }
         // From before the first of them, for as long as the last one needs at the slowest.
         let from = min(first, (glasses.first?.glass.hour ?? first).rounded(.down))

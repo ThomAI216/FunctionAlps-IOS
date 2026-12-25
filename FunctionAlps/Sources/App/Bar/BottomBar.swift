@@ -62,6 +62,7 @@ struct BottomBar: View {
         case .page: EmptyView()
         case .night: sunk(Color(hex: 0x181B1F), inset)
         case .cream: sunk(FloatGround(), inset)
+        case .deep(let colour): sunk(Color(hex: colour), inset)
         }
     }
 

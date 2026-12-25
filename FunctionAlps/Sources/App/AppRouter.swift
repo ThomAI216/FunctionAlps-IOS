@@ -263,7 +263,7 @@ final class AppRouter {
     /// Unread messages from the practice, as Home last read them; the profile orb shows them.
     var unreadMessages = 0
     /// What the page on screen stands on, from the place alone: the bar and the status bar never lag behind a tab or a pushed page.
-    var ground: PageGround { PageGround.of(tab: tab, atRoot: isAtRoot, darkHome: showsDarkHome, home: homeGround) }
+    var ground: PageGround { PageGround.of(tab: tab, atRoot: isAtRoot, darkHome: showsDarkHome, home: homeGround, onDrinks: currentPath.last == .foodLife(.drinks)) }
     var showsDarkHome: Bool {
         if let dark = checkinLook { return dark }
         return homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true)
