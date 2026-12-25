@@ -61,6 +61,16 @@ struct OrbiRequest: Encodable, Sendable, Equatable {
     var coach: OrbiCoachSent?
 }
 
+extension OrbiRequest {
+    /// Without a word of the conversation: for what is no question.
+    var unspoken: OrbiRequest {
+        var out = OrbiRequest(text: "", locale: locale, timeZone: timeZone, page: page, menu: nil, history: [], drinks: [], actions: [], supplements: [], recent: [])
+        out.mode = mode
+        out.coach = coach
+        return out
+    }
+}
+
 /// One thing to do. A field the member did not say is nil. The decoder has converted the wire's snake_case.
 struct OrbiAct: Decodable, Sendable, Equatable {
     enum Kind: String, Decodable, Sendable {
@@ -209,13 +219,15 @@ struct OrbiReply: Decodable, Sendable, Equatable {
     /// `mode: "coach"`: his question, and the next day he will have one.
     var coach: OrbiCoachAsk?
     var later: String?
+    /// These words (or this tap) answered his question.
+    var answered = false
 
     init(say: String? = nil, ask: String? = nil, asks: OrbiAsk? = nil, acts: [OrbiAct] = [], fixed: Fixed? = nil, referral: Bool = false, looked: [String] = [], topic: String? = nil) {
         self.topic = topic
         self.say = say; self.asks = asks ?? ask.map { OrbiAsk($0) }; self.acts = acts; self.fixed = fixed; self.referral = referral; self.looked = looked
     }
 
-    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic, mode, gone, looking, coach, later }
+    private enum CodingKeys: String, CodingKey { case say, ask, acts, fixed, referral, looked, topic, mode, gone, looking, coach, later, answered }
     /// An act this build does not know is skipped, never a failed reply.
     private struct Lossy: Decodable {
         let act: OrbiAct?
@@ -236,6 +248,7 @@ struct OrbiReply: Decodable, Sendable, Equatable {
         looking = try c.decodeIfPresent(OrbiLooking.self, forKey: .looking)
         coach = (try? c.decodeIfPresent(OrbiCoachAsk.self, forKey: .coach)) ?? nil
         later = (try? c.decodeIfPresent(String.self, forKey: .later)) ?? nil
+        answered = ((try? c.decodeIfPresent(Bool.self, forKey: .answered)) ?? nil) ?? false
     }
 }
 

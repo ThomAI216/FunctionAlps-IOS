@@ -7,11 +7,11 @@ extension OrbiModel {
         guard conversation.isEmpty, coach == nil, !coachAsked, let userId = dependencies.auth.currentUserId else { return }
         coachAsked = true
         guard coachShelf.read(userId: userId).maySpeak(now) else { return }
-        await prepare()
         var request = self.request(Outgoing(text: ""))
         request.mode = "coach"
         request.coach = coachShelf.read(userId: userId).sent
-        guard let reply = try? await dependencies.backend.orbi(request), dependencies.auth.currentUserId == userId else { return }
+        // His question needs none of their words.
+        guard let reply = try? await dependencies.backend.orbi(request.unspoken), dependencies.auth.currentUserId == userId else { return }
         change { $0.next = reply.later }
         await dependencies.notifications.replan(snapshot: nil, wearables: nil)
         // They began to speak meanwhile: what they say comes first.
@@ -40,18 +40,24 @@ extension OrbiModel {
         coachTaken = ask.topic
     }
 
-    /// Their own words: an answer when his next question or his end came of them; else they spoke of something else, and it may come again.
+    /// Their own words: an answer when the server took them for one; else they spoke of something else, and it may come again.
     func coachHeard(_ reply: OrbiReply) {
         guard let topic = coachTaken else { return }
         coachTaken = nil
-        if reply.topic?.hasPrefix("coach_") == true { change { $0.answered(topic, .yes) } }
+        if reply.answered { change { $0.answered(topic, .yes) } }
     }
 
     /// Words that needed a person: he asks nothing of his own for a week.
     func coachRests(now: Date = Date()) {
         coach = nil
         change { $0.rests(from: now) }
-        Task { await dependencies.notifications.replan(snapshot: nil, wearables: nil) }
+        Task {
+            await dependencies.notifications.replan(snapshot: nil, wearables: nil)
+            var request = self.request(Outgoing(text: ""))
+            request.mode = "coach"
+            request.coach = OrbiCoachSent(rest: true)
+            _ = try? await dependencies.backend.orbi(request.unspoken)
+        }
     }
 
     private func change(_ how: (inout OrbiCoachDiary) -> Void) {

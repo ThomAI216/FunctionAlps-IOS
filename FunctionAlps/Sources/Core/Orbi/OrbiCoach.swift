@@ -17,8 +17,10 @@ struct OrbiCoachAsk: Decodable, Sendable, Equatable {
 /// What goes with `mode: "coach"`.
 struct OrbiCoachSent: Encodable, Sendable, Equatable {
     struct Asked: Encodable, Sendable, Equatable { let topic: String; let on: String; let answer: String }
-    let asked: [Asked]
-    let style: String
+    var asked: [Asked] = []
+    var style = "usual"
+    /// Words that needed a person were stopped on this phone: the server learns that, and nothing of them, so that he rests on their other phones too.
+    var rest: Bool?
 }
 
 /// The questions he opened with, and how much he may. Topics only: neither his words nor theirs.

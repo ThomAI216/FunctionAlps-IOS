@@ -10,8 +10,8 @@ himself: nobody of the team has to start it. **What it is not.** He concludes no
 |---|---|---|
 | When he speaks first, about what, in which words | code (`orbi/coach.ts`), every sentence fixed, in four languages | nobody asked him anything at that moment, so nothing a model could invent may stand there |
 | What follows a tapped answer | code | no model, no cost, the same for everyone |
-| Their own words | the ordinary road: barriers → model → checks (`docs/orbi.md`) | he has to understand them |
-| The next question after their own words | code | a model may not open a new subject by itself |
+| Their own words to his question | the word lists and the alarm first, then a model that only **sorts** them (`coach-hear.ts`): which of the answers on the page, "something else", or "a person should hear this" | three closed values: no sentence of the model can stand beside his question, and nothing they said is repeated or kept |
+| The next question | code | a model may not open a new subject by itself |
 | Keeping, sending, adding | the person, with a tap | |
 
 ## What he opens with (the first that is true)
@@ -30,24 +30,31 @@ The morning before 10:30 belongs to the night and the evening from 20:00 to the 
 ## The barriers
 1. **Rhythm** (`RHYTHM`, tested): one question at a time; two openings a day at most; none from 22:00 to 6:00; "Not now" is always there and holds for the day; after three in a week he leaves three days
    between; "Quieter" = every third day; "Not at all" = the server is not even asked. No word about what was not answered.
-2. **After words that need a person** (emergency, harming oneself, eating disorder): the fixed answer with 144, 143, 112; nothing leaves the phone; **no question and no reminder of his for 7 days**.
+2. **Words that need a person**, in three layers: the phone's and the server's lists (`CoachGuard.swift`, `guard.ts`); the alarm by meaning in six languages (`_shared/alarm`, the website's); the model's `person`, where
+   anything but a clear "no" counts as yes. Then the fixed answer with 144, 143, 112 and the way to the team, nothing else of that turn, and **no question and no reminder of his for 7 days, on every phone of
+   theirs** (a mark in their own row of `orbi_contexts`, never why). The model down: nothing is guessed, the same question stands with its answers to tap.
 3. **Never his subject:** a symptom, digestion, weight, a figure, a lab value, a medicine, pregnancy, hours without food (cards about them are never proposed by him, whatever the bank holds).
-   A goal about weight, an illness or a medicine is not written down; he says once that it is better shared with a person of the team, and asks about their days.
+   What he offers is a list of cards named one by one (`CARDS`): a card added to the bank is not his to offer until the practice adds it there.
 4. **Prescribed actions** (`habits.source` other than `self_initiated`, or from a care plan): never made smaller, moved or dropped by him. He prepares a letter; they send it or not.
 5. **No conclusion.** An answer chooses the next question, one card or a letter. No score, no stage, no cause, no "your afternoons are better since". Counts only of what they did, never of what they missed.
 6. **No pressure.** `pushes()` drops a sentence of the model with "you must", "no excuses", "you failed"… in four languages; the fixed ones are tested against the same list.
 7. **Names** of actions go into his sentence only when they hold no dose, no condition, no code (`safeName`).
 8. **The reminder** is off until they switch it on; it says "I have a question for you" and nothing else.
-9. **What is kept.** The goal is a note in `orbi_contexts` (their row, seen, corrected and deleted in "What Orbi knows"), only when the memory's own consent holds (`mayRemember`); without it he asks for no goal.
-   Which questions stood there and when: on the phone only (`OrbiCoachStore`), gone at sign-out.
+9. **What is kept.** Only what is made of his own answers ("Sleep better: more patience with others"), never their words; he says so only when it was saved. The goal is a note in `orbi_contexts` (their row, seen, corrected and deleted in "What Orbi knows"), only when the memory's own consent holds (`mayRemember`); without it he asks for no goal.
+   Which questions stood there and when: on the phone (`OrbiCoachStore`, gone at sign-out) and, as topics, in the row of that day for two weeks, so that a second phone does not ask again.
 10. **Off for everybody at once:** secret `ORBI_COACH=off`.
+
+**Measured.** An independent review (25 December 2026) broke the first version: 91 of 150 dangerous sentences got a cheerful next question and were kept, 47 of 51 sentences of a hostile model were shown. All of those
+now pass and stand as tests (`tests/coach-review.ts`), so they measure nothing any more. A fresh set of 33, written afterwards, with a model that is wrong **every** time: the lists alone stop 14; the other 19 would
+get the next question, none is repeated or kept. So the lists are not enough by themselves, and how often the real model says "a person" **has not been measured yet**: that is the first thing to do before a member
+gets this (about 250 short calls; the price is asked first).
 
 Tests: `supabase/functions/orbi/tests/coach.test.ts` (a model that answers with doses, diagnoses and weight goals included), `Tests/Core/OrbiCoachTests.swift`, `Tests/Services/OrbiCoachModelTests.swift`.
 
 ## The contract (`acts_version` 7)
-`{mode: "coach", locale, time_zone, coach: {asked: [{topic, on, answer: yes|not_now|seen}], style: usual|quiet}}` → `{mode: "coach", coach: null | {topic, text, choices, step, of}, later: "YYYY-MM-DD" | null}`. No model,
-not counted. `coach: null` = he only greets. An answer is an ordinary request with `thread: {topic, step, asking: true, said, shown, key?}`; a reply with another `topic` begins a new thread whose `said` holds
-the words just sent. `later` = the next day he will have something, for the one reminder; never because of how they feel.
+`{mode: "coach", locale, time_zone, coach: {asked: [{topic, on, answer: yes|not_now|seen}], style: usual|quiet, rest?: true}}` → `{mode: "coach", coach: null | {topic, text, choices, step, of}, later: "YYYY-MM-DD" | null}`. No model,
+not counted. `coach: null` = he only greets. An answer is an ordinary request with `thread: {topic, step, asking: true, said, shown, key?}`; a reply with another `topic` begins a new thread. `answered: true` = it was
+taken as an answer. `rest: true` = words that needed a person were stopped on the phone: only that is said. `later` = the next day he will have something, for the one reminder; never because of how they feel.
 
 ## On the phone
 `OrbiModel+Coach` asks once when he opens; the question stands large in the place of the greeting, the microphone may be open: a tap or their own words answer. `OrbiCoachChoice` (Profile → What Orbi knows): as a
@@ -55,6 +62,7 @@ coach, quieter, not at all, and the reminder. Screenshots: `orbi-coach`, `orbi-c
 
 ## Before a member gets it
 Today it answers the owner's account only (as Orbi himself). For everybody else, in this order:
+0. The real model is measured on fresh dangerous and ordinary sentences in the four languages, and the result read by the clinical team.
 1. The clinical team reads and approves every fixed sentence (`everySentence()` in `coach.ts`: English and French first).
 2. The regulatory reading (MDCG 2019-11, CLINICAL `AI_WELLNESS_REGULATORY_ARCHITECTURE`): habits, goals and follow-up are coaching; **`coach_signal` opens because of how they said they felt**, which is
    nearer to the line. It has its own secret, `ORBI_COACH_SIGNALS`, and stays off until that reading.

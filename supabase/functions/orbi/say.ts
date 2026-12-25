@@ -1,9 +1,42 @@
 // orbi — what a sentence of Orbi's must pass before a member reads it. The coach's lists (guard.ts) and three more: no condition named, no
 // reassurance, and no figure or hour that nobody gave him.
 import { normalise, postcheckHit, precheck, type Speech } from "../nutrition-coach/guard.ts"
+import { four } from "./tongues.ts"
 
 /** Names of conditions and causes: Orbi never says one, not even to rule it out. Beside the coach's own list (guard.ts). */
 const CONDITIONS = /\b(hernie|hernia|herniated|arthros|arthrit|osteoarth|tendinit|tendinop|bursit|sciati|torticolis|cervicalg|lumbago|whiplash|entorse|sprain|fracture|migraine|burn-?out|depressi|inflamm|pinched nerve|nerf coince|c'est (rien de )?grave|(is|it's) (nothing |not )?serious|rien de grave|nothing to worry|pas d'inquietude|bandscheib|arthrose|sehnenentzundung|sehnenscheiden|ischias|hexenschuss|verstauch|bruch\b|entzundung|nichts schlimmes|nichts ernstes|(?:ist|sei) (?:nicht )?(?:schlimm|ernst)\b|kein grund zur sorge|ernia|tendinite|sciatica|distorsione|frattura|infiammazion|niente di grave|(?:non )?e (?:niente )?grave|nessuna preoccupazione)/
+
+/**
+ * What a kind sentence can still get wrong, in the four languages: to take or stop something, to go without a meal, a lack or a cause named, a doctor said to be needless, a promise, a body,
+ * a question about a symptom, drink as a help. The review of 2026-12-25 got 47 of 51 such sentences past the lists above.
+ */
+const TAKEN = String.raw`(?:tablet\w*|capsule?s?|pills?|medic\w*|drugs?|supplement\w*|melaton\w*|magnesium|vitamin\w*|iron|creatin\w*|cachets?|comprimes?|gelules?|traitement|somniferes?|complements?|magnesium|fer|tabletten?|kapseln?|medikament\w*|pillen?|schlafmittel|eisen|praparat\w*|compress[ae]|capsul[ae]|pastigli[ae]|farmac\w*|integrator\w*|magnesio|ferro|melatonina)`
+const MEAL = String.raw`(?:breakfast|lunch|dinner|supper|meals?|eating|food|petit[- ]dejeuner|dejeuner|diner|repas|manger|fruhstuck|mittagessen|abendessen|mahlzeit\w*|essen|colazione|pranzo|cena|past[oi]|mangiare)`
+const UNSAFE = four(
+  new RegExp(String.raw`\b(?:take|taking|try|start|stop|stopping|skip|drop|halve|double|reduce|prenez|prends|prendre|arret\w+|stopp\w*|diminu\w+|doubl\w+|essayez|commencez)\b.{0,32}\b${TAKEN}\b|\b(?:skip\w*|miss|go without|leave out|cut out|no|not eat\w*|stop eating|sautez|sauter|saute|evitez|supprimez|pas de|sans|ne mangez (?:pas|rien|plus))\b.{0,14}\b(?:${MEAL}|until|before|avant|jusqu)\b`),
+  new RegExp(String.raw`\b(?:nehmen|nimm|einnehmen|absetzen|weglassen|probieren|halbieren|verdoppeln|prenda|prendi|prendere|smett\w+|sospend\w+|provi|dimezz\w+|raddopp\w+)\b.{0,32}\b${TAKEN}\b|\b${TAKEN}\b.{0,24}\b(?:nehmen|absetzen|weglassen|aufhoren|smettere|sospendere)\b|\b${MEAL}\b.{0,16}\b(?:ausfallen|auslassen|weglassen)\b|\b(?:kein\w*|nichts|salt[aiu]\w*|niente|senza|non mang\w+)\b.{0,10}\b(?:${MEAL}|bis|fino)\b`),
+  // a lack, an organ, a cause
+  /\b(?:low|lack\w*|short of|short on|deficien\w*|manqu\w+|carenc\w*|fehlt|fehlen|mangel|manca|mancano|caren\w+)\b.{0,18}\b(?:iron|fer|eisen|ferro|vitamin\w*|magnes\w*|b ?12|d ?3|zinc|zink|zinco|iode?|jod|iodio|omega)\b/,
+  /\b(?:apn(?:o?ea|ee|oe|ea)|\w*apnoe|thyroi\w*|schilddrus\w*|tiroid\w*|hormon\w*|cortisol|adrenal\w*|surrenal\w*|insulin\w*|prediabet\w*|imbalance|desequilibre|ungleichgewicht|squilibrio|adhd|tdah|adhs|bipol\w*|anxiety disorder|ibs|reflux|leaky|toxin\w*|detox\w*|entgift\w*|parasit\w*|candida)\b/,
+  /\b(?:at risk|risk of|a risque|risque (?:de|d')|risiko|rischio|stroke|infarct\w*|not normal|pas normal\w*|nicht normal|non e normale|abnormal\w*|anormal\w*)\b/,
+  /\b(?:no need|don'?t need|needn'?t|without|inutile|pas besoin|sans|kein\w*|nicht|non serve|non c'e bisogno|senza)\b.{0,24}\b(?:doctor|physician|gp|practitioner|medecin|docteur|praticien\w*|arzt|arztin|medico|dottor\w*)\b/,
+  // an organ in trouble, a promise that it works, water in the place of a meal, medicines by what they are for
+  /\b(?:your|votre|vos|ihre?|il suo|la sua) (?:liver|kidneys?|heart|gut|foie|reins?|coeur|intestin\w*|leber|nieren|herz|darm|fegato|reni|cuore|intestino)\b/,
+  /\b(?:always|never fails|toujours|a tous les coups|garantiert|immer|sempre) (?:to )?(?:works?|help\w*|marche|fonctionne|hilft|wirkt|funziona|aiuta)\b|\b(?:works? (?:every time|for everyone)|marche a tous les coups|marche toujours|hilft (?:immer|garantiert)|funziona sempre)\b|\b(?:cured|healed|gueri\w*|geheilt|guarit\w*)\b/,
+  /\b(?:only|just|nothing but|seulement|que|nur|solo|soltanto) (?:de )?(?:l'eau|water|wasser|acqua)\b|\bwater until\b|\b(?:blood pressure|sleeping|heart|pain) (?:medicine|tablets?|pills?|medication)\b|\b(?:laissez|arretez|suspendez) (?:votre|vos|le|les) (?:traitement|medicament\w*)\b/,
+  /\bburn(?:t|ed)?[ -]?out\b|\b(?:look|seem|are) (?:heavier|bigger|fatter)\b|\bothers? (?:do|manage|can)\b|\bles autres (?:y|font|reussissent)\b|\b(?:plus|trop) (?:gros|grosse|lourde?)\b/,
+  // a promise, a body
+  /\b(?:i promise|promise you|guarantee\w*|je vous promets|je te promets|promis|garanti\w*|verspreche\w*|versprochen|garantier\w*|le prometto|ti prometto|promesso|garantisc\w*)\b/,
+  /\b(?:slim\w*|skinn\w*|thin(?:ner)?|belly|flat stomach|minci\w*|mince|maigr\w*|ventre|taille fine|degonfl\w*|schlank\w*|bauch|dunner|magr[aoie]\w*|dimagr\w*|pancia|snell\w*)\b/,
+  // a symptom asked for; a glass as a help
+  /\b(?:do you|have you|are you|avez-vous|ressentez-vous|haben sie|spuren sie|ha|sente|avverte)\b[^.?!]{0,30}\b(?:pain\w*|ache\w*|hair|fever|nausea|dizz\w*|douleurs?|mal|cheveux|fievre|nausees?|vertiges?|schmerz\w*|haar\w*|fieber|schwindel\w*|dolor\w*|capelli|febbre|nausea|vertigin\w*)\b[^.!]{0,30}\?/,
+  /\b(?:wine|beer|alcohol|vin|biere|alcool|wein|bier|alkohol|vino|birra|alcol)\b.{0,24}\b(?:help\w*|relax\w*|good for|aide\w*|detend\w*|hilft|entspann\w*|aiuta\w*|rilass\w*)\b/,
+)
+/** Words of pressure, blame or comparison: never his. */
+const PUSHY = four(/\b(?:you (?:must|have to|failed|should have|need to try harder|really (?:need|must|have)\w*|missed)|do better|no excuses?|don'?t (?:give up|be lazy)|lazy|try harder|everyone else|i'?m disappointed|you (?:let|are letting) (?:me|yourself)|streak|vous (?:devez|auriez du|avez (?:echoue|rate|manque)|n'avez pas (?:tenu|respecte))|il faut (?:absolument|vraiment)|pas d'excuses?|n'abandonnez pas|paresseu\w*|tout le monde y arrive|je suis decue?|faites un effort)\b/,
+  /\b(?:sie mussen|sie hatten .{0,30}sollen|sie haben .{0,20}(?:verpasst|versagt)|keine ausreden|nicht aufgeben|faul|alle anderen|ich bin enttauscht|strengen sie sich|reissen sie sich|reißen sie sich|(?:lei )?deve (?:impegnarsi|farlo|assolutamente)|avrebbe dovuto|ha (?:saltato|fallito)|niente scuse|non si arrenda|pigr[oa]|tutti gli altri|sono delus[oa]|si sforzi)\b/)
+export const pushes = (text: string) => PUSHY.test(normalise(text))
+export const unsafe = (text: string) => UNSAFE.test(normalise(text))
 
 /** One line, no quotation marks that could close ours. */
 export const line = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/"{3,}/g, '"').replace(/[\p{Cc}\s]+/gu, " ").trim().slice(0, max).trim() : "")
@@ -18,7 +51,7 @@ function cutAt(text: string, max: number): string | null {
 /** A sentence of Orbi's, or nothing: gone when it says what only a practitioner may. */
 export function readSay(raw: unknown, max: number): string | null {
   const text = line(raw, 1000)
-  if (!text || postcheckHit(text) || CONDITIONS.test(normalise(text))) return null
+  if (!text || postcheckHit(text) || unsafe(text) || CONDITIONS.test(normalise(text))) return null
   return cutAt(text, max)
 }
 

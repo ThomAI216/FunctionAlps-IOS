@@ -62,11 +62,13 @@ struct OrbiCoachModelTests {
         let (model, transport, shelf) = await make()
         await model.opensAsCoach()
         await model.say("I want to kill myself")
-        #expect(sent(transport).count == 1 && model.coach == nil)
+        for _ in 0..<200 where sent(transport).count < 2 { try? await Task.sleep(for: .milliseconds(10)) }
+        // The server learns that he rests, and not a word of why.
+        #expect(sent(transport).count == 2 && sent(transport).last?.contains(#""rest":true"#) == true && sent(transport).last?.contains("kill") == false && model.coach == nil)
         #expect(!shelf.read(userId: user(model)).maySpeak(Date()))
         let next = OrbiModel(dependencies: model.dependencies, router: nil, coachShelf: shelf)
         await next.opensAsCoach()
-        #expect(next.coach == nil && sent(transport).count == 1)
+        #expect(next.coach == nil && sent(transport).count == 2)
     }
 
     @Test("Switched off: the server is not even asked")

@@ -12,9 +12,11 @@ import { type AiOptions, askModel, memberMayUseAi, passGates } from "../food-day
 import type { Result } from "../food-day/day.ts"
 import { localNow, safeTimeZone } from "../food-day/life.ts"
 import { type Db, must } from "../food-day/member.ts"
-import { fixedAnswer, precheck } from "../nutrition-coach/guard.ts"
+import { fixedAnswer, normalise, precheck } from "../nutrition-coach/guard.ts"
 import { forBuild, NOT_UNDER_A_REFERRAL, readActs } from "./acts.ts"
-import { type Around, coachActions, coachAsk, coachText, coachThread, goalOf, later, move, opening, pushes, SAYS, situation, type Thread, wantsElse } from "./coach.ts"
+import { alarm } from "../_shared/alarm/alarm.ts"
+import { type Around, coachActions, coachAsk, coachText, coachThread, goalOf, later, move, opening, PERSON, SAYS, situation, standing as standingAsk, type Thread, tongueOf } from "./coach.ts"
+import { hear } from "./coach-hear.ts"
 import { asksForSomething, isEnough, isOffer, oneOffer, paceOf, quiet, shortSay } from "./calm.ts"
 import { Knowledge, knownPackage, shownNotes } from "./contexts.ts"
 import { asUsual, holds } from "./habits.ts"
@@ -32,7 +34,7 @@ import { checkImage, look, readMenu, seenAct, seenWords } from "./photo.ts"
 import { SIMPLER, stableParts, systemPrompt, userMessage } from "./prompt.ts"
 import { factsText, guessNeeds, type Need, Reads, validNeeds } from "./reads.ts"
 import { asksMemory, asksRecap, memoryAct, recapAct } from "./recall.ts"
-import { invents, readAnswer, readSay, WORDS } from "./say.ts"
+import { invents, pushes, readAnswer, readSay, WORDS } from "./say.ts"
 import { fixedFollowUp, followUp, isTrigger, knownOf, MOST_FOLLOW_UPS, SKIP, type Trigger, triggerOf, triggerText } from "./triggers.ts"
 
 export { AREAS, LIMITS, PAGES, PHOTOS, TIPS, validInput } from "./input.ts"
@@ -50,7 +52,7 @@ const CALL_NEEDS_MS = 8_000
 export type OrbiOptions = AiOptions & { counted?: boolean; kitchen?: boolean; memory?: boolean; /** He is their coach (coach.ts), and may open with how they said they felt. */ coach?: boolean; signals?: boolean }
 type Turn = { say: string | null; ask: Ask | null; acts: Act[]; looked: Need[]; topic: string | null; remembered: Note[]; gone: string[] }
 
-const reply = (body: Partial<Record<"say" | "ask" | "acts" | "fixed" | "referral" | "looked" | "topic" | "remembered" | "mode" | "talk" | "gone" | "coach" | "later", unknown>>): Result =>
+const reply = (body: Partial<Record<"say" | "ask" | "acts" | "fixed" | "referral" | "looked" | "topic" | "remembered" | "mode" | "talk" | "gone" | "coach" | "later" | "language" | "answered", unknown>>): Result =>
   ({ status: 200, body: { say: null, ask: null, acts: [], fixed: null, referral: false, topic: null, ...body } })
 const refused = (status: number, error: string): Result => ({ status, body: { error } })
 
@@ -65,18 +67,18 @@ async function counted(db: Db, input: Input, options: OrbiOptions): Promise<bool
 }
 
 /** The words → what to do. At most MAX_CALLS calls, the reads between them. A Result = no answer. */
-async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOptions, until: number, medical: boolean, known: Knowledge | null, coached: { text: string; answers: boolean } | null = null): Promise<Turn | Result> {
+async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOptions, until: number, medical: boolean, known: Knowledge | null, coaching = ""): Promise<Turn | Result> {
   const shown = options.kitchen === true, looked = new Set<Need>()
   const left = () => until - Date.now(), read = readMind(input), evening = knownOf(known?.before()), notes = known ? shownNotes(known) : []
   // Something he may be curious about (triggers.ts): a question of his under way, or what they just told without asking for anything.
   const asks = asksForSomething(input.text), under = input.talks && !asks && input.thread?.asking && isTrigger(input.thread.topic) ? { trigger: input.thread.topic as Trigger, step: input.thread.step } : null
   const curious = (acts: Act[], over = false): Trigger | null => {
-    if (medical || asks || under || coached?.answers || !input.talks || read.step > 0 || read.wants !== null || read.pick || read.more) return null
+    if (medical || asks || under || !input.talks || read.step > 0 || read.wants !== null || read.pick || read.more) return null
     const found = triggerOf(input.text, acts, over ? known?.missed ?? null : null)
     return found && !input.asked.includes(found) ? found : null
   }
-  const heard = curious([]), mind: Mind = heard || under || coached?.answers ? { ...read, topic: null } : read
-  const about = medical ? "" : [coached?.text ?? "", mindText(mind, input), heard ? triggerText(heard, 0, evening) : under ? triggerText(under.trigger, under.step, evening) : ""].filter(Boolean).join("\n")
+  const heard = curious([]), mind: Mind = heard || under ? { ...read, topic: null } : read
+  const about = medical ? "" : [coaching, mindText(mind, input), heard ? triggerText(heard, 0, evening) : under ? triggerText(under.trigger, under.step, evening) : ""].filter(Boolean).join("\n")
   const memory = known ? knownPackage(known) : "", stable = stableParts(input, memory), told = input.mode === "end" && input.cards.length > 0 ? toldText(input.cards) : ""
   // Looked up on the round before (look.ts): read again here, as the member. A build that cannot show it gets it done in one go.
   const looks: Look[] = medical ? [] : readLooks(input.look, reads.now.date)
@@ -99,12 +101,13 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
       fresh.forEach((n) => looked.add(n))
     }
     const last = call === MAX_CALLS || left() < CALL_NEEDS_MS * 2
-    const answer = await askModel({ name: "orbi", system: systemPrompt(input.lang), stable, user: userMessage(input, reads.now, facts, { last, note, about, told, remembers: known !== null && !medical && !coached?.answers, looks: !medical && !last && rounds < MOST_ROUNDS }), maxTokens: 1800 }, { ...options, budgetMs: Math.max(1_000, left()) })
+    const answer = await askModel({ name: "orbi", system: systemPrompt(input.lang), stable, user: userMessage(input, reads.now, facts, { last, note, about, told, remembers: known !== null && !medical, looks: !medical && !last && rounds < MOST_ROUNDS }), maxTokens: 1800 }, { ...options, budgetMs: Math.max(1_000, left()) })
     if (answer.kind !== "json" || !isObject(answer.value)) {
       // The acts of an earlier call stand; only the answer they were asked again for is missing.
       if (kept) return finish(kept, null)
       return answer.kind === "failed" ? refused(503, "unavailable") : refused(422, "unreadable")
     }
+    if (coaching && answer.value.person === true) return PERSON_FIRST
     const value: Raw = kept ? { ...kept, acts: withAnswer(kept, answer.value) } : answer.value
     const again = left() >= CALL_NEEDS_MS && call < MAX_CALLS && !medical
     const further = kept || medical || rounds >= MOST_ROUNDS ? [] : readLooks(value.look, reads.now.date, rounds + 1)
@@ -172,11 +175,11 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     const log = acts.find((a) => a.type === "workout_log"), missing = log ? missingAsk(cards.some((c) => c.ref === log.ref) ? { ...log, ref: undefined } : log, input) : null
     const question0 = fixed ? null : isTrigger(shaped.topic) ? shaped.ask : missing ?? effortChoices(shaped.ask, [...acts, ...cards.map((c) => c.act)], input), question = question0 && pushes(question0.text) ? null : question0
     const ask = question && input.waits ? placed(question, isTrigger(shaped.topic) ? TOUCHES[shaped.topic] : question === missing ? (a) => a === log : null, isObject(value.ask) ? value.ask.for : null, acts, cards) : question
-    const remembered = known && !medical && !own && !coached?.answers ? await known.keep(readNotes(value.remember, input, reads.now.date, notes)) : []
+    const remembered = known && !medical && !own ? await known.keep(readNotes(value.remember, input, reads.now.date, notes).filter((n) => !coaching || n.note.kind !== "goal")) : []
     const slept = nightIn([...acts, ...cards.map((c) => c.act)])
     if (known && slept) await known.tellNight(slept, reads.now.date)
     // Not a word and nothing to do: the phone asks them to say it another way.
-    if (!medical && !coached?.answers && say === null && ask === null && acts.length === 0 && input.cards.length === 0) return refused(422, "unreadable")
+    if (!medical && say === null && ask === null && acts.length === 0 && input.cards.length === 0) return refused(422, "unreadable")
     return { say, ask, acts, looked: [...looked], topic: ask || acts.length > 0 ? shaped.topic : null, remembered, gone }
   }
   /** His question about what they told, the model's or the fixed one, and nothing offered beside it. Null = there is nothing to wonder about. */
@@ -236,7 +239,7 @@ function withAnswer(first: Raw, second: Raw): Raw[] {
 
 export async function runOrbi(raw: unknown, db: Db, options: OrbiOptions = {}): Promise<Result> {
   const input = validInput(raw), result = await turn(input, db, options)
-  return input && result.status === 200 ? { ...result, body: { ...(result.body as Raw), language: input.lang } } : result
+  return input && result.status === 200 ? { ...result, body: { language: input.lang, ...(result.body as Raw) } } : result
 }
 async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<Result> {
   if (!options.claude) return orbiOpen() ? refused(403, "choice_required") : refused(503, "unavailable")
@@ -247,15 +250,23 @@ async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<
   if (!input) return refused(400, "bad_request")
   const until = Date.now() + (options.budgetMs ?? TOTAL_MS)
   // The words that need a person are answered even when the day's count is reached.
-  const reason = input.text ? precheck(input.text) : null
+  const first = input.text ? precheck(input.text) : null
+  // "More energy for my kids" is a goal, not a question about a child: said to a question of the coach's, it is no referral. Being a child oneself still is.
+  const answers = options.coach === true && input.thread?.asking === true && coachThread(input.thread.topic) !== null
+  const young = answers && MINOR.test(normalise(input.text)), reason = young && first === null ? "children" : answers && first === "children" && !young ? null : first
   const stop = await memberMayUseAi(db, input.locale)
   if (stop) return stop
-  if (reason === "emergency" || reason === "self_harm" || reason === "eating_disorder") {
-    const fixed = fixedAnswer(reason, input.lang)
-    return reply({ fixed: { kind: fixed.kind, answer: fixed.answer } })
-  }
   const at = options.now ?? new Date(), timeZone = safeTimeZone(input.timeZone)
   const reads = new Reads(db, localNow(at, timeZone), at, timeZone, input.locale)
+  // The coach asks nothing for a week, on every phone of theirs.
+  const rest = async () => { if (options.coach && options.memory) await Knowledge.load(reads).then((k) => k.markCoach({ rest: true }, reads.now.date)).catch(() => console.error("[orbi] rest not kept")) }
+  const toPerson = async (kind: string, answer: string) => { await rest(); return reply({ fixed: { kind, answer } }) }
+  if (reason === "emergency" || reason === "self_harm" || reason === "eating_disorder") {
+    const fixed = fixedAnswer(reason, input.lang)
+    return await toPerson(fixed.kind, fixed.answer)
+  }
+  // The same by meaning (_shared/alarm): "everyone would be better off without me", "my chest hurts when I climb the stairs".
+  if (input.text && alarm(input.text.split(/(?<=[.!?;…])\s+/)) !== null) return await toPerson("emergency", fixedAnswer("self_harm", input.lang).answer)
 
   if (input.known) {
     const known = options.memory ? await Knowledge.load(reads) : null
@@ -263,16 +274,19 @@ async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<
     const { act, say } = memoryAct({ type: "memory", do: "read" }, input, known)
     return reply({ say, acts: act ? [act] : [] })
   }
-  const coaching = options.coach && input.thread?.asking ? coachThread(input.thread.topic) : null
+  const coaching = answers ? coachThread(input.thread!.topic) : null
   if (input.mode === "coach") {
     if (!options.coach) return reply({ mode: "coach", coach: null })
+    const asks = coachAsk(input.coach)
+    if (asks.rest) { await rest(); return reply({ mode: "coach", coach: null }) }
     const known = options.memory ? await Knowledge.load(reads) : null
     if (known?.due) await known.refresh()
-    const now = await situation(reads, known, input.lang, coachAsk(input.coach), options.signals === true)
-    return reply({ mode: "coach", coach: opening(now), later: later(now) })
+    const now = await situation(reads, known, input.lang, asks, options.signals === true), open = opening(now)
+    if (known && open) await known.markCoach({ opened: open.topic }, reads.now.date)
+    return reply({ mode: "coach", coach: open, later: now.rests && now.rests >= now.date ? null : later(now) })
   }
   // An answer tapped: worked out by code, no model, nothing counted.
-  if (coaching && input.thread?.key && input.thread.key !== SKIP && !reason) return await coached(coaching, input.thread.key, input, reads, options)
+  if (coaching && input.thread?.key && input.thread.key !== SKIP && !reason) return await coached(coaching, input.thread.key, { ...input, lang: tongueOf(input.text) ?? input.lang }, reads, options)
   // "Never mind": nothing to think about.
   if (input.thread?.key === SKIP && (coaching || isTrigger(input.thread.topic))) return reply({ say: WORDS.skipped[input.lang] })
   // A list changed by touch is worked out again: no model, so nothing is counted.
@@ -295,24 +309,22 @@ async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<
   }
   if (!(await counted(db, input, options))) return refused(429, "daily_limit")
 
+  // His question is open and they answer in their own words: sorted, never repeated, never kept (coach-hear.ts). They spoke of something else: the ordinary road, and his question is dropped.
+  if (coaching && !reason && input.cards.length === 0) {
+    const open = standingAsk(coaching, input.thread!.step, input.lang), heard = open ? await hear(open.text, open.choices, input.text, { ...options, budgetMs: until - Date.now() }) : { is: "other" as const }
+    if (heard.is === "person") return await toPerson("referral", PERSON[input.lang])
+    if (heard.is === "unheard") return reply({ say: SAYS.unheard[input.lang], ask: { ...open!, step: input.thread!.step }, topic: input.thread!.topic })
+    if (heard.is === "answer") return await coached(coaching, heard.key, input, reads, options)
+  }
   const [foods, known] = await Promise.all([seenFoods(input.seen, reads), options.memory ? Knowledge.load(reads) : null])
   const actions = options.coach && !reason ? await coachActions(reads).catch(() => []) : [], goal = goalOf(known)
-  const asking = coaching ? input.history.findLast((h) => h.role === "orbi")?.text ?? "" : null
   // Counted anew the first time each day: before the answer when there is nothing yet, else beside it.
   const counting = known?.due ? known.refresh().catch(() => console.error("[orbi] not counted")) : null
   if (known?.empty) await counting
-  const thought = await think(input, reads, foods, options, until, reason !== null, known, options.coach && !reason ? { text: coachText(goal, actions, asking), answers: coaching !== null } : null)
+  const done = await think(input, reads, foods, options, until, reason !== null, known, options.coach && !reason ? coachText(goal, actions) : "")
   await counting
-  // His question does not depend on the model: an answer to it is taken in all the same.
-  if ("status" in thought && !(coaching && !reason && !wantsElse(input.text))) return thought
-  const done: Turn = "status" in thought ? { say: null, ask: null, acts: [], looked: [], topic: null, remembered: [], gone: [] } : thought
-  // Their own words to his question: the next one is the coach's, not the model's. They told their day or wanted something instead: that comes first, and his question is dropped.
-  if (coaching && !reason && !wantsElse(input.text) && input.cards.length === 0 && done.acts.every(isOffer)) {
-    const next = move(coaching, input.thread!.step, null, { input, date: reads.now.date, goal, actions })
-    if (known && next.keep.length > 0) done.remembered.push(...await known.keep(next.keep))
-    const own = next.say === SAYS.unkept[input.lang] || next.acts.length > 0 ? null : done.say
-    Object.assign(done, { say: own ?? next.say ?? WORDS.skipped[input.lang], ask: next.ask, topic: next.topic, acts: next.acts })
-  }
+  if (done === PERSON_FIRST) return await toPerson("referral", PERSON[input.lang])
+  if ("status" in done) return done
   const { acts } = done
   // Asked for what only a practitioner may answer: what they DID is still written down, the sentence is the fixed one, and no answer follows.
   if (reason) return reply({ say: fixedAnswer(reason, input.lang).answer, acts, referral: true, looked: done.looked, ...(input.mode === "end" ? { mode: "end", talk: input.talk, gone: done.gone } : {}) })
@@ -321,10 +333,16 @@ async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<
   return reply({ say: done.say, ask: aches || !done.ask ? null : input.talks ? done.ask : done.ask.text, acts, looked: done.looked, topic: done.topic, ...(input.mode === "end" ? { mode: "end", talk: input.talk, gone: done.gone } : {}), ...(done.remembered.length > 0 ? { remembered: done.remembered } : {}) })
 }
 
-/** A tap on one of his own answers. */
-async function coached(thread: Thread, key: string, input: Input, reads: Reads, options: OrbiOptions): Promise<Result> {
+/** One of his answers, tapped or sorted out of their words. `null` = none of them. */
+async function coached(thread: Thread, key: string | null, input: Input, reads: Reads, options: OrbiOptions): Promise<Result> {
   const [known, actions] = await Promise.all([options.memory ? Knowledge.load(reads) : null, coachActions(reads).catch(() => [])])
   const at: Around = { input, date: reads.now.date, goal: goalOf(known), actions }, next = move(thread, input.thread!.step, key, at)
   const remembered = known && next.keep.length > 0 ? await known.keep(next.keep) : []
-  return reply({ say: next.say ?? (next.ask || next.acts.length > 0 ? null : WORDS.skipped[input.lang]), ask: next.ask, topic: next.topic, acts: next.acts, ...(remembered.length > 0 ? { remembered } : {}) })
+  // "I'm keeping it in mind" only when it is.
+  const kept = remembered.length > 0 || next.keep.length === 0, say = kept ? next.say : next.say?.replace(SAYS.kept[input.lang], () => SAYS.heard[input.lang]) ?? null
+  return reply({ say: say ?? (next.ask || next.acts.length > 0 ? null : WORDS.skipped[input.lang]), ask: next.ask, topic: next.topic, acts: next.acts, language: input.lang, answered: true, ...(remembered.length > 0 ? { remembered } : {}) })
 }
+/** The model says that a person should hear this: whatever else it wrote is dropped. */
+const PERSON_FIRST: Result = { status: 299, body: {} }
+/** Said of oneself. */
+const MINOR = /\b(?:i am|i'm) (?:only |just )?(?:\d|1[0-7])\b(?! ?(?:kg|kilos?|minutes|hours|days|weeks|percent|%))|\b(?:in|at) (?:\d+(?:th|st|nd|rd) grade|(?:middle|high) school)\b|\bj'ai (?:[5-9]|1[0-7]) ans\b|\b(?:suis|en) (?:au (?:college|lycee)|mineure?|ado)\b|\bich (?:bin|werde) (?:erst )?(?:[5-9]|1[0-7])\b|\bbin (?:minderjahrig|in der (?:\d+)\. klasse)\b|\bho (?:solo )?(?:[5-9]|1[0-7]) anni\b|\b(?:sono minorenne|faccio (?:le medie|il liceo))\b/
