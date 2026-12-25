@@ -113,6 +113,13 @@ struct DrinkDayTests {
         #expect(!line([coffee("a", at(8))], before: [wine("x", at(19, day: 22))]).lastsFromBefore)
     }
 
+    @Test("A glass that stands in both days' lists counts once: the wine does not last twice as long")
+    func countedOnce() {
+        let wines = [wine("a", at(19)), wine("b", at(20)), wine("c", at(21))]
+        #expect(line(wines, before: wines) == line(wines))
+        #expect(line(wines, before: wines).end == 30)
+    }
+
     @Test("Where alcohol is drawn the sentence about driving is there, and nothing about alcohol where there is none")
     func note() {
         let both = DrinkEffectWords.note(caffeine: true, alcohol: true) ?? "", dry = DrinkEffectWords.note(caffeine: true, alcohol: false) ?? ""

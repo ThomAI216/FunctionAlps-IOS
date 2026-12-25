@@ -4,7 +4,7 @@
 -- the rule sends the evening before; an older app goes on as it was, and its night drinks stay readable under the new day, at the left edge of the line.
 -- What is left is what was written before: those rows move to the evening they belong to. member_drinks.day only: neither the time, nor the amounts, nor what a check-in already counts.
 --
--- ADDITIVE in effect and IDEMPOTENT (a moved row no longer fits the condition). NOT APPLIED: in ONE transaction, after a dry run that ends in ROLLBACK, together with the app that follows the rule or after it:
+-- ADDITIVE in effect and IDEMPOTENT (a moved row no longer fits the condition). APPLIED live 2026-12-25, once version 108 was out: in ONE transaction, after a dry run that ends in ROLLBACK, together with the app that follows the rule or after it:
 -- before it, an older app shows them under "Yesterday". Run it again later if older apps wrote more.
 -- Water that a check-in has already counted (counted_ml > 0) stays where it was counted, or that day's total would no longer be the sum of its glasses.
 set local lock_timeout = '5s';

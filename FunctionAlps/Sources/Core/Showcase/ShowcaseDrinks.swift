@@ -37,7 +37,8 @@ enum ShowcaseDrinks {
     static func day(_ key: String) -> DrinkDay {
         // A scene with its own hour has only drunk what came before it.
         let until: Int = Showcase.homeClock.map { Int($0 * 60) } ?? (isEvening ? 1440 : 1040)
-        let drinks = (isParty ? party : whole).filter { DrinkLogic.minute(of: $0.takenAt) <= until && !(isDry && $0.kind == .alcohol) }
+        // The day before is empty: the same glasses twice would last twice as long.
+        let drinks = (key < DrinkNight.day(of: Date()) ? [] : isParty ? party : whole).filter { DrinkLogic.minute(of: $0.takenAt) <= until && !(isDry && $0.kind == .alcohol) }
         func sum(_ of: (Drink) -> Double?) -> Double { drinks.reduce(0) { $0 + (of($1) ?? 0) } }
         return DrinkDay(day: key, drinks: drinks, totalMl: Int(sum { Double($0.ml) }), waterMl: Int(sum { $0.kind == .water ? Double($0.ml) : 0 }), caffeineMg: sum(\.caffeineMg), sugarG: 9.8,
                         alcoholG: sum(\.alcoholG), caffeineUnknown: 0, espressos: sum(\.espressos), late: DrinkLate(id: "d8", beforeBedMin: 435, bedtime: "23:30"))

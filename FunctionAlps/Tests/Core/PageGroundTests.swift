@@ -88,6 +88,9 @@ struct PageGroundTests {
         #expect(PageGround.of(tab: .home, atRoot: true, darkHome: false, home: noon) == .page(noon))
         #expect(PageGround.of(tab: .home, atRoot: true, darkHome: true, home: night) == .page(night))
         #expect(PageGround.of(tab: .home, atRoot: true, darkHome: false, home: nil) == .cream)
+        // The drinks page is one deep colour, wherever it was opened from.
+        #expect(PageGround.of(tab: .food, atRoot: false, darkHome: false, home: nil, onDrinks: true) == .drinks)
+        #expect(PageGround.drinks.whiteSigns && PageGround.drinks.dark)
         // The check-in opened from any tab in the evening.
         #expect(PageGround.of(tab: .trends, atRoot: false, darkHome: true, home: nil) == .night)
     }

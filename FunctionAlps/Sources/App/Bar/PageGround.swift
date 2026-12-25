@@ -8,9 +8,15 @@ enum PageGround: Equatable, Sendable {
     case night
     /// A main page on its own colour.
     case page(LivingPage)
+    /// A page behind them that is one deep colour down to the foot of the screen: the bar lays that colour under itself.
+    case deep(UInt32)
+
+    /// The foot of `FuelGround(.drinks)`.
+    static let drinks: PageGround = .deep(0x0C6A76)
 
     /// `home`: the ground of the hour, once Home has said it.
-    static func of(tab: AppRouter.Tab, atRoot: Bool, darkHome: Bool, home: LivingPage?) -> PageGround {
+    static func of(tab: AppRouter.Tab, atRoot: Bool, darkHome: Bool, home: LivingPage?, onDrinks: Bool = false) -> PageGround {
+        if onDrinks { return .drinks }
         if tab == .home, atRoot, let home { return .page(home) }
         if darkHome { return .night }
         switch tab {
@@ -26,7 +32,7 @@ enum PageGround: Equatable, Sendable {
     var dark: Bool {
         switch self {
         case .cream: false
-        case .night: true
+        case .night, .deep: true
         case .page(let page): page.dark
         }
     }
