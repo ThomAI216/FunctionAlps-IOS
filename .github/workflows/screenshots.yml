@@ -28,7 +28,7 @@ defaults:
 jobs:
   shoot:
     name: Shoot the showcase screens
-    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[drinks-screens]') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.set != 'track') || contains(github.event.head_commit.message, '[drinks-screens]') || contains(github.event.head_commit.message, '[card-screens]') || contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[checkin-screens]') || contains(github.event.head_commit.message, '[food-screens]') || contains(github.event.head_commit.message, '[home-screens]') || contains(github.event.head_commit.message, '[workout-screens]') || contains(github.event.head_commit.message, '[widget-screens]') || contains(github.event.head_commit.message, '[kitchen-screens]')
     # Its own machine type: on macos-15 it queued behind the app build and GitHub gave up after 15 minutes (2026-12-22).
     runs-on: macos-26
     timeout-minutes: 45
@@ -96,6 +96,7 @@ jobs:
           ONLY_WIDGETS: ${{ contains(github.event.head_commit.message, '[widget-screens]') && '1' || '0' }}
           ONLY_KITCHEN: ${{ contains(github.event.head_commit.message, '[kitchen-screens]') && '1' || '0' }}
           ONLY_DRINKS: ${{ contains(github.event.head_commit.message, '[drinks-screens]') && '1' || '0' }}
+          ONLY_CARD: ${{ contains(github.event.head_commit.message, '[card-screens]') && '1' || '0' }}
           ONLY_WORKOUTS: ${{ contains(github.event.head_commit.message, '[workout-screens]') && '1' || '0' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
@@ -109,7 +110,6 @@ jobs:
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             SIMCTL_CHILD_TZ="$TZONE" xcrun simctl launch "$UDID" "$BUNDLE" \
               -FAShowcase "$2" ${PAGE:+-FAPage "$PAGE"} ${BOTTOM:+-FABottom 1} -AppleLanguages "(${LANG_CODE:-en})" -AppleLocale "${LOCALE_CODE:-en_US}"
-            # The food pages load after the app does; on a busy Mac nine seconds showed the launch screen (2026-12-22).
             sleep $(( ${3:-9} + ${ONLY_FOOD:-0} * 6 ))
             xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"
             echo "shot $1"
@@ -154,6 +154,7 @@ jobs:
             shootfr w-talk-over-fr talk-over 12
             ls -la shots; exit 0
           fi
+          if [ "$ONLY_CARD" = "1" ]; then . Scripts/shoot_card.sh; ls shots; exit 0; fi
           if [ "$ONLY_DRINKS" = "1" ]; then
             for D in "" "?none=1" "?touch=espresso" "?party=1" /red_wine /espresso /water.pull; do PAGE="life/drinks$D" shootfr "d-page$(echo "$D" | tr -c 'a-z0-9\n' '-')" nutrition-page 18; done
             PAGE=life/drinks shoot d-page-en nutrition-page 18

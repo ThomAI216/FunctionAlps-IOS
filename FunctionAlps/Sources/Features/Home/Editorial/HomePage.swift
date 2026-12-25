@@ -61,6 +61,11 @@ struct HomePage: View {
                 proxy.scrollTo("fa-page-\(ShowcaseTrack.page)", anchor: .top)
             }
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .todayBottom, anchor: .bottom) }
+            .task {
+                guard Showcase.showsHomeCheckin else { return }
+                try? await Task.sleep(for: .seconds(3))
+                proxy.scrollTo("showcase.homeCheckin", anchor: .center)
+            }
             .task { await Showcase.scroll(proxy, to: "showcase.homeDay", on: .homeDay, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeFood", on: .homeRecipe, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeFood", on: .homeRecipeEvening, anchor: .center) }
@@ -145,6 +150,7 @@ struct HomePage: View {
         VStack(spacing: 16) {
             HomeOrbiAsk(ask: ask, page: page) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
             notices
+            checkinCard
             HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
                 VStack(alignment: .leading, spacing: 8) {
                     if let hint = card.hint {
@@ -193,6 +199,16 @@ struct HomePage: View {
                 HomeSignalsBlock(theme: theme, values: values, sleepHours: model.lastNightSleep) { router.openCheckin(card: $0) }
             }
             .padding(.top, 14).padding(.horizontal, 8)
+        }
+    }
+
+    /// The check-in of the moment, until it is done.
+    @ViewBuilder
+    private var checkinCard: some View {
+        if let ask = HomeCheckin(today: content.today, hour: hour) {
+            HomeCheckinCard(ask: ask, values: values) { router.openCheckin() }
+                .id("showcase.homeCheckin")
+                .transition(.opacity)
         }
     }
 

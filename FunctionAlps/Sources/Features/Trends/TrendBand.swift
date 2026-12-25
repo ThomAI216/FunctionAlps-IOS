@@ -8,6 +8,8 @@ struct TrendBand: View {
     let kind: SignalKind?
     let window: TrendWindow
     let onWindow: (TrendWindow) -> Void
+    /// The check-in, on the same row as the days.
+    let onCheckin: () -> Void
     /// The care plan's goal for an opened signal.
     var goal: SignalGoal?
     /// Opened under its card: the one small line under the curve (`TrendStack`). nil: the block at the top of the page, where the tide lies
@@ -43,8 +45,11 @@ struct TrendBand: View {
     }
 
     private var head: some View {
-        TrendWindowPicker(selection: window, onSelect: onWindow)
-            .groundShade()
+        HStack(spacing: 8) {
+            TrendWindowPicker(selection: window, onSelect: onWindow).groundShade().layoutPriority(1)
+            Spacer(minLength: 0)
+            TrendCheckinButton(line: line, kind: kind, action: onCheckin)
+        }
             .padding(.horizontal, 26)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }

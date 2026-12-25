@@ -77,6 +77,7 @@ enum ShowcaseData {
     static func dailyCheckins(includeToday: Bool) -> [DailyCheckin] {
         (0...20).compactMap { ago -> DailyCheckin? in
             if ago == 0 && !includeToday { return nil }
+            if ago == 5, Showcase.homeClock != nil { return nil }   // a day without one, so that Home's week shows it
             return DailyCheckin(
                 day: day(-ago), functionalCompletedAt: at(-ago, 20, 40), gutCompletedAt: at(-ago, 20, 42),
                 energy: curve(ago, from: 55, to: 78, phase: 0.3), mood: curve(ago, from: 58, to: 80, phase: 1.1),

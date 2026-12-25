@@ -100,7 +100,7 @@ struct TrendsView: View {
             .task { await Showcase.scroll(proxy, to: "trends.food", on: .trendsBottom) }
             .task { await Showcase.scroll(proxy, to: "trends.ways", on: .trendsEnd, anchor: .bottom) }
             .task { await Showcase.scroll(proxy, to: "trends.row.stress", on: .trendsStressOpen) }
-            .task { await Showcase.scroll(proxy, to: Self.shown == .digestion ? "trends.row.mood" : "trends.signals", on: .trendsEnergyOpen) }
+            .task { await Showcase.scroll(proxy, to: Self.shownRow, on: .trendsEnergyOpen) }
             #endif
         }
         .onAppear {
@@ -121,6 +121,17 @@ struct TrendsView: View {
             .padding(.horizontal, 8)
     }
 
+    #if DEBUG
+    /// Where a picture of an open signal looks: at the row of its card.
+    private static var shownRow: String {
+        switch shown {
+        case .digestion, .mood: "trends.row.mood"
+        case .stress: "trends.row.stress"
+        default: "trends.signals"
+        }
+    }
+    #endif
+
     /// The showcase pictures of an open signal start with it open (there is no finger in the simulator).
     private static var shown: TrendSignal? {
         #if DEBUG
@@ -138,7 +149,8 @@ struct TrendsView: View {
     private func sections(_ page: TrendsEngine.Page) -> some View {
         VStack(alignment: .leading, spacing: 44) {
             VStack(alignment: .leading, spacing: 14) {
-                TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) }, onLearn: learn)
+                TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) },
+                           onCheckin: { router.openCheckin(card: $0) }, onLearn: learn)
                 signals(page).id("trends.signals")
             }
             TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
