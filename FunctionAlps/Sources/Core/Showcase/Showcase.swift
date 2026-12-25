@@ -138,6 +138,8 @@ enum Showcase {
     }
 
     static let nutritionPage: String? = argument("-FAPage")
+    /// Home scrolled to its check-in card.
+    static var showsHomeCheckin: Bool { homeClock != nil && argument("-FABottom") != nil }
 
     /// The family that opens by itself in the nutrients card (`-FAPage amino_acid`), on the pages whose scene does not name a page of its own.
     static var nutrientFamily: NutrientFamily? {
@@ -205,6 +207,7 @@ enum Showcase {
 
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
+        if nutritionPage == "due" { return false }   // a morning nobody has told yet
         switch screen {
         case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom,
              .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight,

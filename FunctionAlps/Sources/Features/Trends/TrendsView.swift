@@ -138,7 +138,8 @@ struct TrendsView: View {
     private func sections(_ page: TrendsEngine.Page) -> some View {
         VStack(alignment: .leading, spacing: 44) {
             VStack(alignment: .leading, spacing: 14) {
-                TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) }, onLearn: learn)
+                TrendsRing(page: page, window: dependencies.trends.window, picked: $picked, onWindow: { dependencies.trends.setWindow($0) },
+                           onCheckin: { router.openCheckin(card: $0) }, onLearn: learn)
                 signals(page).id("trends.signals")
             }
             TrendsPlanBlock(page: page, supplementRows: TrendsEngine.supplementRows(dependencies.supplements.supplements, window: page.window)).id("trends.plan")
