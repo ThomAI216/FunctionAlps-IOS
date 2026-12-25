@@ -93335,13 +93335,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This morning is noted. A few answers complete the day."
+            "value": "This morning is noted. Now complete the day."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le matin est noté. Quelques réponses, et la journée est complète."
+            "value": "Le matin est noté. Il reste à compléter la journée."
           }
         }
       }
@@ -93421,7 +93421,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez une série aujourd’hui"
+            "value": "Lancez une série aujourd’hui"
           }
         }
       }
@@ -93486,6 +93486,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check-in"
+          }
+        }
+      }
+    },
+    "home.checkinCard.go": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
           }
         }
       }

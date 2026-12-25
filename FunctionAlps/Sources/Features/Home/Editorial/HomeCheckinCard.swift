@@ -13,19 +13,21 @@ struct HomeCheckinCard: View {
 
     var body: some View {
         Button(action: onStart) {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 12) {
                     words
                     if !typeSize.isAccessibilitySize { ring }
                 }
-                HomeCheckinWeek(ask: ask)
-                Text(String(localized: "home.checkinCard.start", defaultValue: "Start my check-in"))
-                    .font(FATypography.sans(17, .semibold, relativeTo: .headline))
-                    .foregroundStyle(HomeTheme.day.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 20).padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Color.white, in: Capsule())
+                // Low enough to stand whole above the bar when Home opens.
+                if typeSize.isAccessibilitySize {
+                    HomeCheckinWeek(ask: ask)
+                    start.frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(spacing: 12) {
+                        HomeCheckinWeek(ask: ask).frame(maxWidth: .infinity, alignment: .leading)
+                        start.fixedSize()
+                    }
+                }
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -37,9 +39,19 @@ struct HomeCheckinCard: View {
         .accessibilityHint(String(localized: "home.checkinCard.start", defaultValue: "Start my check-in"))
     }
 
+    private var start: some View {
+        Text(String(localized: "home.checkinCard.go", defaultValue: "Start"))
+            .font(FATypography.sans(16, .semibold, relativeTo: .headline))
+            .foregroundStyle(HomeTheme.day.ink)
+            .padding(.horizontal, 22)
+            .frame(minHeight: 46)
+            .background(Color.white, in: Capsule())
+    }
+
     private var words: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(ask.title).font(FATypography.display(28, relativeTo: .title))
+            Text(ask.title).font(FATypography.display(26, relativeTo: .title))
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75)
             Text(ask.line).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(Color.white.opacity(0.86))
         }
         .multilineTextAlignment(.leading)
@@ -48,7 +60,7 @@ struct HomeCheckinCard: View {
     }
 
     private var ring: some View {
-        FeelingRing(values: values, theme: .night, onPhoto: true, size: 104)
+        FeelingRing(values: values, theme: .night, onPhoto: true, size: 96)
             .overlay {
                 Image(systemName: morning ? "sun.max.fill" : "moon.stars.fill")
                     .font(.system(size: 26))
@@ -67,15 +79,13 @@ private struct HomeCheckinWeek: View {
     private static let light: CGFloat = 14
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { lights; row.lineLimit(1).fixedSize() }
-            VStack(alignment: .leading, spacing: 8) { lights; row.fixedSize(horizontal: false, vertical: true) }
+        VStack(alignment: .leading, spacing: 8) {
+            lights
+            Text(ask.row).font(FATypography.sans(14, .medium, relativeTo: .footnote)).foregroundStyle(Color.white)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear { breathes = !reduceMotion }
-    }
-
-    private var row: some View {
-        Text(ask.row).font(FATypography.sans(14, .medium, relativeTo: .footnote)).foregroundStyle(Color.white)
     }
 
     private var lights: some View {

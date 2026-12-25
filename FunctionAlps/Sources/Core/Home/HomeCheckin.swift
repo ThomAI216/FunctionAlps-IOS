@@ -53,7 +53,7 @@ struct HomeCheckin: Sendable, Equatable {
 
     var line: String {
         if slot == .morning { return String(localized: "home.checkinCard.morning.line", defaultValue: "A few answers, and your day has its starting point.") }
-        return toldToday ? String(localized: "home.checkinCard.evening.half", defaultValue: "This morning is noted. A few answers complete the day.")
+        return toldToday ? String(localized: "home.checkinCard.evening.half", defaultValue: "This morning is noted. Now complete the day.")
             : String(localized: "home.checkinCard.evening.line", defaultValue: "A few answers before the day ends.")
     }
 
