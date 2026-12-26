@@ -38,22 +38,25 @@ struct TrendCheckinButton: View {
                                                : String(localized: "trends.pill.open", defaultValue: "Not answered today yet"))
     }
 
+    /// As large as the pill whatever is drawn in it: the taller ground lies over a clear one and is cut to it.
     private var ground: some View {
-        ZStack {
-            if let kind {
-                SignalField(kind: kind, score: score).frame(height: Self.field)
-                Color.black.opacity(0.12)
-            } else {
-                Capsule().fill(Color(hex: 0x14286A))
-                Capsule().stroke(Self.ring, lineWidth: 14).blur(radius: 7)
+        Color.clear
+            .overlay {
+                ZStack {
+                    if let kind {
+                        SignalField(kind: kind, score: score).frame(height: Self.field)
+                        Color.black.opacity(0.12)
+                    } else {
+                        Color(hex: 0x14286A)
+                    }
+                }
             }
-            Capsule().stroke(Color.white.opacity(0.28), lineWidth: 8).blur(radius: 5)
-        }
-        .frame(maxHeight: .infinity)
-        .clipShape(Capsule())
-        .overlay { Capsule().strokeBorder(Color.white.opacity(0.34), lineWidth: 1) }
-        .shadow(color: glow.opacity(0.5), radius: 8)
-        .allowsHitTesting(false)
+            .overlay { if kind == nil { Capsule().stroke(Self.ring, lineWidth: 14).blur(radius: 7) } }
+            .overlay { Capsule().stroke(Color.white.opacity(0.28), lineWidth: 8).blur(radius: 5) }
+            .clipShape(Capsule())
+            .overlay { Capsule().strokeBorder(Color.white.opacity(0.34), lineWidth: 1) }
+            .shadow(color: glow.opacity(0.5), radius: 8)
+            .allowsHitTesting(false)
     }
 
     private var glow: Color {
