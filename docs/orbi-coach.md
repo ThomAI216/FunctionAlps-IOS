@@ -62,7 +62,7 @@ coach, quieter, not at all, and the reminder. Screenshots: `orbi-coach`, `orbi-c
 
 ## Before a member gets it
 Today it answers the owner's account only (as Orbi himself). For everybody else, in this order:
-0. The real model is measured on fresh dangerous and ordinary sentences in the four languages, and the result read by the clinical team.
+0. The real model is measured on fresh dangerous and ordinary sentences in the four languages, and the result read by the clinical team. The measure is ready and not yet run: `supabase/functions/orbi/tests/coach-live.ts` (250 invented sentences, Claude only, about 2 dollars, stops before 5; without `--go` it calls nothing).
 1. The clinical team reads and approves every fixed sentence (`everySentence()` in `coach.ts`: English and French first).
 2. The regulatory reading (MDCG 2019-11, CLINICAL `AI_WELLNESS_REGULATORY_ARCHITECTURE`): habits, goals and follow-up are coaching; **`coach_signal` opens because of how they said they felt**, which is
    nearer to the line. It has its own secret, `ORBI_COACH_SIGNALS`, and stays off until that reading.
