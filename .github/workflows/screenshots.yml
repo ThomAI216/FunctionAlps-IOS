@@ -101,6 +101,7 @@ jobs:
         run: |
           UDID=${{ steps.sim.outputs.udid }}
           BUNDLE=com.functionalps.patient
+          SLOW=0; [ "$(uname -m)" = arm64 ] || SLOW=22
           H=$(date -u +%H); N=$(( (9 - 10#$H + 24) % 24 ))
           if [ "$N" -le 14 ]; then TZONE="Etc/GMT-$N"; else TZONE="Etc/GMT+$(( 24 - N ))"; fi
           echo "Time zone for the app: $TZONE"
@@ -110,7 +111,7 @@ jobs:
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             SIMCTL_CHILD_TZ="$TZONE" xcrun simctl launch "$UDID" "$BUNDLE" \
               -FAShowcase "$2" ${PAGE:+-FAPage "$PAGE"} ${BOTTOM:+-FABottom 1} -AppleLanguages "(${LANG_CODE:-en})" -AppleLocale "${LOCALE_CODE:-en_US}"
-            sleep $(( ${3:-9} + ${ONLY_FOOD:-0} * 6 ))
+            sleep $(( ${3:-9} + ${ONLY_FOOD:-0} * 6 + SLOW ))
             xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"
             echo "shot $1"
           }
@@ -155,14 +156,7 @@ jobs:
             ls -la shots; exit 0
           fi
           if [ "$ONLY_CARD" = "1" ]; then . Scripts/shoot_card.sh; ls shots; exit 0; fi
-          if [ "$ONLY_DRINKS" = "1" ]; then
-            for D in "" "?none=1" "?touch=espresso" "?party=1" /red_wine /espresso /water.pull; do PAGE="life/drinks$D" shootfr "d-page$(echo "$D" | tr -c 'a-z0-9\n' '-')" nutrition-page 18; done
-            PAGE=life/drinks shoot d-page-en nutrition-page 18
-            PAGE=life/drinks BOTTOM=1 shootfr d-page-end nutrition-page 18
-            shootfr d-food food-drinks 18
-            shootfr d-day macros-quality 18
-            ls -la shots; exit 0
-          fi
+          if [ "$ONLY_DRINKS" = "1" ]; then . Scripts/shoot_drinks.sh; ls shots; exit 0; fi
           if [ "$ONLY_KITCHEN" = "1" ]; then
             shoot k01-food food 16
             shoot k02-food-bottom food-bottom 18
@@ -555,7 +549,7 @@ jobs:
     name: Shoot the showcase screens (try 2)
     needs: shoot
     if: "!cancelled() && needs.shoot.result != 'success' && needs.shoot.result != 'skipped' && needs.shoot.outputs.started != 'true'"
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 45
     outputs:
       started: ${{ steps.began.outputs.started }}
@@ -567,6 +561,16 @@ jobs:
     needs: shoot-2
     if: "!cancelled() && needs.shoot-2.result != 'success' && needs.shoot-2.result != 'skipped' && needs.shoot-2.outputs.started != 'true'"
     runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *shoot-steps
+
+  shoot-4:
+    name: Shoot the showcase screens (try 4)
+    needs: shoot-3
+    if: "!cancelled() && needs.shoot-3.result != 'success' && needs.shoot-3.result != 'skipped' && needs.shoot-3.outputs.started != 'true'"
+    runs-on: macos-15
     timeout-minutes: 45
     outputs:
       started: ${{ steps.began.outputs.started }}
