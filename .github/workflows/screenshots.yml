@@ -555,7 +555,7 @@ jobs:
     name: Shoot the showcase screens (try 2)
     needs: shoot
     if: "!cancelled() && needs.shoot.result != 'success' && needs.shoot.result != 'skipped' && needs.shoot.outputs.started != 'true'"
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 45
     outputs:
       started: ${{ steps.began.outputs.started }}
@@ -567,6 +567,16 @@ jobs:
     needs: shoot-2
     if: "!cancelled() && needs.shoot-2.result != 'success' && needs.shoot-2.result != 'skipped' && needs.shoot-2.outputs.started != 'true'"
     runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      started: ${{ steps.began.outputs.started }}
+    steps: *shoot-steps
+
+  shoot-4:
+    name: Shoot the showcase screens (try 4)
+    needs: shoot-3
+    if: "!cancelled() && needs.shoot-3.result != 'success' && needs.shoot-3.result != 'skipped' && needs.shoot-3.outputs.started != 'true'"
+    runs-on: macos-15
     timeout-minutes: 45
     outputs:
       started: ${{ steps.began.outputs.started }}
