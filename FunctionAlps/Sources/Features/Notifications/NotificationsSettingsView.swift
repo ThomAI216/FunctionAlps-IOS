@@ -61,7 +61,7 @@ struct NotificationsSettingsView: View {
                 .font(FATypography.sans(15, relativeTo: .body))
                 .fixedSize(horizontal: false, vertical: true)
             FineArt(.voice)
-                .frame(height: 52)
+                .frame(height: 92)
                 .padding(.horizontal, -20)
                 .padding(.top, 10)
                 .padding(.bottom, -20)

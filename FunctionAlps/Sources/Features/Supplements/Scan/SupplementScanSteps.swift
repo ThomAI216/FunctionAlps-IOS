@@ -10,7 +10,7 @@ struct SupplementScanStart: View {
         FuelScene(title: String(localized: "supp.scan.title", defaultValue: "Your supplement"), look: SupplementLook.ground) {
             Text(String(localized: "supp.scan.start", defaultValue: "First the front, then the composition."))
                 .font(FATypography.sans(16, relativeTo: .body))
-            CapsuleInstrument().frame(height: 118).padding(.top, 14)
+            CapsuleInstrument().frame(height: 140).padding(.top, 14)
         } sheet: {
             SupplementScanNotice(model: model)
             VStack(spacing: 10) {
@@ -33,7 +33,7 @@ struct SupplementScanTurnOver: View {
             Text(String(localized: "supp.scan.turn.line", defaultValue: "The composition is usually on the back or on the side."))
                 .font(FATypography.sans(16, relativeTo: .body))
                 .fixedSize(horizontal: false, vertical: true)
-            CapsuleInstrument().frame(height: 118).padding(.top, 14)
+            CapsuleInstrument().frame(height: 140).padding(.top, 14)
         } sheet: {
             VStack(spacing: 10) {
                 FuelButton(title: String(localized: "supp.scan.back", defaultValue: "Photograph the composition")) { photos.camera() }
@@ -50,7 +50,7 @@ struct SupplementScanWaiting: View {
 
     var body: some View {
         FuelScene(title: title, look: SupplementLook.ground) {
-            CapsuleInstrument(searching: true).frame(height: 118).padding(.top, 14)
+            CapsuleInstrument(searching: true).frame(height: 140).padding(.top, 14)
         } sheet: {
             VStack(alignment: .leading, spacing: 6) {
                 row(String(localized: "supp.scan.step.read", defaultValue: "Reading the words, on your phone"), done: searching, active: !searching)
@@ -93,7 +93,7 @@ struct SupplementScanAdded: View {
     var body: some View {
         FuelScene(title: String(localized: "supp.added.title", defaultValue: "Added"), look: SupplementLook.ground) {
             Text(model.added?.name ?? "").font(FATypography.sans(18, .medium, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
-            CapsuleInstrument(ingredients: model.edit?.lines.count ?? 0).frame(height: 118).padding(.top, 14)
+            CapsuleInstrument(ingredients: model.edit?.lines.count ?? 0).frame(height: 140).padding(.top, 14)
         } sheet: {
             VStack(alignment: .leading, spacing: 10) {
                 KitchenNote(model.added?.linked == true

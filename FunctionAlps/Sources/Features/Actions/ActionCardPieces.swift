@@ -53,7 +53,7 @@ extension ActionCardView {
         if curve != nil || !content.steps.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 ActionSectionTitle(String(localized: "action.how", defaultValue: "How to do it"))
-                if let curve { ActionDrawing(kind: .curve(curve), tint: Color(hex: look.theme.ink)).frame(height: 118) }
+                if let curve { ActionDrawing(kind: .curve(curve), tint: Color(hex: look.theme.ink)).frame(height: 150) }
                 if !content.steps.isEmpty { ActionStepList(steps: content.steps).foregroundStyle(HomeTheme.day.ink) }
             }
             .padding(.top, 30)

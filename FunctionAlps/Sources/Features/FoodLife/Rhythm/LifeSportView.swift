@@ -65,7 +65,7 @@ struct LifeSportView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(when(session)).font(FATypography.sans(17, relativeTo: .body))
                 FuelNumber(value: DialWords.hours(session.training.minutes).value, unit: DialWords.hours(session.training.minutes).unit, size: 72)
-                FuelInstrument(kind: .grain, value: max(0.03, Double(session.training.minutes) / 300)).frame(height: 56)
+                FuelInstrument(kind: .grain, value: max(0.03, Double(session.training.minutes) / 300)).frame(height: 88)
                 LifeSlider(label: String(localized: "lifeSport.howLong", defaultValue: "How long"), value: Double(session.training.minutes), range: 10...300, step: 5,
                            spoken: DialWords.duration(session.training.minutes), low: DialWords.duration(10), high: DialWords.duration(300)) { value in
                     var next = session

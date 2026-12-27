@@ -105,7 +105,7 @@ struct MessagesView: View {
             headerWho
             // It steps aside while typing, so the thread keeps its room above the keyboard.
             if !composerFocused {
-                FineArt(.talk).frame(height: 72)
+                FineArt(.talk).frame(height: 92)
             }
         }
         .foregroundStyle(Color.white)
