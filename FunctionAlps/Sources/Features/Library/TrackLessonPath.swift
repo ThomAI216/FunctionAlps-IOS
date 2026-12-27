@@ -79,7 +79,7 @@ private struct LessonNowCard: View {
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 12).padding(.horizontal, 16)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Color.white, in: Capsule())
+                        .background { ButtonGlass(white: true, tone: .library) }
                         .padding(.top, 11)
                 }
                 .fixedSize(horizontal: false, vertical: true)

@@ -132,7 +132,7 @@ struct SessionFinishView: View {
                     }
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity, minHeight: 58)
-                    .background(FAColor.forest, in: Capsule())
+                    .background { ButtonGlass() }
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)

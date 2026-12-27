@@ -234,7 +234,7 @@ struct ShowExperimentCard: View {
                             }
                             .foregroundStyle(FAColor.cream)
                             .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(FAColor.forest, in: Capsule())
+                            .background { ButtonGlass() }
                             .opacity(model.marking ? 0.7 : 1)
                         }
                         .buttonStyle(.plain)

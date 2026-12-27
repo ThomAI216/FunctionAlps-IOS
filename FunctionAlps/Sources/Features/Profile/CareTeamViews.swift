@@ -98,7 +98,7 @@ struct CareTeamCard: View {
     }
 }
 
-/// The primary pill used by the care-team cards (forest fill, white label).
+/// The primary pill used by the care-team cards (ink glass, white label).
 struct CarePill: View {
     let title: String
     let action: () -> Void
@@ -108,7 +108,7 @@ struct CarePill: View {
             Text(title)
                 .font(FATypography.sans(15, .semibold, relativeTo: .headline)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 46)
-                .background(FAColor.brand, in: Capsule())
+                .background { ButtonGlass() }
         }
         .buttonStyle(.plain)
     }

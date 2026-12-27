@@ -37,14 +37,10 @@ struct CheckinDock: View {
     private var done: some View {
         Button(action: onDone) {
             Group {
-                if finishing { ProgressView().tint(Color.white) } else { Text(String(localized: "sleep.recorded.done", defaultValue: "Done")).font(FATypography.sans(17, .semibold, relativeTo: .body)) }
+                if finishing { ProgressView().tint(paint.theme.onButton) } else { Text(String(localized: "sleep.recorded.done", defaultValue: "Done")).font(FATypography.sans(17, .semibold, relativeTo: .body)) }
             }
-            .foregroundStyle(Color.white)
-            .frame(maxWidth: .infinity, minHeight: 58)
-            .background(paint.theme.button, in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LivingButtonStyle(white: paint.dark, tone: .home, height: 58))
         .disabled(finishing)
     }
 

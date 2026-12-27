@@ -93,7 +93,7 @@ struct RhythmMealsStep: View {
                     .font(FATypography.sans(14, relativeTo: .subheadline)).foregroundStyle(HomeTheme.day.muted)
             }
         }
-        .tint(HomeTheme.day.button)
+        .tint(HomeTheme.day.green)
         .frame(minHeight: 56)
     }
 }

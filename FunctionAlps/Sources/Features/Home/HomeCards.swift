@@ -317,7 +317,7 @@ struct AppleHealthConnectCard: View {
                 Spacer(minLength: 0)
                 Text(String(localized: "home.health.connect.cta", defaultValue: "Connect"))
                     .font(FATypography.sans(12.5, .semibold, relativeTo: .caption)).foregroundStyle(.white)
-                    .padding(.horizontal, 12).padding(.vertical, 7).background(FAColor.forestSoft, in: Capsule())
+                    .padding(.horizontal, 12).padding(.vertical, 7).background { ButtonGlass() }
             }
         }
         .accessibilityElement(children: .combine)

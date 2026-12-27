@@ -273,8 +273,10 @@ struct FuelNumber: View {
 struct FuelButton: View {
     let title: String
     var busy = false
-    /// White on a colour ground, green on the sheet.
+    /// White glass on a colour ground, ink on the sheet.
     var onDeep = false
+    /// The colour of its own card; nil takes the page's.
+    var tone: ButtonTone? = nil
     let action: () -> Void
     @Environment(\.groundInk) private var ground
 
@@ -286,13 +288,8 @@ struct FuelButton: View {
                 Text(title).font(FATypography.sans(17, .semibold, relativeTo: .headline)).opacity(busy ? 0 : 1).multilineTextAlignment(.center)
                 if busy { ProgressView().tint(white ? HomeTheme.day.ink : Color.white) }
             }
-            .foregroundStyle(white ? HomeTheme.day.ink : Color.white)
-            .padding(.horizontal, 20).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(white ? Color.white : HomeTheme.day.button, in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LivingButtonStyle(white: white, tone: tone ?? ButtonTone.on(ground.page)))
         .disabled(busy)
     }
 }

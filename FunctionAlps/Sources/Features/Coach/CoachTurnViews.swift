@@ -40,7 +40,7 @@ struct CoachTurnView: View {
             .foregroundStyle(Color.white)
             .padding(.horizontal, 18)
             .padding(.vertical, 13)
-            .background(HomeTheme.day.button, in: shape)
+            .background(HomeTheme.day.green, in: shape)
             .padding(.leading, 56)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityLabel(String(localized: "coach.a11y.you", defaultValue: "You: \(turn.text)"))
@@ -115,7 +115,7 @@ struct CoachActionButton: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(ground, in: Capsule())
+            .background { if look == .main { ButtonGlass() } else { Capsule().fill(ground) } }
             .overlay { Capsule().strokeBorder(Self.red.opacity(look == .urgentSecond ? 0.5 : 0), lineWidth: 1) }
             .contentShape(Capsule())
         }

@@ -69,7 +69,7 @@ struct MacroAdjustButton: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 22).padding(.vertical, 10)
                 .frame(minHeight: 48)
-                .background(Color.white, in: Capsule())
+                .background { ButtonGlass(white: true) }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

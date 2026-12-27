@@ -261,9 +261,28 @@ struct TalkButton: View {
     let action: () -> Void
 
     var body: some View {
+        if main {
+            Button(action: action) { words.accessibilityLabel(title) }
+                .buttonStyle(LivingButtonStyle(white: theme.dark, tone: .home))
+        } else {
+            quiet
+        }
+    }
+
+    private var words: some View {
+        Group {
+            if busy {
+                ProgressView().tint(theme.onButton)
+            } else {
+                Text(title).font(FATypography.sans(17, .semibold, relativeTo: .body)).multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private var quiet: some View {
         Button(action: action) {
-            Group { if busy { ProgressView().tint(Color.white) } else { Text(title).font(FATypography.sans(17, .semibold, relativeTo: .body)).multilineTextAlignment(.center) } }
-                .foregroundStyle(main ? Color.white : paint?.ink ?? theme.ink)
+            words
+                .foregroundStyle(paint?.ink ?? theme.ink)
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .background { ground }
@@ -274,9 +293,7 @@ struct TalkButton: View {
 
     @ViewBuilder
     private var ground: some View {
-        if main {
-            Capsule().fill(theme.button)
-        } else if let paint {
+        if let paint {
             Capsule().fill(paint.page.glass)
                 .background { Capsule().fill(paint.foot.opacity(CheckinTone.under(dark: paint.dark))) }
                 .overlay { Capsule().strokeBorder(paint.page.glassRim, lineWidth: 1) }

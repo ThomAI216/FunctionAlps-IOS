@@ -385,7 +385,7 @@ struct ClientPlanView: View {
                 .font(FATypography.sans(16, .semibold, relativeTo: .headline)).foregroundStyle(Color.white)
                 .padding(.horizontal, 20).padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(HomeTheme.day.button, in: Capsule())
+                .background { ButtonGlass() }
                 .contentShape(Capsule())
         }
     }

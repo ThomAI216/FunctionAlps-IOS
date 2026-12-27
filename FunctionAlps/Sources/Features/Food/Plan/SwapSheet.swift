@@ -129,7 +129,7 @@ struct SwapSheet: View {
             Toggle(String(localized: "swap.anyMeal", defaultValue: "Any meal"), isOn: Binding(get: { model.anyMeal }, set: { model.setAnyMeal($0) }))
                 .font(FATypography.sans(17, relativeTo: .body))
                 .foregroundStyle(HomeTheme.day.ink)
-                .tint(HomeTheme.day.button)
+                .tint(HomeTheme.day.green)
                 .frame(minHeight: 44)
             if let message = model.errorMessage { PlanWarning(text: message) }
         }

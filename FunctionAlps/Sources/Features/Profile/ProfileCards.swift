@@ -277,12 +277,12 @@ struct ForestPillButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if busy { ProgressView().tint(FAColor.charcoal) }
-                Text(title).font(FATypography.sans(15, .bold, relativeTo: .body)).foregroundStyle(FAColor.charcoal)
+                if busy { ProgressView().tint(Color.white) }
+                Text(title).font(FATypography.sans(15, .bold, relativeTo: .body)).foregroundStyle(Color.white)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(FAColor.forestSoft, in: Capsule())
+            .background { ButtonGlass() }
             .opacity(enabled && !busy ? 1 : 0.45)
         }
         .buttonStyle(.plain)
