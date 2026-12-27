@@ -143,7 +143,7 @@ private struct ButtonDotsView: View, Animatable {
     /// 0…1: under the finger the wave rises.
     var press: Double
 
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
         get { press }
         set { press = newValue }
     }
