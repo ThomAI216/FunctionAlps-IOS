@@ -314,7 +314,7 @@ private struct TrackConfirmInput: View {
             if model.baselineMissing(question) {
                 // The record holds no baseline: ask for it here, with selectors (Thomas, 2026-11-06).
                 TrackBaselineFields(question: question, model: model)
-            } else if let line = model.baselineLine(question) {
+            } else if let line = model.baselineLine(question), !model.prompt(question).contains(line) {
                 Text(line).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(Color.white)
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
