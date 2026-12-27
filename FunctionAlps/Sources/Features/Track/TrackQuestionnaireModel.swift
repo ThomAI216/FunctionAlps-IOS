@@ -8,7 +8,7 @@ import UserNotifications
 @MainActor
 @Observable
 final class TrackQuestionnaireModel {
-    enum Step: Equatable {
+    enum Step: Hashable {
         case intro
         /// A page, by its `screen` number.
         case page(Int)

@@ -111,6 +111,9 @@ extension FineScene {
         lines.stroke(brush, 1)
     }
 
+    /// The same place for the same star, 0 to 1.
+    private static func scatter(_ a: Double, _ b: Double) -> Double { FineMath.frac(abs(sin(a * 127.1 + b * 311.7) * 43758.5453)) }
+
     /// A sphere of dots with the night eating into it: what is left is a crescent, turning slowly, and a few stars around it.
     static func moon(_ brush: FineBrush) {
         let camera = FineOrbCamera(brush, yaw: (brush.t * 0.06).truncatingRemainder(dividingBy: FineMath.tau))
@@ -125,10 +128,10 @@ extension FineScene {
             if alpha > 0.03 { dots.dot(dot.x, dot.y, camera.size(dot.depth, scale: 1.1), alpha) }
         }
         for i in 0..<26 {
-            let a: Double = SignalPalette.rnd(Double(i), 3) * brush.width
-            let b: Double = SignalPalette.rnd(Double(i), 8) * brush.height
+            let a: Double = scatter(Double(i), 3) * brush.width
+            let b: Double = scatter(Double(i), 8) * brush.height
             let twinkle: Double = 0.3 + 0.35 * (0.5 + 0.5 * sin(brush.t * 0.7 + Double(i) * 1.9))
-            dots.dot(a, b, 0.6 + 0.8 * SignalPalette.rnd(Double(i), 5), twinkle)
+            dots.dot(a, b, 0.6 + 0.8 * scatter(Double(i), 5), twinkle)
         }
         dots.fill(brush)
     }

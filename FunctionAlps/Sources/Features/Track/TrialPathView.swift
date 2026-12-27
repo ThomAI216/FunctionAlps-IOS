@@ -58,9 +58,10 @@ struct TrialPathView: View {
     private func climb(_ faces: [TrialDayFace], current: Int) -> some View {
         GeometryReader { geo in
             let width = geo.size.width
+            let points: [CGPoint] = (0..<14).map { point($0, width: width) }
             Canvas { context, _ in
                 for leg in 0..<13 {
-                    let from = point(leg, width: width), to = point(leg + 1, width: width)
+                    let from = points[leg], to = points[leg + 1]
                     let walked = leg + 1 < current
                     for dot in 1..<9 {
                         let u = CGFloat(dot) / 9, e = u * u * (3 - 2 * u), size: CGFloat = walked ? 3.6 : 2.6
@@ -71,7 +72,7 @@ struct TrialPathView: View {
             }
             .accessibilityHidden(true)
             ForEach(faces, id: \.day.day) { face in
-                let at = point(face.day.day - 1, width: width)
+                let at = points[face.day.day - 1]
                 let left = at.x > width / 2
                 // The mark stands on the way and the name beside it, on the side with room.
                 button(face, current: current, left: left)
