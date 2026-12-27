@@ -142,7 +142,7 @@ struct ActionGoButton: View {
     var busy = false
     let action: () -> Void
 
-    var body: some View { FuelButton(title: title, busy: busy, onDeep: true, action: action) }
+    var body: some View { FuelButton(title: title, busy: busy, onDeep: true, tone: .neutral, action: action) }
 
     /// "Start · 5 min".
     static func start(_ minutes: Int) -> String {

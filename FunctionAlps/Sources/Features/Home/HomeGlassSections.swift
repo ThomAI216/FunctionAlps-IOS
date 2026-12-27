@@ -129,7 +129,7 @@ struct HomeStoryCard: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 52, height: 52)
-                    .background(FAColor.forest, in: Circle())
+                    .background(HomeTheme.day.button, in: Circle())
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 18).padding(.vertical, 16)

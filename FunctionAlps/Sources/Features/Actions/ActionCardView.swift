@@ -301,7 +301,7 @@ struct ActionCardView: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(HomeTheme.day.button, in: Capsule())
+            .background { ButtonGlass() }
         }
         .disabled(busy)
         .padding(.top, 24)

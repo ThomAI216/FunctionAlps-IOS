@@ -62,7 +62,7 @@ struct PlanLockedArea<Placeholder: View>: View {
                     Text(String(localized: "lock.call.book", defaultValue: "Book my call"))
                         .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(.white)
                         .padding(.horizontal, 18).frame(minHeight: 40)
-                        .background(FAColor.forest, in: Capsule())
+                        .background { ButtonGlass() }
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
@@ -79,7 +79,7 @@ struct PlanLockedArea<Placeholder: View>: View {
                     Text(String(localized: "bank.open", defaultValue: "Choose an action"))
                         .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(.white)
                         .padding(.horizontal, 18).frame(minHeight: 40)
-                        .background(FAColor.forest, in: Capsule())
+                        .background { ButtonGlass() }
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)

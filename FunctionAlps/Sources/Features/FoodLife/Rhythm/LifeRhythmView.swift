@@ -115,7 +115,7 @@ private struct RhythmAroundStep: View {
             }
             .fuelGroundCard(look)
             .padding(4)
-            .overlay { RoundedRectangle(cornerRadius: 38, style: .continuous).strokeBorder(HomeTheme.day.button, lineWidth: 3).opacity(on ? 1 : 0) }
+            .overlay { RoundedRectangle(cornerRadius: 38, style: .continuous).strokeBorder(HomeTheme.day.green, lineWidth: 3).opacity(on ? 1 : 0) }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

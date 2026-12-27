@@ -95,6 +95,6 @@ struct HomeWorkoutCard: View {
             .font(FATypography.sans(17, .semibold, relativeTo: .body))
             .foregroundStyle(Color(hex: 0x1C2434))
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background(Color.white, in: Capsule())
+            .background { ButtonGlass(white: true, tone: .trends) }
     }
 }

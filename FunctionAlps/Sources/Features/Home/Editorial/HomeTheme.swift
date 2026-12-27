@@ -15,7 +15,10 @@ struct HomeTheme: Equatable, Sendable {
     var ink2: Color { dark ? Color(hex: 0xDCE3DD) : Color(hex: 0x2A3B34) }
     var muted: Color { dark ? Color(hex: 0xA7B0AA) : Color(hex: 0x4F5A54) }
     var green: Color { dark ? Color(hex: 0xA9DDB6) : Color(hex: 0x2E5438) }
-    var button: Color { dark ? Color(hex: 0x3B774D) : Color(hex: 0x2E5438) }
+    /// A small button, a chosen chip. Never green (owner, 2026-12-27); the large ones are `LivingButtonStyle` and `ButtonGlass`.
+    var button: Color { dark ? Color.white : Color(hex: 0x23231F) }
+    /// Words and signs on `button`.
+    var onButton: Color { dark ? Color(hex: 0x1A1A16) : Color.white }
     var play: Color { dark ? Color(hex: 0x3B774D) : Color(hex: 0x1A1A16) }
     var streak: Color { dark ? Color(hex: 0xF5B27A) : Color(hex: 0x77542B) }
     var tint: Color { dark ? Color(hex: 0xC4DECC) : Color(hex: 0x2E5438) }

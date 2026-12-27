@@ -249,9 +249,9 @@ struct PhotoGroupingSheet: View {
             .padding(.top, 8)
             Button(action: onOneMeal) {
                 Text(String(localized: "food.grouping.oneMeal", defaultValue: "One meal · several plates"))
-                    .font(FATypography.sans(13.5, .bold, relativeTo: .subheadline)).foregroundStyle(FAColor.charcoal)
+                    .font(FATypography.sans(13.5, .bold, relativeTo: .subheadline)).foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .background(FAColor.forestSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background { ButtonGlass() }
             }
             .buttonStyle(.plain)
             .disabled(!combinable)

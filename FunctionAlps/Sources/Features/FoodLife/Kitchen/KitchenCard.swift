@@ -48,12 +48,7 @@ struct KitchenPhotoLink: View {
                 Image(systemName: "camera").font(.system(size: 15, weight: .medium)).accessibilityHidden(true)
                 Text(title).font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).multilineTextAlignment(.leading)
             }
-            .foregroundStyle(HomeTheme.day.ink)
-            .padding(.horizontal, 18).padding(.vertical, 8)
-            .frame(minHeight: 48)
-            .background(Color.white.opacity(0.94), in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LivingButtonStyle(white: true, tone: .kitchen, height: 48, wide: false, room: 26))
     }
 }

@@ -45,7 +45,7 @@ struct HomeCheckinCard: View {
             .foregroundStyle(HomeTheme.day.ink)
             .padding(.horizontal, 22)
             .frame(minHeight: 46)
-            .background(Color.white, in: Capsule())
+            .background { ButtonGlass(white: true, tone: .home) }
     }
 
     private var words: some View {

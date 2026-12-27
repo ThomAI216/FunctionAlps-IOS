@@ -261,7 +261,7 @@ private struct NextView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 20).padding(.vertical, 12)
                         .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(HomeTheme.day.button, in: Capsule())
+                        .background { ButtonGlass() }
                         .contentShape(Capsule())
                 }
             }

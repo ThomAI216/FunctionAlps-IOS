@@ -483,7 +483,6 @@ struct LoginView: View {
     private func gradientButton(_ title: String, busy: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
-                LinearGradient(colors: [Color(hex: 0x4A8A5C), Color(hex: 0x306242), Color(hex: 0x284832)], startPoint: .leading, endPoint: .trailing)
                 if busy {
                     ProgressView().tint(.white)
                 } else {
@@ -493,7 +492,8 @@ struct LoginView: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 46)
-            .clipShape(Capsule())
+            .background { ButtonGlass() }
+            .contentShape(Capsule())
         }
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.55)
