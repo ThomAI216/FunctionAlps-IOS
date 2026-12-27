@@ -8,7 +8,7 @@ struct TrialThing: Identifiable {
     let track: TrackService
     let sex: MemberProfile.Sex?
 
-    var id: String { thing.id }
+    nonisolated var id: String { thing.id }
     var action: TrackAction? { thing.kind == .action ? face.day.actions.first { $0.key == thing.key } : nil }
     var card: ActionCardRow? { action?.habitBankId.flatMap { track.cards[$0] } }
     private var content: ActionCardContent? { card.map { ActionCardLogic.content(card: $0, habit: nil, locale: face.locale) } }
