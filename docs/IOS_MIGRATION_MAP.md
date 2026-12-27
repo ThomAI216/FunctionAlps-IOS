@@ -468,3 +468,11 @@ compiler: CI is its first build. To check on a real iPhone: the voice's effect o
 ## Going back (owner, 2026-12-24)
 - **The bar's own sign:** touching the sign of the page one is on leads to that tab's first page (`AppRouter.backToRoot`), and, already there, to its top (`PageScroll.toTop`).
 - **From the left edge** (`SwipeBack.swift`): the system's gesture follows the finger at the very edge; `EdgeSwipe` widens it to 32 points and goes back once the finger has gone 46 points or fast. Lists, charts and wheels wait for both to say no, which they do at once for any other finger. On a tab's first page the same finger goes to the tab on the left (`toTheLeft`).
+
+## The buttons (owner, 2026-12-27, approved mockups "Orb" and "Wave")
+
+- **Never green.** White glass on a coloured ground, warm ink glass on cream (`ButtonGlass`). Green stays for what is not a button: switches, pickers, ticks of what is reached, progress.
+- **The main button carries Orbi's dots** (`DesignSystem/Components/LivingButton.swift`, `LivingButtonStyle`): behind `FuelButton`, `FAButton` (primary), `TalkButton` (main), the check-in's Done, "Start workout" and the kitchen's photo buttons. Two drawings, `ButtonDots.orb` (the orb of `FAOrbMath`, larger than the button, behind its right end) and `.wave` (its ribbon laid flat). **Chance** gives one each time a page opens, and again when the app has been in the background.
+- `ButtonTone` tints glass, dots and shadow with the ground (`ButtonTone.on(page)`); a card with a colour of its own passes one.
+- The words stay free of dots (`ButtonDotsMath`, tested). The dots run on Orbi's clock at 30 frames a second and rest off screen, in the background and with Reduce Motion. Under the finger the wave rises.
+- A new button: one main action takes `FuelButton` or `LivingButtonStyle`; any other takes `ButtonGlass`.

@@ -132,7 +132,7 @@ struct ClientObjectiveView: View {
     private func mark(_ met: Bool) -> some View {
         ZStack {
             if met {
-                Circle().fill(HomeTheme.day.button)
+                Circle().fill(HomeTheme.day.green)
                 Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.white)
             } else {
                 Circle().strokeBorder(HomeTheme.day.green.opacity(0.4), lineWidth: 1.5)

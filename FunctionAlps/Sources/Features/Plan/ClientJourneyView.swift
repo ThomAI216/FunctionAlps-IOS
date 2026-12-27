@@ -77,7 +77,7 @@ private struct ProgrammeRailRow: View {
             VStack(spacing: 0) {
                 Rectangle().fill(isFirst ? Color.clear : FAColor.forestMist).frame(width: 2, height: 14)
                 Image(systemName: done ? "checkmark.circle.fill" : active ? "circle.inset.filled" : "circle.dashed")
-                    .font(.system(size: 26)).foregroundStyle(done || active ? HomeTheme.day.button : HomeTheme.day.muted)
+                    .font(.system(size: 26)).foregroundStyle(done || active ? HomeTheme.day.green : HomeTheme.day.muted)
                     .accessibilityHidden(true)
                 Rectangle().fill(isLast ? Color.clear : FAColor.forestMist).frame(width: 2).frame(maxHeight: .infinity)
             }

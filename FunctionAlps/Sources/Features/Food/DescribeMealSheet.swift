@@ -118,7 +118,7 @@ struct DescribeMealSheet: View {
             .foregroundStyle(Color.white)
             .padding(.horizontal, 32)
             .frame(minHeight: 52)
-            .background(HomeTheme.day.button, in: Capsule())
+            .background { ButtonGlass() }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

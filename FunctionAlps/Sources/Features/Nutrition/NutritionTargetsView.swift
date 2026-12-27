@@ -107,7 +107,7 @@ struct NutritionTargetsView: View {
             Text(model.saving ? String(localized: "targets.saving", defaultValue: "Saving…") : String(localized: "targets.validate", defaultValue: "Validate"))
                 .font(FATypography.sans(15, .semibold, relativeTo: .subheadline)).foregroundStyle(Color.white)
                 .padding(.horizontal, 20).frame(minHeight: 48)
-                .background(HomeTheme.day.button, in: Capsule())
+                .background { ButtonGlass() }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

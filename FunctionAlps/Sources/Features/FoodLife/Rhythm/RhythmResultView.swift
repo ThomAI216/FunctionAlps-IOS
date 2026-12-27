@@ -97,7 +97,7 @@ struct RhythmResultView: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .tint(HomeTheme.day.button)
+            .tint(HomeTheme.day.green)
             .disabled(withPractitioner)
             if let week = model.preview, !week.amountsMove {
                 LifeNoticeLine(text: FoodDayCopy.still(week.reason))
@@ -133,7 +133,7 @@ struct RhythmResultView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .tint(HomeTheme.day.button)
+        .tint(HomeTheme.day.green)
         .frame(minHeight: 56)
     }
 

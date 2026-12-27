@@ -86,7 +86,7 @@ struct LifeWorkView: View {
             Toggle(isOn: Binding(get: { perDay }, set: { setPerDay($0) })) {
                 Text(String(localized: "lifeWork.perDay", defaultValue: "Different hours each day")).font(FATypography.sans(16, relativeTo: .body))
             }
-            .tint(HomeTheme.day.button)
+            .tint(HomeTheme.day.green)
             .frame(minHeight: 44)
         }
     }

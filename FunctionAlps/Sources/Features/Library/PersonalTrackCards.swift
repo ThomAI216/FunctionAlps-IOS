@@ -55,7 +55,7 @@ struct PersonalTrackMessageCard: View {
                     Text(String(localized: "personalTrack.open", defaultValue: "Open"))
                         .font(FATypography.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(.white)
                         .padding(.horizontal, 12).padding(.vertical, 5)
-                        .background(FAColor.forest, in: Capsule())
+                        .background { ButtonGlass() }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
                 .background(Color.white.opacity(0.85))

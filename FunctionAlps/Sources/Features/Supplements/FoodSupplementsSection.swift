@@ -75,7 +75,7 @@ struct FoodSupplementsSection: View {
             line(String(localized: "supp.food.empty", defaultValue: "Take a picture of the ones you already take. You will see what is inside and can tick them each day."))
                 .frame(maxWidth: 250, alignment: .leading)
             Spacer(minLength: 32)
-            FuelButton(title: String(localized: "supp.food.photograph", defaultValue: "Photograph a supplement"), onDeep: true) { router.push(.supplementScan) }
+            FuelButton(title: String(localized: "supp.food.photograph", defaultValue: "Photograph a supplement"), onDeep: true, tone: .supplements) { router.push(.supplementScan) }
         }
     }
 

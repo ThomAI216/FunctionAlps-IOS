@@ -15,13 +15,8 @@ struct WorkoutStartBar: View {
                         .font(FATypography.sans(17, .semibold, relativeTo: .headline))
                         .multilineTextAlignment(.center)
                 }
-                .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity, minHeight: 58)
-                .background(FAColor.forest, in: Capsule())
-                .shadow(color: FAColor.forestDark.opacity(0.35), radius: 10, y: 6)
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LivingButtonStyle(height: 58))
             if let onDone {
                 Button(action: onDone) {
                     Image(systemName: "checkmark").font(.system(size: 20, weight: .semibold)).foregroundStyle(FAColor.forest)
