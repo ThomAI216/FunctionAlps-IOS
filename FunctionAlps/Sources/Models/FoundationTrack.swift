@@ -100,6 +100,8 @@ struct TrackDay: Sendable, Equatable, Identifiable {
     var imageUrl: String?
     var imageAltEn: String?
     var imageAltFr: String?
+    /// What the app draws the day from (`TrialPlan`); nil where the practice wrote none.
+    var plan: TrialPlan?
 
     var id: Int { day }
 }
@@ -241,7 +243,7 @@ struct TrackVariant: Sendable, Equatable {
 struct TrackQuestion: Sendable, Equatable, Identifiable {
     let id: String
     let key: String
-    let screen: Int
+    var screen: Int
     var position: Int = 1
     /// nil = a kind this build does not know (never shown, never blocks).
     let kind: TrackQuestionKind?

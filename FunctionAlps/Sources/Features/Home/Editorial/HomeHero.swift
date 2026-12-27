@@ -102,9 +102,9 @@ struct HomeHero: View {
     }
 
     private func track(_ day: Int) -> some View {
-        NavigationLink(value: Route.trackDay) {
+        NavigationLink(value: Route.trialPath) {
             HStack(spacing: 4) {
-                Text(String(localized: "home.hero.track", defaultValue: "Foundation Track · Day \(day) of 14"))
+                Text(TrialWords.dayOf(day))
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
             }
             .font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(Color.white)

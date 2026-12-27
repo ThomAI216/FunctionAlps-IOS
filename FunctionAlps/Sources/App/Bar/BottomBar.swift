@@ -9,8 +9,6 @@ struct BottomBar: View {
     @Binding var selection: AppRouter.Tab
     /// A small count on a tab (the Library: items the practice sent, not yet opened). 0 or absent = nothing.
     var badges: [AppRouter.Tab: Int] = [:]
-    /// Tabs the Foundation Track keeps locked for now: a small lock on the sign (the tab still opens, on its lock).
-    var locked: Set<AppRouter.Tab> = []
     /// What the page stands on.
     var ground: PageGround = .cream
     /// The sign of the page one is already on: back to its beginning (owner, 2026-12-24).
@@ -115,18 +113,13 @@ struct BottomBar: View {
     }
 
     private func label(_ item: Item) -> String {
-        if locked.contains(item.tab) { return String(localized: "tab.locked", defaultValue: "\(item.label), locked") }
         guard let count = badges[item.tab], count > 0 else { return item.label }
         return item.label + ", " + String(localized: "tab.badge", defaultValue: "\(count) new")
     }
 
     @ViewBuilder
     private func mark(_ tab: AppRouter.Tab) -> some View {
-        if locked.contains(tab) {
-            Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 16, height: 16).background(FAColor.charcoal, in: Circle())
-                .offset(x: 7, y: -5)
-        } else if let count = badges[tab], count > 0 {
+        if let count = badges[tab], count > 0 {
             Text(verbatim: "\(count)")
                 .font(FATypography.sans(10, .bold, relativeTo: .caption2)).foregroundStyle(.white)
                 .dynamicTypeSize(...DynamicTypeSize.large)

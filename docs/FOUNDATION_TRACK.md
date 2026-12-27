@@ -12,6 +12,19 @@ evolve, library links), Thomas's video scripts and the image briefs (published a
 and the day's subtitle. The day tables, card text, reminders and scripts below are generated from those two files.
 Seeds `track_day`, `track_questionnaire`, `track_question` (migration `supabase/migrations/20261006_foundation_track.sql`, **applied on CM OS 2026-10-06**; track code `foundation_v1`, launched 2026-10-06; since 2026-10-12 staff-launched only, `launched_at` NULL).
 
+## The trial since 2026-12-27 (owner's go on the mockups of the same day)
+
+- Each day is one theme and three steps, **read, do, tell** (`TrialPlan`, `TrialLogic`). What a day holds is `track_day.plan` (migration
+  `20261227210000_trial_day_plan.sql`, applied live 2026-12-27): theme, short name and line (EN and FR drafts, to be approved by the owner), the
+  things to do (the approved actions by key; check-in, meal, drinks, workouts of the library, "what I keep") and what the day opens. The approved
+  articles, actions, texts and questionnaires are unchanged. A thing the app does not know is left out; a day without a plan shows its new actions.
+- Screens: `TrialWelcome` (once), `TrialHomeCard`, `TrialDayPage`, `TrialPathView`, `TrialThingsPane`, `TrialWeek` (day 7), `TrialKeep`
+  (day 13: into the member's own plan), `TrialChanges` (day 14: first three days beside the last three). Questions: one to a page.
+- **No more locked tabs** (Trends after three days, Food with the first meal): each day presents a part of the app instead.
+- **A missed day stays open**: a member may tick any day they have reached (policy `member_self_insert_track_activity`), never one to come.
+- Who gets it, the calls, the review rule and day 15: unchanged. Nobody was on the track when this shipped.
+- Not there: videos (none recorded), French for the approved texts and questions, answering the questions by voice in one go.
+
 ## Decisions (Thomas, 2026-10-05/06)
 
 - **Leads run it automatically (Thomas, 2026-11-05).** A lead — a person the practice added from CLINICAL's

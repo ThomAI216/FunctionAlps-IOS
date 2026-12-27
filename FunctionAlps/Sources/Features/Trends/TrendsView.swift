@@ -24,7 +24,7 @@ struct TrendsView: View {
             // Outside the ground: the camera and what follows it keep their own look.
             .mealCaptureHost(capture) {
                 Task { await dependencies.trends.load(refresh: true) }
-                Task { await dependencies.unlocks.refresh(force: true) }   // the first meal opens Food
+                Task { await dependencies.trialDays.refresh(force: true) }
             }
             .task { profile = try? await dependencies.members.currentMember().profile }
     }

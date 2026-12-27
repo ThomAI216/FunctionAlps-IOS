@@ -1,0 +1,136 @@
+import SwiftUI
+
+/// The fourteen days as a climb, day 1 at the foot (approved mockup, 2026-12-27). A day reached opens again; one to come shows its name.
+struct TrialPathView: View {
+    @Environment(AppDependencies.self) private var dependencies
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private static let step: CGFloat = 74
+
+    var body: some View {
+        let current = TrialDayFace.current(dependencies) ?? 1
+        let record = TrialDayFace.record(dependencies)
+        let faces = (1...14).compactMap { TrialDayFace.of($0, dependencies, record: record) }
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "action.back", defaultValue: "Go back"))
+                    Text(TrialWords.way).font(FATypography.display(40, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader)
+                    Text(String(localized: "trial.way.line", defaultValue: "Week 1, we get to know you. Week 2, you make it yours."))
+                        .font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(Color.white.opacity(0.88)).padding(.top, 6)
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 6) { ForEach(faces, id: \.day.day) { button($0, current: current) } }.padding(.top, 20)
+                    } else {
+                        climb(faces, current: current).padding(.top, 26)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, FASpacing.navBarClearance)
+                .steadyWidth()
+                .reportsUnderClock()
+            }
+            .task {
+                // The way is climbed from its foot: today comes into view.
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation(.easeOut(duration: 0.6)) { proxy.scrollTo(current, anchor: .center) }
+            }
+        }
+        .foregroundStyle(Color.white)
+        .clockVeil(dark: true)
+        .background { FuelGround(.green).ignoresSafeArea() }
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear { router.trialFoot = TrialTheme.start.foot }
+        .task { await dependencies.trialDays.refresh() }
+    }
+
+    // MARK: The climb
+
+    private func point(_ index: Int, width: CGFloat) -> CGPoint {
+        CGPoint(x: width * (0.5 + 0.3 * CGFloat(sin(Double(index) * 1.12 + 2.4))), y: CGFloat(13 - index) * Self.step + Self.step / 2)
+    }
+
+    private func climb(_ faces: [TrialDayFace], current: Int) -> some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let points: [CGPoint] = (0..<14).map { point($0, width: width) }
+            Canvas { context, _ in
+                for leg in 0..<13 {
+                    let from = points[leg], to = points[leg + 1]
+                    let walked = leg + 1 < current
+                    for dot in 1..<9 {
+                        let u = CGFloat(dot) / 9, e = u * u * (3 - 2 * u), size: CGFloat = walked ? 3.6 : 2.6
+                        let at = CGPoint(x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * u)
+                        context.fill(Path(ellipseIn: CGRect(x: at.x - size / 2, y: at.y - size / 2, width: size, height: size)), with: .color(Color.white.opacity(walked ? 0.95 : 0.4)))
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+            ForEach(faces, id: \.day.day) { face in
+                let at = points[face.day.day - 1]
+                let left = at.x > width / 2
+                // The mark stands on the way and the name beside it, on the side with room.
+                button(face, current: current, left: left)
+                    .frame(width: width * 0.8, alignment: left ? .trailing : .leading)
+                    .position(x: left ? at.x + 22 - width * 0.4 : at.x - 22 + width * 0.4, y: at.y)
+                    .id(face.day.day)
+            }
+        }
+        .frame(height: Self.step * 14)
+    }
+
+    @ViewBuilder
+    private func button(_ face: TrialDayFace, current: Int, left: Bool = false) -> some View {
+        let number = face.day.day
+        let reached = number <= current
+        let label = HStack(spacing: 12) {
+            if left { name(face, today: number == current) }
+            mark(face, reached: reached, today: number == current)
+            if !left { name(face, today: number == current) }
+        }
+        .opacity(reached ? 1 : 0.8)
+        .contentShape(Rectangle())
+        Group {
+            if reached { NavigationLink(value: Route.trialDay(number)) { label }.buttonStyle(.plain) } else { label }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TrialWords.dayOf(number) + ", " + face.name)
+        .accessibilityValue(!reached ? String(localized: "trial.later", defaultValue: "Opens on day \(number)")
+                            : face.progress.isWhole ? String(localized: "trial.done", defaultValue: "Done") : String(localized: "trial.open", defaultValue: "To do"))
+        .accessibilityAddTraits(reached ? .isButton : [])
+    }
+
+    private func name(_ face: TrialDayFace, today: Bool) -> some View {
+        Text(face.name)
+            .font(today ? FATypography.display(27, relativeTo: .title2) : FATypography.sans(17, .medium, relativeTo: .body))
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.8)
+    }
+
+    /// Full once the whole day is done, half while something of it is open, a ring for what is to come.
+    private func mark(_ face: TrialDayFace, reached: Bool, today: Bool) -> some View {
+        let side: CGFloat = today ? 44 : 32
+        let ink = Color(hex: 0x10221B)
+        return ZStack {
+            if today { Circle().fill(RadialGradient(colors: [face.theme.dot.opacity(0.65), face.theme.dot.opacity(0)], center: .center, startRadius: 8, endRadius: 46)).frame(width: 92, height: 92) }
+            if reached {
+                Circle().fill(face.theme.dot.opacity(face.progress.isWhole || today ? 1 : 0.45))
+                if !today { Circle().strokeBorder(face.theme.dot, lineWidth: 2) }
+            } else {
+                Circle().strokeBorder(face.theme.dot, lineWidth: 2)
+            }
+            if reached, face.progress.isWhole {
+                Image(systemName: "checkmark").font(.system(size: today ? 17 : 13, weight: .bold)).foregroundStyle(ink)
+            } else {
+                Text(verbatim: "\(face.day.day)").font(FATypography.sans(today ? 18 : 14, .semibold, relativeTo: .body)).foregroundStyle(today ? ink : Color.white)
+            }
+        }
+        .frame(width: side, height: side)
+        .frame(width: 44, height: 44)
+        .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+}

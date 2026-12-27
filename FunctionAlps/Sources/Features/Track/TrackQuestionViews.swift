@@ -38,16 +38,16 @@ struct TrackQuestionView: View {
                          : String(localized: "track.chip.earlier", defaultValue: "From your earlier answers"))
                         .font(FATypography.label)
                 }
-                .foregroundStyle(FAColor.forestDark)
+                .foregroundStyle(Color.white)
                 .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(FAColor.forestSoft.opacity(0.18), in: Capsule())
+                .background(Color.white.opacity(0.18), in: Capsule())
             }
             Text(model.prompt(question))
-                .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(FAColor.ink)
+                .font(FATypography.display(model.prompt(question).count > 80 ? 27 : 33, relativeTo: .largeTitle)).foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if let help = model.help(question) {
-                Text(help).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                Text(help).font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -87,19 +87,19 @@ private struct TrackChoices: View {
     let onTap: (String) -> Void
 
     var body: some View {
-        FlowLayout(spacing: 8) {
+        FlowLayout(spacing: 10) {
             ForEach(options) { option in
                 let on = isOn(option.value)
                 Button { onTap(option.value) } label: {
                     HStack(spacing: 6) {
                         if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).accessibilityHidden(true) }
-                        Text(model.label(option)).font(FATypography.sans(14, on ? .semibold : .medium, relativeTo: .subheadline))
+                        Text(model.label(option)).font(FATypography.sans(17, on ? .semibold : .medium, relativeTo: .body))
                             .multilineTextAlignment(.leading)
                     }
-                    .foregroundStyle(on ? Color.white : FAColor.ink)
-                    .padding(.horizontal, 14).frame(minHeight: 40)
-                    .background(on ? FAColor.forest : Color.white.opacity(0.7), in: Capsule())
-                    .overlay(Capsule().strokeBorder(on ? FAColor.forest : FAColor.forestSoft.opacity(0.35), lineWidth: 1))
+                    .foregroundStyle(on ? HomeTheme.day.ink : Color.white)
+                    .padding(.horizontal, 18).padding(.vertical, 6).frame(minHeight: 50)
+                    .background(on ? Color.white : Color.white.opacity(0.1), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(on ? 1 : 0.45), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .disabled(!on && !enabled(option.value))
@@ -124,7 +124,7 @@ private struct TrackMultiChoice: View {
                          isOn: { model.isChosen($0, in: question) }) { model.toggle($0, in: question) }
             if let max = question.maxSelect, max > 0 {
                 Text(String(localized: "track.multi.count", defaultValue: "\(chosen.count) of \(max) chosen"))
-                    .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                    .font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
             }
             if let free = options.first(where: \.freeText), chosen.contains(free.value) {
                 TrackField(text: Binding(
@@ -153,10 +153,10 @@ private struct TrackField: View {
                 TextField(placeholder, text: $text).keyboardType(keyboard)
             }
         }
-        .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink)
+        .font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(Color.white)
         .padding(12)
-        .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FAColor.forestSoft.opacity(0.3), lineWidth: 1))
+        .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.4), lineWidth: 1))
     }
 }
 
@@ -191,14 +191,14 @@ private struct TrackTextInput: View {
                                : String(localized: "track.voice.speak", defaultValue: "Say it instead"))
                             .font(FATypography.sans(14, .semibold, relativeTo: .subheadline))
                     }
-                    .foregroundStyle(dictation.listening ? Color.white : FAColor.forestDark)
+                    .foregroundStyle(dictation.listening ? HomeTheme.day.ink : Color.white)
                     .padding(.horizontal, 14).frame(minHeight: 40)
-                    .background(dictation.listening ? FAColor.forest : FAColor.forestSoft.opacity(0.16), in: Capsule())
+                    .background(dictation.listening ? Color.white : Color.white.opacity(0.16), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(dictation.transcribing)
                 if let error = dictation.error {
-                    Text(error).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                    Text(error).font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -227,7 +227,7 @@ private struct TrackNumberInput: View {
             TrackField(text: $text, placeholder: "0", multiline: false, keyboard: .decimalPad)
                 .frame(maxWidth: 160)
             if let unit = question.unit {
-                Text(unit).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.inkSecondary)
+                Text(unit).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(Color.white.opacity(0.82))
             }
         }
         .onAppear {
@@ -278,7 +278,7 @@ private struct TrackSliderInput: View {
             Text(current.map { String(localized: "track.slider.value", defaultValue: "\(format($0)) / \(format(high))") }
                  ?? String(localized: "track.slider.unset", defaultValue: "Move the slider"))
                 .font(FATypography.sans(15, .semibold, relativeTo: .body))
-                .foregroundStyle(current == nil ? FAColor.inkSecondary : FAColor.ink)
+                .foregroundStyle(current == nil ? Color.white.opacity(0.82) : Color.white)
             Slider(value: Binding(
                 get: { current ?? (low + high) / 2 },
                 set: { v in
@@ -288,11 +288,11 @@ private struct TrackSliderInput: View {
             ), in: low...high, step: step) {
                 Text(model.prompt(question))
             } minimumValueLabel: {
-                Text(format(low)).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                Text(format(low)).font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
             } maximumValueLabel: {
-                Text(format(high)).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                Text(format(high)).font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
             }
-            .tint(FAColor.forestSoft)
+            .tint(Color.white)
             .opacity(current == nil ? 0.6 : 1)
         }
     }
@@ -315,9 +315,9 @@ private struct TrackConfirmInput: View {
                 // The record holds no baseline: ask for it here, with selectors (Thomas, 2026-11-06).
                 TrackBaselineFields(question: question, model: model)
             } else if let line = model.baselineLine(question) {
-                Text(line).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                Text(line).font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(Color.white)
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .modifier(FAGlassSurface(cornerRadius: 14, inset: true))
+                    .background(Color.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             if !model.baselineMissing(question) {
                 TrackChoices(options: options, model: model, isOn: { model.isChosen($0, in: question) }) { value in
@@ -351,7 +351,7 @@ private struct TrackBaselineFields: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(String(localized: "track.baseline.activityLabel", defaultValue: "In an ordinary week, you are…"))
-                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                    .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Color.white)
                 TrackChoices(options: ActivityLevel.allCases.map { TrackOption(value: $0.rawValue, labelEn: $0.title) },
                              model: model, isOn: { model.value(keys.activity)?.stringValue == $0 }) {
                     model.setBaseline(keys.activity, .string($0), question: question)
@@ -371,17 +371,17 @@ private struct TrackBaselineFields: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                Text(label).font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
                 HStack(spacing: 4) {
                     Text(current.map { "\($0) \(unit)" } ?? String(localized: "track.baseline.choose", defaultValue: "Choose"))
-                        .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(current == nil ? FAColor.inkSecondary : FAColor.ink)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(FAColor.inkSecondary)
+                        .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(current == nil ? Color.white.opacity(0.82) : Color.white)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.white.opacity(0.82))
                         .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(FAGlassSurface(cornerRadius: 14, inset: true))
+            .background(Color.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .accessibilityLabel(label)
         .accessibilityValue(current.map { "\($0) \(unit)" } ?? "")
@@ -402,37 +402,34 @@ private struct TrackInfoBlock: View {
                 let lines = model.weekOneRecap
                 if lines.isEmpty {
                     Text(String(localized: "track.recap.empty", defaultValue: "Your answers from this week will show here."))
-                        .font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
+                        .font(FATypography.callout).foregroundStyle(Color.white.opacity(0.82))
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                            Text(line).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink)
+                            Text(line).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(Color.white)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .modifier(FAGlassSurface(cornerRadius: 16, inset: true))
+                    .background(Color.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             case "two_weeks_compare":
                 title
-                Text(String(localized: "track.compare.soon", defaultValue: "Your before/after comparison is coming soon."))
-                    .font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .modifier(FAGlassSurface(cornerRadius: 16, inset: true))
+                TrialChanges()
             default:
-                Text(model.prompt(question)).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink).lineSpacing(5)
+                Text(model.prompt(question)).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(Color.white).lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .modifier(FAGlassSurface(cornerRadius: 16, inset: true))
+                    .background(Color.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 if let help = model.help(question) {
-                    Text(help).font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                    Text(help).font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
                 }
             }
         }
     }
 
     private var title: some View {
-        Text(model.prompt(question)).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(FAColor.ink)
+        Text(model.prompt(question)).font(FATypography.display(22, relativeTo: .title2)).foregroundStyle(Color.white)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
@@ -447,14 +444,14 @@ private struct TrackPermissionBlock<Action: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).foregroundStyle(FAColor.forestSoft)
+            Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).foregroundStyle(Color.white)
                 .frame(width: 52, height: 52)
-                .background(FAColor.forestSoft.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityHidden(true)
-            Text(title).font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(FAColor.ink)
+            Text(title).font(FATypography.display(24, relativeTo: .title2)).foregroundStyle(Color.white)
                 .accessibilityAddTraits(.isHeader)
             if let body_ {
-                Text(body_).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(FAColor.ink2).lineSpacing(5)
+                Text(body_).font(FATypography.sans(15, relativeTo: .body)).foregroundStyle(Color.white.opacity(0.92)).lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
             }
             action
@@ -467,7 +464,7 @@ private struct TrackDoneLine: View {
 
     var body: some View {
         Label(text, systemImage: "checkmark.circle.fill")
-            .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(FAColor.forest)
+            .font(FATypography.sans(15, .semibold, relativeTo: .body)).foregroundStyle(Color.white)
     }
 }
 
@@ -477,7 +474,7 @@ private struct TrackNotNow: View {
     var body: some View {
         Button(action: action) {
             Text(String(localized: "track.notNow", defaultValue: "Not now"))
-                .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(FAColor.ink)
+                .font(FATypography.sans(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity).padding(.vertical, 10).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -496,10 +493,10 @@ private struct TrackHealthBlock: View {
                 TrackDoneLine(text: String(localized: "track.health.connected", defaultValue: "Apple Health is connected"))
             } else if !WearableService.isAvailable {
                 Text(String(localized: "track.health.unavailable", defaultValue: "Apple Health isn't available on this device."))
-                    .font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
+                    .font(FATypography.callout).foregroundStyle(Color.white.opacity(0.82))
                 TrackNotNow { model.set(question.key, .string("unavailable")); onSkip() }
             } else {
-                FAButton(title: String(localized: "track.health.connect", defaultValue: "Connect Apple Health"), isLoading: busy) {
+                FuelButton(title: String(localized: "track.health.connect", defaultValue: "Connect Apple Health"), busy: busy, onDeep: true) {
                     busy = true
                     Task {
                         await model.connectHealth(question)
@@ -508,7 +505,7 @@ private struct TrackHealthBlock: View {
                 }
                 if model.healthFailed {
                     Text(String(localized: "wearables.syncFailed", defaultValue: "Apple Health couldn't be read just now. Try again in a moment."))
-                        .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
+                        .font(FATypography.caption).foregroundStyle(Color.white.opacity(0.82))
                 }
                 TrackNotNow { model.set(question.key, .string("skipped")); onSkip() }
             }
@@ -530,14 +527,14 @@ private struct TrackRemindersBlock: View {
                 TrackDoneLine(text: String(localized: "track.reminders.on", defaultValue: "Your reminders are on"))
             case .denied:
                 Text(String(localized: "track.reminders.denied", defaultValue: "Notifications are off for FunctionAlps in your iPhone's Settings."))
-                    .font(FATypography.callout).foregroundStyle(FAColor.inkSecondary)
+                    .font(FATypography.callout).foregroundStyle(Color.white.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
-                FAButton(title: String(localized: "track.reminders.settings", defaultValue: "Open Settings"), style: .secondary) {
+                FuelButton(title: String(localized: "track.reminders.settings", defaultValue: "Open Settings"), onDeep: true) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
                 TrackNotNow { model.set(question.key, .string("declined")); onSkip() }
             default:
-                FAButton(title: String(localized: "track.reminders.enable", defaultValue: "Turn on reminders"), isLoading: busy) {
+                FuelButton(title: String(localized: "track.reminders.enable", defaultValue: "Turn on reminders"), busy: busy, onDeep: true) {
                     busy = true
                     Task {
                         await model.enableReminders(question)

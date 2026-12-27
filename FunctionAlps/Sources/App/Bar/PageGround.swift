@@ -15,8 +15,8 @@ enum PageGround: Equatable, Sendable {
     static let drinks: PageGround = .deep(0x0C6A76)
 
     /// `home`: the ground of the hour, once Home has said it.
-    static func of(tab: AppRouter.Tab, atRoot: Bool, darkHome: Bool, home: LivingPage?, onDrinks: Bool = false) -> PageGround {
-        if onDrinks { return .drinks }
+    static func of(tab: AppRouter.Tab, atRoot: Bool, darkHome: Bool, home: LivingPage?, deep: PageGround? = nil) -> PageGround {
+        if let deep { return deep }
         if tab == .home, atRoot, let home { return .page(home) }
         if darkHome { return .night }
         switch tab {

@@ -10,7 +10,7 @@ Export (run on CM OS, save the single JSON value to a file):
     select json_build_object(
       'exported_at', now(),
       'days', (select json_agg(t order by day) from (select day,title_en,title_fr,focus_en,focus_fr,video_url_en,
-         video_url_fr,read_slug,questionnaire_id,actions,push,card_en,card_fr,image_url,image_alt_en,image_alt_fr
+         video_url_fr,read_slug,questionnaire_id,actions,push,card_en,card_fr,image_url,image_alt_en,image_alt_fr,plan
          from public.track_day where track_code='foundation_v1') t),
       'questionnaires', (select json_agg(t order by day) from (select id,day,version,title_en,title_fr,intro_en,
          intro_fr,done_en,done_fr,est_minutes,counts_toward_review from public.track_questionnaire
