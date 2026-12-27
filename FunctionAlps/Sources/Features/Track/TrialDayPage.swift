@@ -82,6 +82,7 @@ private struct TrialDayParts: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: 8) {
             FineArt(face.art).frame(height: 230).frame(maxWidth: .infinity)
+                .mask { TrialArtEdge() }
                 .padding(.leading, 90).padding(.trailing, -40).padding(.top, -56)
                 .padding(.bottom, -34)
             Text(pill).font(FATypography.sans(14, .medium, relativeTo: .footnote))

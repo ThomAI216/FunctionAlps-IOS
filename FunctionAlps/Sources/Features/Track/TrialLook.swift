@@ -107,6 +107,17 @@ enum TrialWords {
     static func minutes(_ n: Int) -> String { String(localized: "library.minutes", defaultValue: "\(n) min") }
 }
 
+/// A drawing that fills its frame fades out at the edges instead of being cut in a straight line; the round ones stay whole.
+struct TrialArtEdge: View {
+    var body: some View {
+        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 1)], startPoint: .leading, endPoint: .trailing)
+            .mask {
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06), .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+    }
+}
+
 /// The see-through pane of the trial's pages.
 struct TrialPane: ViewModifier {
     var radius: CGFloat = 28
