@@ -35,7 +35,7 @@ struct GuideView: View {
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                 }
                 .padding(.top, 10)
-                FineArt(.ridge).frame(height: 64)
+                FineArt(.ridge).frame(height: 120).padding(.horizontal, -12)
             }
             .multilineTextAlignment(.leading)
             .planDeep(.green)
@@ -71,9 +71,9 @@ private struct GuideHero: View {
 
     private var drawing: some View {
         FineArt(art)
-            .frame(width: 210, height: 210)
+            .frame(width: 250, height: 250)
             .mask { LinearGradient(colors: [Color.black.opacity(0.15), Color.black], startPoint: .leading, endPoint: .center) }
-            .offset(x: 50, y: 28)
+            .offset(x: 60, y: 40)
     }
 }
 

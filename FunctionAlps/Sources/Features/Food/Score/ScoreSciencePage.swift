@@ -60,7 +60,7 @@ struct ScoreSciencePage: View {
         return VStack(alignment: .leading, spacing: 0) {
             if let number = science.number { figure(number) }
             if science.number == nil { headline(science.headline, size: 36) }
-            FuelInstrument(kind: kind.drawing, value: 0.8).frame(height: 86).padding(.vertical, 18)
+            FuelInstrument(kind: kind.drawing, value: 0.8).frame(height: 136).padding(.horizontal, -10).padding(.vertical, 18)
             if science.number != nil { headline(science.headline, size: 25) }
             if let body = science.body {
                 Text(body).font(FATypography.sans(17, relativeTo: .body)).lineSpacing(4).padding(.top, science.number == nil ? 0 : 12)
@@ -92,7 +92,7 @@ struct ScoreSciencePage: View {
                 HStack(alignment: .top, spacing: 18) {
                     ForEach(Array(science.counts.enumerated()), id: \.offset) { index, text in
                         VStack(alignment: .leading, spacing: 12) {
-                            FuelInstrument(kind: drawing(index), value: 0.6 - 0.1 * Double(index)).frame(height: 50)
+                            FuelInstrument(kind: drawing(index), value: 0.6 - 0.1 * Double(index)).frame(height: 80)
                             count(text)
                         }
                     }
@@ -100,7 +100,7 @@ struct ScoreSciencePage: View {
             } else {
                 ForEach(Array(science.counts.enumerated()), id: \.offset) { index, text in
                     HStack(spacing: 18) {
-                        FuelInstrument(kind: drawing(index), value: 0.7 - 0.2 * Double(index)).frame(width: 104, height: 44)
+                        FuelInstrument(kind: drawing(index), value: 0.7 - 0.2 * Double(index)).frame(width: 116, height: 64)
                         count(text)
                     }
                 }
@@ -129,7 +129,7 @@ struct ScoreSciencePage: View {
     private func foods(_ title: String, _ items: [String], look: FuelGround.Look, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).font(FATypography.display(28, relativeTo: .title)).accessibilityAddTraits(.isHeader)
-            FuelInstrument(kind: kind.drawing, value: value).frame(height: 56).padding(.vertical, 16)
+            FuelInstrument(kind: kind.drawing, value: value).frame(height: 100).padding(.horizontal, -10).padding(.vertical, 16)
             ForEach(items, id: \.self) { item in
                 Text(item).font(FATypography.sans(18, relativeTo: .body))
                     .fixedSize(horizontal: false, vertical: true)

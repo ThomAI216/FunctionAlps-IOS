@@ -83,9 +83,9 @@ struct ActionInside: View {
                     .padding(.top, 16)
             }
             if let curve = item.curve {
-                ActionDrawing(kind: .curve(curve)).frame(height: 118).padding(.top, 10)
+                ActionDrawing(kind: .curve(curve)).frame(height: 150).padding(.top, 10)
             } else if item.look.sign == .walk {
-                ActionDrawing(kind: .steps).frame(height: 96).padding(.top, 14)
+                ActionDrawing(kind: .steps).frame(height: 128).padding(.top, 14)
             }
             if let steps = item.content?.steps, !steps.isEmpty { ActionStepList(steps: steps).padding(.top, 18) }
             begin

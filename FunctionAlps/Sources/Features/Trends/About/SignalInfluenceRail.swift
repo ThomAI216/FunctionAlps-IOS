@@ -11,7 +11,7 @@ struct SignalInfluenceRail: View {
         if typeSize.isAccessibilitySize {
             VStack(spacing: 12) { ForEach(cards) { SignalInfluenceView(card: $0) } }
         } else {
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollViewReader { proxy in ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(cards) { card in
                         SignalInfluenceView(card: card, fills: true)
@@ -24,6 +24,15 @@ struct SignalInfluenceRail: View {
             }
             .contentMargins(.horizontal, 20, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
+            #if DEBUG
+            .task {
+                let card = Showcase.aboutPage.card
+                guard Showcase.screen == .signalAboutEnergyMiddle, cards.indices.contains(card), card > 0 else { return }
+                try? await Task.sleep(for: .seconds(2))
+                proxy.scrollTo(cards[card].id, anchor: .leading)
+            }
+            #endif
+            }
             .padding(.horizontal, -20)
         }
     }
@@ -42,14 +51,23 @@ private struct SignalInfluenceView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if let rest = text.rest { sentence(rest) }
                 if !card.influence.why.isEmpty { sentence(card.influence.why) }
-                Spacer(minLength: 6)
+                // The drawing carries the card: it stands in the middle of all the words leave free (owner, 2026-12-27).
                 if let kind = card.signal?.kind {
-                    AboutInstrument(kind: kind, score: card.level, hours: card.hours)
+                    Spacer(minLength: 6)
+                    AboutInstrument(kind: kind, score: card.level, hours: card.hours).padding(.horizontal, -8)
+                    Spacer(minLength: 6)
                 } else if let own = card.own {
-                    SignalCurve(line: own.line, height: 76, small: true).padding(.horizontal, -6)
+                    Spacer(minLength: 6)
+                    SignalCurve(line: own.line, height: 130, small: true).padding(.horizontal, -10)
+                    Spacer(minLength: 6)
                 } else {
                     // Neither a signal nor days of the member's own: every card still has something that moves (owner, 2026-12-23).
-                    FineArt(Self.art(card.influence.icon)).frame(height: 104).frame(maxWidth: .infinity).accessibilityHidden(true)
+                    FineArt(Self.art(card.influence.icon))
+                        .frame(maxWidth: .infinity, minHeight: 190, maxHeight: fills ? 280 : 220)
+                        .padding(.horizontal, -14)
+                        // Before the space under it, which only takes what is over.
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
                 }
                 foot
             }

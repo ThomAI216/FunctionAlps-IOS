@@ -104,7 +104,7 @@ struct TodayMacroCards: View {
                         Text(MacroPageStyle.remaining(eaten: eaten, target: target, unit: "g")).font(FATypography.sans(15, relativeTo: .subheadline))
                     }
                 }
-                FuelInstrument(kind: MacroPageStyle.instrument(key), value: MacroPageMath.fraction(eaten, of: target)).frame(height: 44)
+                FuelInstrument(kind: MacroPageStyle.instrument(key), value: MacroPageMath.fraction(eaten, of: target)).frame(height: 68)
                 figure(eaten, target: target)
             }
             .fuelGroundCard(MacroPageStyle.look(key))

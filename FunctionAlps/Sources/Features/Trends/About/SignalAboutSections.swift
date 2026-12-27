@@ -45,7 +45,7 @@ struct SignalFeels: View {
         if let kind = about.trendSignal?.kind {
             AboutInstrument(kind: kind, score: Double(level))
         } else {
-            FeelingRing(values: FeelingValues(values: Dictionary(uniqueKeysWithValues: FeelingValues.order.map { ($0, level) })), theme: .day, onPhoto: true, size: 124)
+            FeelingRing(values: FeelingValues(values: Dictionary(uniqueKeysWithValues: FeelingValues.order.map { ($0, level) })), theme: .day, onPhoto: true, size: 180)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -77,7 +77,7 @@ struct SignalPlate: View {
         let look = Self.look(item.key)
         return VStack(alignment: .leading, spacing: 10) {
             Text(item.title).font(FATypography.display(23, relativeTo: .title2)).lineLimit(1).minimumScaleFactor(0.7)
-            FuelInstrument(kind: look.drawing, value: 0.7).frame(height: 42)
+            FuelInstrument(kind: look.drawing, value: 0.7).frame(height: 64)
             Text(item.line).font(FATypography.sans(15, relativeTo: .subheadline)).lineSpacing(2)
             Spacer(minLength: 4)
             if !item.evidence.isEmpty {

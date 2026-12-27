@@ -26,7 +26,7 @@ struct FeedbackView: View {
     private var thanks: some View {
         VStack(spacing: 12) {
             FineArt(.linked, tint: HomeTheme.day.green)
-                .frame(width: 200, height: 200)
+                .frame(width: 280, height: 280)
             Text(String(localized: "feedback.thanks.title", defaultValue: "Thank you")).font(FATypography.display(36, relativeTo: .largeTitle))
                 .accessibilityAddTraits(.isHeader)
             Group {

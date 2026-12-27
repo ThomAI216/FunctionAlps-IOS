@@ -36,11 +36,11 @@ struct DocumentsView: View {
             Spacer(minLength: 0)
             HStack {
                 Spacer(minLength: 0)
-                FineArt(.sheets).frame(width: 170, height: 190)
+                FineArt(.sheets).frame(width: 226, height: 246)
             }
         }
-        .padding(.trailing, 10)
-        .padding(.bottom, 36)
+        .padding(.trailing, -20)
+        .padding(.bottom, 26)
     }
 
     /// A push tap (`functionalps://documents/report/<id>`) leaves the id on the router; the list opens that report once

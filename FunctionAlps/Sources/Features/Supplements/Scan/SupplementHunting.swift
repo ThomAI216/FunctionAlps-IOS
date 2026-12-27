@@ -74,7 +74,7 @@ struct SupplementNotFound: View {
     var body: some View {
         FuelScene(title: title, look: SupplementLook.ground) {
             Text(line).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
-            CapsuleInstrument().frame(height: 118).padding(.top, 14)
+            CapsuleInstrument().frame(height: 140).padding(.top, 14)
         } sheet: {
             SupplementScanNotice(model: model)
             if model.miss == .needsName {

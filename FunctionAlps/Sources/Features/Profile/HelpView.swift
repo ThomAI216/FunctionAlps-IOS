@@ -29,6 +29,9 @@ struct HelpView: View {
             }
             stillNeedHelp
         }
+        #if DEBUG
+        .defaultScrollAnchor(Showcase.anchor(1))
+        #endif
     }
 
     private var searchField: some View {
@@ -79,8 +82,10 @@ struct HelpView: View {
         Button { router.profilePath.append(.messages) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 FineArt(.cube)
-                    .frame(width: 160, height: 160)
+                    .frame(width: 250, height: 250)
                     .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, -34)
+                    .padding(.top, -14)
                 Text(String(localized: "help.stillNeed", defaultValue: "Still need help?")).font(FATypography.display(26, relativeTo: .title2))
                 Text(String(localized: "help.stillNeed.sub", defaultValue: "Send a message to your nutritionist")).font(FATypography.sans(15, relativeTo: .subheadline))
             }

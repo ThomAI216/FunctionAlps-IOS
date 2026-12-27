@@ -8,27 +8,35 @@ struct AboutInstrument: View {
     /// 1 to 10 as stored (stress as calm); nil when unknown.
     let score: Double?
     var hours: Double? = nil
-    /// The top of the page draws it larger.
-    var large = false
 
+    /// Large enough to carry its card (owner, 2026-12-27): as wide as the card, the rings about 220 points across.
     var body: some View {
         switch kind {
-        case .energy: across(height: 30)
-        case .sleep: across(height: large ? 92 : 70)
-        case .mood, .motivation: across(height: 46)
-        case .focus: round(scale: large ? 1.7 : 1)
-        case .digestion: round(scale: large ? 1.8 : 1.08)
-        case .stress: across(height: large ? 162 : 116, widest: large ? 330 : 236)
+        case .energy: across(height: 30, scale: 1.4)
+        case .sleep: across(height: 104)
+        case .mood, .motivation: across(height: 46, scale: 1.7)
+        case .focus: round(scale: 1.7)
+        case .digestion: round(scale: 1.8)
+        case .stress: gauge
         }
     }
 
-    /// As wide as its place; the gauge is a half circle, so its width follows its height.
-    private func across(height: CGFloat, widest: CGFloat = .infinity) -> some View {
+    /// As wide as its place. `scale`: what is drawn at one height is drawn narrower and enlarged.
+    private func across(height: CGFloat, scale: CGFloat = 1) -> some View {
         GeometryReader { geo in
-            let width: CGFloat = min(widest, geo.size.width)
-            drawing(canvas: CGSize(width: width, height: height)).frame(width: geo.size.width)
+            drawing(canvas: CGSize(width: geo.size.width / scale, height: height))
+                .scaleEffect(scale)
+                .frame(width: geo.size.width, height: height * scale)
         }
-        .frame(height: height)
+        .frame(height: height * scale)
+    }
+
+    /// The gauge is a half circle: its height follows its width.
+    private var gauge: some View {
+        GeometryReader { geo in drawing(canvas: geo.size) }
+            .aspectRatio(330.0 / 162.0, contentMode: .fit)
+            .frame(maxWidth: 330)
+            .frame(maxWidth: .infinity)
     }
 
     /// The rings are drawn at one size and scaled.

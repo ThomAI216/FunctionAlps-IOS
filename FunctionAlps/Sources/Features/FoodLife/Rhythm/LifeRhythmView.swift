@@ -111,7 +111,7 @@ private struct RhythmAroundStep: View {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: 28)).opacity(on ? 1 : 0).accessibilityHidden(true)
                 }
                 Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).multilineTextAlignment(.leading)
-                FuelInstrument(kind: kind, value: 0.9).frame(height: 34).padding(.top, 8)
+                FuelInstrument(kind: kind, value: 0.9).frame(height: 62).padding(.top, 8)
             }
             .fuelGroundCard(look)
             .padding(4)
