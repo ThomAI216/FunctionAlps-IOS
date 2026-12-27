@@ -42,10 +42,13 @@ final class TrackQuestionnaireModel {
     /// Saves the baseline a member enters when the record has none (age, sex, height, weight, activity).
     private let profileService: ProfileService?
     @ObservationIgnored private var prefilledScreens: Set<Int> = []
+    @ObservationIgnored private var keeping: Task<Void, Never>?
 
     init(questionnaire: TrackQuestionnaire, track: TrackService, members: MemberService, wearables: WearableService, notifications: NotificationService,
          profile: ProfileService? = nil) {
-        self.questionnaire = questionnaire
+        var paged = questionnaire
+        paged.questions = TrialLogic.onePerPage(questionnaire.questions)
+        self.questionnaire = paged
         self.track = track
         self.members = members
         self.wearables = wearables
@@ -126,8 +129,8 @@ final class TrackQuestionnaireModel {
         guard let current = page else { return }
         await saveEnteredBaseline(on: current)
         if let following = pages.first(where: { $0.screen > current.screen }) {
-            await save()
             enter(following)
+            keep()   // the next question does not wait for the network
         } else {
             await finish()
         }
@@ -135,13 +138,14 @@ final class TrackQuestionnaireModel {
 
     func back() {
         guard let current = page else { return }
-        Task { await save() }   // a page change saves too; the member does not wait for it
+        keep()   // a page change saves too; the member does not wait for it
         if let previous = pages.last(where: { $0.screen < current.screen }) { enter(previous) }
     }
 
     /// Leaving mid-way keeps what was answered (in progress); the card offers it again.
     func close() async {
         guard sending != .sent, !answers.isEmpty else { return }
+        await keeping?.value
         await save()
     }
 
@@ -161,8 +165,18 @@ final class TrackQuestionnaireModel {
         step = .page(page.screen)
     }
 
+    /// One save after the other, so an older one never lands on top of a newer one.
+    private func keep() {
+        let before = keeping
+        keeping = Task {
+            await before?.value
+            await save()
+        }
+    }
+
     private func finish() async {
         step = .done
+        await keeping?.value
         await send()
     }
 
@@ -355,13 +369,13 @@ extension TrackQuestionnaireModel {
             return
         case .screen(let screen):
             var guardSteps = 0
-            while let current = page, current.screen < screen, !isLastPage, guardSteps < 20 {
+            while let current = page, current.screen < screen, !isLastPage, guardSteps < 40 {
                 await next()
                 guardSteps += 1
             }
         case .done:
             var guardSteps = 0
-            while step != .done, guardSteps < 20 {
+            while step != .done, guardSteps < 40 {
                 await next()
                 guardSteps += 1
             }

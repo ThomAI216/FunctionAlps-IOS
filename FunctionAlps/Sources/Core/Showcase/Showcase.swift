@@ -294,6 +294,7 @@ enum Showcase {
     static var route: URL? {
         guard let screen else { return nil }
         let link: String = switch screen {
+        case .track where nutritionPage == "day" || nutritionPage == "path": "functionalps://foundation/\(nutritionPage ?? "")"
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
              .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .actionSigns: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiRecap, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout,

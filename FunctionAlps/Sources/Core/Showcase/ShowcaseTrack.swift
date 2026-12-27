@@ -39,6 +39,8 @@ enum ShowcaseTrack {
 
     static var day: Int { min(max(Int(arg("-FATrackDay") ?? "") ?? ShowcaseHabits.defaultDay ?? (Showcase.screen == .focusTrackHome ? 3 : ShowcaseLibrary.isOn ? 10 : 1), 1), 15) }
     static var page: Int { max(Int(arg("-FAPage") ?? "") ?? 0, 0) }
+    /// `-FABottom 1`: the day's page from its end.
+    static var showsEnd: Bool { arg("-FABottom") != nil }
     static var questionnaireId: String? { Showcase.screen == .trackQuestionnaire ? arg("-FAQuestionnaire") : nil }
     static var questionnaireStep: QuestionnaireStep {
         switch arg("-FAQStep") {

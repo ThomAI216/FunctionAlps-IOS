@@ -111,6 +111,28 @@ extension FineScene {
         lines.stroke(brush, 1)
     }
 
+    /// A sphere of dots with the night eating into it: what is left is a crescent, turning slowly, and a few stars around it.
+    static func moon(_ brush: FineBrush) {
+        let camera = FineOrbCamera(brush, yaw: (brush.t * 0.06).truncatingRemainder(dividingBy: FineMath.tau))
+        let radius: Double = min(brush.width, brush.height) * 0.46
+        var dots = FineBuckets()
+        for home in FineOrbMath.lattice {
+            let dot = camera.project(home)
+            // Where the shadow lies: a disc of the same size, up and to the left.
+            let away: Double = hypot(dot.x - (brush.cx - radius * 0.5), dot.y - (brush.cy - radius * 0.2)) / radius
+            let light: Double = FineMath.smooth(FineMath.clamp((away - 0.78) / 0.3))
+            let alpha: Double = (0.06 + 0.94 * light) * (0.25 + 0.75 * dot.depth)
+            if alpha > 0.03 { dots.dot(dot.x, dot.y, camera.size(dot.depth, scale: 1.1), alpha) }
+        }
+        for i in 0..<26 {
+            let a: Double = SignalPalette.rnd(Double(i), 3) * brush.width
+            let b: Double = SignalPalette.rnd(Double(i), 8) * brush.height
+            let twinkle: Double = 0.3 + 0.35 * (0.5 + 0.5 * sin(brush.t * 0.7 + Double(i) * 1.9))
+            dots.dot(a, b, 0.6 + 0.8 * SignalPalette.rnd(Double(i), 5), twinkle)
+        }
+        dots.fill(brush)
+    }
+
     /// The website's orb, state 2: solving like a Rubik's cube, one quarter turn at a time.
     static func cube(_ brush: FineBrush) {
         let clock: Double = brush.t * 0.7

@@ -34,6 +34,9 @@ final class TrainingService {
     /// What they did and told, with the exercises (`member_workouts`), the newest first.
     private(set) var done: DonePhase = .idle
 
+    /// Told the session's id once its run is written (the trial's day ticks itself).
+    @ObservationIgnored var onFinished: ((String) -> Void)?
+
     private let backend: any FunctionAlpsBackend
     private let auth: AuthService
 
@@ -124,6 +127,7 @@ final class TrainingService {
     func logRunReturningId(_ run: TrainingRunWrite, totalBlocks: Int) async -> RunLogResult {
         do {
             let id = try await backend.logTrainingRun(TrainingLogic.clamped(run, totalBlocks: totalBlocks))
+            onFinished?(run.sessionId)
             return RunLogResult(runId: id, error: nil)
         } catch let error as AppError {
             Log.error(error, in: Log.data, context: "training.logRun")

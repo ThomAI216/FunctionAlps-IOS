@@ -9,6 +9,8 @@ enum FineArtKind: Hashable, Sendable {
     case heart, sheets, bloom, talk, meet, linked, cube, voice
     /// The moments of a day: a meal, a walk, deep work, digestion; then the kitchen's ring of fire and the line of energy.
     case cloud, deep, gut, hob, charge
+    /// The night of the 14-day trial: a crescent of dots among a few stars.
+    case moon
 
     /// Seconds between two frames: the two full fields are the heaviest to draw.
     var frameInterval: Double {
@@ -45,6 +47,7 @@ enum FineScene {
         case .gut: gut(brush)
         case .hob: hob(brush)
         case .charge: charge(brush)
+        case .moon: moon(brush)
         }
     }
 }

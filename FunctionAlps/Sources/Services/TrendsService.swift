@@ -106,6 +106,11 @@ final class TrendsService {
         }
     }
 
+    /// Each signal day by day to today, oldest first, whatever days the page shows; nil before anything was read.
+    func values(_ window: TrendWindow) -> [TrendSignal: [Double?]]? {
+        raw.map { TrendsEngine.page($0, window: window, calendar: calendar).seriesBySignal.mapValues(\.values) }
+    }
+
     private func rebuild() {
         guard let raw else { return }
         page = TrendsEngine.page(raw, window: window, calendar: calendar)

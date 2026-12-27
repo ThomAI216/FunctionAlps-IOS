@@ -13,6 +13,8 @@ struct HomeView: View {
     /// The Foundation Track questionnaire on screen — owned here, above the card, so a submit that changes or hides
     /// the card never tears the flow down.
     @State private var questionnaire: TrackQuestionnaireRef?
+    /// The trial's first page, once.
+    @State private var welcomes = false
 
     var body: some View {
         ZStack {
@@ -23,10 +25,18 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .mealCaptureHost(capture) {
             Task { await model?.load(refresh: true) }
-            Task { await dependencies.unlocks.refresh(force: true) }   // the first meal opens Food
+            Task { await dependencies.trialDays.refresh(force: true) }
         }
         .modifier(HomePlanHost(plan: plan))
         .fullScreenCover(item: $questionnaire) { TrackQuestionnaireView(questionnaireId: $0.id) }
+        .fullScreenCover(isPresented: $welcomes) {
+            TrialWelcome(themes: dependencies.track.days.map { TrialPlan.of($0).theme }) {
+                TrialWelcome.markSeen()
+                welcomes = false
+                router.push(.trialDay(1))
+            }
+        }
+        .onChange(of: TrialWelcome.isDue(dependencies.track), initial: true) { _, due in if due { welcomes = true } }
         .onChange(of: dependencies.track.reminders, initial: true) { _, plan in
             // The track moved (a new day, a module sent, the review unlocked): the day's reminders follow.
             let notifications = dependencies.notifications, wearables = dependencies.wearables
@@ -89,12 +99,12 @@ struct HomeView: View {
 
     /// "I ate this" on Home does what it does on the Food tab: the day is read again, and that meal's reminder goes.
     private func makePlan(_ model: HomeViewModel) -> HomePlanModel {
-        let notifications = dependencies.notifications, unlocks = dependencies.unlocks
+        let notifications = dependencies.notifications, trialDays = dependencies.trialDays
         return HomePlanModel(dependencies) { [weak model] logged in
             await model?.load(refresh: true)
             guard let logged else { return }
             await notifications.mealLogged(id: logged, at: Date())
-            await unlocks.refresh(force: true)
+            await trialDays.refresh(force: true)
         }
     }
 
@@ -153,7 +163,7 @@ struct HomeView: View {
         case .loaded(let content):
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 HomePage(model: model, content: content, now: context.date, trackDay: trackDay, showsTrackActions: showsTrackActions, plan: plan,
-                         onScan: { scan() }, onQuestionnaire: { questionnaire = TrackQuestionnaireRef(id: $0) })
+                         onScan: { scan() })
             }
         }
     }
