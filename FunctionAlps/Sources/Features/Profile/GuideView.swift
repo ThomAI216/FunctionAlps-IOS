@@ -71,9 +71,9 @@ private struct GuideHero: View {
 
     private var drawing: some View {
         FineArt(art)
-            .frame(width: 250, height: 250)
+            .frame(width: 214, height: 214)
             .mask { LinearGradient(colors: [Color.black.opacity(0.15), Color.black], startPoint: .leading, endPoint: .center) }
-            .offset(x: 60, y: 40)
+            .offset(x: 54, y: 52)
     }
 }
 

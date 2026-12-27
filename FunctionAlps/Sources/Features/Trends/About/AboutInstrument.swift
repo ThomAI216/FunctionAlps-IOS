@@ -12,7 +12,7 @@ struct AboutInstrument: View {
     /// Large enough to carry its card (owner, 2026-12-27): as wide as the card, the rings about 220 points across.
     var body: some View {
         switch kind {
-        case .energy: across(height: 30, scale: 1.4)
+        case .energy: across(height: 30, scale: 2.2)
         case .sleep: across(height: 104)
         case .mood, .motivation: across(height: 46, scale: 1.7)
         case .focus: round(scale: 1.7)

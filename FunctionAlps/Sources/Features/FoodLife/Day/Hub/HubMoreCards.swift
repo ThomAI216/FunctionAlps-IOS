@@ -49,7 +49,7 @@ struct HubKitchenCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .bottomTrailing) {
-            FineArt(.hob).frame(width: 250, height: 250).offset(x: 78, y: 40)
+            FineArt(.hob).frame(width: 244, height: 244).offset(x: 128, y: 40)
         }
         .fuelGroundCard(.digest)
     }

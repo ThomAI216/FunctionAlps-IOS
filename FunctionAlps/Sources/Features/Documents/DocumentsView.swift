@@ -36,7 +36,7 @@ struct DocumentsView: View {
             Spacer(minLength: 0)
             HStack {
                 Spacer(minLength: 0)
-                FineArt(.sheets).frame(width: 226, height: 246)
+                FineArt(.sheets).frame(width: 194, height: 212)
             }
         }
         .padding(.trailing, -20)

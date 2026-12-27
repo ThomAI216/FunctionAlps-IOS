@@ -10,7 +10,7 @@ struct PaperArt: View {
 
     var body: some View {
         FineArt(kind)
-            .frame(width: 208, height: 208)
+            .frame(width: 184, height: 184)
             // Fainter towards the words under it.
             .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .black.opacity(0.3), location: 1)], startPoint: .top, endPoint: .bottom))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
