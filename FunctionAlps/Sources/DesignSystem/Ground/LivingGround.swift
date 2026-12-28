@@ -73,6 +73,7 @@ struct LivingGroundModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .modifier(TabDriftArrival(tab: bar ? page.tab : nil))
             .background {
                 GeometryReader { geo in layers(top: geo.frame(in: .global).minY, size: geo.size) }
                     .allowsHitTesting(false)

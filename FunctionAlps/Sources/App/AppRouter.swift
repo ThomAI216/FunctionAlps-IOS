@@ -601,8 +601,8 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter()
     @State private var scroll = PageScroll()
+    @State private var drift = TabDrift()
     @State private var initials = ""
-    @Environment(OpeningStage.self) private var opening: OpeningStage?
 
     @ViewBuilder
     private var bar: some View {
@@ -678,6 +678,7 @@ struct MainTabView: View {
         tabs
         .tint(FAColor.brand)
         .preferredColorScheme(router.pageScheme)
+        .overlay { TabCurtain(drift: drift).ignoresSafeArea().allowsHitTesting(false) }
         .overlay(alignment: .bottom) {
             bar
         }
@@ -693,16 +694,13 @@ struct MainTabView: View {
         dressed
         .background { PageScrollFinger(scroll: scroll).frame(width: 0, height: 0) }
         .onAppear { EdgeSwipe.atRoot = { [weak router] in router?.toTheLeft() } }
-        .onChange(of: router.place, initial: true) { old, place in
-            scroll.turned(to: router.isAtRoot ? router.tab : nil)
-            if old != place { opening?.giveWay() }   // a widget, a link or a notification leads elsewhere
-        }
-        .onChange(of: router.orbiShown) { _, shown in if shown { opening?.giveWay() } }
+        .onChange(of: router.place, initial: true) { _, _ in scroll.turned(to: router.isAtRoot ? router.tab : nil) }
         .task {
             guard let member = try? await dependencies.members.currentMember() else { return }
             initials = CareTeamLogic.initials(member.displayName)
         }
         .environment(router)
+        .modifier(MainPagesMotion(router: router, drift: drift))
         // The Library badge: what the practice sent and the member has not opened. One small read on each tab
         // change and whenever the app comes forward; the screens that open an item decrement it at once.
         .task(id: router.tab) {

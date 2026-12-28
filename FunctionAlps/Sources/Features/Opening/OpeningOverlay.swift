@@ -120,16 +120,24 @@ struct MountainGround: View {
 
 /// While the app looks for the member and there is no opening over it: the same ground, the same orb.
 struct LaunchView: View {
+    /// Not at once: on a start the opening is about to cover it with its loose dots.
+    @State private var late = false
+
     var body: some View {
         GeometryReader { geo in
             let orb = OpeningGround.orb(.of(.back), in: geo.size)
             Color(OpeningGround.flat)
                 .overlay {
                     FAOrbMark(size: CGFloat(orb.side), tone: .white).position(x: CGFloat(orb.x), y: CGFloat(orb.y))
+                        .opacity(late ? 1 : 0)
                 }
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "app.loading", defaultValue: "Loading FunctionAlps"))
+        .task {
+            try? await Task.sleep(for: .milliseconds(700))
+            withAnimation(.easeOut(duration: 0.4)) { late = true }
+        }
     }
 }

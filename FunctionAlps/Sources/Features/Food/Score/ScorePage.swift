@@ -68,7 +68,7 @@ struct ScorePage: View {
             .accessibilityLabel(String(localized: "scoreX.avg.title", defaultValue: "Your 7-day average"))
             .accessibilityValue(String(localized: "scoreX.avg.a11y", defaultValue: "\(average) out of 100") + ", " + direction)
         } else if case .loading = phase {
-            ProgressView().tint(.white).frame(maxWidth: .infinity, minHeight: 96)
+            FAGatheringOrb(size: 64, onDark: true).frame(maxWidth: .infinity, minHeight: 96)
         } else if case .ready = phase {
             Text(String(localized: "scoreX.avg.empty", defaultValue: "Your 7-day average appears here.\nLog meals to build it."))
                 .font(FATypography.sans(18, relativeTo: .body)).lineSpacing(4)
