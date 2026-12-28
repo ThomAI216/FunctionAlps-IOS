@@ -124,7 +124,8 @@ struct TrialPathView: View {
         return ZStack {
             if today { Circle().fill(RadialGradient(colors: [face.theme.dot.opacity(0.65), face.theme.dot.opacity(0)], center: .center, startRadius: 8, endRadius: 46)).frame(width: 92, height: 92) }
             if reached {
-                Circle().fill(face.theme.dot.opacity(face.progress.isWhole || today ? 1 : 0.45))
+                // Sized here: the glow behind is wider than the mark.
+                Circle().fill(face.theme.dot.opacity(face.progress.isWhole || today ? 1 : 0.45)).frame(width: side, height: side)
                 if !today { Circle().strokeBorder(face.theme.dot, lineWidth: 2) }
             } else {
                 Circle().strokeBorder(face.theme.dot, lineWidth: 2)
