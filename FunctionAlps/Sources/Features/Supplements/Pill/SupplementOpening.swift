@@ -11,7 +11,7 @@ struct SupplementOpening: View {
     var body: some View {
         let keys = SupplementContents.keys(supplement).filter { !MoleculeDriftCast.inside([$0]).items.isEmpty }
         if keys.isEmpty {
-            CapsuleInstrument(ingredients: supplement.product?.facts.count ?? 0).frame(height: 118).padding(.vertical, 14)
+            CapsuleInstrument(ingredients: supplement.product?.facts.count ?? 0).frame(height: 140).padding(.vertical, 14)
         } else {
             PillOpeningView(cast: .inside(keys), zone: 270, titleLines: Self.titleLines(supplement.name))
         }

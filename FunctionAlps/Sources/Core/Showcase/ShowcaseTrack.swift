@@ -39,6 +39,8 @@ enum ShowcaseTrack {
 
     static var day: Int { min(max(Int(arg("-FATrackDay") ?? "") ?? ShowcaseHabits.defaultDay ?? (Showcase.screen == .focusTrackHome ? 3 : ShowcaseLibrary.isOn ? 10 : 1), 1), 15) }
     static var page: Int { max(Int(arg("-FAPage") ?? "") ?? 0, 0) }
+    /// `-FABottom 1`: the day's page from its end.
+    static var showsEnd: Bool { arg("-FABottom") != nil }
     static var questionnaireId: String? { Showcase.screen == .trackQuestionnaire ? arg("-FAQuestionnaire") : nil }
     static var questionnaireStep: QuestionnaireStep {
         switch arg("-FAQStep") {
@@ -115,10 +117,14 @@ enum ShowcaseTrack {
         }
     }
 
-    /// Today's morning actions are ticked (the screenshots are taken at 9:00); nothing else yet.
+    /// Today's morning actions are ticked (the screenshots are taken at 9:00). The days before were read and done, but for day 3, left open.
     static func activity() -> [TrackActivityItem] {
         guard let today = days.first(where: { $0.day == min(day, 14) }) else { return [] }
-        return today.actions.filter { $0.moment == .morning && !$0.isNew }.map { TrackActivityItem(day: today.day, kind: .action, itemKey: $0.key) }
+        let before = days.filter { $0.day < today.day && $0.day != 3 }.flatMap { past in
+            [TrackActivityItem(day: past.day, kind: .read, itemKey: "day")]
+                + TrialPlan.of(past).things.filter(\.lead).map { TrackActivityItem(day: past.day, kind: .action, itemKey: $0.tick) }
+        }
+        return before + today.actions.filter { $0.moment == .morning && !$0.isNew }.map { TrackActivityItem(day: today.day, kind: .action, itemKey: $0.key) }
     }
 
     /// Plausible answers so that "You told us …" lines read like a real member's. Named keys first, otherwise the

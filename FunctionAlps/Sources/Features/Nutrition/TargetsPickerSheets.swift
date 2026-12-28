@@ -70,7 +70,7 @@ struct WheelPickerSheet: View {
                 .buttonStyle(.plain)
                 Button { onConfirm(selection); dismiss() } label: {
                     Text(String(localized: "action.confirm", defaultValue: "Confirm")).font(FATypography.sans(15, .bold, relativeTo: .body)).foregroundStyle(Color.white)
-                        .frame(maxWidth: .infinity, minHeight: 48).background(HomeTheme.day.button, in: Capsule())
+                        .frame(maxWidth: .infinity, minHeight: 48).background { ButtonGlass() }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)

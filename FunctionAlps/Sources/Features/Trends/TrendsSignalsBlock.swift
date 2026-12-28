@@ -10,7 +10,7 @@ struct TrendsSignalsBlock: View {
     let onWindow: (TrendWindow) -> Void
     let onDays: (TrendSignal) -> Void
     let onLearn: (SignalAboutKey) -> (() -> Void)?
-    /// A signal nobody answered in this window: its card asks, and opens the check-in.
+    /// The check-in at this signal: from an opened one, and from the card of one nobody answered in this window.
     let onAnswer: (SignalKind) -> Void
     @Environment(\.groundInk) private var ground
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -83,7 +83,7 @@ struct TrendsSignalsBlock: View {
     /// Stacked as close as it reads (`TrendStack`).
     private func panel(_ signal: TrendSignal) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            TrendBand(line: page.line(signal), kind: signal.kind, window: window, onWindow: onWindow,
+            TrendBand(line: page.line(signal), kind: signal.kind, window: window, onWindow: onWindow, onCheckin: { onAnswer(signal.kind) },
                       goal: page.goal(signal), said: page.shortSentence(signal))
             ways(signal).padding(.horizontal, 26)
         }

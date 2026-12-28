@@ -155,7 +155,7 @@ struct ScorePage: View {
         VStack(alignment: .leading, spacing: 16) {
             FuelHeading(String(localized: "scoreX.keepItUp", defaultValue: "Keep it up"))
             VStack(alignment: .leading, spacing: 10) {
-                FuelInstrument(kind: kind.drawing, value: 1).frame(height: 64).padding(.bottom, 8)
+                FuelInstrument(kind: kind.drawing, value: 1).frame(height: 120).padding(.horizontal, -10).padding(.bottom, 8)
                 Text(String(localized: "scoreX.excellent.word", defaultValue: "Excellent")).font(FATypography.display(30, relativeTo: .title))
                 Text(copy.congrats).font(FATypography.sans(18, relativeTo: .body)).lineSpacing(4)
             }
@@ -198,7 +198,7 @@ struct ScorePage: View {
     private var science: some View {
         NavigationLink(value: ScoreStep.science) {
             VStack(alignment: .leading, spacing: 6) {
-                FuelInstrument(kind: kind == .digestion ? .drops : kind.drawing, value: 0.46).frame(height: 54).padding(.bottom, 12)
+                FuelInstrument(kind: kind == .digestion ? .drops : kind.drawing, value: 0.46).frame(height: 112).padding(.horizontal, -10).padding(.bottom, 12)
                 Text(String(localized: "scoreX.science.title", defaultValue: "Understand the science")).font(FATypography.display(28, relativeTo: .title))
                 Text(copy.science.teaser).font(FATypography.sans(17, relativeTo: .body)).lineSpacing(3)
             }
@@ -263,7 +263,7 @@ private struct ScoreTipCard: View {
             Text(tip.act).font(FATypography.display(22, relativeTo: .title3)).lineSpacing(3)
             if let reason = tip.reason { Text(reason).font(FATypography.sans(15, relativeTo: .subheadline)).lineSpacing(2) }
             Spacer(minLength: 12)
-            FuelInstrument(kind: drawing, value: 0.35 + 0.25 * Double(index)).frame(height: 60)
+            FuelInstrument(kind: drawing, value: 0.35 + 0.25 * Double(index)).frame(minHeight: 108, maxHeight: 150).padding(.horizontal, -6).layoutPriority(1)
         }
         .frame(minHeight: 200, maxHeight: .infinity, alignment: .topLeading)
         .fuelGroundCard(kind.look, padding: 20, radius: 36)

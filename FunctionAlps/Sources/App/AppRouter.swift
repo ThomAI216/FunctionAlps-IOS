@@ -60,7 +60,9 @@ enum Route: Hashable {
     /// The Foundation Track's approved day-7 summary.
     case trackSummary
     /// The Foundation Track's day as its own page (Home's track card opens it).
-    case trackDay
+    case trialDay(Int?)
+    /// The fourteen days, as a climb.
+    case trialPath
     case baseline
     case feedback
     case guide
@@ -262,8 +264,17 @@ final class AppRouter {
 
     /// Unread messages from the practice, as Home last read them; the profile orb shows them.
     var unreadMessages = 0
+    /// The foot of the trial's page on screen, as the page says it: its colour is its day's.
+    var trialFoot: UInt32?
+    private var deepGround: PageGround? {
+        switch currentPath.last {
+        case .foodLife(.drinks): .drinks
+        case .trialDay, .trialPath: trialFoot.map(PageGround.deep)
+        default: nil
+        }
+    }
     /// What the page on screen stands on, from the place alone: the bar and the status bar never lag behind a tab or a pushed page.
-    var ground: PageGround { PageGround.of(tab: tab, atRoot: isAtRoot, darkHome: showsDarkHome, home: homeGround, onDrinks: currentPath.last == .foodLife(.drinks)) }
+    var ground: PageGround { PageGround.of(tab: tab, atRoot: isAtRoot, darkHome: showsDarkHome, home: homeGround, deep: deepGround) }
     var showsDarkHome: Bool {
         if let dark = checkinLook { return dark }
         return homeIsDark && ((tab == .home && homePath.isEmpty) || currentPath.last.map(Self.wearsHomeLook) == true)
@@ -460,6 +471,7 @@ final class AppRouter {
             }
         case "profile": tab = .profile; profilePath = []
         case "guide": tab = .profile; profilePath = [.guide]
+        case "help": tab = .profile; profilePath = [.help]
         case "messages": tab = .profile; profilePath = [.messages]
         case "careplan": tab = .profile; profilePath = [.carePlan]
         case "documents":
@@ -481,7 +493,8 @@ final class AppRouter {
             tab = .home
             switch parts.dropFirst().first {
             case "summary": homePath = [.trackSummary]
-            case "day": homePath = [.trackDay]
+            case "day": homePath = [.trialDay(parts.count > 2 ? Int(parts[2]) : nil)]
+            case "path": homePath = [.trialPath]
             default: homePath = []
             }
             #if DEBUG
@@ -584,15 +597,6 @@ final class AppRouter {
 
 /// Five stacks behind the bottom bar; the profile opens from its orb, top right (the system tab bar is hidden on every root).
 struct MainTabView: View {
-    /// The tabs the Foundation Track keeps locked for now (marked on the bar).
-    private var lockedTabs: Set<AppRouter.Tab> {
-        guard dependencies.track.status?.state == .active, dependencies.unlocks.phase == .known else { return [] }
-        var tabs: Set<AppRouter.Tab> = []
-        if !dependencies.unlocks.trendsOpen { tabs.insert(.trends) }
-        if !dependencies.unlocks.foodOpen { tabs.insert(.food) }
-        return tabs
-    }
-
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter()
@@ -604,7 +608,7 @@ struct MainTabView: View {
         if !router.hidesTabBar {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                BottomBar(selection: $router.tab, badges: [.library: router.libraryBadge], locked: lockedTabs, ground: router.ground,
+                BottomBar(selection: $router.tab, badges: [.library: router.libraryBadge], ground: router.ground,
                           onAgain: { if !router.backToRoot() { scroll.toTop() } }) {
                     router.askOrbi { router.openCheckin(listening: true) }
                 }
@@ -635,7 +639,7 @@ struct MainTabView: View {
             .tag(AppRouter.Tab.home)
 
             NavigationStack(path: $router.trendsPath) {
-                TrendsTabRoot()
+                TrendsView()
                     .faSwipeBack()
                     .toolbar(.hidden, for: .tabBar)
                 .navigationDestination(for: Route.self, destination: destination)
@@ -643,7 +647,7 @@ struct MainTabView: View {
             .tag(AppRouter.Tab.trends)
 
             NavigationStack(path: $router.foodPath) {
-                FoodTabRoot()
+                FoodView()
                     .faSwipeBack()
                     .toolbar(.hidden, for: .tabBar)
                     .navigationDestination(for: Route.self, destination: destination)
@@ -697,12 +701,12 @@ struct MainTabView: View {
         // change and whenever the app comes forward; the screens that open an item decrement it at once.
         .task(id: router.tab) {
             router.libraryBadge = await dependencies.messaging.unopenedSentCount()
-            await dependencies.unlocks.refresh()   // a check-in or a meal elsewhere may have opened Trends or Food
+            await dependencies.trialDays.refresh()   // a check-in or a meal elsewhere is a step of the trial's day
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { router.libraryBadge = await dependencies.messaging.unopenedSentCount() }
-                Task { await dependencies.unlocks.refresh() }
+                Task { await dependencies.trialDays.refresh() }
                 Task { await dependencies.widgets.send() }
                 Task { await dependencies.supplements.load() }   // a new day's ticks, and its reminders
             }
@@ -793,7 +797,8 @@ struct MainTabView: View {
         case .trackCard(let cardId, let face): ActionCardView(source: .trackCard(cardId, face: face))
         case .habit(let key): HabitPageView(key: key)
         case .trackSummary: TrackSummaryView()
-        case .trackDay: TrackDayPage()
+        case .trialDay(let day): TrialDayPage(day: day)
+        case .trialPath: TrialPathView()
         case .baseline: BaselineEditView()
         case .feedback: FeedbackView()
         case .guide: GuideView()

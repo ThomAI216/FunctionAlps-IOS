@@ -12,7 +12,6 @@ struct HomePage: View {
     let showsTrackActions: Bool
     let plan: HomePlanModel?
     let onScan: () -> Void
-    let onQuestionnaire: (String) -> Void
 
     private var hour: Int { HomeClock.hour(at: now) }
     private var minuteOfDay: Int { HomeClock.minuteOfDay(at: now) }
@@ -61,6 +60,11 @@ struct HomePage: View {
                 proxy.scrollTo("fa-page-\(ShowcaseTrack.page)", anchor: .top)
             }
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .todayBottom, anchor: .bottom) }
+            .task {
+                guard Showcase.showsHomeCheckin else { return }
+                try? await Task.sleep(for: .seconds(3))
+                proxy.scrollTo("showcase.homeCheckin", anchor: .center)
+            }
             .task { await Showcase.scroll(proxy, to: "showcase.homeDay", on: .homeDay, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeFood", on: .homeRecipe, anchor: .center) }
             .task { await Showcase.scroll(proxy, to: "showcase.homeFood", on: .homeRecipeEvening, anchor: .center) }
@@ -145,6 +149,7 @@ struct HomePage: View {
         VStack(spacing: 16) {
             HomeOrbiAsk(ask: ask, page: page) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
             notices
+            checkinCard
             HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
                 VStack(alignment: .leading, spacing: 8) {
                     if let hint = card.hint {
@@ -196,26 +201,27 @@ struct HomePage: View {
         }
     }
 
-    /// What must be seen before anything else: the doctor signpost, and the track when it asks for something.
+    /// The check-in of the moment, until it is done.
+    @ViewBuilder
+    private var checkinCard: some View {
+        // On the trial's first day the check-in is the day's own step.
+        if trackDay != 1, let ask = HomeCheckin(today: content.today, hour: hour) {
+            HomeCheckinCard(ask: ask, values: values) { router.openCheckin() }
+                .id("showcase.homeCheckin")
+                .transition(.opacity)
+        }
+    }
+
+    /// What must be seen before anything else: the doctor signpost, then the day of the 14-day trial.
     @ViewBuilder
     private var notices: some View {
         if content.today.checkin?.redFlags.any == true { RedFlagSignpostCard().modifier(HomeWarmGround(on: true)) }
-        if trackAsks { FoundationTrackCard(onOpen: onQuestionnaire).modifier(HomeWarmGround(on: true)) }
-    }
-
-    private var trackAsks: Bool {
-        let track = dependencies.track
-        guard let day = trackDay else { return true }   // off the track the card decides itself: nothing, invited, or finished
-        if track.contentError != nil { return true }
-        if !showsTrackActions { return true }   // day 1, "Welcome to your space"
-        return !TrackLogic.openQuestionnaires(track.questionnaires, today: day, submitted: track.submitted).isEmpty
+        TrialHomeCard()
     }
 
     /// Kept from the earlier Home, after the page's own cards.
     @ViewBuilder
     private var extras: some View {
-        if let trackDay, let slug = dependencies.track.today?.readSlug { TrackHomeReadCard(slug: slug, day: trackDay).modifier(HomeWarmGround(on: true)) }
-        if TrackLogic.showsFeatureBanner(trackDay: trackDay) { TrackFeatureBanner().modifier(HomeWarmGround(on: true)) }
         if content.newResources > 0 {
             Button { router.openSentTrack() } label: { NewResourcesCard(count: content.newResources, from: content.careTeam.firstName) }
                 .buttonStyle(.plain)

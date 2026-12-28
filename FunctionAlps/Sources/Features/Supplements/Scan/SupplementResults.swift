@@ -10,7 +10,7 @@ struct SupplementResults: View {
             if let query = model.query {
                 Text(query).font(FATypography.sans(18, .medium, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
             }
-            CapsuleInstrument().frame(height: 118).padding(.top, 14)
+            CapsuleInstrument().frame(height: 140).padding(.top, 14)
         } sheet: {
             SupplementScanNotice(model: model)
             list

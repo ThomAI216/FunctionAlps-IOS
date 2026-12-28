@@ -77,7 +77,7 @@ struct SignalAboutView: View {
             .task { await Showcase.scroll(proxy, to: "about.six", on: .signalAboutScoreSix, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "about.reading", on: .signalAboutReading, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "about.plate", on: .signalAboutEnergyBottom, anchor: UnitPoint(x: 0.5, y: 0.08)) }
-            .task { await Showcase.scroll(proxy, to: "about.influences", on: .signalAboutEnergyMiddle, anchor: UnitPoint(x: 0.5, y: 0.08)) }
+            .task { await Showcase.scroll(proxy, to: Showcase.aboutPage.feels ? "about.feels" : "about.influences", on: .signalAboutEnergyMiddle, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             .task { await Showcase.scroll(proxy, to: "about.connects", on: .signalAboutStressMiddle, anchor: UnitPoint(x: 0.5, y: 0.08)) }
             #endif
         }
@@ -89,7 +89,7 @@ struct SignalAboutView: View {
         VStack(alignment: .leading, spacing: 40) {
             if about == .score { six.id("about.six") }
             if !content.feelsHigh.isEmpty || !content.feelsLow.isEmpty {
-                section(String(localized: "signal.about.feels", defaultValue: "What it feels like")) { SignalFeels(about: about, content: content) }
+                section(String(localized: "signal.about.feels", defaultValue: "What it feels like")) { SignalFeels(about: about, content: content) }.id("about.feels")
             }
             if !content.influences.isEmpty { influences(content, about: about).id("about.influences") }
             if !content.connections.isEmpty { connects(content, about: about).id("about.connects") }

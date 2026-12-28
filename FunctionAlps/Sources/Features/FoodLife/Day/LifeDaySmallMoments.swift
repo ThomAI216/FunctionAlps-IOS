@@ -29,7 +29,7 @@ struct LifeDaySmallMoments: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .tint(HomeTheme.day.button)
+        .tint(HomeTheme.day.green)
         .frame(minHeight: 62)
         .disabled(!on && !LifeDayMoments.canAdd(moment, to: day))
     }

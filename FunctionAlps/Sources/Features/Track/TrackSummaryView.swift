@@ -1,33 +1,5 @@
 import SwiftUI
 
-/// "Your first week" on the Foundation card — there from the day a practitioner approved the day-7 summary.
-struct TrackSummaryRow: View {
-    var body: some View {
-        NavigationLink(value: Route.trackSummary) {
-            HStack(spacing: 12) {
-                Image(systemName: "doc.text").font(.system(size: 16, weight: .semibold)).foregroundStyle(FAColor.forest)
-                    .frame(width: 40, height: 40)
-                    .background(FAColor.forestSoft.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "track.summary.title", defaultValue: "Your first week"))
-                        .font(FATypography.sans(14, .semibold, relativeTo: .body)).foregroundStyle(FAColor.ink)
-                    Text(String(localized: "track.summary.row", defaultValue: "Your week-1 summary is ready"))
-                        .font(FATypography.caption).foregroundStyle(FAColor.inkSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(FAColor.inkSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(12)
-            .modifier(FAGlassSurface(cornerRadius: 16, inset: true))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// The member's approved day-7 summary (`track_summary.content` v1), laid out as written: what we learned, the
 /// goals, the actions new in week two, and the energy and protein ranges. Every word is the practice's, approved
 /// by a practitioner before the member could read it (rule 6); `provenance` and `ai_derived` are never shown.

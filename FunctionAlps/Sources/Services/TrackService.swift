@@ -180,8 +180,14 @@ final class TrackService {
     /// Tick or untick one of today's actions. Shown at once; a refused write puts it back. A table the server does
     /// not have (yet) is not a refusal: the tick stays on this phone for the session.
     func toggle(_ action: TrackAction) async {
-        guard let day = status?.day, let patientId else { return }
-        let item = TrackActivityItem(day: day, kind: .action, itemKey: action.key, at: Date())
+        guard let day = status?.day else { return }
+        await toggle(key: action.key, day: day)
+    }
+
+    /// The same on any day already reached: a missed day stays open.
+    func toggle(key: String, day: Int) async {
+        guard let patientId, let today = status?.day, (1...max(today, 1)).contains(day) else { return }
+        let item = TrackActivityItem(day: day, kind: .action, itemKey: key, at: Date())
         if activity.contains(item) {
             activity.remove(item)
             do {
@@ -199,6 +205,19 @@ final class TrackService {
                 report(error, context: "track.tick")
             }
         }
+    }
+
+    /// Ticked, and left ticked: something the app saw being done.
+    func markDone(key: String, day: Int) async {
+        guard !activity.contains(TrackActivityItem(day: day, kind: .action, itemKey: key)) else { return }
+        await toggle(key: key, day: day)
+    }
+
+    /// A workout was finished: the day that offered it has it.
+    func finished(session id: String) async {
+        guard let current = status?.day, status?.state == .active,
+              let found = TrialLogic.day(forSession: id, days: days, current: current, record: TrialRecord(activity: activity)) else { return }
+        await markDone(key: found.thing.tick, day: found.day)
     }
 
     /// The day's video was played: recorded once, best effort.

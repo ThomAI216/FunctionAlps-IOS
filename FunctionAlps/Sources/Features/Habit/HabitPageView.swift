@@ -176,7 +176,7 @@ struct HabitPageView: View {
                 }
                 .font(FATypography.sans(15, .bold, relativeTo: .body)).foregroundStyle(FAColor.cream)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .background(FAColor.forest.opacity(c.doneToday ? 0.7 : 1), in: Capsule())
+                .background { ButtonGlass().opacity(c.doneToday ? 0.7 : 1) }
             }
             .buttonStyle(.plain)
             .padding(.top, 4)

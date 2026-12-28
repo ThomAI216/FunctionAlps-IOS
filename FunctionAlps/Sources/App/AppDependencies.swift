@@ -57,8 +57,8 @@ final class AppDependencies {
     /// The Foundation Track (the 14-day start): status, days, questionnaires, answers and ticks — shared by Home's
     /// card, the questionnaire flow and the reminder plan.
     let track: TrackService
-    /// What the track unlocks by use: Trends after 3 days in a row, Food with the first meal.
-    let unlocks: UnlockService
+    /// The days with a check-in and with a meal, which the 14-day trial reads its steps from.
+    let trialDays: TrialDaysService
     /// The Trends tab and its detail pages: one shared read of the member's own logs, with the window they chose.
     let trends: TrendsService
     /// The practice's signal explanations (`signal_explanations`), read once per launch; no content = the blocks stay hidden.
@@ -133,9 +133,11 @@ final class AppDependencies {
         self.training = training
         self.schedule = ScheduleService(backend: backend, auth: auth, notifications: notifications)
         self.clientPlan = ClientCarePlanService(backend: backend, members: members, auth: auth)
-        self.track = TrackService(backend: backend, auth: auth, members: members)
-        let unlocks = UnlockService(backend: backend, members: members, freshness: freshness)
-        self.unlocks = unlocks
+        let track = TrackService(backend: backend, auth: auth, members: members)
+        self.track = track
+        training.onFinished = { [weak track] session in Task { await track?.finished(session: session) } }
+        let trialDays = TrialDaysService(backend: backend, members: members, freshness: freshness)
+        self.trialDays = trialDays
         let trends = TrendsService(backend: backend, auth: auth, wearables: wearables, members: members)
         self.trends = trends
         self.signals = SignalContentService(backend: backend)
@@ -149,9 +151,9 @@ final class AppDependencies {
         let liveDay = LiveDayService(backend: backend, members: members, wearables: wearables, auth: auth)
         self.liveDay = liveDay
         // A session that ends (sign-out, dead token) drops everything cached for that member.
-        auth.onSessionEnded = { [members, unlocks, trends, foodLife, supplements, drinks, training, widgets, walks, liveDay] in
+        auth.onSessionEnded = { [members, trialDays, trends, foodLife, supplements, drinks, training, widgets, walks, liveDay] in
             await members.invalidate()
-            await unlocks.reset()
+            await trialDays.reset()
             await trends.reset()
             await foodLife.reset()
             await supplements.reset()

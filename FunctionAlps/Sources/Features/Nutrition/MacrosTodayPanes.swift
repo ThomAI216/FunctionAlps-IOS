@@ -69,7 +69,7 @@ struct MacroAdjustButton: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 22).padding(.vertical, 10)
                 .frame(minHeight: 48)
-                .background(Color.white, in: Capsule())
+                .background { ButtonGlass(white: true) }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -104,7 +104,7 @@ struct TodayMacroCards: View {
                         Text(MacroPageStyle.remaining(eaten: eaten, target: target, unit: "g")).font(FATypography.sans(15, relativeTo: .subheadline))
                     }
                 }
-                FuelInstrument(kind: MacroPageStyle.instrument(key), value: MacroPageMath.fraction(eaten, of: target)).frame(height: 44)
+                FuelInstrument(kind: MacroPageStyle.instrument(key), value: MacroPageMath.fraction(eaten, of: target)).frame(height: 68)
                 figure(eaten, target: target)
             }
             .fuelGroundCard(MacroPageStyle.look(key))

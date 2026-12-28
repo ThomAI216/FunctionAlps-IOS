@@ -5,7 +5,7 @@ import Foundation
 enum OrbiGlobeMath {
     typealias Dot = FAOrbMath.Dot
     typealias Point = SIMD3<Double>
-    private typealias Model = OrbiGlobeModel
+    typealias Points = OrbiGlobePoints
 
     /// The share of a move the quarter turn takes; the rest of it, the cube stands still.
     static let turning: Double = 0.7
@@ -17,51 +17,51 @@ enum OrbiGlobeMath {
     // MARK: The modes
 
     /// `age`: seconds since this mode began. `moves`: quarter turns since the cube stood. `level`: the voice, 0…1.
-    static func frame(_ mode: OrbiGlobeMode, at t: Double, age: Double, moves: Double, level: Double) -> OrbiGlobeFrame {
+    static func frame(_ mode: OrbiGlobeMode, at t: Double, age: Double, moves: Double, level: Double, points: Points = .full) -> OrbiGlobeFrame {
         switch mode {
-        case .scattered: scattered(t)
-        case .connecting: connecting(t, age: age, level: FineMath.clamp(level))
-        case .solving: solving(t, moves: max(0, moves))
-        case .wave: wave(t)
+        case .scattered: scattered(t, points)
+        case .connecting: connecting(t, age: age, level: FineMath.clamp(level), points)
+        case .solving: solving(t, moves: max(0, moves), points)
+        case .wave: wave(t, points)
         }
     }
 
     /// The picture of a mode that stands still, for Reduce Motion.
-    static func still(_ mode: OrbiGlobeMode) -> OrbiGlobeFrame {
-        frame(mode, at: 0, age: 60, moves: 1.3, level: 0)
+    static func still(_ mode: OrbiGlobeMode, points: Points = .full) -> OrbiGlobeFrame {
+        frame(mode, at: 0, age: 60, moves: 1.3, level: 0, points: points)
     }
 
-    private static func wave(_ t: Double) -> OrbiGlobeFrame {
-        let ribbon: [Dot] = FAOrbMath.ribbon(t: FAOrbMath.moment(t))
-        let camera = Camera(yaw: 0)
-        let dots: [Dot] = Model.lattice.indices.map { i in
-            if let own = Model.ribbonOf[i] { return ribbon[own] }
+    private static func wave(_ t: Double, _ points: Points) -> OrbiGlobeFrame {
+        let ribbon: [Dot] = FAOrbMath.ribbon(t: FAOrbMath.moment(t), detail: points.detail)
+        let camera = Camera(yaw: 0, weight: points.weight)
+        let dots: [Dot] = points.lattice.indices.map { i in
+            if let own = points.ribbonOf[i] { return ribbon[own] }
             // The wave has no dot for it: it goes out where it is.
-            return camera.dot(Model.lattice[i], reach: 265, size: 0.6, alpha: 0)
+            return camera.dot(points.lattice[i], reach: 265, size: 0.6, alpha: 0)
         }
         return OrbiGlobeFrame(dots: dots, threads: 0)
     }
 
-    private static func scattered(_ t: Double) -> OrbiGlobeFrame {
-        let camera = Camera(yaw: 0.28 * sin(t * 0.1))
-        let dots: [Dot] = Model.lattice.indices.map { i in
-            let grouped = Model.clusterOf[i] != nil
-            return camera.dot(drift(i, t), reach: 236, size: grouped ? 1.15 : 0.95, alpha: grouped ? 1.2 : 0.5)
+    private static func scattered(_ t: Double, _ points: Points) -> OrbiGlobeFrame {
+        let camera = Camera(yaw: 0.28 * sin(t * 0.1), weight: points.weight)
+        let dots: [Dot] = points.lattice.indices.map { i in
+            let grouped = points.clusterOf[i] != nil
+            return camera.dot(drift(i, t, points), reach: 236, size: grouped ? 1.15 : 0.95, alpha: grouped ? 1.2 : 0.5)
         }
         return OrbiGlobeFrame(dots: dots, threads: 0)
     }
 
-    private static func connecting(_ t: Double, age: Double, level: Double) -> OrbiGlobeFrame {
+    private static func connecting(_ t: Double, age: Double, level: Double, _ points: Points) -> OrbiGlobeFrame {
         let yaw: Double = 0.3 * sin(t * 0.22)
-        let camera = Camera(yaw: yaw)
+        let camera = Camera(yaw: yaw, weight: points.weight)
         // A little scattered at first, then together.
         let loose: Double = 0.5 * (1 - FineMath.smooth(FineMath.clamp((age - 0.2) / (gathering - 0.2))))
-        let dots: [Dot] = Model.lattice.indices.map { i in
-            let home = Model.lattice[i]
-            let seed = Model.seeds[i]
+        let dots: [Dot] = points.lattice.indices.map { i in
+            let home = points.lattice[i]
+            let seed = points.seeds[i]
             var p: Point = together(home, seed, t, level: level)
             if loose > 0 {
-                let away: Point = drift(i, t) - p
+                let away: Point = drift(i, t, points) - p
                 p += away * loose
             }
             // The voice carries the points a little further out, each at its own rhythm.
@@ -78,22 +78,22 @@ enum OrbiGlobeMath {
         return OrbiGlobeFrame(dots: dots, threads: joined * (0.95 + 0.6 * level))
     }
 
-    private static func solving(_ t: Double, moves: Double) -> OrbiGlobeFrame {
-        let camera = Camera(yaw: 0.04 * sin(t * 0.13))
+    private static func solving(_ t: Double, moves: Double, _ points: Points) -> OrbiGlobeFrame {
+        let camera = Camera(yaw: 0.04 * sin(t * 0.13), weight: points.weight)
         let move = Int(moves.rounded(.down).truncatingRemainder(dividingBy: 12))
         let turn = FineOrbMath.turn(move)
-        let plan: [Int] = Model.plans[move]
+        let plan: [Int] = points.plans[move]
         let u: Double = FineMath.clamp(FineMath.frac(moves) / turning)
         let angle: Double = turn.direction * Double.pi / 2 * FineMath.smooth(u)
         let settle: Double = FineMath.smooth(FineMath.clamp((u - 0.55) / 0.45))
         let glow: Double = sin(Double.pi * u)
-        let dots: [Dot] = Model.lattice.indices.map { i in
-            let home = Model.lattice[i]
+        let dots: [Dot] = points.lattice.indices.map { i in
+            let home = points.lattice[i]
             // Before and after the turn every point stands on the lattice. The points are all alike, so the picture stays the same when
             // each takes its own place again.
             guard u > 0, u < 1, plan[i] >= 0 else { return camera.dot(home, reach: 250, size: 1, alpha: 1) }
             let turned: Point = turn.rotate(home, by: angle)
-            let target: Point = Model.lattice[plan[i]]
+            let target: Point = points.lattice[plan[i]]
             let p: Point = turned + (target - turned) * settle
             // The turning slice shows itself with light and dark stripes that travel with it.
             let alpha: Double = striped(home, axis: turn.axis) ? 1 - 0.6 * glow : 1 + 0.3 * glow
@@ -119,15 +119,15 @@ enum OrbiGlobeMath {
     }
 
     /// Scattered: the groups drift each on their own, the points of the back float between them.
-    private static func drift(_ i: Int, _ t: Double) -> Point {
-        let home = Model.lattice[i]
-        let seed = Model.seeds[i]
+    private static func drift(_ i: Int, _ t: Double, _ points: Points) -> Point {
+        let home = points.lattice[i]
+        let seed = points.seeds[i]
         let clock: Double = t * 1.1
-        guard let index = Model.clusterOf[i] else {
+        guard let index = points.clusterOf[i] else {
             let floating: Point = home * seed.rr
             return floating + sway(seed, clock, 0.2)
         }
-        let cluster = Model.clusters[index]
+        let cluster = OrbiGlobeModel.clusters[index]
         let dx: Double = 0.09 * sin(clock * 0.35 + cluster.phase.x)
         let dy: Double = 0.09 * sin(clock * 0.42 + cluster.phase.y)
         let dz: Double = 0.09 * sin(clock * 0.3 + cluster.phase.z)
@@ -155,11 +155,11 @@ enum OrbiGlobeMath {
     // MARK: On the way
 
     /// Each point's own part of a passage, 0…1: they leave one after another, and into the wave from the bottom up.
-    static func share(_ i: Int, of progress: Double, to mode: OrbiGlobeMode) -> Double {
+    static func share(_ i: Int, of progress: Double, to mode: OrbiGlobeMode, points: Points = .full) -> Double {
         let wait: Double
         let span: Double
         if mode == .wave {
-            wait = 0.25 * (Model.lattice[i].y + 1)
+            wait = 0.25 * (points.lattice[i].y + 1)
             span = 0.5
         } else {
             wait = 0.2 * FineMath.frac(Double(i) * 0.618034)
@@ -194,7 +194,10 @@ enum OrbiGlobeMath {
         static let cosTilt: Double = cos(0.3)
         static let sinTilt: Double = sin(0.3)
 
-        init(yaw: Double) {
+        let weight: Double
+
+        init(yaw: Double, weight: Double) {
+            self.weight = weight
             cosYaw = cos(yaw)
             sinYaw = sin(yaw)
         }
@@ -205,7 +208,7 @@ enum OrbiGlobeMath {
             let up: Double = p.y * Self.cosTilt - z1 * Self.sinTilt
             let z: Double = p.y * Self.sinTilt + z1 * Self.cosTilt
             let depth: Double = FineMath.clamp((z + 1) / 2)
-            let r: Double = size * (2.2 + 3.6 * depth)
+            let r: Double = weight * size * (2.2 + 3.6 * depth)
             let w: Double = FineMath.clamp(0.48 - 0.42 * depth)
             let a: Double = FineMath.clamp(alpha * (0.3 + 0.7 * depth))
             return Dot(x: x * reach, y: -up * reach, z: z, r: r, w: w, a: a)

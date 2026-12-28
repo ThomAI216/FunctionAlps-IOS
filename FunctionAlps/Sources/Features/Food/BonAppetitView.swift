@@ -16,7 +16,7 @@ struct BonAppetitView: View {
         ZStack {
             FuelGround(.green).ignoresSafeArea()
             VStack(spacing: 16) {
-                FAOrbMark(size: 58, tone: .white)
+                FAOrbMark(size: 190, tone: .white)
                     .scaleEffect(shown ? 1 : 0.6)
                     .rotationEffect(.degrees(shown || reduceMotion ? 0 : -25))
                 Text(phrase.title)

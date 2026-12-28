@@ -57,7 +57,7 @@ struct MenuPaper: View {
         }
         .foregroundStyle(Color(hex: 0x1A1A16, opacity: fits ? 1 : 0.6))
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .overlay { if fits { Capsule().strokeBorder(HomeTheme.day.button, lineWidth: 1.8) } }
+        .overlay { if fits { Capsule().strokeBorder(HomeTheme.day.green, lineWidth: 1.8) } }
     }
 
     private var sweep: some View {

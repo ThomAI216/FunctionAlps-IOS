@@ -57,7 +57,7 @@ struct SignalAboutHero: View {
     @ViewBuilder
     private var dial: some View {
         if let kind {
-            let instrument = AboutInstrument(kind: kind, score: level, hours: hours, large: true)
+            let instrument = AboutInstrument(kind: kind, score: level, hours: hours)
             if kind == .stress {
                 instrument.overlay(alignment: .top) { inside(size: 64).padding(.top, 76) }.padding(.bottom, 14)
             } else if round {

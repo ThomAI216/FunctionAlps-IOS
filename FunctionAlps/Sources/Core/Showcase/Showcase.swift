@@ -140,6 +140,17 @@ enum Showcase {
     }
 
     static let nutritionPage: String? = argument("-FAPage")
+    /// `signal-about-energy-middle` with `-FAPage mood`: that signal's influences; `mood-3`: from its fourth card; `mood-feels`: what it feels like.
+    static var aboutPage: (signal: String, card: Int, feels: Bool) {
+        let parts = (nutritionPage ?? "energy").split(separator: "-").map(String.init)
+        return (parts.first ?? "energy", parts.count > 1 ? Int(parts[1]) ?? 0 : 0, parts.last == "feels")
+    }
+
+    /// A plain page shown from further down, for `-FABottom 1`.
+    static func anchor(_ y: CGFloat) -> UnitPoint? { screen == .nutritionPage && argument("-FABottom") != nil ? UnitPoint(x: 0.5, y: y) : nil }
+
+    /// Home scrolled to its check-in card.
+    static var showsHomeCheckin: Bool { homeClock != nil && argument("-FABottom") != nil }
 
     /// The family that opens by itself in the nutrients card (`-FAPage amino_acid`), on the pages whose scene does not name a page of its own.
     static var nutrientFamily: NutrientFamily? {
@@ -207,7 +218,8 @@ enum Showcase {
 
     /// The scenes that show a day with the feeling answered.
     static var hasFeeling: Bool {
-        switch screen {
+        if nutritionPage == "due" { return false }   // a morning nobody has told yet
+        return switch screen {
         case .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeSupplements, .feel, .feelEvening, .todayBottom,
              .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight,
              .actionToday, .actionOpen, .actionDoing, .actionDone: true
@@ -284,6 +296,7 @@ enum Showcase {
     static var route: URL? {
         guard let screen else { return nil }
         let link: String = switch screen {
+        case .track where nutritionPage == "day" || nutritionPage == "path": "functionalps://foundation/\(nutritionPage ?? "")"
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
              .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .actionSigns: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiRecap, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout,
@@ -316,7 +329,7 @@ enum Showcase {
         case .microMagnesium: "functionalps://nutrition/nutrient/magnesium"
         case .microOmega: "functionalps://nutrition/nutrient/dha"
         case .coach: "functionalps://nutrition/coach/protein"
-        case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true || nutritionPage == "guide" ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
+        case .nutritionPage: nutritionPage?.hasPrefix("supplements") == true || nutritionPage == "guide" || ["profile", "help", "documents", "notifications", "messages"].contains(nutritionPage) ? "functionalps://\(nutritionPage ?? "")" : "functionalps://nutrition/\(nutritionPage ?? "life")"
         case .foodFilm:
             switch film {
             case .foodDay: "functionalps://food"
@@ -341,7 +354,8 @@ enum Showcase {
         case .trendsDigestion: "functionalps://trends/signal/digestion"
         case .trendsDevice: "functionalps://trends/device/\(ShowcaseData.trendsDeviceKey)"
         case .trendsPatterns: "functionalps://trends/patterns"
-        case .signalAboutEnergy, .signalAboutEnergyMiddle, .signalAboutEnergyBottom: "functionalps://trends/about/energy"
+        case .signalAboutEnergyMiddle: "functionalps://trends/about/\(aboutPage.signal)"
+        case .signalAboutEnergy, .signalAboutEnergyBottom: "functionalps://trends/about/energy"
         case .signalAboutSleep: "functionalps://trends/about/sleep"
         case .signalAboutDigestion: "functionalps://trends/about/digestion"
         case .signalAboutStress, .signalAboutStressMiddle: "functionalps://trends/about/stress"

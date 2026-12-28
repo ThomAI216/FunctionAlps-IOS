@@ -175,7 +175,7 @@ struct RhythmBreaks: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .tint(HomeTheme.day.button)
+            .tint(HomeTheme.day.green)
             if let first = days.first {
                 LifeSettingRow(title: String(localized: "rhythm.breaks.perDay", defaultValue: "A day"), detail: MovementBreaks.breaks(on: life.day(weekday: first)).joined(separator: ", ")) {
                     FuelStepper(label: String(localized: "rhythm.breaks.title", defaultValue: "Movement breaks"), value: "\(count)",

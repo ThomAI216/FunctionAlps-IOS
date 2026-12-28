@@ -6,8 +6,8 @@ enum OrbiGlobePicture {
     case wave([FAOrbMath.Dot])
     case points(OrbiGlobeFrame)
 
-    static func still(_ mode: OrbiGlobeMode) -> OrbiGlobePicture {
-        mode == .wave ? .wave(FAOrbMath.wave(t: FAOrbMath.t0)) : .points(OrbiGlobeMath.still(mode))
+    static func still(_ mode: OrbiGlobeMode, points: OrbiGlobePoints = .full) -> OrbiGlobePicture {
+        mode == .wave ? .wave(FAOrbMath.wave(t: FAOrbMath.t0, detail: points.detail)) : .points(OrbiGlobeMath.still(mode, points: points))
     }
 }
 
@@ -54,7 +54,8 @@ enum OrbiGlobePainter {
     }
 
     private static func threads(_ frame: OrbiGlobeFrame, tone: FAOrbMark.Tone, in ctx: inout GraphicsContext, centre: CGPoint, scale: Double) {
-        guard frame.threads > 0.01 else { return }
+        // Only the full globe has threads.
+        guard frame.threads > 0.01, frame.dots.count == OrbiGlobeModel.lattice.count else { return }
         let cx = Double(centre.x), cy = Double(centre.y)
         var paths = [Path](repeating: Path(), count: lights + 1)
         for thread in OrbiGlobeModel.threads {

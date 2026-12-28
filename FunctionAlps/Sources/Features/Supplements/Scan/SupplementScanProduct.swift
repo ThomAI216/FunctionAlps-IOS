@@ -155,7 +155,7 @@ struct SupplementHero: View {
                 Text(subtitle).font(FATypography.sans(16, relativeTo: .body)).fixedSize(horizontal: false, vertical: true)
             }
             SupplementCheckedLine(product: product, onDeep: true).padding(.top, 2)
-            CapsuleInstrument(ingredients: product.facts.count).frame(height: 118).padding(.top, 14)
+            CapsuleInstrument(ingredients: product.facts.count).frame(height: 140).padding(.top, 14)
             if !product.facts.isEmpty {
                 FuelNumber(value: "\(product.facts.count)", unit: SupplementWords.things(product.facts.count), size: 52).padding(.top, 8)
             }

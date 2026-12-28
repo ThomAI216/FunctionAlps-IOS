@@ -272,7 +272,7 @@ struct ShowExperimentRowView: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 34, height: 34)
-                    .background(row.state.doneToday ? FAColor.forestSoft.opacity(0.55) : FAColor.forest, in: Circle())
+                    .background(row.state.doneToday ? FAColor.forestSoft.opacity(0.55) : HomeTheme.day.button, in: Circle())
                     .opacity(marking ? 0.6 : 1)
             }
             .buttonStyle(.plain)

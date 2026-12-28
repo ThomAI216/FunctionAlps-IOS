@@ -248,7 +248,7 @@ struct ConsentsView: View {
             // Not optimistic: the switch reads what CM OS holds, so it moves only once the write is confirmed.
             Toggle(row.title, isOn: Binding(get: { row.accepted }, set: { _ in change(row) }))
                 .labelsHidden()
-                .tint(HomeTheme.day.button)
+                .tint(HomeTheme.day.green)
         } else {
             Button { change(row) } label: {
                 Text(row.accepted ? String(localized: "consents.withdraw", defaultValue: "Withdraw") : String(localized: "consents.grant", defaultValue: "Turn on"))

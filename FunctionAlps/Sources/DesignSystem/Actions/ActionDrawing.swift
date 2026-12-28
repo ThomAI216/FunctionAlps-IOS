@@ -59,7 +59,7 @@ struct ActionDrawing: View {
         let tint = self.tint
         return Canvas { context, size in
             guard size.width > 1, size.height > 1 else { return }
-            let place: CoverPlace = kind == .steps ? CoverPlace(x: 0.5, y: 0.42, reach: 62) : CoverPlace()
+            let place: CoverPlace = kind == .steps ? CoverPlace(x: 0.5, y: 0.42, reach: 82) : CoverPlace()
             let pen = CoverPen(context: context, tint: tint, size: size, t: time, place: place)
             switch kind {
             case .days(let run, let today): ActionScene.days(pen, run: run, today: today)

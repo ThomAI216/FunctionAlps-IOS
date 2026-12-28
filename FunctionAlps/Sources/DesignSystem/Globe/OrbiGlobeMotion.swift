@@ -16,12 +16,14 @@ struct OrbiGlobeMotion: Sendable {
     }
 
     private var stay: Stay
+    private let points: OrbiGlobePoints
     /// Where the passage comes from; it begins at `stay.since`, which is ahead of now while a quarter turn finishes.
     private var origin: Origin?
 
     var mode: OrbiGlobeMode { stay.mode }
 
-    init(_ mode: OrbiGlobeMode, at now: Double) {
+    init(_ mode: OrbiGlobeMode, at now: Double, points: OrbiGlobePoints = .full) {
+        self.points = points
         stay = Stay(mode: mode, since: now, cube: now)
     }
 
@@ -41,26 +43,26 @@ struct OrbiGlobeMotion: Sendable {
     // MARK: The picture
 
     func frame(at now: Double, level: Double = 0) -> OrbiGlobeFrame {
-        guard let origin, !arrived(at: now) else { return Self.live(stay, at: now, level: level) }
+        guard let origin, !arrived(at: now) else { return live(stay, at: now, level: level) }
         let start: OrbiGlobeFrame = switch origin {
-        case .stay(let earlier): Self.live(earlier, at: now, level: level, until: stay.since)
-        case .points(let points): points
+        case .stay(let earlier): live(earlier, at: now, level: level, until: stay.since)
+        case .points(let left): left
         }
         guard now > stay.since else { return start }
         let progress: Double = FineMath.clamp((now - stay.since) / Self.travel(to: stay.mode))
-        return Self.blend(start, Self.live(stay, at: now, level: level), progress, to: stay.mode)
+        return blend(start, live(stay, at: now, level: level), progress, to: stay.mode)
     }
 
-    private static func live(_ stay: Stay, at now: Double, level: Double, until end: Double? = nil) -> OrbiGlobeFrame {
+    private func live(_ stay: Stay, at now: Double, level: Double, until end: Double? = nil) -> OrbiGlobeFrame {
         // Once its last turn has landed, the cube stands: every point is a point of the lattice again.
         let rests: Bool = end.map { now >= $0 } ?? false
         let moves: Double = rests ? 0 : (now - stay.cube) / FineOrbMath.movePeriod
-        return OrbiGlobeMath.frame(stay.mode, at: now, age: now - stay.since, moves: moves, level: level)
+        return OrbiGlobeMath.frame(stay.mode, at: now, age: now - stay.since, moves: moves, level: level, points: points)
     }
 
-    private static func blend(_ a: OrbiGlobeFrame, _ b: OrbiGlobeFrame, _ progress: Double, to mode: OrbiGlobeMode) -> OrbiGlobeFrame {
+    private func blend(_ a: OrbiGlobeFrame, _ b: OrbiGlobeFrame, _ progress: Double, to mode: OrbiGlobeMode) -> OrbiGlobeFrame {
         let dots: [FAOrbMath.Dot] = a.dots.indices.map { i in
-            OrbiGlobeMath.between(a.dots[i], b.dots[i], OrbiGlobeMath.share(i, of: progress, to: mode))
+            OrbiGlobeMath.between(a.dots[i], b.dots[i], OrbiGlobeMath.share(i, of: progress, to: mode, points: points))
         }
         // The threads let go before the points arrive.
         let old: Double = a.threads * (1 - FineMath.smooth(FineMath.clamp(progress / 0.55)))

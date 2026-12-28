@@ -23,6 +23,8 @@ struct TrendsRing: View {
     let window: TrendWindow
     @Binding var picked: SignalKind?
     let onWindow: (TrendWindow) -> Void
+    /// The check-in, at the signal in the ring when there is one.
+    let onCheckin: (SignalKind?) -> Void
     let onLearn: (SignalAboutKey) -> (() -> Void)?
 
     private var values: FeelingValues { page.ringValues }
@@ -34,7 +36,7 @@ struct TrendsRing: View {
             GeometryReader { geo in ring(width: geo.size.width) }
                 .frame(height: TrendsTop.room)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            TrendBand(line: line, kind: picked, window: window, onWindow: onWindow)
+            TrendBand(line: line, kind: picked, window: window, onWindow: onWindow, onCheckin: { onCheckin(picked) })
             let key: SignalAboutKey = signal.flatMap { SignalAboutKey(rawValue: $0.rawValue) } ?? .score
             if let learn = onLearn(key) {
                 TrendsLearnCard(title: key.linkTitle, action: learn)

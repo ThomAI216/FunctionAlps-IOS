@@ -7,19 +7,26 @@ struct OrbiGlobe: View {
     private let mode: OrbiGlobeMode
     private let size: CGFloat
     private let tone: FAOrbMark.Tone
+    private let points: OrbiGlobePoints
+    /// Seconds this globe runs ahead, so that several side by side do not move as one.
+    private let ahead: Double
     /// The voice's loudness, 0…1, asked at every picture; it only counts while the points connect.
     private let level: @MainActor () -> Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var onScreen = true
-    @State private var clock = OrbiGlobeClock()
+    @State private var clock: OrbiGlobeClock
 
-    init(mode: OrbiGlobeMode, size: CGFloat, tone: FAOrbMark.Tone = .brand, level: @escaping @MainActor () -> Double = { 0 }) {
+    init(mode: OrbiGlobeMode, size: CGFloat, tone: FAOrbMark.Tone = .brand, points: OrbiGlobePoints = .full, ahead: Double = 0,
+         level: @escaping @MainActor () -> Double = { 0 }) {
         self.mode = mode
         self.size = size
         self.tone = tone
         self.level = level
+        self.points = points
+        self.ahead = ahead
+        _clock = State(initialValue: OrbiGlobeClock(points: points))
     }
 
     var body: some View {
@@ -34,13 +41,13 @@ struct OrbiGlobe: View {
 
     private var moving: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !onScreen || scenePhase != .active)) { timeline in
-            canvas(clock.picture(mode, at: timeline.date.timeIntervalSinceReferenceDate, level: level()))
+            canvas(clock.picture(mode, at: timeline.date.timeIntervalSinceReferenceDate + ahead, level: level()))
         }
     }
 
     private var resting: some View {
         ZStack {
-            canvas(OrbiGlobePicture.still(mode)).id(mode).transition(.opacity)
+            canvas(OrbiGlobePicture.still(mode, points: points)).id(mode).transition(.opacity)
         }
         .animation(.easeInOut(duration: 0.4), value: mode)
     }
@@ -58,19 +65,22 @@ struct OrbiGlobe: View {
 /// The globe's own memory between two pictures: the passage under way and the voice, smoothed. Not observed: the timeline asks it.
 @MainActor
 final class OrbiGlobeClock {
+    private let points: OrbiGlobePoints
     private var motion: OrbiGlobeMotion?
     private var last: Double = 0
     private var loudness: Double = 0
+
+    init(points: OrbiGlobePoints = .full) { self.points = points }
 
     func picture(_ mode: OrbiGlobeMode, at time: Double, level: Double) -> OrbiGlobePicture {
         let now: Double = max(time, last)
         loudness = Self.follow(loudness, toward: level, over: motion == nil ? 0 : now - last)
         last = now
-        var current: OrbiGlobeMotion = motion ?? OrbiGlobeMotion(mode, at: now)
+        var current: OrbiGlobeMotion = motion ?? OrbiGlobeMotion(mode, at: now, points: points)
         current.go(to: mode, at: now, level: loudness)
         motion = current
         if current.mode == .wave, current.arrived(at: now) {
-            return .wave(FAOrbMath.wave(t: FAOrbMath.moment(now)))
+            return .wave(FAOrbMath.wave(t: FAOrbMath.moment(now), detail: points.detail))
         }
         return .points(current.frame(at: now, level: loudness))
     }

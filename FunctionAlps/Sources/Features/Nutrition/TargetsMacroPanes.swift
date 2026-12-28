@@ -127,7 +127,7 @@ struct TargetsLearnCards: View {
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).accessibilityHidden(true)
                 }
-                FuelInstrument(kind: MacroPageStyle.instrument(entry.key), value: 1).frame(height: 64)
+                FuelInstrument(kind: MacroPageStyle.instrument(entry.key), value: 1).frame(height: 110).padding(.horizontal, -8)
                 Text(entry.tagline).font(FATypography.sans(16, relativeTo: .body)).multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

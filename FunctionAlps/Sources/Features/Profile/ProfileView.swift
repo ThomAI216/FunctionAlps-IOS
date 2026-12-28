@@ -70,6 +70,9 @@ private struct ProfileScreen: View {
                     .padding(.top, -30)
             }
         }
+        #if DEBUG
+        .defaultScrollAnchor(Showcase.anchor(0.78))
+        #endif
         .ignoresSafeArea(edges: .top)
         .refreshable { await model.load() }
         .clockVeil()
@@ -353,14 +356,14 @@ private struct ProfileScreen: View {
                 hint: String(localized: "profile.results.sub", defaultValue: "Blood work and other tests, explained by your nutritionist once reviewed"),
                 look: .night
             ) {
-                FineArt(.range(0.42)).frame(height: 58).padding(.horizontal, 20).padding(.bottom, 40)
+                FineArt(.range(0.42)).frame(height: 92).padding(.horizontal, 14).padding(.bottom, 22)
             } action: { router.profilePath.append(.labResults) }
             resultCard(
                 title: String(localized: "profile.documents.title", defaultValue: "Documents"),
                 hint: String(localized: "profile.documents.sub", defaultValue: "Reports, resources and invoices your care team shared with you"),
                 look: .protein
             ) {
-                FineArt(.sheets).frame(width: 128, height: 128).frame(maxWidth: .infinity, alignment: .trailing)
+                FineArt(.sheets).frame(width: 164, height: 164).offset(x: 18, y: 14).frame(maxWidth: .infinity, alignment: .trailing)
             } action: { router.profilePath.append(.documents) }
         }
     }
@@ -417,7 +420,7 @@ private struct ProfileScreen: View {
             .background {
                 ZStack(alignment: .topTrailing) {
                     FuelGround(.kcal)
-                    FineArt(.bloom).frame(width: 136, height: 136).padding(18).allowsHitTesting(false)
+                    FineArt(.bloom).frame(width: 196, height: 196).offset(x: 46, y: -8).allowsHitTesting(false)
                 }
             }
             .clipShape(shape)

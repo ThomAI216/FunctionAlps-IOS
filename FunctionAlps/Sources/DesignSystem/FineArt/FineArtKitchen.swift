@@ -54,8 +54,26 @@ extension FineScene {
 
     // MARK: Charge
 
-    /// The line of energy, light sliding along it to where you stand.
+    /// Energy building up over a large card: columns that rise to where you stand, a light running through them, and fall quiet after it.
+    private static func rise(_ brush: FineBrush) {
+        let count = max(12, Int(brush.width / 9))
+        let reached: Double = 0.74
+        let run: Double = FineMath.frac(brush.t * 0.16) * 1.3 - 0.15
+        for i in 0..<count {
+            let u: Double = Double(i) / Double(count - 1)
+            let x: Double = 4 + u * (brush.width - 8)
+            let wave: Double = 0.86 + 0.14 * sin(u * 13 - brush.t * 0.9)
+            let up: Double = u <= reached ? 0.08 + 0.74 * pow(u / reached, 1.5) : 0.1 + 0.5 * pow((1 - u) / (1 - reached), 2.4)
+            let tall: Double = brush.height * up * wave
+            let away: Double = (u - run) / 0.12
+            let alpha: Double = (u <= reached ? 0.5 : 0.24) + 0.45 * exp(-away * away)
+            brush.segment(CGPoint(x: x, y: brush.cy - tall / 2), CGPoint(x: x, y: brush.cy + tall / 2), alpha, 2.4)
+        }
+    }
+
+    /// The line of energy, light sliding along it to where you stand; the columns on a large card.
     static func charge(_ brush: FineBrush) {
+        if brush.height > 150 { return rise(brush) }
         let y: Double = brush.cy
         let reached: Double = 0.74
         let q: Double = FineMath.frac(brush.t * 0.28)
