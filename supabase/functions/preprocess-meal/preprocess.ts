@@ -111,6 +111,8 @@ export async function preprocessTranscript(raw: unknown, gate?: () => Promise<Re
   if (refusal) return refusal
   const resp = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
+    // The app waits 30 s in all.
+    signal: AbortSignal.timeout(25_000),
     headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: TEXT_MODEL,

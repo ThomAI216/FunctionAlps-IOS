@@ -25,7 +25,7 @@
 // Field names inside the v4 records are NOT captured by the corpus beyond those listed in §12/§18/§19 — every other key
 // this file reads is marked VERIFY and mirrored in tests/fixtures/polar/*.json `_note`.
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2"
-import { type DailyRow, type RowBatch, type TokenAAD, type TokenSet, type VendorAdapter, type WebhookEvent, T, VendorHttpError, addDays, compact, currentKeyVersion, daily, dailyDate, dailyText, decrypt, encrypt, env, getJSON, hmacSha256, num, offsetMinutes, serviceClient, timingSafeEqual, tokenPost, vendorClient, webhookUrl } from "./core.ts"
+import { type DailyRow, type RowBatch, type TokenAAD, type TokenSet, type VendorAdapter, type WebhookEvent, T, VendorHttpError, addDays, compact, currentKeyVersion, daily, dailyDate, dailyText, decrypt, encrypt, env, getJSON, hmacSha256, num, offsetMinutes, serviceClient, timingSafeEqual, tokenPost, vendorClient, webhookUrl, vendorFetch } from "./core.ts"
 import { log } from "./log.ts"
 
 export const POLAR_AUTH = "https://auth.polar.com/oauth/authorize"          // §6
@@ -296,7 +296,7 @@ export interface PolarWebhookRegistration { action: "kept" | "created" | "recrea
  * Never returns or logs the key.
  */
 export async function polarRegisterWebhook(db: SupabaseClient, opts: { force?: boolean; fetchImpl?: typeof fetch } = {}): Promise<PolarWebhookRegistration> {
-  const f = opts.fetchImpl ?? fetch
+  const f = opts.fetchImpl ?? vendorFetch
   const { clientId, clientSecret } = vendorClient("polar")
   const h = { Authorization: `Basic ${btoa(`${clientId}:${clientSecret}`)}`, Accept: "application/json", "Content-Type": "application/json" }
   const url = webhookUrl("polar")

@@ -49,7 +49,7 @@ export async function load(index: string) {
     ;(Deno as any).serve = serve
   }
 
-  return async (body: unknown, world: World | null, headers: Record<string, string> = {}): Promise<Answer> => {
+  return async (body: unknown, world: World | null, headers: Record<string, string> = {}, path = "x"): Promise<Answer> => {
     const paid: Answer["paid"] = [], own: string[] = [], logged: string[] = []
     const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json" } })
     const w = world ?? member({ user: null })
@@ -76,10 +76,13 @@ export async function load(index: string) {
     globalThis.fetch = network as typeof fetch
     console.log = console.warn = console.error = (...a: unknown[]) => { logged.push(a.map((x) => (x instanceof Error ? x.stack : String(x))).join(" ")) }
     try {
-      const res = await handler!(new Request(`${OWN}/functions/v1/x`, {
+      const res = await handler!(new Request(`${OWN}/functions/v1/${path}`, {
         method: "POST", headers: { "content-type": "application/json", ...(world ? { authorization: "Bearer token" } : {}), ...headers }, body: typeof body === "string" ? body : JSON.stringify(body),
       }))
-      return { status: res.status, body: await res.json(), paid, own, logged: logged.join("\n") }
+      const text = await res.text()
+      let answer: unknown = text
+      try { answer = JSON.parse(text) } catch { /* plain text */ }
+      return { status: res.status, body: answer, paid, own, logged: logged.join("\n") }
     } finally {
       globalThis.fetch = real.fetch
       Object.assign(console, { log: real.log, warn: real.warn, error: real.error })

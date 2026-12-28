@@ -1,14 +1,18 @@
 // wearable-vendor-webhook — PUBLIC (verify_jwt off; the vendor authenticates by signature / token in the
 // adapter). Path: /wearable-vendor-webhook/<vendor>. GET = verification handshake where a vendor uses one;
-// POST = events. The body is read ONCE as bytes; every accepted body is stored verbatim once; each event
+// POST = events. The body is read ONCE as bytes, up to the vendor's limit (413 above it); a body about a member we
+// know is stored verbatim once, one about nobody is not; each event
 // gets a receipt (vendor event id, else body hash) so a redelivery is ACKed and skipped; rows a vendor
 // pushes are persisted, everything else becomes a queued pull. Answers fast, never calls the vendor here.
+// An UNVERIFIED event (Withings signs nothing; see withings.ts) can only do one thing: queue a short pull.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
-import { type AccountRow, addDays, audit, cancelJobs, deleteVendorRecord, enqueue, localDay, markAccount, persistRows, receiptKey, recordReceipt, serviceClient, sha256Hex, storeRaw, upsertConnection } from "../_shared/wearables/core.ts"
+import { type AccountRow, WEBHOOK_BODY_BYTES, addDays, audit, cancelJobs, deleteVendorRecord, enqueue, isLive, localDay, markAccount, persistRows, readCapped, receiptKey, recordReceipt, serviceClient, sha256Hex, storeRaw, upsertConnection } from "../_shared/wearables/core.ts"
 import { adapter } from "../_shared/wearables/registry.ts"
 import { errorSummary, log, timer } from "../_shared/wearables/log.ts"
 
 const FN = "wearable-vendor-webhook"
+/** How far back an unverified event may ask, in days: the weekly reconcile's window. Whatever is older was pulled already or comes with that. */
+const UNVERIFIED_DAYS = 14
 
 Deno.serve(async (req) => {
   const t = timer()
@@ -16,14 +20,23 @@ Deno.serve(async (req) => {
   const vendorKey = url.pathname.split("/").filter(Boolean).pop()
   const a = adapter(vendorKey)
   if (!a) return new Response("unknown vendor", { status: 404 })
-  const bytes = req.method === "POST" ? new Uint8Array(await req.arrayBuffer()) : new Uint8Array()
-  const rawBody = bytes.length ? new TextDecoder().decode(bytes) : ""
 
   if (req.method === "GET" || req.method === "HEAD") {
-    const r = a.challengeResponse?.(url, rawBody)
+    const r = a.challengeResponse?.(url, "")
     return r ?? new Response("ok", { status: 200 })
   }
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 })
+  try { a.admit?.(url) }
+  catch (e) {
+    log("warn", "webhook.rejected", { fn: FN, vendor: a.key, ...errorSummary(e) })
+    return new Response("invalid token", { status: 401 })
+  }
+  const bytes = await readCapped(req, a.maxBodyBytes ?? WEBHOOK_BODY_BYTES)
+  if (!bytes) {
+    log("warn", "webhook.too_large", { fn: FN, vendor: a.key })
+    return new Response("too large", { status: 413 })
+  }
+  const rawBody = bytes.length ? new TextDecoder().decode(bytes) : ""
 
   let events
   try {
@@ -45,9 +58,20 @@ Deno.serve(async (req) => {
     const key = receiptKey(ev, bodyHash, i)
     const { data: account } = await db.from("wearable_vendor_accounts").select("*").eq("vendor", a.key).eq("vendor_user_id", ev.vendorUserId).maybeSingle()
     const acc = account as AccountRow | null
-    if (rawId === null) rawId = await storeRaw(db, acc?.patient_id ?? null, a.key, "vendor_webhook", parsed, { vendorUserId: ev.vendorUserId, payloadHash: bodyHash, vendorEventId: ev.eventId ?? null })
-    if (!(await recordReceipt(db, a.key, key, bodyHash, ev.eventId ?? null, rawId))) { duplicates++; continue }
     if (!acc) { unknown++; log("info", "webhook.no_account", { fn: FN, vendor: a.key, kind: ev.kind }); continue }
+    if (ev.unverified) {
+      // Not stored, no receipt (a forged one would swallow the real event), nothing revoked or removed. An account whose notifications come to the
+      // address with our token has no business at the open one.
+      const ignored = !isLive(acc) || !!acc.meta?.notify_key
+      log("info", "webhook.unverified", { fn: FN, vendor: a.key, account: acc.id, kind: ev.kind, ignored })
+      if (ignored) continue
+      const today = localDay(new Date()), oldest = addDays(today, -UNVERIFIED_DAYS)
+      const asked = ev.windowStart ?? addDays(today, -3), start = asked < oldest ? oldest : asked > today ? today : asked
+      await enqueue(db, { patientId: acc.patient_id, vendor: a.key, vendorUserId: ev.vendorUserId, kind: ev.kind, syncKind: "notification", windowStart: start, windowEnd: today, priority: 3, accountId: acc.id, dedupeKey: `notification:${acc.id}:${start}:${today}` })
+      continue
+    }
+    if (rawId === null) rawId = await storeRaw(db, acc.patient_id, a.key, "vendor_webhook", parsed, { vendorUserId: ev.vendorUserId, payloadHash: bodyHash, vendorEventId: ev.eventId ?? null })
+    if (!(await recordReceipt(db, a.key, key, bodyHash, ev.eventId ?? null, rawId))) { duplicates++; continue }
     accepted++
     await markAccount(db, acc.id, { last_webhook_at: new Date().toISOString() })
     if (ev.revoked) {

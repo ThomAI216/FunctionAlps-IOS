@@ -88,7 +88,15 @@ async function deliver(db: ReturnType<typeof admin>, id: string): Promise<Record
     "apns-expiration": String(Math.floor(Date.now() / 1000) + 24 * 3600),
   }
   if (data.collapse) headers["apns-collapse-id"] = String(data.collapse).slice(0, 64)
-  const resp = await fetch(`${host}/3/device/${token}`, { method: "POST", headers, body: JSON.stringify(payload) })
+  let resp: Response
+  try {
+    resp = await fetch(`${host}/3/device/${token}`, { method: "POST", headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(10_000) })
+  } catch (e) {
+    // The row stays undelivered and the next sweep sends it. The name only: the message holds the address, and that holds the phone's token.
+    const reason = e instanceof Error ? e.name : "network"
+    console.error("[push-send]", id, reason)
+    return { id, failed: 0, reason }
+  }
   if (resp.ok) {
     await db.from("patient_notifications").update({ delivered_at: new Date().toISOString() }).eq("id", id)
     return { id, delivered: true }
@@ -115,7 +123,12 @@ Deno.serve(async (req) => {
       const since = new Date(Date.now() - 24 * 3600_000).toISOString()
       const { data: rows } = await db.from("patient_notifications").select("id").is("delivered_at", null).is("dismissed_at", null).eq("trigger_type", "event_driven").gte("created_at", since).order("created_at").limit(50)
       const out = []
-      for (const r of rows ?? []) out.push(await deliver(db, r.id))
+      for (const r of rows ?? []) {
+        const sent = await deliver(db, r.id)
+        out.push(sent)
+        // Apple does not answer: the next sweep goes on, rather than ten seconds for each of fifty rows.
+        if (sent.failed === 0) break
+      }
       return json({ swept: out.length, results: out })
     }
     return json({ error: "notification_id or sweep required" }, 400)

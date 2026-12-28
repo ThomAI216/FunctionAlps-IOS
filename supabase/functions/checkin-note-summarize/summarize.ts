@@ -67,6 +67,7 @@ export async function summarizeNote(note: string): Promise<Summary> {
   if (!API_KEY) throw new Error("INFOMANIAK_AI_API_KEY not configured")
   const resp = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
+    signal: AbortSignal.timeout(25_000),
     headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: TEXT_MODEL,

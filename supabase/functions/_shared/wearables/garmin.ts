@@ -38,6 +38,7 @@
 import {
   type AccountContext, type DailyRow, type EpochRow, type RowBatch, type TokenSet, type VendorAdapter, type WebhookEvent,
   T, RateLimitedError, UnauthorizedError, VendorHttpError, compact, daily, dailyDate, dailyMap, epoch, getJSON, localDay, mean, num, timingSafeEqual, tokenPost, unixOf, vendorClient, addDays,
+  vendorFetch,
 } from "./core.ts"
 import { log } from "./log.ts"
 
@@ -231,7 +232,7 @@ export const garmin: VendorAdapter = {
 
   async revoke(tokens) {
     // Garmin: MUST be called when the partner app offers its own disconnect. 204 expected; a 401 means it is already gone.
-    const r = await fetch(`${GARMIN_API}/user/registration`, { method: "DELETE", headers: { Authorization: `Bearer ${tokens.accessToken}` } })
+    const r = await vendorFetch(`${GARMIN_API}/user/registration`, { method: "DELETE", headers: { Authorization: `Bearer ${tokens.accessToken}` } })
     if (!r.ok && r.status !== 401 && r.status !== 404) throw new VendorHttpError(r.status, "garmin delete registration")
   },
 
@@ -244,7 +245,7 @@ export const garmin: VendorAdapter = {
     const backfill: Record<string, number> = {}
     for (const type of PULL_TYPES) {
       try {
-        const r = await fetch(`${GARMIN_API}/backfill/${type}?summaryStartTimeInSeconds=${startS}&summaryEndTimeInSeconds=${endS}`, { headers: h })
+        const r = await vendorFetch(`${GARMIN_API}/backfill/${type}?summaryStartTimeInSeconds=${startS}&summaryEndTimeInSeconds=${endS}`, { headers: h })
         backfill[type] = r.status
         await r.body?.cancel()
       } catch { backfill[type] = 0 }
@@ -253,6 +254,9 @@ export const garmin: VendorAdapter = {
     return { meta: { permissions, backfill_status: backfill, backfill_days: BACKFILL_DAYS } }
   },
 
+  // PUSH bodies carry the summaries of many members inline; the token is checked before a byte of them is read.
+  maxBodyBytes: 20 * 1024 * 1024,
+  admit: assertWebhookToken,
   parseWebhook(_req, rawBody, url): WebhookEvent[] {
     assertWebhookToken(url)
     if (!rawBody) return []
