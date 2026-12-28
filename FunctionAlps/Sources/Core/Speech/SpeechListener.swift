@@ -63,7 +63,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
     private var last = ""
     private var stopped = false
     /// The last instants of sound: a new round starts with them, so that a word begun at the change is not lost.
-    private var recent: [CMSampleBuffer] = []
+    private var recent: [AVAudioPCMBuffer] = []
     private static let overlap = 0.6
 
     private init(_ recognizer: SFSpeechRecognizer) {
@@ -94,7 +94,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
 
     func listen() async throws -> AsyncThrowingStream<Heard, any Error> {
         let (stream, words) = AsyncThrowingStream.makeStream(of: Heard.self, throwing: (any Error).self)
-        let microphone = MicSource(onSound: { [weak self] sample in self?.append(sample) }, onCut: { [weak self] in Task { await self?.stop() } })
+        let microphone = MicSource(onSound: { [weak self] sound in self?.append(sound) }, onCut: { [weak self] in Task { await self?.stop() } })
         lock.withLock { self.microphone = microphone; self.words = words }
         begin()
         do { try await microphone.start() } catch {
@@ -118,16 +118,16 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         }
     }
 
-    private func append(_ sample: CMSampleBuffer) {
+    private func append(_ sound: AVAudioPCMBuffer) {
         // The microphone's queue only: one piece after the other.
-        let piece = converter?.convert(sample)
+        guard let piece = converter?.convert(sound) else { return }
         lock.withLock { () -> SFSpeechAudioBufferRecognitionRequest? in
-            if let piece { keeper.add(piece) }
-            recent.append(sample)
-            let now = CMSampleBufferGetPresentationTimeStamp(sample).seconds
-            recent.removeAll { now - CMSampleBufferGetPresentationTimeStamp($0).seconds > Self.overlap }
+            keeper.add(piece)
+            recent.append(piece)
+            var kept: Double = recent.map(MicSource.seconds).reduce(0, +)
+            while kept > Self.overlap, recent.count > 1 { kept -= MicSource.seconds(recent.removeFirst()) }
             return request
-        }?.appendAudioSampleBuffer(sample)
+        }?.append(piece)
     }
 
     /// A round lasts a minute or so at most: each turn begins a new one. What the old one still says was handed over already.
@@ -189,7 +189,7 @@ final class RecognizerListener: SpeechListener, @unchecked Sendable {
         request.addsPunctuation = true
         request.taskHint = .dictation
         let round = lock.withLock {
-            if withRecent { for sample in recent { request.appendAudioSampleBuffer(sample) } }
+            if withRecent { for piece in recent { request.append(piece) } }
             self.request = request
             self.round += 1
             began = Date()

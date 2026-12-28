@@ -86274,22 +86274,6 @@
         }
       }
     },
-    "orbi.erase": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erase"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effacer"
-          }
-        }
-      }
-    },
     "orbi.fridge.title": {
       "localizations": {
         "en": {
@@ -87086,22 +87070,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oui, le noter"
-          }
-        }
-      }
-    },
-    "orbi.tapDone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap when you're done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez quand vous avez fini"
           }
         }
       }
@@ -94142,6 +94110,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’arc de votre journée"
+          }
+        }
+      }
+    },
+    "orbi.voice.opening": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One moment…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un instant…"
+          }
+        }
+      }
+    },
+    "orbi.voice.goOn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking. You can go on."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je réfléchis. Vous pouvez continuer."
+          }
+        }
+      }
+    },
+    "orbi.voice.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the microphone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer le micro"
+          }
+        }
+      }
+    },
+    "orbi.voice.cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel, and send nothing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler, sans rien envoyer"
+          }
+        }
+      }
+    },
+    "orbi.voice.stop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop listening and send"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l'écoute et envoyer"
+          }
+        }
+      }
+    },
+    "orbi.voice.stopAnswer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the answer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter la réponse"
+          }
+        }
+      }
+    },
+    "orbi.voice.stopSends": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop sends what you said"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop envoie ce que vous avez dit"
+          }
+        }
+      }
+    },
+    "orbi.voice.stopCloses": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop closes the microphone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop ferme le micro"
+          }
+        }
+      }
+    },
+    "orbi.voice.nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I didn't hear anything."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je n'ai rien entendu."
           }
         }
       }

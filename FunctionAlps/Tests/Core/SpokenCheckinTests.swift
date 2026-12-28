@@ -222,9 +222,9 @@ struct LiveSpeechTests {
 struct LiveConversationTests {
     @MainActor private final class Diary { var turns: [String] = [], silences = 0, ends: [LiveSpeech.End] = [], final: String? }
 
-    private func make(_ listener: FakeListener, silence: Duration = .seconds(60)) -> (LiveSpeech, Diary) {
+    private func make(_ listener: FakeListener, silence: Duration = .seconds(60), meter: VoiceMeter = VoiceMeter()) -> (LiveSpeech, Diary) {
         // A rest of 3 s is 150 ms here.
-        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, silence: silence, turns: true, pace: 0.05, askMicrophone: { true }, findListener: { _ in listener })
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, silence: silence, turns: true, pace: 0.05, meter: meter, askMicrophone: { true }, findListener: { _ in listener })
         let diary = Diary()
         speech.onTurn = { words, _ in diary.turns.append(words) }
         speech.onSilence = { diary.silences += 1 }
@@ -343,5 +343,105 @@ struct LiveConversationTests {
         await second.stop()
         await wait { !seen.ends.isEmpty }
         #expect(seen.ends == [.cut] && seen.turns.isEmpty && !other.listening)
+    }
+
+    @Test("Words from the next table begin no turn; with a voice near the phone they do")
+    func room() async {
+        let listener = FakeListener(), meter = VoiceMeter()
+        for _ in 0..<100 { meter.hear(decibels: -40, seconds: 0.1) }
+        let (speech, diary) = make(listener, meter: meter)
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("two beers please"))
+        try? await Task.sleep(for: .milliseconds(200))
+        listener.say(.tentative("two beers please and the bill"))
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(speech.text.all.isEmpty && diary.turns.isEmpty && speech.live)
+        for _ in 0..<4 { meter.hear(decibels: -15, seconds: 0.1) }
+        listener.say(.turn)
+        listener.say(.tentative("I slept well"))
+        for _ in 0..<10 { meter.hear(decibels: -40, seconds: 0.1) }
+        await wait { !diary.turns.isEmpty }
+        #expect(diary.turns == ["I slept well"])
+    }
+
+    @Test("What the room says after them does not keep the turn open")
+    func roomAfter() async {
+        let listener = FakeListener(), meter = VoiceMeter()
+        for _ in 0..<40 { meter.hear(decibels: -40, seconds: 0.1) }
+        for _ in 0..<4 { meter.hear(decibels: -15, seconds: 0.1) }
+        let (speech, diary) = make(listener, meter: meter)
+        speech.toggle()
+        await wait { speech.listening }
+        listener.say(.tentative("I slept well"))
+        await wait { !speech.text.all.isEmpty }
+        for _ in 0..<40 { meter.hear(decibels: -40, seconds: 0.1) }
+        // Somebody else, without an end, every 50 ms: a rest is 150.
+        let radio = Task {
+            var words = "I slept well"
+            while !Task.isCancelled {
+                words += " la"
+                listener.say(.tentative(words))
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+        await wait { !diary.turns.isEmpty }
+        radio.cancel()
+        #expect(diary.turns.first?.hasPrefix("I slept well") == true)
+    }
+
+    private func talk(_ listener: FakeListener) -> (OrbiTalk, Diary) {
+        let (speech, diary) = make(listener)
+        let talk = OrbiTalk(speech)
+        talk.onTurn = { words, _ in diary.turns.append(words) }
+        return (talk, diary)
+    }
+
+    @Test("The stop square sends what was said, in the middle of a sentence, and closes the microphone")
+    func stops() async {
+        let listener = FakeListener()
+        let (talk, diary) = talk(listener)
+        talk.start()
+        await wait { talk.speech.listening }
+        listener.say(.tentative("I had eggs and"))
+        await wait { !talk.speech.text.all.isEmpty }
+        talk.stop()
+        #expect(!talk.speech.listening && talk.speech.transcribing && !talk.dropping)
+        await wait { !diary.turns.isEmpty && !talk.speech.busy }
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(diary.turns == ["I had eggs and"] && listener.closed && !talk.listens && !talk.speech.busy && !talk.missed)
+    }
+
+    @Test("Stopped with nothing said: one quiet line and no empty turn; after a turn, not even that")
+    func stopsEmpty() async {
+        let listener = FakeListener()
+        let (talk, diary) = talk(listener)
+        talk.start()
+        await wait { talk.speech.listening }
+        talk.stop()
+        await wait { talk.missed }
+        #expect(talk.missed && diary.turns.isEmpty && !talk.speech.busy)
+        talk.tap()
+        #expect(!talk.missed)
+        await wait { talk.speech.listening }
+        listener.say(.tentative("I slept well"))
+        await wait { !diary.turns.isEmpty }
+        talk.stop()
+        await wait { !talk.speech.busy }
+        #expect(diary.turns == ["I slept well"] && !talk.missed && !talk.listens)
+    }
+
+    @Test("Thrown away, nothing is sent, and nothing is being written down meanwhile")
+    func cancels() async {
+        let listener = FakeListener()
+        let (talk, diary) = talk(listener)
+        talk.start()
+        await wait { talk.speech.listening }
+        listener.say(.tentative("no, not that"))
+        await wait { !talk.speech.text.all.isEmpty }
+        talk.drop()
+        #expect(talk.dropping && talk.speech.text.all.isEmpty)
+        await wait { !talk.speech.busy }
+        #expect(diary.turns.isEmpty && !talk.dropping && !talk.missed && listener.closed)
     }
 }
