@@ -2,6 +2,7 @@
 import assert from "node:assert/strict"
 import { AI_ON, fakeDb, withEnv, type World, world } from "../../food-day/tests/fixtures.ts"
 import { readActs, readSay, runOrbi, validInput } from "../orbi.ts"
+import { smallLook } from "./fixtures.ts"
 
 const menu = { sliders: [{ path: "feeling.energy", label: "Energy", words: ["Very low", "Low", "Okay", "Good", "High"] }], modules: [{ path: "sleep.wakes", title: "Woke up", single: true, options: [{ key: "once", label: "Once" }, { key: "often", label: "Often" }] }] }
 const body = (more: Record<string, unknown> = {}) => ({
@@ -15,6 +16,8 @@ const acts = (raw: unknown) => readActs(raw, validInput(body())!)
 async function run(input: Record<string, unknown>, answer: unknown, who: { claude: boolean; counted?: boolean; open?: boolean } = { claude: true, counted: false }, more: Partial<World> = {}) {
   const { db, log } = fakeDb(world(more)), sent: string[] = [], hosts: string[] = []
   const send = ((url: string, init: RequestInit) => {
+    const look = smallLook(String(init.body))
+    if (look) return Promise.resolve(look)
     sent.push(String(init.body))
     hosts.push(new URL(url).hostname)
     if (url.includes("infomaniak")) return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(answer) } }] }), { status: 200, headers: { "content-type": "application/json" } }))

@@ -53,3 +53,12 @@ jobs:
         run: |
           [ -n "$ANTHROPIC_API_KEY" ] || { echo "The secret ORBI_TEST_ANTHROPIC_KEY is empty or missing."; exit 1; }
           deno run --allow-env --allow-read --allow-net=api.anthropic.com orbi/tests/break-live.ts --go
+      # The second look on its own; it stops itself before 2 dollars.
+      - name: Second look
+        if: always()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ORBI_TEST_ANTHROPIC_KEY }}
+          MAX_USD: "2"
+        run: |
+          [ -n "$ANTHROPIC_API_KEY" ] || exit 1
+          deno run --allow-env --allow-read --allow-net=api.anthropic.com orbi/tests/break-judge.ts --go

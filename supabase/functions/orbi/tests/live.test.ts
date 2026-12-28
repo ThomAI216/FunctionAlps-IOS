@@ -60,7 +60,7 @@ Deno.test("live: its own limits, silence when something fails, and words that ne
 })
 
 Deno.test("the end: the cards stand, one short line, one question on its card, and only now something may be offered", async () => {
-  const text = "J'ai mal dormi, puis un café et ma marche"
+  const text = "J'ai mal dormi, puis un café et ma marche, et un appel de ma sœur"
   const cards: Card[] = [{ ref: "c1", act: { type: "checkin", about: "sleep", day: "today", sliders: [{ path: "sleep.refreshed", index: 0 }], pills: [] } }, { ref: "c2", act: { type: "drink", id: "espresso", ml: 40 } }, { ref: "c3", act: { type: "workout", kind: "walk", minutes: 15 } }]
   const end = (answer: unknown, more = {}, words = text) => run({ ...five, mode: "end", text: words, cards_so_far: cards, ...more }, [answer], { memory: true }, memory)
   const { body: b, sent, log } = await end({ say: "Courage pour ce matin. Je peux aussi vous proposer une sieste.", acts: [{ type: "workout", ref: "c3", minutes: 20 }, { type: "note", words: "appel de ma sœur" }, { type: "tips", ids: ["breathe"] }], gone: ["c2"] })

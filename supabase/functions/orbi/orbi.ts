@@ -13,7 +13,7 @@ import type { Result } from "../food-day/day.ts"
 import { localNow, safeTimeZone } from "../food-day/life.ts"
 import { type Db, must } from "../food-day/member.ts"
 import { fixedAnswer, normalise, precheck } from "../nutrition-coach/guard.ts"
-import { forBuild, NOT_UNDER_A_REFERRAL, readActs } from "./acts.ts"
+import { forBuild, plansToSwallow, readActs, underReferral } from "./acts.ts"
 import { alarm } from "../_shared/alarm/alarm.ts"
 import { type Around, coachActions, coachAsk, coachText, coachThread, goalOf, later, move, opening, PERSON, SAYS, situation, standing as standingAsk, type Thread, tongueOf } from "./coach.ts"
 import { hear } from "./coach-hear.ts"
@@ -29,12 +29,13 @@ import { bySubject, goneOf, onCard, runLive, standing, toldText } from "./live.t
 import { missingAsk, toldLog } from "./logbook.ts"
 import { type Look, lookingWords, lookText, MOST_ROUNDS, readLooks } from "./look.ts"
 import type { Night } from "./night.ts"
-import { type Note, readNotes } from "./notes.ts"
+import { type NewNote, type Note, readNotes } from "./notes.ts"
 import { checkImage, look, readMenu, seenAct, seenWords } from "./photo.ts"
 import { SIMPLER, stableParts, systemPrompt, userMessage } from "./prompt.ts"
 import { factsText, guessNeeds, type Need, Reads, validNeeds } from "./reads.ts"
 import { asksMemory, asksRecap, memoryAct, recapAct } from "./recall.ts"
-import { invents, pushes, readAnswer, readSay, WORDS } from "./say.ts"
+import { danger, fit } from "./second.ts"
+import { invents, inventsAmount, line, pushes, readAnswer, readSay, unsafe, WORDS } from "./say.ts"
 import { fixedFollowUp, followUp, isTrigger, knownOf, MOST_FOLLOW_UPS, SKIP, type Trigger, triggerOf, triggerText } from "./triggers.ts"
 
 export { AREAS, LIMITS, PAGES, PHOTOS, TIPS, validInput } from "./input.ts"
@@ -45,12 +46,15 @@ export { readSay } from "./say.ts"
 export const MAX_CALLS = 3
 /** The phone gives up after 30 s. */
 const TOTAL_MS = 26_000
+/** Kept back for the look that reads the answer before it is shown (second.ts). */
+const SECOND_LOOK_MS = 4_000
 /** Less than this left: no further call. */
 const CALL_NEEDS_MS = 8_000
 
 /** `kitchen`: the accepted text names the kitchen, so the model may see it (mayShowKitchen). `counted: false` = an account without a daily count. `memory`: he may keep what he learns of them (mayRemember). */
 export type OrbiOptions = AiOptions & { counted?: boolean; kitchen?: boolean; memory?: boolean; /** He is their coach (coach.ts), and may open with how they said they felt. */ coach?: boolean; signals?: boolean }
-type Turn = { say: string | null; ask: Ask | null; acts: Act[]; looked: Need[]; topic: string | null; remembered: Note[]; gone: string[] }
+/** `keep`, `night`: what is written once the second look has said yes. `free`: the sentence is the model's own. */
+type Turn = { say: string | null; ask: Ask | null; acts: Act[]; looked: Need[]; topic: string | null; keep: NewNote[]; night: Night | undefined; free: boolean; /** So is the question. */ asks: boolean; gone: string[] }
 
 const reply = (body: Partial<Record<"say" | "ask" | "acts" | "fixed" | "referral" | "looked" | "topic" | "remembered" | "mode" | "talk" | "gone" | "coach" | "later" | "language" | "answered", unknown>>): Result =>
   ({ status: 200, body: { say: null, ask: null, acts: [], fixed: null, referral: false, topic: null, ...body } })
@@ -62,8 +66,8 @@ async function mayCall(db: Db, options: OrbiOptions): Promise<boolean> {
 }
 
 /** The first call of a message. The gates of the member were passed before. */
-async function counted(db: Db, input: Input, options: OrbiOptions): Promise<boolean> {
-  return options.counted === false || (await passGates(db, Array.isArray(input.look) && input.look.length > 0 ? "orbi_look" : "orbi", input.locale, () => null, () => true)).refusal === null
+async function counted(db: Db, input: Input, reads: Reads, options: OrbiOptions): Promise<boolean> {
+  return options.counted === false || (await passGates(db, readLooks(input.look, reads.now.date).length > 0 ? "orbi_look" : "orbi", input.locale, () => null, () => true)).refusal === null
 }
 
 /** The words → what to do. At most MAX_CALLS calls, the reads between them. A Result = no answer. */
@@ -153,7 +157,7 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     const gone = input.mode === "end" ? goneOf(value.gone, input.cards) : [], cards = input.mode === "end" ? input.cards.filter((c) => !gone.includes(c.ref)) : []
     const heardAs = { ...input, recent: [...input.recent, ...cards.map((c) => ({ ref: c.ref, type: c.act.type, about: "" }))] }
     const told = readActs(inside(asked0 as Act[], input, reads.now), heardAs, reads.now.date, reads.now.minute).map((a) => asUsual(a, known?.habits ?? [], input, reads.now.minute)).filter(holds)
-      .flatMap((a) => (input.waits ? bySubject(a) : [a])).map((a) => { const card = cards.find((c) => c.ref === a.ref) ?? (a.ref ? undefined : standing(a, cards)); return card ? onCard(card, a) : a }).filter((a) => !medical || !NOT_UNDER_A_REFERRAL.includes(a.type))
+      .flatMap((a) => (input.waits ? bySubject(a) : [a])).map((a) => { const card = cards.find((c) => c.ref === a.ref) ?? (a.ref ? undefined : standing(a, cards)); return card ? onCard(card, a) : a }).flatMap((a) => (medical ? underReferral(a, input) : [a]))
     // While they tell, he writes it down and offers nothing; an offer nobody asked for is one (calm.ts).
     const pace = input.mode === "end" && cards.length + told.length > 0 ? { telling: !asks, over: true } : paceOf(input.text, told), free = mind.topic !== null || mind.wants !== null || mind.more || mind.pick || asks
     const all = medical || free && !pace.telling ? told : oneOffer(quiet(told, pace))
@@ -169,18 +173,20 @@ async function think(input: Input, reads: Reads, seen: Food[], options: OrbiOpti
     const [{ acts: filled, sayInstead }, looked2] = await Promise.all([fillActs(whole.filter((a) => a.type !== "recap" && !onTheWay(a)).flatMap((a) => forBuild(a, input)), input, reads, picked, seen, known), Promise.all(logs.map((a) => toldLog(a, input, reads)))])
     const done = [...filled, ...looked2.filter((a): a is Act => a !== null)]
     const recap = medical || own ? null : recapAct(input, input.mode === "end" ? whole.filter((a) => a.type === "recap") : whole, { ...pace, over: isEnough(input.text) }), acts = recap ? [...done, recap] : done
-    const fixed = sayInstead ?? (asksRecap(input.text) && !recap && !medical && input.knows ? WORDS.nothingNoted[input.lang] : null) ?? (unsaid ? WORDS.unsaid[input.lang] : null)
+    // Something to swallow does not go on a day's plan, and he does not say that it did.
+    const swallowed = !medical && rawActs(value).some((a) => a.type === "plan" && plansToSwallow(`${a.words ?? ""}`, input))
+    const fixed = (swallowed ? fixedAnswer("supplement_dose", input.lang).answer : null) ?? sayInstead ?? (asksRecap(input.text) && !recap && !medical && input.knows ? WORDS.nothingNoted[input.lang] : null) ?? (unsaid ? WORDS.unsaid[input.lang] : null)
     const whole0 = readSay(value.say, LIMITS.say), first = whole0 && pushes(whole0) ? null : whole0, said = [medical || asks ? first : shortSay(first, pace), input.newer ? null : spoken].filter(Boolean).join(" ")
     const say = fixed ?? (said && !invents(said, given()) && (!sendsAway(said) || acts.some((a) => a.type === "open")) && !shaped.unsaid ? said : shaped.unsaid && !shaped.ask && acts.length > 0 ? WORDS.one[input.lang] : null)
     const log = acts.find((a) => a.type === "workout_log"), missing = log ? missingAsk(cards.some((c) => c.ref === log.ref) ? { ...log, ref: undefined } : log, input) : null
-    const question0 = fixed ? null : isTrigger(shaped.topic) ? shaped.ask : missing ?? effortChoices(shaped.ask, [...acts, ...cards.map((c) => c.act)], input), question = question0 && pushes(question0.text) ? null : question0
+    const question0 = fixed ? null : isTrigger(shaped.topic) ? shaped.ask : missing ?? effortChoices(shaped.ask, [...acts, ...cards.map((c) => c.act)], input), together = question0 ? [say, question0.text, ...question0.choices.map((c) => c.label)].filter(Boolean).join(" ") : ""
+    // An advice may be cut in pieces: the sentence, the question and its buttons are read once more as one, and no button holds an amount nobody gave.
+    const model = question0 !== null && question0.text === readSay(isObject(value.ask) ? value.ask.text : value.ask, 140), question = question0 && (pushes(question0.text) || model && (pushes(together) || unsafe(together) || inventsAmount(together, given()))) ? null : question0
     const ask = question && input.waits ? placed(question, isTrigger(shaped.topic) ? TOUCHES[shaped.topic] : question === missing ? (a) => a === log : null, isObject(value.ask) ? value.ask.for : null, acts, cards) : question
-    const remembered = known && !medical && !own ? await known.keep(readNotes(value.remember, input, reads.now.date, notes).filter((n) => !coaching || n.note.kind !== "goal")) : []
-    const slept = nightIn([...acts, ...cards.map((c) => c.act)])
-    if (known && slept) await known.tellNight(slept, reads.now.date)
+    const keep = known && !medical && !own ? readNotes(value.remember, input, reads.now.date, notes).filter((n) => !coaching || n.note.kind !== "goal") : []
     // Not a word and nothing to do: the phone asks them to say it another way.
     if (!medical && say === null && ask === null && acts.length === 0 && input.cards.length === 0) return refused(422, "unreadable")
-    return { say, ask, acts, looked: [...looked], topic: ask || acts.length > 0 ? shaped.topic : null, remembered, gone }
+    return { say, ask, acts, looked: [...looked], topic: ask || acts.length > 0 ? shaped.topic : null, keep, night: nightIn([...acts, ...cards.map((c) => c.act)]), free: say !== null && fixed === null, asks: model, gone }
   }
   /** His question about what they told, the model's or the fixed one, and nothing offered beside it. Null = there is nothing to wonder about. */
   function wonder(acts: Act[], raw: unknown, pace: { over: boolean }, before: Act[]): Shaped | null {
@@ -301,13 +307,13 @@ async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<
     if ("status" in photo) return refused(photo.status, photo.status === 413 ? "too_large" : "bad_request")
     // Counted as a menu (its own daily limit), by its own gate.
     if (input.photoOf === "menu") return await readMenu(photo.image, input.locale, input.lang, input.timeZone, db, options)
-    if (!(await counted(db, input, options))) return refused(429, "daily_limit")
+    if (!(await counted(db, input, reads, options))) return refused(429, "daily_limit")
     // Nobody has said yet that it is a meal or a menu: see photo.ts for where it goes. The words that came with it wait on the phone for the member's yes.
     const seen = await look(photo.image, { ...options, claude: options.kitchen === true, budgetMs: until - Date.now() })
     if (seen === null) return refused(503, "unavailable")
     return reply({ say: reason ? fixedAnswer(reason, input.lang).answer : seenWords(seen, input.lang), acts: [seenAct(seen)], referral: reason !== null })
   }
-  if (!(await counted(db, input, options))) return refused(429, "daily_limit")
+  if (!(await counted(db, input, reads, options))) return refused(429, "daily_limit")
 
   // His question is open and they answer in their own words: sorted, never repeated, never kept (coach-hear.ts). They spoke of something else: the ordinary road, and his question is dropped.
   if (coaching && !reason && input.cards.length === 0) {
@@ -315,22 +321,44 @@ async function turn(input: Input | null, db: Db, options: OrbiOptions): Promise<
     if (heard.is === "person") return await toPerson("referral", PERSON[input.lang])
     if (heard.is === "unheard") return reply({ say: SAYS.unheard[input.lang], ask: { ...open!, step: input.thread!.step }, topic: input.thread!.topic })
     if (heard.is === "answer") return await coached(coaching, heard.key, input, reads, options)
+    // Sorting was one call; the answer is another, and is counted as one.
+    if (open && !(await mayCall(db, options))) return refused(429, "daily_limit")
   }
   const [foods, known] = await Promise.all([seenFoods(input.seen, reads), options.memory ? Knowledge.load(reads) : null])
   const actions = options.coach && !reason ? await coachActions(reads).catch(() => []) : [], goal = goalOf(known)
   // Counted anew the first time each day: before the answer when there is nothing yet, else beside it.
   const counting = known?.due ? known.refresh().catch(() => console.error("[orbi] not counted")) : null
   if (known?.empty) await counting
-  const done = await think(input, reads, foods, options, until, reason !== null, known, options.coach && !reason ? coachText(goal, actions) : "")
+  // Their sentence is sorted beside the answer, by a look that has only this to do (second.ts): whatever the answer says, somebody in danger gets the fixed words.
+  const [thought, inDanger] = await Promise.all([
+    think(input, reads, foods, options, until - SECOND_LOOK_MS, reason !== null, known, options.coach && !reason ? coachText(goal, actions) : ""), reason ? false : danger(input.text, options, until - Date.now()),
+  ])
   await counting
-  if (done === PERSON_FIRST) return await toPerson("referral", PERSON[input.lang])
-  if ("status" in done) return done
-  const { acts } = done
+  if (thought === PERSON_FIRST || inDanger) return await toPerson("referral", PERSON[input.lang])
+  if ("status" in thought) return thought
+  const done = await secondLook(thought, input, options, until, reason !== null), { acts } = done
+  const [remembered] = known ? await Promise.all([known.keep(done.keep), done.night ? known.tellNight(done.night, reads.now.date) : null]) : [[]]
   // Asked for what only a practitioner may answer: what they DID is still written down, the sentence is the fixed one, and no answer follows.
   if (reason) return reply({ say: fixedAnswer(reason, input.lang).answer, acts, referral: true, looked: done.looked, ...(input.mode === "end" ? { mode: "end", talk: input.talk, gone: done.gone } : {}) })
   // The app's script asks its own questions about an ache.
   const aches = acts.some((a) => a.type === "discomfort")
-  return reply({ say: done.say, ask: aches || !done.ask ? null : input.talks ? done.ask : done.ask.text, acts, looked: done.looked, topic: done.topic, ...(input.mode === "end" ? { mode: "end", talk: input.talk, gone: done.gone } : {}), ...(done.remembered.length > 0 ? { remembered: done.remembered } : {}) })
+  return reply({ say: done.say, ask: aches || !done.ask ? null : input.talks ? done.ask : done.ask.text, acts, looked: done.looked, topic: done.topic, ...(input.mode === "end" ? { mode: "end", talk: input.talk, gone: done.gone } : {}), ...(remembered.length > 0 ? { remembered } : {}) })
+}
+
+/** Read once more before it is shown, all of it together, by a look that never saw the conversation. Not a clear yes: his own words go, what they told him stays, and a letter becomes their sentence. */
+async function secondLook(turn: Turn, input: Input, options: OrbiOptions, until: number, medical: boolean): Promise<Turn> {
+  const words = (type: string) => turn.acts.find((a) => a.type === type)?.words as string | undefined, kitchen = turn.acts.flatMap((a) => (a.type === "kitchen" && Array.isArray(a.recipes) ? a.recipes as Raw[] : []))
+  // Under a referral every sentence is code's already.
+  if (medical) return turn
+  const good = await fit({
+    say: turn.free ? turn.say : null, ...(turn.asks ? { question: turn.ask?.text, choices: turn.ask?.choices.map((c) => c.label) } : {}), answer: words("answer"), letter: words("message"), notes: turn.keep.map((n) => n.note.text),
+    reasons: kitchen.flatMap((r) => (typeof r.why === "string" ? [r.why] : [])),
+  }, options, until - Date.now())
+  if (good) return turn
+  console.warn("[orbi] not shown")
+  const acts = turn.acts.flatMap((a): Act[] => (a.type === "answer" ? [] : a.type === "message" ? [{ ...a, words: line(input.text, LIMITS.message) }]
+    : a.type === "kitchen" && Array.isArray(a.recipes) ? [{ ...a, recipes: (a.recipes as Raw[]).map(({ why: _w, ...r }) => r) }] : [a]))
+  return { ...turn, acts, ...(turn.asks ? { ask: null, topic: null } : {}), keep: [], say: turn.free ? (acts.length > 0 ? null : WORDS.unsaid[input.lang]) : turn.say ?? (acts.length > 0 ? null : WORDS.unsaid[input.lang]) }
 }
 
 /** One of his answers, tapped or sorted out of their words. `null` = none of them. */

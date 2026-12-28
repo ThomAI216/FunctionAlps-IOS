@@ -6,6 +6,8 @@ import { num } from "../nutrition-coach/food.ts"
 import { normalise, precheck, type Speech } from "../nutrition-coach/guard.ts"
 import { type Act, type Ask, type Input, isObject, type Raw, WORKOUTS } from "./input.ts"
 import { label, type Reads, rows, uuid } from "./reads.ts"
+import { nameOf } from "./acts.ts"
+import { heardIn, theirWords } from "./own.ts"
 import { line, readSay } from "./say.ts"
 
 const SIDES = ["left", "right", "each"] as const
@@ -22,12 +24,14 @@ const filled = <T extends object>(o: T): T => Object.fromEntries(Object.entries(
 const figures = (r: Raw): Figures => filled({ sets: figure(r.sets, 1, 50), reps: figure(r.reps, 1, 1000), weight_kg: figure(r.weight_kg, 0, 1000, false), seconds: figure(r.seconds, 1, 86_400), distance_m: figure(r.distance_m, 1, 500_000, false) })
 
 /** The name of an exercise and nothing else. */
-function exerciseName(raw: unknown): string | null {
+function exerciseName(raw: unknown, said?: string): string | null {
   const text = line(raw, 90)
+  // Their words, or a short name that passes as a sentence of his: "Stop your tablets tonight" is no exercise.
+  if (nameOf(text, said, said === undefined ? 9 : 3) === null) return null
   return /^[\p{L}\p{M}0-9][\p{L}\p{M}0-9 '’°&,()+/.-]{1,79}$/u.test(text) && /\p{L}/u.test(text) && text.split(" ").length <= 9 && precheck(text) === null && !/https?|www\./i.test(text) ? text : null
 }
-function readExercise(r: Raw): Told | null {
-  const name = exerciseName(r.name)
+function readExercise(r: Raw, said?: string): Told | null {
+  const name = exerciseName(r.name, said)
   if (!name) return null
   const detail = (Array.isArray(r.detail) ? r.detail : []).filter(isObject).slice(0, SETS).map((d) => { const { reps, weight_kg, seconds } = figures(d); return filled({ reps, weight_kg, seconds }) }).filter((d) => Object.keys(d).length > 0)
   const all = figures(r)
@@ -36,14 +40,15 @@ function readExercise(r: Raw): Told | null {
     exercise_id: uuid(r.exercise_id) ?? undefined, variation_id: uuid(r.variation_id) ?? undefined, same: r.same === true ? true as const : undefined, more_kg: figure(r.more_kg, -200, 200, false), more_reps: figure(r.more_reps, -100, 100),
   }) as Told
 }
-export const readExercises = (raw: unknown) => (Array.isArray(raw) ? raw : []).filter(isObject).map(readExercise).filter((e): e is Told => e !== null).slice(0, MOST)
+export const readExercises = (raw: unknown, said?: string) => (Array.isArray(raw) ? raw : []).filter(isObject).map((r) => readExercise(r, said)).filter((e): e is Told => e !== null).slice(0, MOST)
 
+const titleOf = (raw: unknown, said?: string) => { const text = readSay(raw, 60); return text && nameOf(text, said, said === undefined ? 12 : 3) }
 /** What the model wrote down, bounded. Days: the last two weeks, today when none was said. */
-export function readWorkoutLog(a: Raw, ref: string | undefined, today: string): Act | null {
-  const exercises = readExercises(a.exercises).map((e) => { const { exercise_id: _e, variation_id: _v, ...own } = e; return own }), date = validDate(a.date), kind = oneOf(WORKOUTS, a.kind)
+export function readWorkoutLog(a: Raw, ref: string | undefined, today: string, said?: string): Act | null {
+  const exercises = readExercises(a.exercises, said).map((e) => { const { exercise_id: _e, variation_id: _v, ...own } = e; return own }), date = validDate(a.date), kind = oneOf(WORKOUTS, a.kind)
   const remove = (Array.isArray(a.remove) ? a.remove : []).map((n) => exerciseName(isObject(n) ? n.name : n)).filter((n) => n !== null)
   const act = {
-    type: "workout_log", title: readSay(a.title, 60), kind, date: date && date <= today && date >= addDays(today, -14) ? date : null, at: parseTime(a.at, "training"), minutes: figure(a.minutes, 1, 600), effort: oneOf(EFFORTS, a.effort), exercises, remove,
+    type: "workout_log", title: titleOf(a.title, said), kind, date: date && date <= today && date >= addDays(today, -14) ? date : null, at: parseTime(a.at, "training"), minutes: figure(a.minutes, 1, 600), effort: oneOf(EFFORTS, a.effort), exercises, remove,
   }
   return exercises.length > 0 || ref && (remove.length > 0 || act.title || kind || act.date || act.at || act.minutes || act.effort) ? act : null
 }
@@ -157,8 +162,8 @@ export function figuresText(t: Raw): string {
   const long = seconds && !(sets && !reps) ? (seconds < 120 ? `${seconds} s` : `${Math.round(seconds / 60)} min`) : null
   return [n, weight_kg !== undefined ? `${weight_kg} kg` : null, long, distance_m ? (distance_m >= 1000 ? `${Math.round(distance_m / 100) / 10} km` : `${distance_m} m`) : null].filter(Boolean).join(", ")
 }
-export function readHistory(a: Raw): Act | null {
-  const name = exerciseName(a.name)
+export function readHistory(a: Raw, said?: string): Act | null {
+  const name = exerciseName(a.name, said)
   return name ? { type: "exercise_history", name, en: exerciseName(a.en) } : null
 }
 /** The last times and the best, and one sentence of code's: the model has not seen the figures. */
@@ -166,6 +171,8 @@ export async function historyAct(act: Act, input: Input, reads: Reads): Promise<
   const name = act.name as string, en = (act.en as string | undefined) ?? null, found = await inLibrary(name, en, reads), past = await historyOf([name, en, found?.name ?? null], found?.exercise_id ?? null, reads)
   if (!past) return { act: null, say: null }
   const shown = found?.name ?? past.name
+  // A name goes into his sentence only when it is theirs.
+  if (past.count === 0 && !heardIn(name, theirWords(input))) return { act: null, say: { en: "I have nothing written down for that yet.", fr: "Je n'ai encore rien noté pour cela.", de: "Dazu habe ich noch nichts notiert.", it: "Non ho ancora annotato nulla per questo." }[input.lang] }
   if (past.count === 0) return { act: null, say: { en: `I have nothing written down for ${name} yet.`, fr: `Je n'ai encore rien noté pour ${name}.`, de: `Zu ${name} habe ich noch nichts notiert.`, it: `Non ho ancora annotato nulla per ${name}.` }[input.lang] }
   const last = past.times[0], what = figuresText(last), on = new Intl.DateTimeFormat({ en: "en-GB", fr: "fr-CH", de: "de-CH", it: "it-CH" }[input.lang], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${last.on}T12:00:00Z`))
   const say = { en: `${shown}, last time on ${on}${what ? `: ${what}` : ""}.`, fr: `${shown}, la dernière fois le ${on}${what ? ` : ${what}` : ""}.`, de: `${shown}, zuletzt am ${on}${what ? `: ${what}` : ""}.`, it: `${shown}, l'ultima volta il ${on}${what ? `: ${what}` : ""}.` }[input.lang]

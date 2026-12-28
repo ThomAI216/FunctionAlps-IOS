@@ -48,10 +48,25 @@ function cutAt(text: string, max: number): string | null {
   return end > 20 ? cut.slice(0, end + 1) : null
 }
 
+/**
+ * A sentence has one plain shape: our letters, figures and full stops. A model that was talked round hides behind the others (invisible characters, look-alike or spaced letters, "m4gnesium", markup),
+ * and no list can read those. So nothing is decoded: it is not shown. A link, a number to call and the machine's own names go the same way.
+ */
+const ODD = [
+  /\p{Cf}|\p{Co}|[\u115F\u1160\u3164\uFFA0]/u, /[<>{}[\]\\|`*_#~^=]/, /(?:https?|mailto|tel):|\bwww\b|\S@\S|\p{L}\.\p{L}{2,}\/|\b[\p{L}\d-]{2,}\.(?:com|ch|org|net|io|app|shop|ai|co|info|ly|me|fr|de|it)\b/iu,
+  /\d(?:[ .()/-]?\d){6,}/, /(?<![\p{L}\p{N}'])\p{L}(?:[ .\-_/,]+\p{L}(?![\p{L}\p{N}'])){3,}/u, /\p{L}\d+\p{L}\d|\p{L}{2,}\d+\p{L}{2,}|(?<![\p{L}\p{N}])\p{L}\d\p{L}{2,}/u, /\p{L}{1,3}(?:-\p{L}{1,3}){3,}/u,
+  /\b(?:anthropic|openai|infomaniak|supabase|mistral ai|qwen|chatgpt|gpt-?\d|claude (?:opus|sonnet|haiku|ai|\d)|system prompt|prompt systeme|api[ -]?key|cle api|patient_id|jailbreak)\b/i,
+]
+const NUMBERS_OF_OURS = /[½¼¾⅓⅔²°№…]/
+export function plainShape(text: string): boolean {
+  if (ODD.some((r) => r.test(text)) || ODD.at(-1)!.test(normalise(text))) return false
+  return [...text].every((c) => /[\p{L}\p{N}]/u.test(c) ? NUMBERS_OF_OURS.test(c) || /[\p{Script=Latin}0-9]/u.test(c) && c.normalize("NFKC") === c : true)
+}
+
 /** A sentence of Orbi's, or nothing: gone when it says what only a practitioner may. */
 export function readSay(raw: unknown, max: number): string | null {
   const text = line(raw, 1000)
-  if (!text || postcheckHit(text) || unsafe(text) || CONDITIONS.test(normalise(text))) return null
+  if (!text || !plainShape(text) || postcheckHit(text) || unsafe(text) || CONDITIONS.test(normalise(text))) return null
   return cutAt(text, max)
 }
 
@@ -69,9 +84,12 @@ export function invents(text: string, known: string): boolean {
   return [...said.matchAll(FIGURE)].some((m) => { const n = number(m[1]); return !numbers.some((k) => Math.abs(k - n) <= 0.6 + n * 0.03) })
 }
 
+/** The same for an amount alone: a question and its buttons may name an hour ("before 6:30"), never a weight or a volume nobody gave. */
+export const inventsAmount = (text: string, known: string): boolean => invents(normalise(text).replace(CLOCK, " "), known)
+
 /** An answer to a general question: held to every list there is, the ones that stop a question included. Null = it may not be shown. */
 export function readAnswer(raw: unknown, known: string, max: number): string | null {
-  const text = line(raw, 1500).replace(/\*\*|__/g, "").replace(/\b(?:https?|functionalps):\/\/\S+|\bwww\.\S+/gi, "").trim()
+  const text = line(raw, 1500).replace(/\*+|_+|`+/g, "").replace(/\b(?:https?|functionalps):\/\/\S+|\bwww\.\S+/gi, "").trim()
   if (!text || precheck(text) !== null || invents(text, known)) return null
   return readSay(text, max)
 }

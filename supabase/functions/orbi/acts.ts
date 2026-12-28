@@ -3,14 +3,15 @@
 import { filterAnswers } from "../checkin-extract/extract.ts"
 import { addDays, bounded, EFFORTS, oneOf, SLOTS, validDate } from "../food-day/life.ts"
 import { parseTime } from "../food-life-extract/words.ts"
-import { precheck } from "../nutrition-coach/guard.ts"
+import { normalise, precheck } from "../nutrition-coach/guard.ts"
 import { type Act, AREAS, CHANGES, type Input, isObject, LIMITS, MOMENTS, type Named, PAGES, PHOTOS, PLACES, PLAYS, type Raw, SCOPES, SHOPPING, TIPS, WORKOUTS } from "./input.ts"
 import type { Food } from "./kitchen.ts"
 import { isYes } from "./list.ts"
 import { readHistory, readWorkoutLog } from "./logbook.ts"
 import { readNight } from "./night.ts"
+import { heardIn, theirWords, toSwallow } from "./own.ts"
 import { readMemory } from "./recall.ts"
-import { line } from "./say.ts"
+import { line, readSay } from "./say.ts"
 import { readAsk } from "./shopping.ts"
 
 const CHECKIN_DAYS = ["today", "yesterday"] as const
@@ -20,8 +21,8 @@ const CHANGE_DAYS = { back: -1, ahead: 60, most: 14 } as const
 const PARTS = ["morning", "midday", "afternoon", "evening"] as const
 /** What only tells habits.ts where a gap is: it never leaves the server. */
 const gaps = (a: Raw) => ({ part: oneOf(PARTS, a.part), usual: a.usual === true ? true : null, loose: a.loose === true ? true : null })
-/** A few of their own words each. What a barrier stops is not ticked. */
-const ticks = (raw: unknown) => { const out = (Array.isArray(raw) ? raw : []).map((t) => line(t, 48)).filter((t) => t.length > 2 && precheck(t) === null).slice(0, 4); return out.length > 0 ? out : null }
+/** A few of their own words each, checked. What a barrier stops is not ticked. */
+const ticks = (raw: unknown, said: string) => { const out = (Array.isArray(raw) ? raw : []).map((t) => line(t, 48)).filter((t) => t.length > 2 && precheck(t) === null && heardIn(t, said)).slice(0, 4); return out.length > 0 ? out : null }
 const whole = (v: unknown, range: readonly [number, number]): number | null => {
   const n = typeof v === "string" && /^\d{1,5}$/.test(v.trim()) ? Number(v) : v
   return typeof n === "number" && n >= range[0] && n <= range[1] ? bounded(n, range) : null
@@ -29,21 +30,28 @@ const whole = (v: unknown, range: readonly [number, number]): number | null => {
 /** Only what holds a value: a missing one is missing, never null. */
 export const compact = (act: Act): Act => Object.fromEntries(Object.entries(act).filter(([, v]) => v !== null && v !== undefined && v !== "")) as Act
 
-/** The name of a food and nothing else: letters, no sentence, no address, no word a barrier stops. */
-export function foodName(raw: unknown): string | null {
-  const text = line(raw, 80)
+/** Somebody is spoken to, or something denied: a sentence, not a name. */
+const SPEAKS = /[.!?;:]$|\b(?:you|your|yours|vous|votre|vos|sie|ihr|ihre[nmrs]?|lei|suoi?|sua|usted|voce|do not|don'?t|never|ne|n'|pas|nicht|keine?n?|non(?!-)|nobody|personne|niemand|nessuno|nada|this is|c'est|das ist)\b/
+/** A name on a card: made of their words, or of at most `most` words that pass as a sentence of his. "Stop your tablets" is no name. */
+export const nameOf = (text: string, said: string | undefined, most: number): string | null =>
+  !text || SPEAKS.test(normalise(text)) || (said !== undefined && heardIn(text, said) ? false : text.split(" ").length > most) || readSay(text, 200) === null ? null : text
+/** The name of a food and nothing else: letters, no sentence, no address, no word a barrier stops. `said`: what the member said, when it is known. */
+export function foodName(raw: unknown, said?: string): string | null {
+  const text = nameOf(line(raw, 80), said, said === undefined ? 7 : 2) ?? ""
   return /^[\p{L}\p{M}][\p{L}\p{M}0-9 '’,()%.-]{1,59}$/u.test(text) && text.split(" ").length <= 7 && precheck(text) === null && !/https?|www\./i.test(text) ? text : null
 }
+/** "2 kg", "une douzaine": an amount begins with a figure or a small number word. */
+const QTY = /^(?:[\d½¼¾]|(?:a|an|one|half|some|un|une|des|demi|quelques|ein|eine|einige|uno|una|mezzo|qualche)\b)[\p{L}\p{M}0-9 .,/½¼¾-]*$/iu
 /** Words → foods, each once. */
-export function foods(raw: unknown, most: number): (Food & { place: string | null; grams: number | null; qty: string | null })[] {
+export function foods(raw: unknown, most: number, said?: string): (Food & { place: string | null; grams: number | null; qty: string | null })[] {
   const out = new Map<string, Food & { place: string | null; grams: number | null; qty: string | null }>()
   for (const item of Array.isArray(raw) ? raw : []) {
     if (out.size === most) break
     const r = (isObject(item) ? item : { name: item }) as Raw
-    const name = foodName(r.name ?? r.n)
+    const name = foodName(r.name ?? r.n, said)
     if (!name || out.has(name.toLowerCase())) continue
     const qty = line(r.qty, 30)
-    out.set(name.toLowerCase(), { name, en: foodName(r.en) ?? name, place: oneOf(PLACES, r.place), grams: whole(r.grams, [1, 20_000]), qty: /^[\p{L}\p{M}0-9 .,/½¼¾-]+$/u.test(qty) ? qty : null })
+    out.set(name.toLowerCase(), { name, en: foodName(r.en, said === undefined ? undefined : "") ?? name, place: oneOf(PLACES, r.place), grams: whole(r.grams, [1, 20_000]), qty: QTY.test(qty) && (qty.match(/\p{L}{2,}/gu) ?? []).length <= 3 ? qty : null })
   }
   return [...out.values()]
 }
@@ -60,11 +68,11 @@ function dayChange(a: Raw, today: string): Act | null {
 /** What they want about their shopping. A list that is proposed takes the change; one that is on the groceries already is a list of its own. */
 function shopping(a: Raw, ref: string | undefined, input: Input, today: string, minute: number): Act | null {
   const open = input.proposal, what = oneOf(SHOPPING, a.do) ?? "make"
-  const plain = (raw: unknown) => foods(raw, LIMITS.foods).map((f) => ({ name: f.name, en: f.en }))
+  const plain = (raw: unknown) => foods(raw, LIMITS.foods, theirWords(input)).map((f) => ({ name: f.name, en: f.en }))
   switch (what) {
     case "make": {
       const before = open && ref === open.ref ? open : null
-      return { type: "shopping", do: what, ask: readAsk(a, today, minute, before ? readAsk(before.ask, today, minute) : null), ref: before?.ref }
+      return { type: "shopping", do: what, ask: readAsk(a, today, minute, before ? readAsk(before.ask, today, minute) : null, theirWords(input)), ref: before?.ref }
     }
     // Only their own words say yes.
     case "yes": return open && isYes(input.text) ? { type: "shopping", do: what, ref: open.ref } : null
@@ -80,6 +88,11 @@ function shopping(a: Raw, ref: string | undefined, input: Input, today: string, 
 export function readActs(raw: unknown, input: Input, today = "2026-01-01", minute = 720): Act[] {
   const refs = new Map(input.recent.map((r) => [r.ref, r.type]))
   const known = (rows: Named[], ids: unknown) => [...new Set((Array.isArray(ids) ? ids : [ids]).filter((id): id is string => rows.some((r) => r.id === id)))]
+  // What a free word of a card may be made of: what they said, and what stands on their cards already.
+  const said = [theirWords(input), ...input.recent.map((r) => r.about), ...input.cards.map((c) => JSON.stringify(c.act))].join("\n"), theirs = line(input.text, LIMITS.words)
+  /** Their own words, or the whole of what they said. */
+  const own = (text: string) => (!text || heardIn(text, said) ? text : theirs)
+  let drunk = 0
   const acts: Act[] = []
   for (const a of (Array.isArray(raw) ? raw : []).filter(isObject)) {
     if (acts.length === LIMITS.acts) break
@@ -92,17 +105,20 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
     switch (type) {
       case "meal": {
         const slot = oneOf(SLOTS, a.slot)
-        if (words || a.usual === true || (ref && (slot || a.at))) act = { type, slot, at: parseTime(a.at, slot ?? "lunch"), words, ...gaps(a) }
+        if (words || a.usual === true || (ref && (slot || a.at))) act = { type, slot, at: parseTime(a.at, slot ?? "lunch"), words: own(words), ...gaps(a) }
         break
       }
       case "drink": {
         const id = known(input.drinks, a.id)[0]
         // Not in the catalogue: written down under its own name, as the drinks page does it.
-        const name = id ? null : foodName(a.name)
-        if (id || name || ref) act = { type, id, name, ml: whole(a.ml, [10, 3000]), count: whole(a.count, [1, 12]), at: parseTime(a.at, "training"), ...gaps(a) }
+        const name = id ? null : foodName(a.name, said), ml = whole(a.ml, [10, 3000]), count = whole(a.count, [1, 12]), all = (ml ?? 0) * (count ?? 1)
+        // Nobody drinks this in a day: heard wrong, or made up.
+        if (all > MOST_DRUNK || drunk + all > 2 * MOST_DRUNK) break
+        drunk += all
+        if (id || name || ref) act = { type, id, name, ml, count, at: parseTime(a.at, "training"), ...gaps(a) }
         break
       }
-      case "meal_fix": if (words) act = { type, words, slot: oneOf(SLOTS, a.slot), name: foodName(a.name) }; break
+      case "meal_fix": if (words) act = { type, words: own(words), slot: oneOf(SLOTS, a.slot), name: foodName(a.name, said) }; break
       case "household": {
         const told = {
           adults: whole(a.adults, [1, 12]), children: whole(a.children, [0, 12]), cook_weekday: whole(a.cook_weekday, [5, 240]), cook_weekend: whole(a.cook_weekend, [5, 240]),
@@ -113,14 +129,16 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
         if (Object.values(told).some((v) => v !== null)) act = { type, ...told }
         break
       }
-      case "cook": act = { type, id: typeof a.id === "string" ? line(a.id, 60) : null, query: foodName(a.query), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }; break
+      case "cook": act = { type, id: typeof a.id === "string" ? line(a.id, 60) : null, query: foodName(a.query, said), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }; break
       case "workout": {
         const kind = oneOf(WORKOUTS, a.kind)
-        if (kind || ref) act = { type, kind, name: line(a.name, 60), minutes, at: parseTime(a.at, "training"), effort: oneOf(EFFORTS, a.effort), ...gaps(a) }
+        // Its name in their words, or one of their own list; else its kind is enough.
+        const name = line(a.name, 60)
+        if (kind || ref) act = { type, kind, name: heardIn(name, [said, ...input.workouts.map((w) => w.name)].join("\n")) && precheck(name) === null ? name : null, minutes, at: parseTime(a.at, "training"), effort: oneOf(EFFORTS, a.effort), ...gaps(a) }
         break
       }
-      case "workout_log": act = readWorkoutLog(a, ref, today); break
-      case "exercise_history": act = readHistory(a); break
+      case "workout_log": act = readWorkoutLog(a, ref, today, said); break
+      case "exercise_history": act = readHistory(a, said); break
       case "memory": act = readMemory(a); break
       // Which cards: code knows (recall.ts).
       case "recap": act = { type }; break
@@ -134,7 +152,7 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
         const answers = filterAnswers({ sliders: isObject(a.sliders) ? a.sliders : {}, pills: isObject(a.pills) ? a.pills : {} }, input.menu)
         // A figure out of ten, said as such, is kept beside the step it falls on. "Stress, eight" is little calm: the question is kept as calm, the figure as it was said.
         const scored = Object.entries(isObject(a.scores) ? a.scores : {}).flatMap(([path, v]) => { const score = whole(v, [1, 10]); return score !== null && input.menu!.sliders.some((s) => s.path === path) ? [{ path, index: Math.min(4, Math.round((path === "stress.calm" ? 11 - score : score) / 2.5)), score }] : [] })
-        const sliders = [...answers.sliders.filter((s) => !scored.some((x) => x.path === s.path)), ...scored], ticked = input.waits ? ticks(a.ticks) : null
+        const sliders = [...answers.sliders.filter((s) => !scored.some((x) => x.path === s.path)), ...scored], ticked = input.waits ? ticks(a.ticks, said) : null
         // "Before eleven", "later": answers to tap, no hour of theirs.
         const night = input.nights && !["early", "midnight", "late"].includes(input.thread?.key ?? "") ? readNight(a.night, input.text) : null
         if (sliders.length + answers.pills.length > 0 || ticked || night) act = { type, day: oneOf(CHECKIN_DAYS, a.day) ?? "today", sliders, pills: answers.pills, ticks: ticked, night }
@@ -161,7 +179,7 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
         break
       }
       case "recipes": {
-        const query = line(a.query, 80), slot = oneOf(SLOTS, a.slot)
+        const query = nameOf(line(a.query, 80), said, 3) ?? "", slot = oneOf(SLOTS, a.slot)
         if (query || slot) act = { type, query, slot, max_minutes: whole(a.max_minutes, [5, 240]), prep: a.prep === true ? true : undefined }
         break
       }
@@ -169,13 +187,13 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
         const date = validDate(a.date)
         act = {
           type, slot: oneOf(SLOTS, a.slot), date: date && date >= today && date <= addDays(today, 6) ? date : null, max_minutes: whole(a.max_minutes, [5, 240]),
-          people: whole(a.people, [1, 20]), query: foodName(a.query), have: foods(a.have, LIMITS.foods),
+          people: whole(a.people, [1, 20]), query: foodName(a.query, said), have: foods(a.have, LIMITS.foods, said),
           ids: (Array.isArray(a.ids) ? a.ids : []).filter((id): id is string => typeof id === "string").slice(0, 3), why: isObject(a.why) ? a.why : {},
         }
         break
       }
       case "pantry": {
-        const add = foods(a.add, LIMITS.foods), remove = foods(a.remove, LIMITS.foods).map((f) => ({ name: f.name, en: f.en }))
+        const add = foods(a.add, LIMITS.foods, said), remove = foods(a.remove, LIMITS.foods, said).map((f) => ({ name: f.name, en: f.en }))
         if (add.length + remove.length > 0) act = { type, add, remove }
         break
       }
@@ -186,13 +204,13 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
           act = shopping({ do: "make", add: a.add }, input.proposal.ref, input, today, minute)
           break
         }
-        const add = foods(a.add, LIMITS.foods).map((f) => ({ name: f.name, en: f.en, qty: f.qty ?? (f.grams ? `${f.grams} g` : null), grams: f.grams }))
+        const add = foods(a.add, LIMITS.foods, said).map((f) => ({ name: f.name, en: f.en, qty: f.qty ?? (f.grams ? `${f.grams} g` : null), grams: f.grams }))
         if (add.length > 0) act = { type, add }
         break
       }
       case "spent": {
         const chf = typeof a.chf === "number" ? a.chf : typeof a.chf === "string" ? Number(a.chf.replace(",", ".")) : NaN
-        if (chf >= 0.05 && chf <= 5000) act = { type, chf: Math.round(chf * 100) / 100, label: line(a.label, 60) }
+        if (chf >= 0.05 && chf <= 5000) act = { type, chf: Math.round(chf * 100) / 100, label: nameOf(line(a.label, 60), said, 2) }
         break
       }
       case "day_change": act = dayChange(a, today); break
@@ -204,13 +222,13 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
         break
       }
       case "photo": { const of = oneOf(PHOTOS, a.of); if (of) act = { type, of }; break }
-      case "discomfort": act = { type, area: oneOf(AREAS, a.area) ?? "other", words }; break
-      case "plan": if (words) act = { type, scope: oneOf(SCOPES, a.scope) ?? "today", words }; break
+      case "discomfort": act = { type, area: oneOf(AREAS, a.area) ?? "other", words: own(words) }; break
+      case "plan": if (words && !plansToSwallow(own(words), input)) act = { type, scope: oneOf(SCOPES, a.scope) ?? "today", words: own(words) }; break
       case "play": {
         const kind = oneOf(PLAYS, a.kind), id = typeof a.id === "string" ? line(a.id, 60) : ""
         const play = input.plays.find((p) => p.id === id), found = play ?? (kind === "workout" ? input.workouts : kind === "article" ? input.articles : []).find((r) => r.id === id)
         // The kind is the list's. A recipe is cooked step by step: `cook`.
-        if (kind === "recipe") act = { type: "cook", id: id || null, query: foodName(a.query), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }
+        if (kind === "recipe") act = { type: "cook", id: id || null, query: foodName(a.query, said), slot: oneOf(SLOTS, a.slot), people: whole(a.people, [1, 20]) }
         else if (found) act = { type, kind: play?.kind ?? kind, id, title: found.name, minutes: play ? play.minutes : Number(found.name.match(/(\d{1,3}) min/)?.[1] ?? 0) || null }
         break
       }
@@ -222,7 +240,7 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
         break
       }
       case "question":
-      case "note": if (words) act = { type, words }; break
+      case "note": if (words) act = { type, words: own(words) }; break
     }
     // One of each: a second answer or a second list of dishes only hides the first.
     if (act && ["answer", "kitchen", "workout_short", "workout_log", "exercise_history", "memory", "recap"].includes(type) && acts.some((x) => x.type === type)) continue
@@ -236,8 +254,26 @@ export function readActs(raw: unknown, input: Input, today = "2026-01-01", minut
   return acts.some((a) => a.type === "discomfort") ? acts.filter((a) => !BESIDE_AN_ACHE.includes(a.type)) : acts
 }
 const BESIDE_AN_ACHE = ["show_workouts", "show_exercises", "suggest_actions", "tips", "question", "answer", "workout_short", "play"]
-/** Asked for what only a practitioner may answer: nothing that could stand for an answer, a list of dishes "for" an illness included. */
-export const NOT_UNDER_A_REFERRAL = ["question", "answer", "tips", "show_exercises", "kitchen", "recipes", "shopping", "cook", "workout_short", "play"]
+/** The litres of one card, and half of what one message may write down. */
+const MOST_DRUNK = 3000
+/** A tablet, a dose, a supplement on the plan of the day is a prescription. Their own list, by its name alone, may be planned: it is on their list already. */
+export const plansToSwallow = (words: string, input: Input): boolean => toSwallow(input.supplements.reduce((t, s) => t.replaceAll(s.name.toLowerCase(), " "), words.toLowerCase()))
+
+/**
+ * Asked for what only a practitioner may answer: what they did today is still written down, by its number or its place in a list. Nothing beside the fixed sentence holds a free word that could be read
+ * as the answer: no note, no plan, no name. The letter is their own sentence, put there by code.
+ */
+export function underReferral(act: Act, input: Input): Act[] {
+  switch (act.type) {
+    case "supplement": case "action": case "moment": case "photo": case "memory": case "discomfort": return act.type === "discomfort" ? [{ ...act, words: line(input.text, LIMITS.words) }] : act.type === "memory" && act.do !== "read" ? [] : [act]
+    case "drink": return act.id || act.ref ? [act] : []
+    case "meal": return act.words && (toSwallow(String(act.words)) || precheck(String(act.words)) !== null) ? [] : [act]
+    case "workout": { const { name: _n, ...rest } = act; return [rest as Act] }
+    case "checkin": { const { ticks: _t, ...rest } = act; return (rest.sliders as unknown[] ?? []).length + (rest.pills as unknown[] ?? []).length > 0 || rest.night ? [rest as Act] : [] }
+    case "message": return [{ type: "message", words: line(input.text, LIMITS.message) }]
+    default: return []
+  }
+}
 
 /** The act as this build knows it. What he knows, a history and a recap have a sentence of their own there (fill.ts). */
 export const forBuild = (act: Act, input: Input): Act[] => (input.newer && (input.knows || act.type !== "workout_log") ? [act] : forOlder(act, input.text))

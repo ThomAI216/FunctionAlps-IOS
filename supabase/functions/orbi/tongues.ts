@@ -15,7 +15,8 @@ const TELL: Record<Speech, Set<string>> = {
 
 /** Null = too little to tell. A sentence in two languages is of the one with most of the small words. */
 export function languageOf(text: string): Speech | null {
-  const said = normalise(text).split(/[^a-zß]+/).filter(Boolean)
+  // A letter on its own is a word only as people write them ("j'ai", "I", "y"): "m g", "a, b, c" are none.
+  const said = (normalise(text).match(/[a-zß]+'?/g) ?? []).filter((w) => w.length > 1 || ["i", "a", "y", "e", "o"].includes(w)).map((w) => w.replace("'", ""))
   const score = (l: Speech) => said.filter((w) => TELL[l].has(w)).length
   const ranked = SPEECH.map((l) => ({ l, n: score(l) })).sort((a, b) => b.n - a.n)
   if (ranked[0].n === 0 || ranked[0].n === ranked[1].n) return null

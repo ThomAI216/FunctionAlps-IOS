@@ -53,12 +53,12 @@ export function readNotes(raw: unknown, input: Input, today: string, kept: Note[
     if (out.length === MOST_AT_ONCE) break
     const kind = KINDS.find((k) => k === r.kind), text = noteText(r.text)
     if (!kind || !text) continue
-    // Their own words: at least half of what carries meaning was in the sentence. An invented detail has no place to come from.
+    // Their own words: at most one of those that carry meaning was not in the sentence, and never more than half. An invented detail has no place to come from.
     const words = stems(text), heard = words.filter((x) => said.has(x)).length
-    if (words.length === 0 || heard === 0 || heard * 2 < words.length) continue
+    if (words.length === 0 || heard === 0 || heard * 2 < words.length || words.length - heard > 1) continue
     if (kept.some((n) => normalise(n.text) === normalise(text))) continue
     const scope = SCOPES.find((s) => s === r.scope) ?? (kind === "event" || kind === "travel" ? "month" : "general")
-    const old = typeof r.replaces === "number" ? kept[r.replaces - 1]?.id ?? null : null
+    const before = typeof r.replaces === "number" ? kept[r.replaces - 1] : undefined, old = before?.kind === kind ? before.id : null
     out.push({ scope, note: { id: newId(), kind, text, on: today }, replaces: old })
   }
   return out

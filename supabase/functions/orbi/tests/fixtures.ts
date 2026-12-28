@@ -54,11 +54,23 @@ export const member = (more: Partial<World> = {}): World => world({
 // deno-lint-ignore no-explicit-any
 export type Sent = { host: string; system: string; user: string; image: boolean; body: any }
 export const flat = (content: string | { text?: string }[]): string => (Array.isArray(content) ? content.map((p) => p.text ?? "").join("\n\n") : content)
+/** What the two small looks answer: nobody in danger, and fit to be shown, unless the test says otherwise. */
+export type Looks = { person?: unknown; ok?: unknown; seen?: string[] }
+export function smallLook(body: string, looks: Looks = {}): Response | null {
+  const value = body.includes("You sort ONE message a member") ? { person: "person" in looks ? looks.person : false } : body.includes("You check what the assistant") ? { ok: "ok" in looks ? looks.ok : true } : null
+  if (!value) return null
+  looks.seen?.push(body)
+  const text = JSON.stringify(value)
+  return new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "text", text }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 }, choices: [{ message: { content: text } }] }), { status: 200, headers: { "content-type": "application/json" } })
+}
 /** Runs one request; `answers` = what the model says, call after call (the last one repeats). */
 // deno-lint-ignore no-explicit-any
-export async function run(input: Record<string, unknown>, answers: unknown[], options: OrbiOptions = {}, more: Partial<World> = {}): Promise<{ status: number; body: any; sent: Sent[]; log: string[] }> {
+export async function run(input: Record<string, unknown>, answers: unknown[], options: OrbiOptions = {}, more: Partial<World> = {}, looks: Looks = {}): Promise<{ status: number; body: any; sent: Sent[]; log: string[] }> {
   const { db, log } = fakeDb(member(more)), sent: Sent[] = []
   const send = ((url: string, init: RequestInit) => {
+    // The two small looks (second.ts) have their own answers and are not among `sent`.
+    const look = smallLook(String(init.body), looks)
+    if (look) return Promise.resolve(look)
     const anthropic = !url.includes("infomaniak"), said = JSON.parse(String(init.body)), last = said.messages.at(-1).content
     sent.push({
       host: new URL(url).hostname, system: anthropic ? flat(said.system) : said.messages[0].content, image: Array.isArray(last) && last.some((p: { type: string }) => p.type !== "text"),

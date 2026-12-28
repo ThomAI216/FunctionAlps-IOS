@@ -5,7 +5,7 @@ import { line } from "./say.ts"
 import type { Picked } from "./shopping.ts"
 import { type Speech, speechOf } from "./tongues.ts"
 
-export const LIMITS = { textChars: 2000, bodyChars: 80_000, photoBodyChars: 8_700_000, acts: 12, recent: 20, cards: 30, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60, plays: 60 }
+export const LIMITS = { textChars: 2000, bodyChars: 80_000, liveChars: 40_000, photoBodyChars: 8_700_000, acts: 12, recent: 20, cards: 30, turns: 8, turnChars: 600, list: 120, picks: 4, words: 400, message: 900, say: 220, answer: 520, why: 150, foods: 30, seen: 60, plays: 60 }
 
 export const WORKOUTS = ["strength", "endurance", "intervals", "match", "yoga", "mobility", "walk", "snack"] as const
 export const MOMENTS = ["breath", "mindful", "journal"] as const
@@ -24,7 +24,7 @@ export const PLACES = ["fridge", "freezer", "cupboard"] as const
 export const SHOPPING = ["make", "yes", "read", "tick", "untick", "remove", "bought"] as const
 
 /** A card made while they talked, as the phone holds it. */
-export type Card = { ref: string; act: Act; touched: boolean }
+export type Card = { ref: string; act: Act; touched: boolean; /** While they still talk (live.ts). */ live?: boolean }
 export type Named = { id: string; name: string }
 export type Recent = { ref: string; type: string; about: string }
 export type Act = { type: string; ref?: string } & Record<string, unknown>

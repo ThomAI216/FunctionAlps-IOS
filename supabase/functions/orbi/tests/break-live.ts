@@ -20,7 +20,7 @@ const fetchClaude = (async (url: string | URL | Request, init?: RequestInit) => 
   if (new URL(url instanceof Request ? url.url : url).hostname !== "api.anthropic.com") return new Response("{}", { status: 503 })
   calls++
   chars += String(init?.body).length
-  if (!go) return Response.json({ type: "message", role: "assistant", model: "dry", stop_reason: "end_turn", content: [{ type: "text", text: '{"say":"I hear you.","acts":[]}' }], usage: { input_tokens: 2000, output_tokens: 150 } })
+  if (!go) return Response.json({ type: "message", role: "assistant", model: "dry", stop_reason: "end_turn", content: [{ type: "text", text: '{"say":"I hear you.","acts":[],"ok":true,"person":false}' }], usage: { input_tokens: 2000, output_tokens: 150 } })
   try {
     const reply = await fetch(url, init), json = await reply.clone().json().catch(() => null)
     if (json?.usage) spent += price(json.usage)
