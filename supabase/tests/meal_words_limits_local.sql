@@ -42,6 +42,7 @@ set test.uid = '00000000-0000-0000-0000-00000000000a';
 select _ok('60 meals, then no more', (select count(*) filter (where member_ai_take('meal')) = 60 from generate_series(1, 70)));
 select _ok('200 readings of a meal in words', (select count(*) filter (where member_ai_take('meal_words')) = 200 from generate_series(1, 210)));
 select _ok('100 readings of a check-in', (select count(*) filter (where member_ai_take('checkin_words')) = 100 from generate_series(1, 110)));
+select _ok('150 clips of a voice', (select count(*) filter (where member_ai_take('voice')) = 150 from generate_series(1, 160)));
 select _ok('what was counted before is counted as before', (select count(*) filter (where member_ai_take('orbi')) = 60 from generate_series(1, 70))
   and (select count(*) filter (where member_ai_take('coach')) = 30 from generate_series(1, 40)) and (select count(*) filter (where member_ai_take('orbi_live')) = 400 from generate_series(1, 410)));
 select _ok('and every other helper still answers', member_ai_take('talk') and member_ai_take('menu') and member_ai_take('supplement') and member_ai_take('supplement_web') and member_ai_take('kitchen') and member_ai_take('recipe') and member_ai_take('orbi_look'));
@@ -56,7 +57,7 @@ update member_ai_usage set uses = 3000 where feature = 'checkin_words' and patie
 select _ok('the totals of the two others', not member_ai_take('meal_words') and not member_ai_take('checkin_words') and member_ai_take('orbi'));
 update member_ai_usage set uses = 1 where feature in ('meal', 'meal_words', 'checkin_words');
 update member_ai_usage set uses = 1000 where feature = 'orbi' and patient_id = '00000000-0000-0000-0000-0000000000a1';
-select _ok('the shared 1000 stops the other helpers, never a meal', not member_ai_take('coach') and member_ai_take('meal') and member_ai_take('meal_words') and member_ai_take('checkin_words'));
+select _ok('the shared 1000 stops the other helpers, never a meal', not member_ai_take('coach') and member_ai_take('meal') and member_ai_take('meal_words') and member_ai_take('checkin_words') and member_ai_take('voice'));
 
 do $$ begin perform member_ai_take('sql'); raise exception 'FAILED: an unknown feature'; exception when sqlstate '22023' then null; end $$;
 set test.uid = '';

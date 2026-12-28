@@ -1,12 +1,12 @@
-// The day's count of the three doors that had none (analyze-meal, preprocess-meal, checkin-extract): asked once per request, after every other
+// The day's count of the four doors that had none (analyze-meal, preprocess-meal, checkin-extract, transcribe-audio): asked once per request, after every other
 // check and right before the paid call. The numbers stand in the SQL function member_ai_take, not here.
 //
-// BEFORE supabase/migrations/20261228100000_meal_words_limits.sql is applied, member_ai_take does not know these three features and refuses their
+// BEFORE supabase/migrations/20261228100000_meal_words_limits.sql is applied, member_ai_take does not know these four features and refuses their
 // NAME (SQLSTATE 22023): that is "not counted yet", the request goes on, and only the login and the size limits protect the key. Once it is
 // applied nothing here changes: false stops the request (429), and any other failure stops it too (503, the caller's door).
 import type { Result } from "../food-day/day.ts"
 
-export type Counted = "meal" | "meal_words" | "checkin_words"
+export type Counted = "meal" | "meal_words" | "checkin_words" | "voice"
 type Rpc = { rpc(name: string, args: { p_feature: Counted }): PromiseLike<{ data: unknown; error: { code?: string } | null }> }
 
 /** Null = go on. `db` must be the member's own session: the count is theirs. */

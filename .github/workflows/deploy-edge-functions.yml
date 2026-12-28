@@ -35,13 +35,13 @@ env:
   # re-opens an endpoint. The `verify` step reads the live values first and fails on any disagreement.
   # preprocess-meal and the three retired report functions (410 stubs) keep the FALSE they had in
   # FunctionAlps-APP, so the verify step below passes when they are first deployed from here.
-  NO_JWT: 'wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-reconcile push-send checkin-note-summarize legal-page analyze-meal retry-meal-analysis preprocess-meal generate-report generate-periodic-report generate-daily-report'
+  NO_JWT: 'wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-reconcile push-send checkin-note-summarize legal-page analyze-meal retry-meal-analysis preprocess-meal transcribe-audio generate-report generate-periodic-report generate-daily-report'
   WEARABLES: 'wearable-oauth-start wearable-oauth-callback wearable-vendor-webhook wearable-vendor-sync wearable-vendor-disconnect wearable-reconcile'
   MEALS: 'analyze-meal retry-meal-analysis'
   # food-day/ also holds what the others import (life.ts, member.ts, ai.ts, http.ts).
   FOOD_LIFE: 'food-day food-life-extract menu-scan kitchen-photo supplement-identify supplement-research'
   # Who else goes through the door of food-day/ (http.ts, member.ts; checkin-extract also ai.ts), and counts with _shared/ai-count.ts.
-  MEMBER_DOOR: 'analyze-meal preprocess-meal checkin-extract'
+  MEMBER_DOOR: 'analyze-meal preprocess-meal checkin-extract transcribe-audio'
   # Reads labels and units with supplement-identify/, and writes its email with _shared/email.ts. verify_jwt stays on.
   SUPPLEMENT_RESEARCH: 'supplement-research'
   # delete-account (GDPR erasure, moved here from FunctionAlps-APP on 2026-11-13) is deliberately NOT in NO_JWT:
