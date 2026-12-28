@@ -96,14 +96,15 @@ private struct OpeningTouches: ViewModifier {
     }
 }
 
-/// Home's picture and colours without anything on them: under the sign-in page, and under the orb on its way from there.
+/// Home's picture and colours without anything on them: under the sign-in page, and under the orb on its way from there. There is no bar,
+/// so the ground does not deepen at its foot: words stand down to there.
 struct MountainGround: View {
     let page: LivingPage
 
     var body: some View {
         GeometryReader { geo in
             Color.clear
-                .livingGround(page, mountain: true)
+                .livingGround(page, mountain: true, bar: false)
                 .overlay(alignment: .top) {
                     if case .home(let hour) = page, geo.size.width > 0 {
                         LivingMountainView(hour: hour, mountain: .at(hour, morning: hour < Double(HomeLayout.middayHour)), width: geo.size.width)

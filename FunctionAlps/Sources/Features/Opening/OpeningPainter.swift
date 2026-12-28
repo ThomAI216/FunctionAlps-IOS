@@ -85,6 +85,10 @@ enum OpeningPainter {
         let share: Double = still ? 1 - (picture.landed.map { picture.script.uncover.part($0) } ?? 0) : 1
         let marks = OpeningDots.marks(since: still ? 1 : picture.since, clock: still ? 0 : picture.clock, gather: picture.script.gather, centre: picture.centre,
                                       landing: still ? nil : picture.landing, size: size)
+        self.marks(marks, share: share, in: &context)
+    }
+
+    static func marks(_ marks: [OpeningMark], share: Double, in context: inout GraphicsContext) {
         for mark in marks {
             guard mark.soft else {
                 dot(mark.x, mark.y, mark.radius, mark.tone, mark.alpha * share, in: &context)

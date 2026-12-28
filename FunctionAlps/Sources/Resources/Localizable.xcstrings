@@ -94081,6 +94081,38 @@
           }
         }
       }
+    },
+    "login.withEmail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with email"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer par e-mail"
+          }
+        }
+      }
+    },
+    "login.otherWays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other ways to sign in"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres façons de se connecter"
+          }
+        }
+      }
     }
   }
 }

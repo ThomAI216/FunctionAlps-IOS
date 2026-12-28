@@ -86,6 +86,7 @@ final class OpeningStage {
     }
 
     private func begin(_ style: OpeningScript.Style) {
+        if style == .crossing, origin == nil { origin = SignInLook.usualOrb }
         page = HomeClock.page()
         landed = nil
         begun = Date()

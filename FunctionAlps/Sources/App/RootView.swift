@@ -17,7 +17,7 @@ struct RootView: View {
             case .launching:
                 LaunchView().preferredColorScheme(.dark)
             case .signedOut:
-                LoginView().lightOnly()
+                LoginView()
             case .signedIn(let userId):
                 // Access window → consents (18+ first) → onboarding → the tabs. Keyed by user so a
                 // sign-out/sign-in never reuses another member's gate state.
@@ -51,9 +51,4 @@ struct RootView: View {
             await dependencies.auth.restore()
         }
     }
-}
-
-extension View {
-    /// Pages drawn in dark ink on cream keep that look on a phone set to dark: there their glass turned grey under dark words (28 December 2026).
-    func lightOnly() -> some View { environment(\.colorScheme, .light).preferredColorScheme(.light) }
 }
