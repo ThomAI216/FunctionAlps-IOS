@@ -182,6 +182,41 @@ struct OrbiGlobeTests {
 }
 
 /// What the conversation does → what the globe shows.
+@Suite("A small globe")
+struct SmallGlobeTests {
+    private let points = OrbiGlobePoints.small
+
+    @Test("Every state is drawn with the same few points, inside its canvas", arguments: OrbiGlobeMode.allCases)
+    func sound(mode: OrbiGlobeMode) {
+        #expect(points.lattice.count < OrbiGlobePoints.full.lattice.count / 3)
+        for t in [0.0, 7.3, 500] {
+            let dots = OrbiGlobeMath.frame(mode, at: t, age: 1, moves: 2.35, level: 0, points: points).dots
+            #expect(dots.count == points.lattice.count)
+            #expect(dots.allSatisfy { ($0.x * $0.x + $0.y * $0.y).squareRoot() + $0.r <= FAOrbMath.box / 2 * OrbiGlobePainter.room })
+        }
+    }
+
+    @Test("Each quarter turn lands on the lattice again, and the whole weave has its points")
+    func turns() {
+        for plan in points.plans {
+            let moved = plan.indices.filter { plan[$0] >= 0 }
+            #expect(!moved.isEmpty)
+            #expect(Set(moved.map { plan[$0] }) == Set(moved))
+        }
+        let (lanes, segments, _) = FAOrbMath.lanes(points.detail)
+        #expect(Set(points.ribbonOf.compactMap { $0 }).count == lanes * segments)
+    }
+
+    @Test("A day of the trial: scattered until it is done, the cube today, the weave when done")
+    func day() {
+        #expect(OrbiGlobeMode.trialDay(9, current: 4, whole: false) == .scattered)
+        #expect(OrbiGlobeMode.trialDay(4, current: 4, whole: false) == .solving)
+        #expect(OrbiGlobeMode.trialDay(4, current: 4, whole: true) == .wave)
+        #expect(OrbiGlobeMode.trialDay(2, current: 4, whole: true) == .wave)
+        #expect(OrbiGlobeMode.trialDay(3, current: 4, whole: false) == .scattered)
+    }
+}
+
 @Suite("Orbi's mood")
 struct OrbiMoodTests {
     /// The mode `seconds` into a mood that began on `shown`.

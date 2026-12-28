@@ -28,6 +28,8 @@ struct OrbiGlobeThread: Equatable, Sendable {
 
 /// The points of Orbi's globe and what is known of them before anything moves: the website's hero orb (`public/landing/index.html`,
 /// `makeOrb`), with fewer points for a phone. Everything is worked out once, on first use.
+///
+/// The statics are the full globe; `OrbiGlobePoints` carries a globe's points to the maths, so a small one can have fewer.
 enum OrbiGlobeModel {
     typealias Point = SIMD3<Double>
 
@@ -38,7 +40,7 @@ enum OrbiGlobeModel {
     static let clusterOf: [Int?] = lattice.map(nearestCluster)
     static let threads: [OrbiGlobeThread] = makeThreads()
     /// The dot of the wave each point becomes; nil = it goes out, the wave has fewer.
-    static let ribbonOf: [Int?] = makeRibbon()
+    static let ribbonOf: [Int?] = makeRibbon(.medium, on: lattice)
     /// The cube's twelve moves: where each point of the turning slice lands, as a point of the lattice; -1 = it stays.
     static let plans: [[Int]] = (0..<12).map { makePlan(FineOrbMath.turn($0)) }
 
@@ -72,7 +74,7 @@ enum OrbiGlobeModel {
         }
     }
 
-    private static func nearestCluster(_ p: Point) -> Int? {
+    static func nearestCluster(_ p: Point) -> Int? {
         guard p.z > -0.15 else { return nil }
         let band: Double = p.y > 0.27 ? 1 : (p.y < -0.27 ? -1 : 0)
         var best: Int?
@@ -108,18 +110,18 @@ enum OrbiGlobeModel {
 
     /// `FineOrbMath.plan` pairs each point with a free place greedily, which leaves the last few to cross the whole globe; those
     /// exchange places until every point lands beside where the quarter turn takes it.
-    static func makePlan(_ turn: FineOrbTurn) -> [Int] {
+    static func makePlan(_ turn: FineOrbTurn, on lattice: [Point] = OrbiGlobeModel.lattice) -> [Int] {
         let slice: [Int] = lattice.indices.filter { turn.contains(lattice[$0]) }
         let turned: [Point] = slice.map { turn.rotate(lattice[$0], by: turn.direction * Double.pi / 2) }
-        var landing: [Int] = greedy(turned, onto: slice)
+        var landing: [Int] = greedy(turned, onto: slice, lattice)
         var rounds = 0
-        while rounds < 12, exchange(&landing, turned) { rounds += 1 }
+        while rounds < 12, exchange(&landing, turned, lattice) { rounds += 1 }
         var plan = [Int](repeating: -1, count: lattice.count)
         for (k, i) in slice.enumerated() { plan[i] = landing[k] }
         return plan
     }
 
-    private static func greedy(_ turned: [Point], onto slice: [Int]) -> [Int] {
+    private static func greedy(_ turned: [Point], onto slice: [Int], _ lattice: [Point]) -> [Int] {
         var free = [Bool](repeating: true, count: slice.count)
         var landing: [Int] = []
         landing.reserveCapacity(slice.count)
@@ -137,7 +139,7 @@ enum OrbiGlobeModel {
     }
 
     /// One round; false when nobody gained by it.
-    private static func exchange(_ landing: inout [Int], _ turned: [Point]) -> Bool {
+    private static func exchange(_ landing: inout [Int], _ turned: [Point], _ lattice: [Point]) -> Bool {
         var gained = false
         for a in turned.indices where gap(turned[a], lattice[landing[a]]) > 0.02 {
             for b in turned.indices where b != a {
@@ -154,8 +156,8 @@ enum OrbiGlobeModel {
 
     // MARK: Wave
 
-    private static func makeRibbon() -> [Int?] {
-        let (laneCount, segments, _) = FAOrbMath.lanes(.medium)
+    static func makeRibbon(_ detail: FAOrbMath.Detail, on lattice: [Point]) -> [Int?] {
+        let (laneCount, segments, _) = FAOrbMath.lanes(detail)
         var result = [Int?](repeating: nil, count: lattice.count)
         for lane in 0..<laneCount {
             for segment in 0..<segments {
@@ -171,4 +173,29 @@ enum OrbiGlobeModel {
         }
         return result
     }
+}
+
+/// The points one globe is made of.
+struct OrbiGlobePoints: Sendable {
+    let lattice: [SIMD3<Double>]
+    let seeds: [FineOrbSeed]
+    let clusterOf: [Int?]
+    let ribbonOf: [Int?]
+    let plans: [[Int]]
+    /// The wave these points become.
+    let detail: FAOrbMath.Detail
+    /// How much larger each dot is than on the full globe.
+    let weight: Double
+
+    /// Orbi's own.
+    static let full = OrbiGlobePoints(lattice: OrbiGlobeModel.lattice, seeds: OrbiGlobeModel.seeds, clusterOf: OrbiGlobeModel.clusterOf,
+                                      ribbonOf: OrbiGlobeModel.ribbonOf, plans: OrbiGlobeModel.plans, detail: .medium, weight: 1)
+
+    /// For a globe the size of a button: a fifth of the points, each larger. It has no threads.
+    static let small: OrbiGlobePoints = {
+        let lattice = FineOrbMath.makeLattice(rings: 11, perRing: 20)
+        return OrbiGlobePoints(lattice: lattice, seeds: FineOrbMath.makeSeeds(count: lattice.count), clusterOf: lattice.map(OrbiGlobeModel.nearestCluster),
+                               ribbonOf: OrbiGlobeModel.makeRibbon(.small, on: lattice),
+                               plans: (0..<12).map { OrbiGlobeModel.makePlan(FineOrbMath.turn($0), on: lattice) }, detail: .small, weight: 2.4)
+    }()
 }
