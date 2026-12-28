@@ -30,6 +30,7 @@ trial 1 l04-password -FAShowcase sign-in -FAPage login -FAHour 20
 trial 1 l05-sign-up -FAShowcase sign-in -FAPage signup -FAHour 12.5
 L=fr trial 1 l06-sign-in-fr -FAShowcase sign-in -FAHour 16
 trial 1 p01-tab-change -FAShowcase tab-change -FAHour 8
+trial 1 p02-to-library -FAShowcase tab-change -FAPage library -FAHour 21
 # The other pages of the trial, when they change: TRIAL_ALL=1.
 if [ -n "${TRIAL_ALL:-}" ]; then
 trial 4 c05-way -FAShowcase track -FAPage path
