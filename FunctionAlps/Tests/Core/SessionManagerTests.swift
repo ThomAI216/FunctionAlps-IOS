@@ -77,6 +77,42 @@ struct SessionManagerTests {
         #expect(remaining == nil)
     }
 
+    /// An outage or a flood of the server signs nobody out (2026-12-28).
+    @Test(arguments: [500, 502, 503, 429])
+    func aServerInTroubleKeepsTheSession(status: Int) async throws {
+        let now = Date()
+        let stored = Fixtures.session(expiresAt: now.addingTimeInterval(10))
+        let store = InMemorySessionStore(session: stored)
+        let transport = MockTransport()
+        transport.enqueue(status: status, json: #"{"message":"trouble"}"#)
+        let manager = make(store: store, transport: transport, now: now)
+
+        await #expect(throws: AppError.server(status: status)) {
+            _ = try await manager.validAccessToken()
+        }
+        #expect(try store.load() == stored)
+    }
+
+    /// The server's address does not answer at all, or something else answers in its place.
+    @Test func anUnreachableServerKeepsTheSession() async throws {
+        let now = Date()
+        let stored = Fixtures.session(expiresAt: now.addingTimeInterval(10))
+        for unreadable in [false, true] {
+            let store = InMemorySessionStore(session: stored)
+            let transport = MockTransport()
+            if unreadable {
+                transport.enqueue(status: 200, json: "<html>Sign in to the hotel's network</html>")
+            } else {
+                transport.enqueue { _ in throw AppError.network(detail: "cannot find host") }
+            }
+            let manager = make(store: store, transport: transport, now: now)
+            await #expect(throws: AppError.self) {
+                _ = try await manager.validAccessToken()
+            }
+            #expect(try store.load() == stored)
+        }
+    }
+
     @Test func offlineRefreshKeepsSession() async throws {
         let now = Date()
         let stored = Fixtures.session(expiresAt: now.addingTimeInterval(10))
