@@ -10,6 +10,7 @@ import SwiftUI
 struct MemberGateView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
 
     enum Stage: Equatable {
         case loading
@@ -81,6 +82,8 @@ struct MemberGateView: View {
                 MainTabView()
             }
         }
+        // The steps before the tabs are dark ink on cream; the tabs choose their own look.
+        .environment(\.colorScheme, stage == .ready ? colorScheme : .light)
         .animation(.easeInOut(duration: 0.2), value: stage)
         .task { await resolve() }
         .onChange(of: scenePhase) { _, phase in
