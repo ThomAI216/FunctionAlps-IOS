@@ -60,7 +60,7 @@ enum TaskOrbMath {
         return zip(seeds, ribbon).enumerated().map { i, pair in
             let (loose, woven) = pair
             let order: Double = Double(i) / Double(seeds.count)
-            let k: Double = OrbiGlobeMath.ease(FineMath.clamp((share * 1.06 - order) / 0.06))
+            let k: Double = ease(FineMath.clamp((share * 1.06 - order) / 0.06))
             var sx: Double = loose.x * spread + sway * (sin(wake * 0.6 + loose.group) + 0.6 * sin(wake * loose.pace + loose.phase))
             var sy: Double = loose.y * spread + sway * (cos(wake * 0.5 + loose.group) + 0.6 * cos(wake * loose.pace * 1.1 + loose.phase))
             // Room for the sign in the middle, and nobody strays into the words beside it.
@@ -78,6 +78,13 @@ enum TaskOrbMath {
                        radius: FineMath.lerp((0.8 + 0.75 * loose.near) * FineMath.lerp(0.92, 1.2, rush), 0.55 + 0.85 * depth, k),
                        alpha: FineMath.lerp(bright, calm, k), woven: k)
         }
+    }
+
+    /// Slow, quick, slow.
+    private static func ease(_ u: Double) -> Double {
+        if u < 0.5 { return 4 * u * u * u }
+        let back: Double = 2 - 2 * u
+        return 1 - back * back * back / 2
     }
 
     /// How near the hour of something is: nothing until four hours before, everything at its time and after. What knows only its part of the

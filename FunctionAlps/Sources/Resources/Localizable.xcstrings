@@ -94113,6 +94113,38 @@
           }
         }
       }
+    },
+    "widget.day.tally": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld faites"
+          }
+        }
+      }
+    },
+    "widget.day.arc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The arc of your day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’arc de votre journée"
+          }
+        }
+      }
     }
   }
 }

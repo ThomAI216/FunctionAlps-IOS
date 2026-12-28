@@ -453,24 +453,32 @@ struct LoginView: View {
         }
     }
 
+    /// While it waits for an answer it is an empty pane with the page's own ink: dimmed glass could not be read.
     private func mainButton(_ title: String, busy: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let onGlass: Color = look.dark ? Color(hex: 0x1A1A16) : Color.white, full = enabled || busy
+        return Button(action: action) {
             ZStack {
                 if busy {
-                    ProgressView().tint(look.dark ? Color(hex: 0x1A1A16) : Color.white)
+                    FAGatheringOrb(size: 34, ink: onGlass)
                 } else {
                     Text(title)
                         .font(FATypography.sans(18, .semibold, relativeTo: .body))
-                        .foregroundStyle(look.dark ? Color(hex: 0x1A1A16) : Color.white)
+                        .foregroundStyle(full ? onGlass : look.ink.opacity(0.78))
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background { ButtonGlass(white: look.dark) }
+            .background {
+                if full {
+                    ButtonGlass(white: look.dark)
+                } else {
+                    Capsule().fill(look.field.opacity(0.6)).overlay { Capsule().strokeBorder(look.rim, lineWidth: 1) }
+                }
+            }
             .contentShape(Capsule())
+            .animation(.easeOut(duration: 0.25), value: full)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SignInButtonStyle())
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.55)
     }
 
     private func linkButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -479,6 +487,13 @@ struct LoginView: View {
                 .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Unlike the plain style it does not dim a button that waits.
+private struct SignInButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.975 : 1).animation(.spring(duration: 0.3), value: configuration.isPressed)
     }
 }
 

@@ -79,7 +79,7 @@ final class WalkService {
         if found != walks { walks = found }
         let day = PlanLogic.dayKey(now)
         let minute = YourDay.minute(of: now)
-        if YourDayStore.show(found, on: day) { WidgetCenter.shared.reloadTimelines(ofKind: "YourDay") }
+        if YourDayStore.show(found, on: day) { YourDayKind.all.forEach { WidgetCenter.shared.reloadTimelines(ofKind: $0) } }
         await tick(found, day: day)
         await greet(found, day: day, minute: minute)
     }
