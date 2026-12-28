@@ -175,9 +175,14 @@ struct OrbiGlobeTests {
         #expect(OrbiGlobeClock.follow(0.5, toward: .nan, over: 0.05).isFinite)
         #expect(OrbiGlobeClock.follow(0, toward: 9, over: 5) <= 1)
         #expect(OrbiGlobeClock.follow(0.3, toward: 1, over: 0) == 0.3)
-        #expect(VoiceMeter.level(decibels: -120) == 0)
-        #expect(VoiceMeter.level(decibels: 0) == 1)
-        #expect(VoiceMeter.level(decibels: -Double.infinity) == 0)
+        let meter = VoiceMeter()
+        #expect(meter.level == 0 && meter.near())
+        meter.hear(decibels: -Double.infinity, seconds: 0.1)
+        #expect(meter.level == 0)
+        meter.hear(decibels: 0, seconds: 0.1)
+        #expect(meter.level == 1)
+        meter.rest()
+        #expect(meter.level == 0 && meter.bars.isEmpty)
     }
 }
 
