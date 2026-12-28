@@ -1,19 +1,24 @@
 import AVFoundation
 
-/// The microphone, piece by piece. A capture session and deliberately NOT an `AVAudioEngine` tap: a tap on an input whose format is not
-/// valid yet raises an Objective-C exception Swift cannot catch (the crash of build 22). Here everything that can go wrong is thrown.
+/// The microphone, piece by piece. First through the phone's voice processing (`VoiceUnit`: the room is taken out); where that cannot open, or gives no sound, or
+/// while something of ours plays (its sound would be turned down and changed), a capture session as before. Deliberately NOT an `AVAudioEngine` tap: a tap on an
+/// input whose format is not valid yet raises an Objective-C exception Swift cannot catch (the crash of build 22). Here everything that can go wrong is thrown.
 final class MicSource: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
     enum Failure: Error { case noMicrophone, didNotStart }
 
     private let session = AVCaptureSession()
-    /// The session and `watchers` are only touched here, and the sound arrives here.
+    /// The session, `voice` and `watchers` are only touched here, and the sound arrives here.
     private let queue = DispatchQueue(label: "ch.functionalps.microphone")
-    private let onSound: @Sendable (CMSampleBuffer) -> Void
+    private let onSound: @Sendable (AVAudioPCMBuffer) -> Void
     private let onCut: @Sendable () -> Void
+    private var voice: VoiceUnit?
     private var watchers: [any NSObjectProtocol] = []
 
+    /// How long the voice processing may take to its first sound.
+    private static let firstSound = 1.2
+
     /// `onCut`: a phone call, or another app, took the microphone.
-    init(onSound: @escaping @Sendable (CMSampleBuffer) -> Void, onCut: @escaping @Sendable () -> Void) {
+    init(onSound: @escaping @Sendable (AVAudioPCMBuffer) -> Void, onCut: @escaping @Sendable () -> Void) {
         self.onSound = onSound
         self.onCut = onCut
     }
@@ -36,6 +41,80 @@ final class MicSource: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
     }
 
     private func open() throws {
+        VoiceMeter.shared.rest()
+        if !SharedSound.isShared {
+            do { try openVoice(); return } catch {
+                Log.data.error("microphone.voice: \(String(describing: error), privacy: .public)")
+                closeVoice()
+            }
+        }
+        try openSession()
+    }
+
+    // MARK: With voice processing
+
+    private func openVoice() throws {
+        try SharedSound.openMicrophone(cleaned: true)
+        try startVoice()
+        let cut = onCut, center = NotificationCenter.default
+        watchers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { note in
+            let kind = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            if kind == AVAudioSession.InterruptionType.began.rawValue { cut() }
+        })
+        watchers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { _ in cut() })
+        watchers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] note in
+            let why = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            let changes: [AVAudioSession.RouteChangeReason] = [.newDeviceAvailable, .oldDeviceUnavailable]
+            guard changes.contains(where: { $0.rawValue == why }) else { return }
+            self?.anotherMicrophone()
+        })
+    }
+
+    private func startVoice() throws {
+        let first = DispatchSemaphore(value: 0)
+        let unit = try VoiceUnit { [weak self] piece in
+            first.signal()
+            self?.pass(Piece(sound: piece))
+        }
+        voice = unit
+        try unit.start()
+        // Open and silent is not open: the sound comes at once, or the other way is taken.
+        guard first.wait(timeout: .now() + Self.firstSound) == .success else { throw Failure.didNotStart }
+    }
+
+    /// Earphones came or went.
+    private func anotherMicrophone() {
+        queue.async {
+            guard self.voice != nil else { return }
+            self.voice?.stop()
+            do { try self.startVoice() } catch {
+                Log.data.error("microphone.route: \(String(describing: error), privacy: .public)")
+                self.onCut()
+            }
+        }
+    }
+
+    /// Handed from the sound's own thread to the queue, once.
+    private struct Piece: @unchecked Sendable { let sound: AVAudioPCMBuffer }
+
+    private func pass(_ piece: Piece) {
+        queue.async {
+            guard self.voice != nil else { return }
+            VoiceMeter.shared.hear(decibels: Self.decibels(piece.sound), seconds: Self.seconds(piece.sound))
+            self.onSound(piece.sound)
+        }
+    }
+
+    private func closeVoice() {
+        for watcher in watchers { NotificationCenter.default.removeObserver(watcher) }
+        watchers = []
+        voice?.stop()
+        voice = nil
+    }
+
+    // MARK: Without
+
+    private func openSession() throws {
         try SharedSound.openMicrophone()
         guard let microphone = AVCaptureDevice.default(for: .audio) else { throw Failure.noMicrophone }
         let input = try AVCaptureDeviceInput(device: microphone)
@@ -56,8 +135,7 @@ final class MicSource: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
     }
 
     private func close() {
-        for watcher in watchers { NotificationCenter.default.removeObserver(watcher) }
-        watchers = []
+        closeVoice()
         if session.isRunning { session.stopRunning() }
         VoiceMeter.shared.rest()
         for input in session.inputs { session.removeInput(input) }
@@ -66,8 +144,21 @@ final class MicSource: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        if let channel = connection.audioChannels.first { VoiceMeter.shared.hear(decibels: Double(channel.averagePowerLevel)) }
-        onSound(sampleBuffer)
+        guard let sound = SoundConverter.pcm(sampleBuffer) else { return }
+        if let channel = connection.audioChannels.first { VoiceMeter.shared.hear(decibels: Double(channel.averagePowerLevel), seconds: Self.seconds(sound)) }
+        onSound(sound)
+    }
+
+    // MARK: How loud
+
+    static func seconds(_ sound: AVAudioPCMBuffer) -> Double { Double(sound.frameLength) / max(1, sound.format.sampleRate) }
+
+    /// The mean power of one piece, 0 the loudest.
+    private static func decibels(_ sound: AVAudioPCMBuffer) -> Double {
+        guard let samples = sound.floatChannelData?[0], sound.frameLength > 0 else { return -100 }
+        var sum: Float = 0
+        for place in 0..<Int(sound.frameLength) { sum += samples[place] * samples[place] }
+        return 10 * log10(max(1e-10, Double(sum) / Double(sound.frameLength)))
     }
 }
 
@@ -78,8 +169,7 @@ final class SoundConverter: @unchecked Sendable {
 
     init(to wanted: AVAudioFormat) { self.wanted = wanted }
 
-    func convert(_ sample: CMSampleBuffer) -> AVAudioPCMBuffer? {
-        guard let sound = Self.pcm(sample) else { return nil }
+    func convert(_ sound: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
         if sound.format == wanted { return sound }
         if converter?.inputFormat != sound.format {
             converter = AVAudioConverter(from: sound.format, to: wanted)
@@ -98,7 +188,7 @@ final class SoundConverter: @unchecked Sendable {
         return status == .error || out.frameLength == 0 ? nil : out
     }
 
-    private static func pcm(_ sample: CMSampleBuffer) -> AVAudioPCMBuffer? {
+    static func pcm(_ sample: CMSampleBuffer) -> AVAudioPCMBuffer? {
         guard let description = CMSampleBufferGetFormatDescription(sample) else { return nil }
         let format = AVAudioFormat(cmAudioFormatDescription: description)
         let frames = CMSampleBufferGetNumSamples(sample)

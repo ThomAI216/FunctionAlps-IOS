@@ -79,6 +79,16 @@ struct LibraryLogicTests {
         #expect(LibraryLogic.weekNumber(startDate: nil, now: now) == nil)
     }
 
+    @Test("Three pictures in a row are the pages of a carousel; one or two stay figures")
+    func carouselPages() {
+        let three = LibraryMarkdown.pieces(LibraryMarkdown.parse("Before\n\n![a](https://x/1.jpg)\n\n![b](https://x/2.jpg)\n![c](https://x/3.jpg)\n\nAfter"))
+        #expect(three.count == 3)
+        #expect(three[1] == .pages([.init(src: "https://x/1.jpg", alt: "a"), .init(src: "https://x/2.jpg", alt: "b"), .init(src: "https://x/3.jpg", alt: "c")]))
+        let two = LibraryMarkdown.pieces(LibraryMarkdown.parse("![a](https://x/1.jpg)\n![b](https://x/2.jpg)"))
+        #expect(two == [.block(.image(src: "https://x/1.jpg", alt: "a")), .block(.image(src: "https://x/2.jpg", alt: "b"))])
+        #expect(LibraryMarkdown.pieces([]).isEmpty)
+    }
+
     @Test func markdownCoversTheCorpus() {
         let blocks = LibraryMarkdown.parse("# Title\n\nSome **bold** and *italic* text\ncontinues here.\n\n- one\n- two\n\n1. first\n2) second\n\n![Alt text](https://x/img.png)\n")
         #expect(blocks.count == 5)

@@ -154,8 +154,11 @@ struct ReaderView: View {
             } else if item.locked || item.bodyMd == nil {
                 lockNote(title: nil, message: lockCopy(item))
             } else if let md = item.bodyMd {
-                ForEach(Array(LibraryMarkdown.parse(md).enumerated()), id: \.offset) { _, block in
-                    MarkdownBlockView(block: block, large: true)
+                ForEach(Array(LibraryMarkdown.pieces(LibraryMarkdown.parse(md)).enumerated()), id: \.offset) { _, piece in
+                    switch piece {
+                    case .block(let block): MarkdownBlockView(block: block, large: true)
+                    case .pages(let pages): ArticleCarousel(pages: pages)
+                    }
                 }
             }
         }

@@ -9,6 +9,15 @@ struct OrbiExploreTests {
     private let question = #"{"say":"Avec plaisir.","ask":{"text":"Vous connaissez la NSDR ?","choices":[{"key":"yes","label":"Oui"},{"key":"no","label":"Jamais"},{"key":"pick","label":"Choisissez pour moi"}],"step":1,"of":3},"acts":[],"fixed":null,"referral":false,"looked":[],"topic":"wind_down"}"#
     private let one = #"{"say":"Une voix qui guide, les yeux fermés.","ask":null,"acts":[{"type":"play","kind":"nsdr","id":"wd#0","title":"10-minute NSDR","minutes":10,"start":false}],"topic":"wind_down"}"#
 
+    @Test("Our own film has a French file: a French app takes it with its title; without one the address stays")
+    func filmInFrench() {
+        var film = ActionCardRow.RawLink(kind: "video", url: "https://x/film.mp4", title: "One day with sugar")
+        film.speakFrench(url: " ", title: "Une journée")
+        #expect(film.url == "https://x/film.mp4" && film.title == "One day with sugar")
+        film.speakFrench(url: "https://x/film-fr.mp4", title: "Une journée avec le sucre")
+        #expect(film.url == "https://x/film-fr.mp4" && film.title == "Une journée avec le sucre")
+    }
+
     @Test("A question with its answers, and the plain text of an older server")
     func ask() throws {
         let reply = try read(question)

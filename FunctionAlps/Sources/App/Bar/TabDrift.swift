@@ -62,7 +62,7 @@ struct TabCurtain: UIViewRepresentable {
             addSubview(shot)
             picture = shot
             #if DEBUG
-            if Showcase.screen == .tabChange { shot.alpha = 0.45; return }   // half-way, for a picture
+            if Showcase.screen == .tabChange, Showcase.nutritionPage == nil { shot.alpha = 0.45; return }   // half-way, for a picture
             #endif
             UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
                 shot.alpha = 0
@@ -99,7 +99,7 @@ struct TabDriftArrival: ViewModifier {
         still.disablesAnimations = true
         withTransaction(still) { come = 0 }
         #if DEBUG
-        if Showcase.screen == .tabChange { come = 0.55; return }
+        if Showcase.screen == .tabChange, Showcase.nutritionPage == nil { come = 0.55; return }
         #endif
         // A moment later: both at once would be no movement at all. The picture of the old page covers it.
         Task { @MainActor in
@@ -126,7 +126,7 @@ struct MainPagesMotion: ViewModifier {
             .task {
                 guard Showcase.screen == .tabChange else { return }
                 try? await Task.sleep(for: .seconds(6))
-                router.tab = .trends
+                router.tab = Showcase.nutritionPage == "library" ? .library : .trends
             }
             #endif
     }

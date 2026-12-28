@@ -90,11 +90,18 @@ struct LivingGroundModifier: ViewModifier {
 
     private func layers(top: CGFloat, size: CGSize) -> some View {
         LivingLayers(page: page, mountain: mountain, bar: bar, top: top, lead: rest ?? Self.lead(top), size: size)
+            .transaction { $0.animation = nil }
             .onAppear { if rest == nil { rest = Self.lead(top) } }
     }
 
+    /// It is placed from the content's own geometry, which is empty for the first moment of a page. The page's arrival (`TabDriftArrival`) must
+    /// not carry it from there: on 28 December 2026 the Library's fade stayed half-way, a dark block over a card, and none under the bar.
+    @ViewBuilder
     private func fade(top: CGFloat, size: CGSize) -> some View {
-        LivingFootFade(page: page, mountain: mountain, top: top, lead: rest ?? Self.lead(top), size: size)
+        if size.width > 1 {
+            LivingFootFade(page: page, mountain: mountain, top: top, lead: rest ?? Self.lead(top), size: size)
+                .transaction { $0.animation = nil }
+        }
     }
 
     private static func lead(_ top: CGFloat) -> CGFloat { min(120, max(0, top)) }

@@ -5,6 +5,15 @@ trial() { D=$1; shift; LANG_CODE=${L:-en}; SIMCTL_CHILD_TZ="$TZONE"; export SIMC
   sleep $(( 13 + SLOW )); xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"; echo "shot $1"; }
 # The opening stopped at a second, the sign-in page, and a change of tab half-way (2026-12-28).
 opening() { trial 1 "$1" -FAShowcase opening -FAPage "$2" -FAOpenAt "$3" -FAHour "$4"; }
+trial 1 p02-to-library -FAShowcase tab-change -FAPage library -FAHour 21
+trial 1 v01-listening -FAShowcase orbi-listening -FAHour 20
+trial 1 v02-listening-day -FAShowcase orbi-listening -FAHour 9
+trial 1 v03-voice -FAShowcase orbi-voice -FAHour 20
+trial 1 v04-newest -FAShowcase orbi-answer -FAHour 20
+trial 1 v05-question -FAShowcase orbi-question -FAHour 9
+L=fr trial 1 v06-listening-fr -FAShowcase orbi-listening -FAHour 20
+# The opening, the sign-in page and the widgets, when they change: LOOK_ALL=1.
+if [ -n "${LOOK_ALL:-}" ]; then
 opening o01-loose light 1.0 8
 opening o02-light light 2.3 8
 opening o03-glide light 2.9 8
@@ -30,6 +39,7 @@ trial 1 l04-password -FAShowcase sign-in -FAPage login -FAHour 20
 trial 1 l05-sign-up -FAShowcase sign-in -FAPage signup -FAHour 12.5
 L=fr trial 1 l06-sign-in-fr -FAShowcase sign-in -FAHour 16
 trial 1 p01-tab-change -FAShowcase tab-change -FAHour 8
+fi
 # The other pages of the trial, when they change: TRIAL_ALL=1.
 if [ -n "${TRIAL_ALL:-}" ]; then
 trial 4 c05-way -FAShowcase track -FAPage path

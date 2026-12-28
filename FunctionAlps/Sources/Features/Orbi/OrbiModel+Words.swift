@@ -1,7 +1,13 @@
 import Foundation
 
-// What a failure is called, for the member.
+// Which words never leave the phone, and what a failure is called, for the member.
 extension OrbiModel {
+    /// The barriers the phone holds itself: words that need a person never leave it. An ordinary ache is not one of them.
+    static func stops(_ text: String) -> CoachGuard.Reason? {
+        let reasons = CoachGuard.reasons(text)
+        return [CoachGuard.Reason.emergency, .selfHarm, .eatingDisorder].first(where: reasons.contains)
+    }
+
     func words(_ error: any Error) async -> String {
         if let life = error as? FoodLifeError {
             switch life {

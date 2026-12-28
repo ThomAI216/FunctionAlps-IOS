@@ -74,7 +74,8 @@ struct MealWatcherTests {
         }
         let watcher = MealWatcher(meals: MealService(backend: backend), grace: .seconds(10), poll: .milliseconds(30))
         watcher.start(id: "m1") { _ in }
-        await sleep(150)
+        // Three reads, 30 ms apart: a slow Mac needs longer than the clock says, so it is waited for, at most 5 s.
+        for _ in 0..<250 where watcher.reads < 3 { await sleep(20) }
         #expect(watcher.reads >= 3)
         #expect(watcher.transport == .polling)
         watcher.stop()

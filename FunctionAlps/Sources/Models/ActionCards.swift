@@ -118,7 +118,8 @@ struct ActionCardRow: Decodable, Sendable, Equatable, Identifiable {
             init(from decoder: any Decoder) throws { value = try? Item(from: decoder) }
         }
 
-        private enum Key: String, CodingKey { case kind, url, query, slug, title, source, items }
+        /// `url_fr` and `title_fr`: the same video in French (our own films have one file a language).
+        private enum Key: String, CodingKey { case kind, url, query, slug, title, source, items, urlFr, titleFr }
 
         init(kind: String? = nil, url: String? = nil, query: String? = nil, slug: String? = nil, title: String? = nil,
              source: String? = nil, items: [Item]? = nil) {
@@ -136,6 +137,14 @@ struct ActionCardRow: Decodable, Sendable, Equatable, Identifiable {
             title = try? c.decodeIfPresent(String.self, forKey: .title)
             source = try? c.decodeIfPresent(String.self, forKey: .source)
             items = (try? c.decodeIfPresent([LossyItem].self, forKey: .items))?.compactMap(\.value)
+            if AppLanguage.running == .french { speakFrench(url: try? c.decodeIfPresent(String.self, forKey: .urlFr), title: try? c.decodeIfPresent(String.self, forKey: .titleFr)) }
+        }
+
+        /// A French address takes the English one's place only when there is one; its title goes with it.
+        mutating func speakFrench(url french: String?, title frenchTitle: String?) {
+            guard let french = french?.trimmingCharacters(in: .whitespacesAndNewlines), !french.isEmpty else { return }
+            url = french
+            if let frenchTitle = frenchTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !frenchTitle.isEmpty { title = frenchTitle }
         }
     }
 }
