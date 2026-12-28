@@ -19,6 +19,9 @@ struct HomeHero: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(OpeningStage.self) private var opening: OpeningStage?
 
+    /// The day's first opening is running.
+    private var first: Bool { opening?.script?.style == .light }
+
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
         layout {
@@ -32,8 +35,9 @@ struct HomeHero: View {
         .background(alignment: .top) {
             GeometryReader { geo in
                 let extra: CGFloat = max(0, geo.size.height - Self.height)
-                mountain(width: geo.size.width, extra: extra).stretchesOnPull().arrives(.mountain)
-                    .onChange(of: extra, initial: true) { _, extra in tellPicture(width: geo.size.width, extra: extra) }
+                mountain(width: geo.size.width, extra: extra).stretchesOnPull()
+                    // It leaves its mist as the light comes up.
+                    .arrives(.mountain, rise: first ? 34 : 0, scale: first ? 1.07 : 1, mist: first ? 16 : 0)
             }
         }
     }
@@ -43,12 +47,6 @@ struct HomeHero: View {
         if case .home(let hour) = page, width > 0 {
             LivingMountainView(hour: hour, mountain: .at(hour, morning: moment == .morning), width: width, extra: extra)
         }
-    }
-
-    /// Which picture stands here, for the opening that builds it from dots.
-    private func tellPicture(width: CGFloat, extra: CGFloat) {
-        guard let opening, opening.isUp, case .home(let hour) = page, width > 0 else { return }
-        opening.picture = .init(mountain: .at(hour, morning: moment == .morning), width: Double(width), extra: Double(extra), hour: hour)
     }
 
     /// "Mercredi 23 décembre": it opens the page, so it takes a capital in French too.

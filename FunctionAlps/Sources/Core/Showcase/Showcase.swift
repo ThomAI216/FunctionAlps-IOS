@@ -111,7 +111,7 @@ enum Showcase {
         case orbiVoice = "orbi-voice", orbiAway = "orbi-away"
         /// Orbi's globe in its four modes, by day and in the evening.
         case orbiGlobe = "orbi-globe"
-        /// The app's opening stopped at a second (`-FAOpenAt 3.2`), its kind by `-FAPage dots|back|crossing`, its hour by `-FAHour 8`; the sign-in
+        /// The app's opening stopped at a second (`-FAOpenAt 3.2`), its kind by `-FAPage light|back|crossing`, its hour by `-FAHour 8`; the sign-in
         /// page (`-FAPage login|signup`); and a change of tab half-way.
         case opening, signIn = "sign-in", tabChange = "tab-change"
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.

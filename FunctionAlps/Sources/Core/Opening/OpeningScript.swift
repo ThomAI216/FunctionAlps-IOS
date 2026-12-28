@@ -4,8 +4,9 @@ import Foundation
 /// asks, and Home puts itself together around it. Pure: the moments of each kind of opening, in seconds.
 struct OpeningScript: Sendable, Equatable {
     enum Style: String, Sendable, CaseIterable {
-        /// The first opening of a day: the mountain is built from dots.
-        case dots
+        /// The first opening of a day ("First light"): the hour's light comes up around the orb, the mountain leaves its mist, the day's circle
+        /// takes its colours, and only then Orbi asks.
+        case light
         /// Any later start that day: the orb is already weaving.
         case back
         /// Signed in a moment ago: the sign-in page's orb goes over to Home.
@@ -15,7 +16,7 @@ struct OpeningScript: Sendable, Equatable {
     }
 
     /// What of Home arrives by itself.
-    enum Piece: Sendable, CaseIterable { case mountain, greeting, ring, ask, cards, bar }
+    enum Piece: Sendable, CaseIterable { case mountain, greeting, ring, cards, bar, ask, tell }
 
     /// From when, for how long.
     struct Span: Sendable, Equatable {
@@ -46,9 +47,9 @@ struct OpeningScript: Sendable, Equatable {
 
     static func of(_ style: Style) -> OpeningScript {
         switch style {
-        case .dots:
-            OpeningScript(style: style, gather: Span(start: 0.8, length: 1.3), least: 2.05, orb: 250, uncover: Span(start: 0, length: 1.9),
-                          tone: Span(start: 0.35, length: 0.9), glide: Span(start: 0.95, length: 1), end: 3.65, open: 2.5)
+        case .light:
+            OpeningScript(style: style, gather: Span(start: 0.9, length: 1.4), least: 1.5, orb: 262, uncover: Span(start: 0, length: 2),
+                          tone: Span(start: 0.3, length: 0.9), glide: Span(start: 0.85, length: 1.05), end: 2.25, open: 1.6)
         case .back:
             OpeningScript(style: style, gather: Span(start: -9, length: 0.1), least: 0.45, orb: 150, uncover: Span(start: 0, length: 0.5),
                           tone: Span(start: 0, length: 0.5), glide: Span(start: 0.03, length: 0.75), end: 1.7, open: 0.8)
@@ -64,12 +65,14 @@ struct OpeningScript: Sendable, Equatable {
     /// When a piece of Home comes, and how long it takes.
     func arrival(_ piece: Piece) -> Span {
         switch (style, piece) {
-        case (.dots, .mountain): Span(start: 1.25, length: 0.8)
-        case (.dots, .greeting): Span(start: 1.75, length: 0.8)
-        case (.dots, .ring): Span(start: 1.9, length: 0.7)
-        case (.dots, .ask): Span(start: 1.65, length: 1)
-        case (.dots, .cards): Span(start: 2, length: 0.5)
-        case (.dots, .bar): Span(start: 1.65, length: 0.7)
+        case (.light, .mountain): Span(start: 0.5, length: 1.7)
+        case (.light, .greeting): Span(start: 1.25, length: 0.8)
+        case (.light, .ring): Span(start: 1.55, length: 0.7)
+        case (.light, .cards): Span(start: 1.45, length: 0.9)
+        case (.light, .bar): Span(start: 1.7, length: 0.7)
+        // After the day's circle, and slowly: he takes his time.
+        case (.light, .ask): Span(start: 3.6, length: 1.9)
+        case (.light, .tell): Span(start: 5.1, length: 1)
         case (.back, .mountain): Span(start: 0, length: 0.5)
         case (.back, .greeting): Span(start: 0.28, length: 0.7)
         case (.back, .ring): Span(start: 0.43, length: 0.6)
@@ -82,18 +85,23 @@ struct OpeningScript: Sendable, Equatable {
         case (.crossing, .ask): Span(start: 1.3, length: 1)
         case (.crossing, .cards): Span(start: 1.15, length: 0.85)
         case (.crossing, .bar): Span(start: 1.3, length: 0.7)
+        case (.back, .tell): Span(start: 0.93, length: 0.8)
+        case (.crossing, .tell): Span(start: 1.8, length: 1)
         case (.fade, _): Span(start: 0, length: 0.1)
         }
     }
+
+    /// Seconds after the landing when the wave starts across the day's circle: the card stands by then, all of it still grey.
+    var circle: Double? { style == .light ? 2.2 : nil }
 
     // MARK: Which one
 
     /// `lastDay`: the day the long opening was last shown, `YYYY-MM-DD`.
     static func style(today: String, lastDay: String?, still: Bool, largeText: Bool) -> Style {
         if still { return .fade }
-        // With very large words Home's top is another shape: the mountain is not built there.
+        // With very large words Home's top is another shape, and the day stands far below.
         if largeText { return .back }
-        return lastDay == today ? .back : .dots
+        return lastDay == today ? .back : .light
     }
 
     /// What to do now, `since` seconds after the start.

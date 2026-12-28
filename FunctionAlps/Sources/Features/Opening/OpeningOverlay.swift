@@ -14,13 +14,12 @@ enum OpeningGround {
     }
 }
 
-/// Over the whole app while it opens. One canvas: the ground that opens around the orb, the mountain's grains, the orb.
+/// Over the whole app while it opens. One canvas: the ground that opens around the orb, and the orb.
 struct OpeningOverlay: View {
     let stage: OpeningStage
     /// Kept, so that it still draws while it fades out.
     let script: OpeningScript
     let begun: Date
-    @State private var grains: MountainGrains?
 
     var body: some View {
         GeometryReader { geo in
@@ -37,16 +36,6 @@ struct OpeningOverlay: View {
         .modifier(OpeningTouches(stage: stage, script: script))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "app.loading", defaultValue: "Loading FunctionAlps"))
-        .task(id: stage.picture) {
-            guard script.style == .dots, let place = stage.picture ?? guess, grains?.place != place else { return }
-            grains = await MountainPicture.read(place)
-        }
-    }
-
-    /// The picture is read before Home has said which one it is.
-    private var guess: MountainGrains.Place? {
-        guard case .home(let hour) = stage.page else { return nil }
-        return .init(mountain: .at(hour, morning: hour < Double(HomeLayout.middayHour)), width: Double(UIScreen.main.bounds.width), extra: 0, hour: hour)
     }
 
     /// The sign-in page's own ground, the same as Home's: it goes once Home stands behind it.
@@ -70,8 +59,7 @@ struct OpeningOverlay: View {
                                     light: stage.page.dark ? 1 : 0)
             }
         }
-        return OpeningPicture(script: script, since: since, clock: date.timeIntervalSinceReferenceDate, landed: landed, centre: centre, landing: landing,
-                              cards: stage.cards, dark: stage.page.dark, grains: grains)
+        return OpeningPicture(script: script, since: since, clock: date.timeIntervalSinceReferenceDate, landed: landed, centre: centre, landing: landing)
     }
 
     private func canvas(_ picture: OpeningPicture) -> some View {

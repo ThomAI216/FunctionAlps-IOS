@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import FunctionAlps
 
-/// The app's opening: it always ends, it lands on the real orbs, and the mountain it builds is the one that stands on Home.
+/// The app's opening: it always ends, it lands on the real orbs, and the day's circle comes before Orbi's question.
 @Suite("The opening")
 struct OpeningTests {
     private let size = CGSize(width: 402, height: 874)
@@ -18,8 +18,8 @@ struct OpeningTests {
 
     @Test("The long opening comes once a day; large words and Reduce Motion have their own")
     func style() {
-        #expect(OpeningScript.style(today: "2026-12-28", lastDay: nil, still: false, largeText: false) == .dots)
-        #expect(OpeningScript.style(today: "2026-12-28", lastDay: "2026-12-27", still: false, largeText: false) == .dots)
+        #expect(OpeningScript.style(today: "2026-12-28", lastDay: nil, still: false, largeText: false) == .light)
+        #expect(OpeningScript.style(today: "2026-12-28", lastDay: "2026-12-27", still: false, largeText: false) == .light)
         #expect(OpeningScript.style(today: "2026-12-28", lastDay: "2026-12-28", still: false, largeText: false) == .back)
         #expect(OpeningScript.style(today: "2026-12-28", lastDay: nil, still: false, largeText: true) == .back)
         #expect(OpeningScript.style(today: "2026-12-28", lastDay: nil, still: true, largeText: false) == .fade)
@@ -44,14 +44,15 @@ struct OpeningTests {
     @Test("Every piece of Home is there before the overlay goes", arguments: OpeningScript.Style.allCases)
     func pieces(style: OpeningScript.Style) {
         let script = OpeningScript.of(style)
-        for piece in OpeningScript.Piece.allCases { #expect(script.arrival(piece).start < script.end) }
+        // On the day's first opening Orbi speaks when the overlay is long gone: his words come by themselves.
+        for piece in OpeningScript.Piece.allCases where style != .light || (piece != .ask && piece != .tell) { #expect(script.arrival(piece).start < script.end) }
         #expect(script.style == .fade || script.glide.start + script.glide.length + 0.18 <= script.end)
     }
 
     @Test("At the end the drawn orbs are the real ones, dot on dot and colour on colour", arguments: [0.0, 1.0])
     func lands(light: Double) {
-        let end = OpeningScript.of(.dots).end, since = 2.05 + end
-        let seen = marks(.dots, since: since, landed: end, light: light)
+        let end = OpeningScript.of(.light).end, since = OpeningScript.of(.light).least + end
+        let seen = marks(.light, since: since, landed: end, light: light)
         let ribbon = FAOrbMath.ribbon(t: FAOrbMath.moment(700 + since))
         #expect(seen.count == ribbon.count * 2)
         for (i, dot) in ribbon.enumerated() {
@@ -69,10 +70,10 @@ struct OpeningTests {
 
     @Test("No dot is lost or jumps on the way")
     func smooth() {
-        var last = marks(.dots, since: 0, landed: nil), t = 0.0
+        var last = marks(.light, since: 0, landed: nil), t = 0.0
         while t < 5.7 {
             t += 1.0 / 120
-            let next = marks(.dots, since: t, landed: t >= 2.05 ? t - 2.05 : nil)
+            let next = marks(.light, since: t, landed: t >= 1.5 ? t - 1.5 : nil)
             for (a, b) in zip(last, next) {
                 #expect(b.x.isFinite && b.y.isFinite && b.alpha >= 0 && b.radius > 0)
                 #expect(hypot(a.x - b.x, a.y - b.y) < 40)
@@ -81,31 +82,23 @@ struct OpeningTests {
         }
     }
 
-    @Test("Each grain ends at its place, in the picture's own colours, and fades where the picture melts")
-    func grains() {
-        let place = MountainGrains.Place(mountain: .dawn, width: 402, extra: 0, hour: 12.5)
-        var pixels = [UInt8](repeating: 255, count: 402 * 440 * 4)
-        for i in stride(from: 0, to: pixels.count, by: 4) { pixels[i] = 200; pixels[i + 1] = 100; pixels[i + 2] = 50 }
-        let made = MountainGrains.make(place, pixels: pixels, width: 402, height: 440)
-        #expect(made.grains.count > 1500)
-        #expect(made.tones.count < 40)   // one colour under a shade that goes out
-        let centre = OpeningOrb(x: 201, y: 400, side: 250)
-        for grain in made.grains.prefix(200) {
-            #expect(MountainGrains.seen(grain, from: centre, time: 0, length: 1.7) == nil)
-            let end = MountainGrains.seen(grain, from: centre, time: 1.9, length: 1.7)
-            #expect(abs((end?.x ?? 0) - grain.x) < 1e-6 && abs((end?.y ?? 0) - grain.y) < 1e-6)
+    @Test("The circle waits whole and grey, takes its colours from left to right, and Orbi asks after it")
+    func circle() throws {
+        var goal = [DialMark](repeating: DialMark(red: 0.6, green: 0.4, blue: 0.9, alpha: 1, length: 0.12, width: 2, breath: 0), count: 96)
+        goal[3].length = 0.2
+        #expect(DialMark.waking(goal, time: nil).allSatisfy { $0 == DialMark.pill })
+        #expect(DialMark.waking(goal, time: -1).allSatisfy { $0 == DialMark.pill })
+        #expect(DialMark.waking(goal, time: DialMark.waveLength) == goal)
+        // Half-way: the left side has its colour, the right one waits.
+        let half = DialMark.waking(goal, time: 0.8)
+        #expect(half[72].red < 0.95)
+        #expect(half[24] == DialMark.pill)
+        for step in 0...60 {
+            for bar in DialMark.waking(goal, time: Double(step) * 0.04) { #expect(bar.length > 0 && bar.length < 0.3 && bar.width < 6 && bar.alpha <= 1) }
         }
-        #expect((made.grains.last?.share ?? 1) < 0.1)
+        let script = OpeningScript.of(.light), start = try #require(script.circle)
+        #expect(start > script.arrival(.cards).start)
+        #expect(script.arrival(.ask).start > start + 1)
+        #expect(OpeningScript.of(.back).circle == nil)
     }
-
-    @Test("The card is drawn along its upper edge and its sides, never past the screen")
-    func outline() {
-        let card = CGRect(x: 12, y: 524, width: 378, height: 2400)
-        let marks = OpeningDots.outline(card, floor: 874, from: OpeningOrb(x: 120, y: 449, side: 1), time: 9, start: 0, length: 0.8)
-        #expect(marks.count == 150)
-        #expect(marks.allSatisfy { $0.x >= 11.9 && $0.x <= 390.1 && $0.y >= 523.9 && $0.y <= 874.1 })
-        #expect(OpeningDots.outline(card.offsetBy(dx: 0, dy: 900), floor: 874, from: centreless, time: 9, start: 0, length: 0.8).isEmpty)
-    }
-
-    private var centreless: OpeningOrb { OpeningOrb(x: 0, y: 0, side: 1) }
 }

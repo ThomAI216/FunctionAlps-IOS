@@ -16,12 +16,11 @@ final class OpeningStage {
     /// Where the orb weaves until Home stands; nil: the middle of the screen.
     private(set) var origin: OpeningOrb?
 
-    /// Where the orb goes, as Home and the bar say it: Orbi beside his question, the orb in the bar, the first card.
+    /// Where the orb goes, as Home and the bar say it: Orbi beside his question, the orb in the bar.
     var orbi: CGRect?
     var bar: CGRect?
-    var cards: CGRect?
-    /// The picture at the top of Home.
-    var picture: MountainGrains.Place?
+    /// The day's circle on Home: its bars are small grey pills until the wave has crossed it. nil: as always.
+    private(set) var wake: DialWake?
     /// The sign-in page's orb, for the way from there.
     @ObservationIgnored var signInOrb: CGRect?
 
@@ -64,13 +63,13 @@ final class OpeningStage {
         if Showcase.isOn {
             guard Showcase.screen == .opening else { return }
             frozen = Showcase.openingMoment
-            begin(Showcase.nutritionPage.flatMap(OpeningScript.Style.init(rawValue:)) ?? .dots)
+            begin(Showcase.nutritionPage.flatMap(OpeningScript.Style.init(rawValue:)) ?? .light)
             return
         }
         #endif
         let today = ISO8601.dayString(Date(), calendar: .current)
         let style = OpeningScript.style(today: today, lastDay: UserDefaults.standard.string(forKey: Self.dayKey), still: still, largeText: largeText)
-        if style == .dots { UserDefaults.standard.set(today, forKey: Self.dayKey) }
+        if style == .light { UserDefaults.standard.set(today, forKey: Self.dayKey) }
         begin(style)
     }
 
@@ -80,7 +79,6 @@ final class OpeningStage {
         yielded = false
         orbi = nil
         bar = nil
-        cards = nil
         origin = signInOrb.map(OpeningOrb.init)
         withAnimation(.easeOut(duration: 0.3)) { begin(still ? .fade : .crossing) }
     }
@@ -91,6 +89,7 @@ final class OpeningStage {
         landed = nil
         begun = Date()
         script = .of(style)
+        wake = style == .light ? .waiting : nil
     }
 
     // MARK: Ending
@@ -101,12 +100,31 @@ final class OpeningStage {
     /// Another screen has something to show: the overlay goes at once.
     func giveWay() {
         yielded = true
+        wake = nil
         guard isUp else { return }
         withAnimation(.easeOut(duration: 0.35)) { script = nil }
     }
 
     /// A touch: to the end if Home is there, else out of the way.
     func skip() { giveWay() }
+
+    // MARK: The day's circle
+
+    /// The circle can be seen: the wave crosses it at its moment, or now when it was further down the page. It outlives the overlay.
+    func seeCircle() {
+        guard wake == .waiting, let landed else { return }
+        let start = landed.addingTimeInterval(OpeningScript.of(.light).circle ?? 0)
+        wake = .from(max(start, Date().addingTimeInterval(0.15)))
+    }
+
+    func circleDone() { if frozen == nil { wake = nil } }
+
+    /// Seconds since the wave began, below zero or nil while it has not.
+    func circleTime(at date: Date) -> Double? {
+        guard case .from(let start) = wake else { return nil }
+        if let frozen { return frozen - OpeningScript.of(.light).least - (OpeningScript.of(.light).circle ?? 0) }
+        return date.timeIntervalSince(start)
+    }
 
     /// Runs as long as the overlay is there, and decides when it lands and when it goes.
     func run() async {
@@ -144,12 +162,15 @@ struct OpeningArrival: ViewModifier {
     var after: Double = 0
     var rise: CGFloat = 0
     var scale: CGFloat = 1
+    /// Out of focus until it is there, in points.
+    var mist: CGFloat = 0
     @Environment(OpeningStage.self) private var stage: OpeningStage?
 
     func body(content: Content) -> some View {
         let here = stage?.shows(piece) ?? true
         content
             .scaleEffect(here ? 1 : scale)
+            .blur(radius: here ? 0 : mist)
             .offset(y: here ? 0 : rise)
             .opacity(here ? 1 : 0)
             .animation(stage?.animation(piece, after: after) ?? .easeOut(duration: 0.3), value: here)
@@ -174,8 +195,8 @@ struct OpeningPlace: ViewModifier {
 }
 
 extension View {
-    func arrives(_ piece: OpeningScript.Piece, after: Double = 0, rise: CGFloat = 0, scale: CGFloat = 1) -> some View {
-        modifier(OpeningArrival(piece: piece, after: after, rise: rise, scale: scale))
+    func arrives(_ piece: OpeningScript.Piece, after: Double = 0, rise: CGFloat = 0, scale: CGFloat = 1, mist: CGFloat = 0) -> some View {
+        modifier(OpeningArrival(piece: piece, after: after, rise: rise, scale: scale, mist: mist))
     }
 
     func tellsOpening(_ target: ReferenceWritableKeyPath<OpeningStage, CGRect?>, isOrb: Bool = false) -> some View {

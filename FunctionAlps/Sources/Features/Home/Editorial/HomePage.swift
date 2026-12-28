@@ -150,7 +150,7 @@ struct HomePage: View {
     private func under(_ cards: [HomeCard], ask: HomeAsk, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 16) {
             HomeOrbiAsk(ask: ask, page: page) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
-            // One group, so that the opening knows where the first card stands, whichever it is.
+            // One group: they arrive together when the app opens.
             VStack(spacing: 16) {
                 notices
                 checkinCard
@@ -165,8 +165,7 @@ struct HomePage: View {
                 extras
                 Color.clear.frame(height: 1).id("showcase.homeEnd")
             }
-            .tellsOpening(\.cards)
-            .arrives(.cards, rise: opening?.script?.style == .dots ? 0 : 60)
+            .arrives(.cards, rise: 60)
         }
         .padding(.horizontal, Self.margin)
         .padding(.top, 16)

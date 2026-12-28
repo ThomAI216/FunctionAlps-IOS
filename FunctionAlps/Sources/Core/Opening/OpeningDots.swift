@@ -168,21 +168,4 @@ enum OpeningDots {
                                tone: first.mixed(with: shown.tone, k), alpha: alpha, soft: soft)
         }
     }
-
-    /// Dots that run from the orb to the upper edge and the sides of a card and draw it.
-    static func outline(_ card: CGRect, floor: Double, from: OpeningOrb, time: Double, start: Double, length: Double) -> [OpeningMark] {
-        let count = 150
-        let x0 = Double(card.minX), x1 = Double(card.maxX), top = Double(card.minY), side: Double = max(0, floor - top)
-        let whole: Double = side * 2 + (x1 - x0)
-        guard whole > 0, side > 0 else { return [] }
-        return (0..<count).compactMap { i in
-            let u: Double = Double((i * 7) % count) / Double(count)
-            let k: Double = FineMath.clamp((time - start - u * 0.35) / length)
-            guard k > 0 else { return nil }
-            let e: Double = 1 - pow(1 - k, 4)
-            let s: Double = Double(i) / Double(count) * whole
-            let place: (x: Double, y: Double) = s < side ? (x0, top + side - s) : s < side + (x1 - x0) ? (x0 + s - side, top) : (x1, top + s - side - (x1 - x0))
-            return OpeningMark(x: FineMath.lerp(from.x, place.x, e), y: FineMath.lerp(from.y, place.y, e) - sin(Double.pi * e) * 40, radius: 1.6, tone: white, alpha: e)
-        }
-    }
 }

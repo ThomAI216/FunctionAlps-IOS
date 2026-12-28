@@ -126,13 +126,14 @@ decoding fixtures from real rows, `MemberService`/`DashboardService` over
 ## Opening, sign-in, page changes (owner, 2026-12-28)
 
 - **One scene from launch to Home**: `OpeningOverlay` lies over `RootView` (launch, member gate, Home's first read). `OpeningScript` holds every
-  moment and decides when it lands, gives way or ends (tested); `OpeningStage` runs it; `OpeningDots` / `MountainGrains` are the pure maths.
-  First cold start of a day: the mountain is built from dots (`dots`, about 5.7 s if Home is ready); later starts: `back` (about 2 s); after signing
-  in: `crossing`; Reduce Motion or VoiceOver: `fade`; accessibility text sizes: never `dots`.
+  moment and decides when it lands, gives way or ends (tested); `OpeningStage` runs it; `OpeningDots` is the pure maths.
+  First cold start of a day: `light` (the hour's light, the mountain out of its mist, then the day's circle from grey pills to its colours,
+  left to right (`DialWake`), and only then Orbi's question; Home takes touches after about 3 s); later starts: `back` (about 2 s); after signing
+  in: `crossing`; Reduce Motion or VoiceOver: `fade`; accessibility text sizes: never `light`.
 - **It can never hold the app**: sign-in, consent, onboarding, an error, a link, a widget, Orbi or 9 seconds make it give way; a touch does too.
   Home's pieces (`.arrives(...)`) are hidden only while the overlay is there. It lands on the measured frames of the real orbs (`.tellsOpening`).
 - The system's launch colour (`LaunchBackground`) is fixed, so every start begins on the same deep green, not on the hour's colour.
 - **Sign-in** (`LoginView`, `SignInLook`): Home's picture and ground of the hour; a step with typing pales the picture.
 - **Between tabs** (`TabDrift`): a picture of the old page fades, the new page's content comes in beside its ground. Real waits show
   `FAGatheringOrb` (in `FALoadingState`), never for a read under a quarter of a second.
-- Pictures: `-FAShowcase opening -FAPage dots|back|crossing -FAOpenAt <s> -FAHour <h>`, `sign-in`, `tab-change` (`Scripts/shoot_card.sh`).
+- Pictures: `-FAShowcase opening -FAPage light|back|crossing -FAOpenAt <s> -FAHour <h>`, `sign-in`, `tab-change` (`Scripts/shoot_card.sh`).

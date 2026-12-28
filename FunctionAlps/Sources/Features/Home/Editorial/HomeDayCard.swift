@@ -118,7 +118,7 @@ struct HomeDayCard: View {
     }
 
     private func dial(_ day: DialDay, dots: [DialAction], art: FineArtKind?, size: CGFloat) -> some View {
-        DayDial(day: day, size: size, look: .large, actions: dots, now: minuteOfDay)
+        DayDial(day: day, size: size, look: .large, actions: dots, now: minuteOfDay, wakes: true)
             .overlay { DayMiddle(art: art, size: DayDial.innerDiameter(size: size, actions: !dots.isEmpty)) }
             .allowsHitTesting(false)
             .padding(.horizontal, 6)

@@ -31,7 +31,7 @@ struct HomeOrbiAsk: View {
             Text(String(localized: "home.orbi.tell", defaultValue: "Tell me, I'll note it all."))
                 .font(FATypography.sans(15, relativeTo: .callout))
                 .foregroundStyle(page.muted)
-                .arrives(.ask, after: 0.5, rise: 8)
+                .arrives(.tell, rise: 8)
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
