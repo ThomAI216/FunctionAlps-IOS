@@ -86,7 +86,7 @@ private struct TrialTodayCard: View {
 
     private func step(_ name: String, _ what: String?, done: Bool) -> some View {
         HStack(spacing: 14) {
-            TrialMark(done: done)
+            TrialMark(done: done, tones: face.theme.tones)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(FATypography.sans(16, .semibold, relativeTo: .body))
                 if let what { Text(what).font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.84)).fixedSize(horizontal: false, vertical: true) }

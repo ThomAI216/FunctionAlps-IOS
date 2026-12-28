@@ -39,7 +39,9 @@ struct BottomBar: View {
             let layout = BarLayout(width: geo.size.width)
             ZStack {
                 ForEach(items) { item in
-                    button(item, wide: layout.wide(item.place)).offset(x: layout.x(item.place))
+                    button(item, wide: layout.wide(item.place))
+                        .arrives(.bar, after: item.place == .farRight ? 0.14 : item.place == .farLeft ? 0 : 0.07, rise: 26)
+                        .offset(x: layout.x(item.place))
                 }
                 orbi
             }
@@ -78,6 +80,7 @@ struct BottomBar: View {
         Button(action: onOrbi) {
             FAOrbMark(size: BarLayout.orbi, tone: ground.whiteSigns ? .white : .brand)
                 .frame(width: BarLayout.orbi, height: BarLayout.orbi)
+                .tellsOpening(\.bar, isOrb: true)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

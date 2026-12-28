@@ -41,6 +41,8 @@ struct DayDial: View {
     let quiet: Bool
     /// The time now when the day is today: the triangle stands there and the free time behind it goes pale.
     let now: Int?
+    /// On Home: it waits in grey and takes its colours when the app opens for the first time that day.
+    let wakes: Bool
     /// The chosen thing, when the caller keeps it.
     let selection: Binding<DialStop?>?
     let onMove: (@MainActor (Int) -> Void)?
@@ -59,12 +61,13 @@ struct DayDial: View {
     @GestureState private var finger: Int? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
 
     /// `onSelect`: what a tap chose, nil when it chose nothing. `onPick`: instead of that, the caller takes the tapped time and keeps
     /// the choice itself (with `handle`). `onMove`: the handle's new time, in steps of 15 minutes. `tours` does nothing any more.
     init(day: DialDay, size: CGFloat, look: Look? = nil, selected: DialKind? = nil, lit: Set<DialKind> = [], center: Center = .sleep, handle: DialHandle? = nil,
          point: DialStop? = nil, tours: Bool = false, actions: [DialAction] = [], supplements: DialSupplements? = nil, supplement: String? = nil, quiet: Bool = false,
-         now: Int? = nil, selection: Binding<DialStop?>? = nil, onMove: (@MainActor (Int) -> Void)? = nil, onPick: (@MainActor (Int) -> Void)? = nil,
+         now: Int? = nil, wakes: Bool = false, selection: Binding<DialStop?>? = nil, onMove: (@MainActor (Int) -> Void)? = nil, onPick: (@MainActor (Int) -> Void)? = nil,
          onSelect: (@MainActor (DialStop?) -> Void)? = nil) {
         self.day = day
         self.size = size
@@ -78,6 +81,7 @@ struct DayDial: View {
         self.supplement = supplement
         self.quiet = quiet
         self.now = now
+        self.wakes = wakes
         self.selection = selection
         self.onMove = onMove
         self.onPick = onPick
@@ -106,6 +110,9 @@ struct DayDial: View {
         /// To the quarter of an hour: the picture changes no more often.
         let now: Int?
     }
+
+    /// Not nil while the bars wait or the wave crosses them.
+    private var wake: DialWake? { wakes ? opening?.wake : nil }
 
     private var large: Bool { look == .large }
     private var marked: Bool { large && !quiet }
@@ -144,8 +151,12 @@ struct DayDial: View {
             if let supplements, look != .still {
                 DialSupplementLayer(supplements: supplements, radius: radius, reach: track, small: !large, chosen: supplement, faint: !lit.isEmpty || focus != nil, still: still)
             }
-            if marked { icons }
-            if look != .still { DialHand(aim: aim, radius: radius, small: !large, lift: lift) }
+            Group {
+                if marked { icons }
+                if look != .still { DialHand(aim: aim, radius: radius, small: !large, lift: lift) }
+            }
+            .opacity(wake == nil ? 1 : 0)
+            .animation(.easeOut(duration: 0.6), value: wake == nil)
             if let handle { knob(handle) }
             if center == .sleep { middle }
         }
@@ -153,6 +164,7 @@ struct DayDial: View {
         .contentShape(DialRing(edge: edge), eoFill: true)
         .modifier(DialTouch(on: large, gesture: touch))
         .modifier(OnScreenModifier(visible: $onScreen))
+        .modifier(DialWakeWatch(on: wakes))
         .onAppear {
             guard origin == nil else { return }
             origin = DialMark.blank
@@ -197,11 +209,13 @@ struct DayDial: View {
     private var ring: some View {
         let goal = self.goal(change)
         return TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: still)) { timeline in
-            let bars: [DialMark] = marks(goal, at: timeline.date)
+            let waved: Double? = wake == nil ? nil : opening?.circleTime(at: timeline.date)
+            let bars: [DialMark] = wake == nil ? marks(goal, at: timeline.date) : DialMark.waking(goal, time: waved)
+            let around: Double = wake == nil ? 1 : DialMark.around(waved)
             // A small dial's wave never moves, so it does not jump when the picture comes to rest.
             let time: Double = still || look == .still ? Self.stillTime : SignalClock.time(timeline.date)
             Canvas { context, canvas in
-                draw(bars, in: &context, canvas: canvas, time: time)
+                draw(bars, around: around, in: &context, canvas: canvas, time: time)
             }
         }
         .frame(width: size, height: size)
@@ -230,7 +244,7 @@ struct DayDial: View {
         }
     }
 
-    private func draw(_ marks: [DialMark], in context: inout GraphicsContext, canvas: CGSize, time: Double) {
+    private func draw(_ marks: [DialMark], around: Double, in context: inout GraphicsContext, canvas: CGSize, time: Double) {
         let middle = CGPoint(x: canvas.width / 2, y: canvas.height / 2)
         let scale = Double(radius) / 145
         for (i, mark) in marks.enumerated() where mark.length > 0.001 {
@@ -245,6 +259,8 @@ struct DayDial: View {
             let width = CGFloat(max(1.1, mark.width * scale))
             context.stroke(path, with: .color(mark.color(shape.alpha)), style: StrokeStyle(lineWidth: width, lineCap: .round))
         }
+        guard around > 0 else { return }
+        context.opacity = around
         if marked, supplement == nil { drawHours(in: &context, middle: middle) }
         if look != .still { DialDots.draw(actions, alpha: lit.isEmpty && focus == nil ? 1 : 0.4, center: middle, radius: radius, time: time, in: &context) }
     }

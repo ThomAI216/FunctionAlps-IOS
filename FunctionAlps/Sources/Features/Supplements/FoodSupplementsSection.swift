@@ -129,7 +129,7 @@ struct FoodSupplementsSection: View {
     }
 }
 
-/// One supplement of the moment in white on the colour: the whole line ticks. A check in the ring says it, not only the fill.
+/// One supplement of the moment in white on the colour: the whole line ticks. Loose dots that weave once it is taken.
 private struct SupplementDeepTick: View {
     let row: SupplementLogic.Row
     let action: () -> Void
@@ -137,15 +137,7 @@ private struct SupplementDeepTick: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                ZStack {
-                    Circle().strokeBorder(Color.white, lineWidth: 1.4)
-                    if row.taken {
-                        Circle().fill(Color.white)
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Color(hex: 0x0C5784))
-                    }
-                }
-                .frame(width: 28, height: 28)
-                .accessibilityHidden(true)
+                TaskOrb(done: row.taken, rush: 0.35, tones: .teal, size: 32, seed: Double(row.name.count % 7))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.name).font(FATypography.sans(18, .medium, relativeTo: .body)).lineLimit(2)
                     if let dose = row.dose { Text(dose).font(FATypography.sans(14, relativeTo: .subheadline)).lineLimit(2) }

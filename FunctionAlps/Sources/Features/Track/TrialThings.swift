@@ -68,7 +68,7 @@ struct TrialThingsPane: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 4) {
                 Button { Task { await dependencies.track.toggle(key: item.thing.tick, day: face.day.day) } } label: {
-                    TrialMark(done: done).frame(width: 40, height: 48, alignment: .leading).contentShape(Rectangle())
+                    TrialMark(done: done, tones: face.theme.tones).frame(width: 40, height: 48, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(done ? String(localized: "plan.a11y.done", defaultValue: "Done: \(item.title)")

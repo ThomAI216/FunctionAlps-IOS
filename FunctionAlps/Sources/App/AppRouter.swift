@@ -601,6 +601,7 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter()
     @State private var scroll = PageScroll()
+    @State private var drift = TabDrift()
     @State private var initials = ""
 
     @ViewBuilder
@@ -623,6 +624,7 @@ struct MainTabView: View {
         if router.isAtRoot, router.tab != .profile, !scroll.scrolled.contains(router.tab) {
             ProfileOrb(initials: initials, onDeep: true, unread: router.unreadMessages) { router.tab = .profile }
                 .padding(.trailing, 14).padding(.top, 2)
+                .arrives(.greeting)
                 .transition(.opacity)
         }
     }
@@ -676,6 +678,7 @@ struct MainTabView: View {
         tabs
         .tint(FAColor.brand)
         .preferredColorScheme(router.pageScheme)
+        .overlay { TabCurtain(drift: drift).ignoresSafeArea().allowsHitTesting(false) }
         .overlay(alignment: .bottom) {
             bar
         }
@@ -697,6 +700,7 @@ struct MainTabView: View {
             initials = CareTeamLogic.initials(member.displayName)
         }
         .environment(router)
+        .modifier(MainPagesMotion(router: router, drift: drift))
         // The Library badge: what the practice sent and the member has not opened. One small read on each tab
         // change and whenever the app comes forward; the screens that open an item decrement it at once.
         .task(id: router.tab) {

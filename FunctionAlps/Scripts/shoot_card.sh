@@ -3,10 +3,30 @@ trial() { D=$1; shift; LANG_CODE=${L:-en}; SIMCTL_CHILD_TZ="$TZONE"; export SIMC
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   xcrun simctl launch "$UDID" "$BUNDLE" -FATrackDay "$D" "${@:2}" -AppleLanguages "($LANG_CODE)" -AppleLocale "${LANG_CODE}_CH" >/dev/null
   sleep $(( 13 + SLOW )); xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"; echo "shot $1"; }
-trial 4 c05-way -FAShowcase track -FAPage path
-L=fr trial 10 c05-way-fr -FAShowcase track -FAPage path
+# The opening stopped at a second, the sign-in page, and a change of tab half-way (2026-12-28).
+opening() { trial 1 "$1" -FAShowcase opening -FAPage "$2" -FAOpenAt "$3" -FAHour "$4"; }
+opening o01-loose light 1.0 8
+opening o02-light light 2.3 8
+opening o03-glide light 2.9 8
+opening o04-pills light 3.6 8
+opening o05-wave light 4.6 8
+opening o06-question light 6.0 8
+opening o07-evening light 2.6 20
+trial 4 t01-trial-day -FAShowcase track -FAPage day
+trial 1 t02-home-day -FAShowcase home-day
+trial 1 t03-supplements -FAShowcase home-supplements
+opening o08-back back 0.75 12
+opening o09-crossing crossing 1.0 8
+trial 1 l01-sign-in -FAShowcase sign-in -FAHour 8
+trial 1 l02-sign-in-evening -FAShowcase sign-in -FAHour 20
+trial 1 l03-email -FAShowcase sign-in -FAPage email -FAHour 8
+trial 1 l04-password -FAShowcase sign-in -FAPage login -FAHour 20
+trial 1 l05-sign-up -FAShowcase sign-in -FAPage signup -FAHour 12.5
+L=fr trial 1 l06-sign-in-fr -FAShowcase sign-in -FAHour 16
+trial 1 p01-tab-change -FAShowcase tab-change -FAHour 8
 # The other pages of the trial, when they change: TRIAL_ALL=1.
 if [ -n "${TRIAL_ALL:-}" ]; then
+trial 4 c05-way -FAShowcase track -FAPage path
 trial 1 c01-welcome -FAShowcase track -FAPage welcome
 trial 4 c02-home -FAShowcase track
 for D in 1 2 3 4 5 7 9 13 14; do trial $D "c03-day$D" -FAShowcase track -FAPage day; done

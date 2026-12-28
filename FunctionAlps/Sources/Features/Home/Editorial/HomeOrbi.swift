@@ -11,7 +11,7 @@ struct HomeOrbiAsk: View {
         let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 14))
         Button(action: onTell) {
             layout {
-                FAOrbMark(size: 112, tone: page.dark ? .white : .brand).allowsHitTesting(false)
+                FAOrbMark(size: 112, tone: page.dark ? .white : .brand).tellsOpening(\.orbi, isOrb: true).allowsHitTesting(false)
                 words
             }
             .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
@@ -24,13 +24,14 @@ struct HomeOrbiAsk: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(ask.text)
+            OpeningWords(text: ask.text, ink: page.ink)
                 .font(FATypography.display(26, relativeTo: .title))
                 .foregroundStyle(page.ink)
                 .contentTransition(.opacity)
             Text(String(localized: "home.orbi.tell", defaultValue: "Tell me, I'll note it all."))
                 .font(FATypography.sans(15, relativeTo: .callout))
                 .foregroundStyle(page.muted)
+                .arrives(.tell, rise: 8)
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)

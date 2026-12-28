@@ -86,15 +86,7 @@ struct HubHero: View {
 
     private func tick(_ row: HomeActionRow) -> some View {
         Button { onToggle(row) } label: {
-            ZStack {
-                if row.done {
-                    Circle().fill(Color.white)
-                    Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(HomeTheme.day.ink)
-                } else {
-                    Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.6)
-                }
-            }
-            .frame(width: 32, height: 32)
+            TaskOrb(done: row.done, rush: 0.5, tones: .green, size: 34)
             .frame(width: 44, height: 44)
             .contentShape(Circle())
         }

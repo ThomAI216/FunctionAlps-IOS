@@ -155,7 +155,7 @@ private struct HomeSupplementMomentCard: View {
     }
 }
 
-/// The tick: the circle fills from its middle, the check draws itself, and a ring runs out like a drop on water.
+/// The tick: loose dots that weave when it is taken, and a ring runs out like a drop on water.
 private struct HomeSupplementTick: View {
     let taken: Bool
     let name: String
@@ -167,14 +167,10 @@ private struct HomeSupplementTick: View {
         Button(action: action) {
             ZStack {
                 if !reduceMotion, drop > 0 { DropRing().id(drop) }
-                Circle().strokeBorder(Color.white, lineWidth: 1.5)
-                Circle().fill(Color.white).scaleEffect(taken ? 1 : 0.2).opacity(taken ? 1 : 0)
-                CheckShape().trim(from: 0, to: taken ? 1 : 0)
-                    .stroke(Color(hex: 0x15627A), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
-                    .frame(width: 15, height: 11)
+                // The card stands on Home because its hour is there.
+                TaskOrb(done: taken, rush: 0.7, tones: .teal, size: 34, seed: Double(name.count % 7))
             }
             .frame(width: 34, height: 34)
-            .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4), value: taken)
             .frame(width: 52, height: 52)
             .contentShape(Rectangle())
         }
@@ -195,15 +191,5 @@ private struct DropRing: View {
             .opacity(out ? 0 : 0.8)
             .onAppear { withAnimation(.easeOut(duration: 0.7)) { out = true } }
             .allowsHitTesting(false)
-    }
-}
-
-private struct CheckShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.width * 0.36, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        return path
     }
 }

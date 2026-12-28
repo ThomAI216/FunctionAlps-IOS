@@ -4,15 +4,23 @@ import SwiftUI
 struct FALoadingState: View {
     var message: String = String(localized: "state.loading", defaultValue: "Loading…")
     @Environment(\.groundInk) private var ground
+    /// A quick read shows neither the orb nor the word.
+    @State private var late = false
 
     var body: some View {
         VStack(spacing: FASpacing.md) {
-            ProgressView().tint(ground.onDark ? Color.white : FAColor.brand)
+            FAGatheringOrb(onDark: ground.onDark)
             Text(message).font(FATypography.callout).foregroundStyle(ground.onDark ? Color.white : FAColor.inkSecondary)
                 .groundShade()
+                .opacity(late ? 1 : 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(message)
+        .task {
+            try? await Task.sleep(for: .milliseconds(250))
+            withAnimation(.easeOut(duration: 0.35)) { late = true }
+        }
     }
 }
 

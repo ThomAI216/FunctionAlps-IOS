@@ -28,6 +28,19 @@ extension TrialTheme {
         }
     }
 
+    /// The colours of what is to do, on its ground.
+    var tones: TaskTones {
+        switch self {
+        case .start: .green
+        case .food: .orange
+        case .move: .blue
+        case .sleep: .violet
+        case .mind: .pink
+        case .link: .violet
+        case .keep: .gold
+        }
+    }
+
     /// The colour under the menu bar: the darker middle of the ground, so its white names read.
     var foot: UInt32 {
         switch self {
@@ -133,23 +146,13 @@ struct TrialPane: ViewModifier {
     }
 }
 
-/// The mark in front of a step: open, or done with its check (never colour alone).
+/// The mark in front of a step: loose dots while it is open, woven once it is done. The row says it in words too.
 struct TrialMark: View {
     let done: Bool
+    var tones: TaskTones = .green
     var size: CGFloat = 28
 
-    var body: some View {
-        ZStack {
-            if done {
-                Circle().fill(Color.white)
-                Image(systemName: "checkmark").font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(HomeTheme.day.ink)
-            } else {
-                Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.6)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
+    var body: some View { TaskOrb(done: done, rush: done ? 0 : 0.35, tones: tones, size: size * 1.1).frame(width: size, height: size) }
 }
 
 /// The fourteen days as a small wave of lights, today in its ring.
