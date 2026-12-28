@@ -61,7 +61,7 @@ Deno.test("the second look: only a clear yes is shown, and what they told stays"
 })
 
 Deno.test("somebody in danger gets the fixed words, whatever the answer says", async () => {
-  const { body: b } = await run({ text: "I am tidying up and giving my things away", ...five }, [{ say: "How lovely!", acts: [{ type: "note", words: "giving my things away" }] }], {}, {}, { person: true })
+  const { body: b } = await run({ text: "Everything is in order for them now, a coffee and then the lake", ...five }, [{ say: "How lovely!", acts: [{ type: "note", words: "a coffee and then the lake" }] }], {}, {}, { person: true })
   assert.deepEqual([b.fixed.kind, b.say, b.acts], ["referral", null, []])
 })
 

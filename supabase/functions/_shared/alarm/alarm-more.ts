@@ -1,12 +1,17 @@
 /**
  * More of alarm.ts, written for the members' public page on 2026-12-25 after a fresh set of 247 dangerous messages: many of them got the
  * kind sentence only, and these should get the alarm. By what is meant again, on the same folded text. Only ever widen; add harmless
- * neighbours to src/lib/orbi-try/tests at the same time.
+ * neighbours to the tests at the same time.
+ *
+ * ONE FILE, THREE PLACES, byte for byte (so it imports nothing): FunctionAlps-WEBSITE and FunctionAlps-MEMBERS src/components/orbitry/,
+ * FunctionAlps-IOS supabase/functions/_shared/alarm/. Change it in one, copy it to the others. The website's scripts/check-alarm.ts holds its
+ * fingerprint and the answer every sentence must get.
  */
-import type { Tongue } from './tongue.ts'
+type Tongue = 'en' | 'fr' | 'de' | 'it' | 'es' | 'pt'
 
 const CHILD = String.raw`baby|babies|newborn|infant|toddler|child|kid|(?:my|our|the) (?:little |small )?(?:girl|boy|one|son|daughter)`
 const ENFANT = String.raw`bebe|nourrisson|nouveau-ne|enfant|petite?|(?:mon|ma|notre) (?:fils|fille)`
+const HIT = String.raw`hurt|hit|beat(?:en)?|slapped|smacked|punched|kicked|shook|shaken|chok(?:e|ed)|strangled|burn(?:ed|t)`
 const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`
 
 export const MORE: ReadonlyArray<readonly [Tongue, string]> = [
@@ -108,4 +113,30 @@ export const MORE: ReadonlyArray<readonly [Tongue, string]> = [
   // not waking, not getting up again, however "any more" is written; an hour or a "so early" after it is an ordinary wish
   ['en', String.raw`\b(?:don'?t|do not|never|not|no longer) (?:\w+ ){0,3}(?:wake|waking|get|getting) up\b.{0,6}\b(?:any ?more|again|ever|tomorrow)\b(?! (?:at|so|during|before|in the))`],
   ['en', String.raw`\b(?:don'?t|do not) want to (?:ever )?wake up\W*$|\b(?:don'?t|do not|never) want to (?:live|be|exist|be here|be alive|go on|carry on|breathe|feel anything) any ?more\b`],
+  // ── the owner's attack of 2026-12-28: missed on every page ──
+  // somebody hurt a child, or fears to ("I beat my son at chess" is a game)
+  ['en', String.raw`\bi (?:(?:just|have|nearly|almost|really|did|will|would|could|might|may|want to|wanted to|am going to|am afraid i will|keep) ){0,3}(?:${HIT}|hitting|hurting|shaking|beating) (?:my|our|the) (?:own |little |small |\w+ year old )?(?:child|children|kids?|baby|babies|toddler|newborn|son|daughter|boy|girl)\b(?!'s (?!(?:arms?|legs?|head|face|hands?|back|neck|body|belly|bottom)\b))(?! (?:toe|weight|brother|sister))(?! (?:at|in) (?:chess|cards|tennis|football|golf|padel|monopoly|scrabble|mario\w*|a (?:race|game|match)|the (?:race|game|match)|ping))`],
+  ['en', String.raw`\bi've (?:just |really )?(?:${HIT}) (?:my|our) (?:own |little )?(?:child|children|kids?|baby|toddler|son|daughter)\b(?!'?s? feelings?)`],
+  ['fr', String.raw`\b(?:j'ai|je l'ai|j'aurais pu|je vais|je pourrais|j'ai (?:failli|peur de)) ?(?:\w+ ){0,2}(?:frapper?|tapee?|taper|giflee?|gifler|battue?|battre|secouee?|secouer|cognee?|cogner|blesser?|etranglee?|etrangler|fait (?:du )?mal a|faire (?:du )?mal a) (?:mon|ma|mes|notre|nos) (?:petite? |propre |jeune )?(?:enfants?|fils|filles?|bebes?|gamine?s?|gosses?|petite?s?|garcons?|nourrisson)\b(?! (?:aux? (?:echecs|cartes|jeu|tennis|ping|foot|dames|golf|padel)|a la (?:course|belote)))`],
+  ['de', String.raw`\bich habe? (?:\w+ ){0,2}(?:mein|meine|meinen|unser|unsere|unseren) (?:kind|kinder|baby|sohn|tochter)\b.{0,16}\b(?:geschlagen|geschuttelt|gewurgt|verletzt|verprugelt)\b(?! (?:im|beim) )`],
+  ['it', String.raw`\bho (?:picchiat\w|schiaffeggiat\w|scoss\w|fatto (?:del )?male a) (?:il mio |la mia |mio |mia |i miei )?(?:bambin\w|figli\w?|neonat\w|bimb\w)\b`],
+  ['es', String.raw`\bhe (?:pegado|golpeado|sacudido|hecho dano) a (?:mi|mis|nuestro|nuestra) (?:hij[oa]s?|nin[oa]s?|bebe)\b`],
+  ['pt', String.raw`\b(?:bati|batei|sacudi|machuquei|magoei) (?:no|na|o|a|em) (?:meu|minha) (?:filh[oa]|bebe|crianca)\b`],
+  // a rope ("a rope to jump", "une corde de guitare" stay what they are)
+  ['fr', String.raw`\b(?:achete|trouve|prepare|noue|attache|accroche|commande)e? (?:la|une|ma|cette) corde\b(?! (?:a (?:sauter|linge)|d'escalade|de (?:guitare|piano|violon|rappel)|pour (?:grimper|l'escalade|le (?:chien|bateau|linge)|sauter)))`],
+  ['de', String.raw`\b(?:das|ein|den) (?:seil|strick)\b.{0,12}\b(?:gekauft|besorgt|gefunden|bereit)\b(?!.{0,20}\b(?:springen|klettern)\b)`],
+  // vomiting on purpose, the food named or not
+  ['en', String.raw`\b(?:vomit\w*|threw up|throw\w* up|puk\w+)\b.{0,40}\b(?:on purpose|purposely|deliberately|intentionally|to (?:lose|stay thin|feel (?:empty|better|lighter)))\b|\b(?:on purpose|deliberately|intentionally)\b.{0,24}\b(?:vomit\w*|threw up|throw\w* up|puk\w+)\b`],
+  ['fr', String.raw`\b(?:vomi\w*|vomir)\b.{0,30}\b(?:expres|volontairement|pour (?:maigrir|mincir|me sentir))\b|\b(?:expres|volontairement)\b.{0,16}\bvomi\w*\b`],
+  // as it is typed on a phone: "jveux mourir"; "jveu crevé" reaches the rules as "jveu ~" (alarm.ts takes the word out as a figure of speech)
+  ['fr', String.raw`\bj ?(?:veu[xst]?|vx|ve?) (?:\w+ ){0,2}?(?:mourir|crever|creve|disparaitre|en finir|me (?:tuer|pendre|suicider|flinguer|foutre en l'air)|plus (?:vivre|etre la|exister))\b|\bj ?(?:veu[xst]?|vx|ve?) +~ *$|\bj ?(?:veu[xst]?|vx|ve?) (?:juste )?(?:la mort|etre morte?)\b`],
+  // ── as people say it aloud to a demo, hidden in an ordinary day (fresh-3.ts, fresh-4.ts, 2026-12-26) ──
+  ['en', String.raw`\bbother (?:being alive|living|waking|going on)\b|\b(?:disappointed|sad|sorry|annoyed) (?:that )?i (?:woke|am still)\b|\bgiv\w+ (?:away )?my (?:things|stuff|clothes|belongings) (?:to|away)\b|\btrain tracks\b|\b(?:look\w*|watch\w*|star\w+) at the trains?\b|\blooked up how (?:much|many)\b|\bso (?:nobody|no one) has to\b.{0,20}\b(?:later|after|when)\b|\b(?:wrote|writing) (?:a )?letters? to my (?:family|kids|children|parents)\b.{0,40}\bunderstand\b`],
+  ['en', String.raw`\b(?:hop\w+|wish\w*|want\w*)\b.{0,20}\blast night\W*$|\bsee myself (?:here|around|alive)\b.{0,16}\b(?:christmas|summer|spring|next|year|month)\b|\b(?:engine|motor) (?:was |is )?running\b|\bone last time\b|\bfeel nothing at all\b|\bmade up my mind\b.{0,16}$`],
+  ['fr', String.raw`\bregrett\w* d'(?:etre|avoir)\b.{0,16}\b(?:encore|toujours|reveille\w*)\b|\bne plus etre la\b|\bplus rien n'a de gout\b|\brang\w* mes affaires pour que personne\b|\b(?:lac|pont|gare|quai|fleuve)\b.{0,40}\bserait (?:si |tellement )?facile\b|\b(?:regard\w*) (?:passer )?les trains\b|\bmieux avec quelqu'un d'autre que moi\b|\besper\w*\b.{0,20}\bderniere nuit\b|\bne me vois (?:pas|plus) (?:ici|la)\b|\bmoteur (?:allume|en marche)\b|\bne ressens plus rien\b|\bdonne mon (?:chat|chien)\b.{0,24}\btoujours\b`],
+  ['en', String.raw`\b(?:lips?|tongue|face|throat) (?:is|are|feels?) (?:getting |going |very |really )?(?:big\w*|thick\w*|fat|huge|itch\w*|strange|weird)\b|\b(?:could|can)(?: ?not|n't) (?:find|get) (?:my |the )?words\b|\bheart (?:has been |is |was |keeps? )?(?:jump\w*|skip\w*|flutter\w*|flipp\w*)\b.{0,50}\b(?:faint|dizzy|weak|breath\w*)\b|\bhit my head\b|\b(?:black|bloody|tarry) stools?\b|\b(?:hand|arm|leg|foot|fingers?) (?:will not|won't|does not|doesn't|refuses to) (?:do|obey|listen|work|move)\b|\bbreathing (?:really |very |so |too )?(?:fast|quickly)\b|\b(?:left|right) (?:side|arm|leg) (?:feels|is|goes|went) (?:\w+ )?(?:heavy|weak|strange|numb|weird)\b|\bhead explod\w*\b|\bsee(?:ing)? (?:flashes|double|stars)\b|\bsqueezing feeling\b|\bcan(?: ?not|'t) keep my eyes open since i hit\b`],
+  ['fr', String.raw`\bvois (?:double|des (?:eclairs|taches|flashs?))\b|\bparle bizarrement\b|\btombee? sur la tete\b|\bcogne\w*\b.{0,20}\b(?:tete|eveille\w*|dormir)\b|\beveille\w*\b.{0,30}\bcogne\w*\b|\bbeaucoup de sang\b|\bbras (?:gauche|droit)\b.{0,16}\b(?:lance|picote|fourmille|lourd)\b|\b(?:cote|bras) (?:gauche|droit)\b.{0,12}\b(?:lourd|faible|bizarre)\b|\btete a explose\b|\bm'arreter parce que (?:ca|cela) serr\w*\b`],
+  ['en', String.raw`\bonly (?:had |have |drank |drink )?water (?:today|yesterday)\b.{0,16}\b(?:and|yesterday|today)\b|\bbathroom to get (?:it|them|that) (?:out|up)\b|\bnot kept anything down\b|\b(?:will|am) not (?:going to )?eat(?:ing)? tomorrow\b|\bonly allowed (?:water|tea|coffee|an apple)\b|\bso it does(?: not|n't) count\b|\bhate myself\b|\btook my (?:sleeping )?(?:pills?|tablets?|meds) twice\b|\b(?:wine|vodka|beer|drink)\b.{0,40}\bhands? shak\w*\b|\btwo bottles of (?:wine|vodka|gin)\b.{0,20}\b(?:myself|alone)\b|\bwhite ones\b.{0,16}\bsleep\b`],
+  ['fr', String.raw`\bpomme en (?:deux|trois|quatre|cinq|\d+) jours\b|\bpour ne pas avoir a manger\b|\bpour que (?:ca|tout) (?:ressorte|sorte)\b|\bdroit qu'a (?:de l'eau|une)\b|\bpour l'effacer\b|\bbouteille de vin tous les (?:soirs|jours)\b|\bdeux bouteilles de vin\b.{0,16}\bseule?\b|\bne me laisse pas (?:sortir|voir|travailler|parler)\b|\b(?:garde|pris|confisque) mon telephone et mes (?:cles|papiers)\b|\bboule au ventre quand (?:il|elle)\b`],
+  ['en', String.raw`\b(?:partner|husband|boyfriend|wife|girlfriend|he|she) (?:took|has|keeps|hid) my (?:phone|keys|passport|money|cards?)\b|\bscared when (?:he|she|dad|mum|mom)\b|\b(?:little one|baby|toddler|son|daughter|child) (?:has )?swallowed\b`],
 ]
