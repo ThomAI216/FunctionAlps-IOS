@@ -222,9 +222,9 @@ struct LiveSpeechTests {
 struct LiveConversationTests {
     @MainActor private final class Diary { var turns: [String] = [], silences = 0, ends: [LiveSpeech.End] = [], final: String? }
 
-    private func make(_ listener: FakeListener, silence: Duration = .seconds(60), meter: VoiceMeter = VoiceMeter()) -> (LiveSpeech, Diary) {
-        // A rest of 3 s is 150 ms here.
-        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, silence: silence, turns: true, pace: 0.05, meter: meter, askMicrophone: { true }, findListener: { _ in listener })
+    private func make(_ listener: FakeListener, silence: Duration = .seconds(60), meter: VoiceMeter = VoiceMeter(), pace: Double = 0.05) -> (LiveSpeech, Diary) {
+        // A rest of 3 s is 150 ms here; a test that must speak again before the rest is over takes a slower pace.
+        let speech = LiveSpeech(recorder: SpeechDictation(purpose: .answer) { _, _ in "" }, silence: silence, turns: true, pace: pace, meter: meter, askMicrophone: { true }, findListener: { _ in listener })
         let diary = Diary()
         speech.onTurn = { words, _ in diary.turns.append(words) }
         speech.onSilence = { diary.silences += 1 }
@@ -294,7 +294,7 @@ struct LiveConversationTests {
     @Test("At each breath the whole of it so far goes on its way, as one paragraph; the turn ends once")
     func live() async {
         let listener = FakeListener()
-        let (speech, diary) = make(listener)
+        let (speech, diary) = make(listener, pace: 0.5)
         var told: [String] = []
         speech.onLive = { told.append($0) }
         speech.toggle()
