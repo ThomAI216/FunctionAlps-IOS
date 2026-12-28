@@ -12,6 +12,9 @@ opening o04-pills light 3.6 8
 opening o05-wave light 4.6 8
 opening o06-question light 6.0 8
 opening o07-evening light 2.6 20
+trial 4 t01-trial-day -FAShowcase track -FAPage day
+trial 1 t02-home-day -FAShowcase home-day
+trial 1 t03-supplements -FAShowcase home-supplements
 opening o08-back back 0.75 12
 opening o09-crossing crossing 1.0 8
 trial 1 l01-sign-in -FAShowcase sign-in -FAHour 8

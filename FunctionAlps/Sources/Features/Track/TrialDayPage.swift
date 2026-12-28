@@ -126,7 +126,7 @@ private struct TrialDayParts: View {
                             .frame(maxWidth: 230, alignment: .leading)
                     }
                     Spacer(minLength: 0)
-                    TrialMark(done: face.progress.read == true)
+                    TrialMark(done: face.progress.read == true, tones: face.theme.tones)
                 }
             }
         }
@@ -158,7 +158,7 @@ private struct TrialDayParts: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                if done == true { TrialMark(done: true) } else { Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).accessibilityHidden(true) }
+                if done == true { TrialMark(done: true, tones: face.theme.tones) } else { Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).accessibilityHidden(true) }
             }
             .modifier(TrialPane())
             .contentShape(Rectangle())

@@ -5,11 +5,13 @@ import SwiftUI
 struct FAGatheringOrb: View {
     var size: CGFloat = 76
     var onDark = false
+    /// Another colour than the brand's two, as in a button.
+    var ink: Color? = nil
     @State private var shown = false
     @State private var mode: OrbiGlobeMode = .scattered
 
     var body: some View {
-        OrbiGlobe(mode: mode, size: size, tone: onDark ? .white : .brand, points: .small)
+        OrbiGlobe(mode: mode, size: size, tone: ink.map { .color($0) } ?? (onDark ? .white : .brand), points: .small)
             .opacity(shown ? 1 : 0)
             .task {
                 try? await Task.sleep(for: .milliseconds(250))

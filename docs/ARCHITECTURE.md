@@ -137,3 +137,6 @@ decoding fixtures from real rows, `MemberService`/`DashboardService` over
 - **Between tabs** (`TabDrift`): a picture of the old page fades, the new page's content comes in beside its ground. Real waits show
   `FAGatheringOrb` (in `FALoadingState`), never for a read under a quarter of a second.
 - Pictures: `-FAShowcase opening -FAPage light|back|crossing -FAOpenAt <s> -FAHour <h>`, `sign-in`, `tab-change` (`Scripts/shoot_card.sh`).
+- **Tasks** (`TaskOrb`, `TaskOrbMath`, owner, 2026-12-28): loose dots until done, the weave once done, in the ground's own colour (`TaskTones`). The
+  nearer its hour (`TaskOrbMath.rush`), the livelier and brighter; a share between 0 and 1 weaves that share of the dots. On Home's day, the
+  trial's steps, the supplements, the day's page. A busy main button shows the small gathering orb. The words beside it always say it too.
