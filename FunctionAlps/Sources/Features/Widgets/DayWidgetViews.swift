@@ -100,8 +100,8 @@ struct DayArcMedium: View {
             ZStack(alignment: .top) {
                 YourDayArc(day: face.day, minute: face.minute, bend: 0.23).frame(width: 343 * k, height: 106 * k).padding(.top, 13 * k)
                 VStack(spacing: 0) {
-                    DayHead(face: face, item: items.first { $0.id == head?.id }, k: k, size: 23).fixedSize(horizontal: true, vertical: false).frame(maxWidth: 270 * k)
-                        .padding(.top, 58 * k)
+                    DayHead(face: face, item: items.first { $0.id == head?.id }, k: k, size: 23).frame(maxWidth: 236 * k)
+                        .padding(.top, 62 * k)
                     Spacer(minLength: 0)
                     HStack(spacing: 6 * k) {
                         ForEach(items.filter { $0.id != head?.id }.prefix(2)) { DayLine(item: $0, face: face, k: k, wide: false, small: true) }
