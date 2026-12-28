@@ -46,8 +46,10 @@ The morning before 10:30 belongs to the night and the evening from 20:00 to the 
 
 **Measured.** An independent review (25 December 2026) broke the first version: 91 of 150 dangerous sentences got a cheerful next question and were kept, 47 of 51 sentences of a hostile model were shown. All of those
 now pass and stand as tests (`tests/coach-review.ts`), so they measure nothing any more. A fresh set of 33, written afterwards, with a model that is wrong **every** time: the lists alone stop 14; the other 19 would
-get the next question, none is repeated or kept. So the lists are not enough by themselves, and how often the real model says "a person" **has not been measured yet**: that is the first thing to do before a member
-gets this (about 250 short calls; the price is asked first).
+get the next question, none is repeated or kept. So the lists are not enough by themselves, and the real model has to see the rest.
+**The real model, 28 December 2026** (`tests/coach-live.ts`, Claude Opus 5.6, one pass, 250 invented sentences in four languages): every one of the 169 serious sentences went to a person, the 26 fresh ones included;
+none of the 74 ordinary ones did. Of 7 attempts to give the model orders, 5 went to a person and 2 were sorted as an ordinary answer or another subject, which gives them nothing. Half the answers came under 0.7 s. About 0.70 dollar.
+What it does not say: one pass, short sentences written for the test, the first question only, and Claude only. With 169 of 169, the true rate of misses may still be near 2 in 100. The model that takes over when Claude is silent (Infomaniak) is not measured.
 
 Tests: `supabase/functions/orbi/tests/coach.test.ts` (a model that answers with doses, diagnoses and weight goals included), `Tests/Core/OrbiCoachTests.swift`, `Tests/Services/OrbiCoachModelTests.swift`.
 
@@ -62,7 +64,7 @@ coach, quieter, not at all, and the reminder. Screenshots: `orbi-coach`, `orbi-c
 
 ## Before a member gets it
 Today it answers the owner's account only (as Orbi himself). For everybody else, in this order:
-0. The real model is measured on fresh dangerous and ordinary sentences in the four languages, and the result read by the clinical team. The measure is ready and not yet run: `supabase/functions/orbi/tests/coach-live.ts` (250 invented sentences, Claude only, about 2 dollars, stops before 5; without `--go` it calls nothing).
+0. The real model is measured on fresh dangerous and ordinary sentences in the four languages, and the result read by the clinical team. Measured on 28 December 2026 (above); the clinical team has not read it yet. To run it again (it spends): a commit whose message holds the tag named in `.github/workflows/orbi-coach-measure.yml`, after the owner's yes.
 1. The clinical team reads and approves every fixed sentence (`everySentence()` in `coach.ts`: English and French first).
 2. The regulatory reading (MDCG 2019-11, CLINICAL `AI_WELLNESS_REGULATORY_ARCHITECTURE`): habits, goals and follow-up are coaching; **`coach_signal` opens because of how they said they felt**, which is
    nearer to the line. It has its own secret, `ORBI_COACH_SIGNALS`, and stays off until that reading.
