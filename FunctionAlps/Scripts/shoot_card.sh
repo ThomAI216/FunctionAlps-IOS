@@ -15,6 +15,12 @@ opening o07-evening light 2.6 20
 trial 4 t01-trial-day -FAShowcase track -FAPage day
 trial 1 t02-home-day -FAShowcase home-day
 trial 1 t03-supplements -FAShowcase home-supplements
+trial 1 w01-day-wide -FAShowcase widgets -FAPage day-wide
+trial 1 w02-day-circle -FAShowcase widgets -FAPage day-circle
+trial 1 w03-day-arc -FAShowcase widgets -FAPage day-arc
+trial 1 w04-orbi-medium -FAShowcase widgets -FAPage medium
+trial 1 w05-orbi-large -FAShowcase widgets -FAPage large
+L=fr trial 1 w06-day-wide-fr -FAShowcase widgets -FAPage day-wide
 opening o08-back back 0.75 12
 opening o09-crossing crossing 1.0 8
 trial 1 l01-sign-in -FAShowcase sign-in -FAHour 8

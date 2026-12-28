@@ -140,3 +140,15 @@ decoding fixtures from real rows, `MemberService`/`DashboardService` over
 - **Tasks** (`TaskOrb`, `TaskOrbMath`, owner, 2026-12-28): loose dots until done, the weave once done, in the ground's own colour (`TaskTones`). The
   nearer its hour (`TaskOrbMath.rush`), the livelier and brighter; a share between 0 and 1 weaves that share of the dots. On Home's day, the
   trial's steps, the supplements, the day's page. A busy main button shows the small gathering orb. The words beside it always say it too.
+
+## The widgets' grounds and "Your day" (owner, 2026-12-28)
+
+- **Grounds** (`DayScenery`): ridges, silk, sea of dots, the library's relief, constellation, and northern lights at night; one per light of the day,
+  changing daily. They are pictures (`WidgetArt.xcassets`, `day-<kind>-<light>-<m|l>`), drawn over the whole widget: iOS takes a widget's own
+  background away on a clear or tinted Home Screen, a full-colour picture stays. White words reach 4.5:1 where they stand. Orbi's widgets have
+  them too, and Home's clouds as well.
+- **"Your day"** has two widgets: the circle (`YourDay`) and the arc (`YourDayArc`, new). Wide: the day and a short list, no Orbi. Large: three
+  things to do and one thin Talk button in the middle. No time left, no drawing of a muscle: the orb in the middle weaves with the day's actions.
+- **One list** (`YourDaySnapshot.items`): the moment, what comes, what is still open, what is done. Ticks work on the widget (`OrbiTickIntent`).
+- Never rename the kinds in `YourDayKind`: the phone would empty the widgets people already have.
+

@@ -8,10 +8,16 @@ struct YourDayDial: View {
     /// On the lock screen everything is one colour.
     var plain = false
 
-    private static let count = 120
-    private static let step = 1440 / count
+    static let count = 120
+    static let step = 1440 / count
 
-    private struct Look { let color: Color; let length: Double; let alpha: Double }
+    struct Look {
+        let color: Color
+        let length: Double
+        let alpha: Double
+        /// What has passed: a small round pill, a little inside the rim.
+        var pill = false
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -45,13 +51,14 @@ struct YourDayDial: View {
         let look = look(at, index)
         let turn = angle(Double(at))
         var path = Path()
-        path.move(to: point(turn, radius, center))
-        path.addLine(to: point(turn, radius * (1 - look.length), center))
-        let width: Double = max(1.1, radius * 0.027)
+        let outer: Double = look.pill ? radius * 0.965 : radius
+        path.move(to: point(turn, outer, center))
+        path.addLine(to: point(turn, outer - radius * look.length, center))
+        let width: Double = max(1.1, radius * (look.pill ? 0.034 : 0.028))
         context.stroke(path, with: .color(look.color.opacity(look.alpha)), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
 
-    private func look(_ at: Int, _ index: Int) -> Look {
+    func look(_ at: Int, _ index: Int) -> Look {
         let along = YourDayNow.span(day.wake, minute), place = YourDayNow.span(day.wake, at)
         let whole = YourDayNow.span(day.wake, day.bed)
         let asleep = along >= whole
@@ -74,7 +81,7 @@ struct YourDayDial: View {
             return Look(color: tint(color(stop.kind)), length: 0.29, alpha: light == .ahead ? 0.62 : 1)
         }
         let past = place < passed || part == .lived
-        if past { return Look(color: tint(0xC9D1CC), length: 0.075, alpha: 0.4) }
+        if past { return Look(color: .white, length: 0.045, alpha: 0.36, pill: true) }
         let share: Double = Double(place) / Double(max(1, whole))
         return Look(color: green(share), length: 0.115 + 0.02 * sin(Double(index) * 0.9), alpha: plain ? 0.5 : 0.95)
     }
@@ -123,17 +130,14 @@ struct YourDayDial: View {
     }
 }
 
-/// The hour's hand at midnight; it is turned to the time.
+/// Where one is in the day: a point on the rim. It stands at midnight and is turned to the time.
 private struct DayHand: Shape {
     func path(in rect: CGRect) -> Path {
         let side: Double = Double(min(rect.width, rect.height))
         let radius: Double = side / 2 - side * 0.045
         let x: Double = Double(rect.midX), y: Double = Double(rect.midY)
-        var path = Path()
-        path.move(to: CGPoint(x: x, y: y - radius * 0.62))
-        path.addLine(to: CGPoint(x: x + radius * 0.045, y: y - radius * 0.53))
-        path.addLine(to: CGPoint(x: x - radius * 0.045, y: y - radius * 0.53))
-        path.closeSubpath()
+        let half: Double = max(3, radius * 0.06)
+        let path = Path(ellipseIn: CGRect(x: x - half, y: y - radius - half, width: half * 2, height: half * 2))
         return path
     }
 }

@@ -6,6 +6,7 @@ import WidgetKit
 struct FunctionAlpsWidgets: WidgetBundle {
     var body: some Widget {
         YourDayWidget()
+        YourDayArcWidget()
         OrbiWidget()
         OrbiPillsWidget()
         if #available(iOSApplicationExtension 18.0, *) { OrbiControl() }
@@ -58,7 +59,7 @@ struct OrbiWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        content.containerBackground(for: .widget) { OrbiGroundView(ground: face.ground) }
+        content.containerBackground(for: .widget) { OrbiGroundView(ground: face.look) }
     }
 
     @ViewBuilder

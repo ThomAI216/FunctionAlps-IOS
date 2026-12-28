@@ -101,6 +101,8 @@ struct OrbiFace: Equatable, Sendable {
     let link: URL
     let talk: URL
     var ground = OrbiGround.noon
+    /// Nil: Home's sky of the hour.
+    var scenery: DayScenery?
 
     static let rowLimit = 3
     /// How long before their time supplements come up, and how long they stay.
@@ -120,7 +122,7 @@ struct OrbiFace: Equatable, Sendable {
 
         func face(_ scene: OrbiScene, _ line: OrbiLine, rows: [OrbiRow], left: Int = 0, second: Second? = nil, link: URL? = nil) -> OrbiFace {
             OrbiFace(scene: scene, line: line, rows: rows, day: day, left: left, pills: all.count, pillsTaken: all.filter(\.taken).count,
-                     second: second, link: link ?? home, talk: talk, ground: .at(minute))
+                     second: second, link: link ?? home, talk: talk, ground: .at(minute), scenery: .pick(day: day, minute: minute, clouds: true))
         }
         let rows = dayRows(state, day: day, minute: minute)
 

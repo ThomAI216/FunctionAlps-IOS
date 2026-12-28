@@ -15,13 +15,13 @@ enum YourDayWriter {
         guard let made = snapshot(day, usual: planned, actions: HomeRows.dots(dependencies, day: day), arts: arts(dependencies), plan: plan(dependencies, today: date), date: date) else { return }
         guard made != YourDayStore.read() else { return }
         YourDayStore.write(made)
-        WidgetCenter.shared.reloadTimelines(ofKind: "YourDay")
+        YourDayKind.all.forEach { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
     }
 
     /// The member signed out: nothing of them stays on the phone's screen.
     static func clear() {
         YourDayStore.clear()
-        WidgetCenter.shared.reloadTimelines(ofKind: "YourDay")
+        YourDayKind.all.forEach { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
     }
 
     /// Which drawing belongs to each action.
