@@ -51,36 +51,40 @@ enum FAOrbMath {
 
     /// The same dots in a fixed order, strand by strand, so each one can be followed from a moment to the next (`OrbiGlobe`).
     static func ribbon(t: Double, detail: Detail = .medium) -> [Dot] {
-        let (laneCount, segs, rMul) = lanes(detail)
+        let (laneCount, segs, _) = lanes(detail)
         var dots: [Dot] = []
         dots.reserveCapacity(laneCount * segs)
-        let mid = Double(laneCount - 1) / 2
         for j in 0..<laneCount {
-            let u: Double = abs(Double(j) - mid) / mid
-            for y in 0..<segs {
-                let p = point(lane: j, of: laneCount, segment: y, of: segs, t: t)
-                let g: Double = p.y * cc - p.z * sc
-                let z: Double = p.y * sc + p.z * cc
-                let d: Double = (z + 1) / 2
-                dots.append(Dot(
-                    x: p.x * radius,
-                    y: -g * radius,
-                    z: z,
-                    r: max(0.3, (0.935 + 1.445 * d) * (1 - 0.25 * u) * ys) * rMul,
-                    w: 0.52 - 0.44 * d + 0.18 * u,
-                    a: 0.4 + 0.6 * d
-                ))
-            }
+            for y in 0..<segs { dots.append(dot(lane: j, segment: y, t: t, detail: detail)) }
         }
         return dots
     }
 
+    /// One dot of the ribbon as it is seen. `shift`: how far along its strand it stands from its place, in places.
+    static func dot(lane j: Int, segment y: Int, t: Double, detail: Detail = .medium, shift: Double = 0) -> Dot {
+        let (laneCount, segs, rMul) = lanes(detail)
+        let mid = Double(laneCount - 1) / 2
+        let u: Double = abs(Double(j) - mid) / mid
+        let p = point(lane: j, of: laneCount, segment: y, of: segs, t: t, shift: shift)
+        let g: Double = p.y * cc - p.z * sc
+        let z: Double = p.y * sc + p.z * cc
+        let d: Double = (z + 1) / 2
+        return Dot(
+            x: p.x * radius,
+            y: -g * radius,
+            z: z,
+            r: max(0.3, (0.935 + 1.445 * d) * (1 - 0.25 * u) * ys) * rMul,
+            w: 0.52 - 0.44 * d + 0.18 * u,
+            a: 0.4 + 0.6 * d
+        )
+    }
+
     /// One dot of the ribbon on the unit sphere, before the camera's tilt. `flowing` 0 = the ribbon lying flat.
-    static func point(lane j: Int, of laneCount: Int, segment y: Int, of segs: Int, t: Double, flowing: Double = 1) -> SIMD3<Double> {
+    static func point(lane j: Int, of laneCount: Int, segment y: Int, of segs: Int, t: Double, flowing: Double = 1, shift: Double = 0) -> SIMD3<Double> {
         let f: Double = Double(j) / Double(laneCount - 1)
         let a0: Double = f * 10
         let e0: Double = (f - 0.5) * span + shift
-        let b: Double = Double(y) / Double(segs) * 6.2832
+        let b: Double = (Double(y) + shift) / Double(segs) * 6.2832
         let cb: Double = cos(b), sb: Double = sin(b)
         let long: Double = 0.16 * sin(b * 3 - t * 1.7 + a0 * 0.22)
         let short: Double = 0.07 * sin(b * 5 + t * 1.1)

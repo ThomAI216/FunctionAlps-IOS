@@ -602,6 +602,7 @@ struct MainTabView: View {
     @State private var router = AppRouter()
     @State private var scroll = PageScroll()
     @State private var initials = ""
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
 
     @ViewBuilder
     private var bar: some View {
@@ -623,6 +624,7 @@ struct MainTabView: View {
         if router.isAtRoot, router.tab != .profile, !scroll.scrolled.contains(router.tab) {
             ProfileOrb(initials: initials, onDeep: true, unread: router.unreadMessages) { router.tab = .profile }
                 .padding(.trailing, 14).padding(.top, 2)
+                .arrives(.greeting)
                 .transition(.opacity)
         }
     }
@@ -691,7 +693,11 @@ struct MainTabView: View {
         dressed
         .background { PageScrollFinger(scroll: scroll).frame(width: 0, height: 0) }
         .onAppear { EdgeSwipe.atRoot = { [weak router] in router?.toTheLeft() } }
-        .onChange(of: router.place, initial: true) { _, _ in scroll.turned(to: router.isAtRoot ? router.tab : nil) }
+        .onChange(of: router.place, initial: true) { old, place in
+            scroll.turned(to: router.isAtRoot ? router.tab : nil)
+            if old != place { opening?.giveWay() }   // a widget, a link or a notification leads elsewhere
+        }
+        .onChange(of: router.orbiShown) { _, shown in if shown { opening?.giveWay() } }
         .task {
             guard let member = try? await dependencies.members.currentMember() else { return }
             initials = CareTeamLogic.initials(member.displayName)

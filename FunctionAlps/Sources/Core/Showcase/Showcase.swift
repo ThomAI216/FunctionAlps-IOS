@@ -111,6 +111,9 @@ enum Showcase {
         case orbiVoice = "orbi-voice", orbiAway = "orbi-away"
         /// Orbi's globe in its four modes, by day and in the evening.
         case orbiGlobe = "orbi-globe"
+        /// The app's opening stopped at a second (`-FAOpenAt 3.2`), its kind by `-FAPage dots|back|crossing`, its hour by `-FAHour 8`; the sign-in
+        /// page (`-FAPage login|signup`); and a change of tab half-way.
+        case opening, signIn = "sign-in", tabChange = "tab-change"
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
         /// A film of the food pages, standing still on its middle beat, over its page: `-FAPage protein` (an `ExplainFilm`).
@@ -138,6 +141,7 @@ enum Showcase {
     }
 
     static let nutritionPage: String? = argument("-FAPage")
+    static let openingMoment: Double? = argument("-FAOpenAt").flatMap(Double.init)
     /// `signal-about-energy-middle` with `-FAPage mood`: that signal's influences; `mood-3`: from its fourth card; `mood-feels`: what it feels like.
     static var aboutPage: (signal: String, card: Int, feels: Bool) {
         let parts = (nutritionPage ?? "energy").split(separator: "-").map(String.init)
@@ -184,6 +188,7 @@ enum Showcase {
         switch screen {
         case .checkinDawn: 6
         case .homeDay: 8
+        case .opening, .signIn, .tabChange: homeClock.map { clock in Int(clock) }
         case .supplementWheel: 14
         case .actionToday, .actionOpen, .actionDoing, .actionDone: 13
         case .checkinNoon, .homeMidday, .homeRecipe, .homeScan, .homeSupplements, .food, .foodToday, .foodBottom, .foodRecent, .foodRecentOpen: 12
@@ -210,6 +215,7 @@ enum Showcase {
         case .homeGreen: 16
         case .homeDusk: 18.6
         case .homeNight: 21.6
+        case .opening, .signIn, .tabChange: argument("-FAHour").flatMap(Double.init) ?? 8
         default: homeHour.map { hour in Double(hour) }
         }
     }
@@ -296,7 +302,7 @@ enum Showcase {
         let link: String = switch screen {
         case .track where nutritionPage == "day" || nutritionPage == "path": "functionalps://foundation/\(nutritionPage ?? "")"
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .actionSigns: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .opening, .signIn, .tabChange, .actionSigns: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiRecap, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout,
              .orbiAnswer, .orbiCheckin, .orbiTold, .orbiKnows, .orbiMessage, .orbiDays, .orbiHistory, .orbiShopping, .orbiShoppingLeft,
              .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading, .orbiVoice, .orbiAway: "functionalps://orbi"

@@ -7,6 +7,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
     @State private var model: HomeViewModel?
     @State private var plan: HomePlanModel?
     @State private var capture = MealCaptureCoordinator()
@@ -36,7 +37,7 @@ struct HomeView: View {
                 router.push(.trialDay(1))
             }
         }
-        .onChange(of: TrialWelcome.isDue(dependencies.track), initial: true) { _, due in if due { welcomes = true } }
+        .onChange(of: TrialWelcome.isDue(dependencies.track) && opening?.isUp != true, initial: true) { _, due in if due { welcomes = true } }
         .onChange(of: dependencies.track.reminders, initial: true) { _, plan in
             // The track moved (a new day, a module sent, the review unlocked): the day's reminders follow.
             let notifications = dependencies.notifications, wearables = dependencies.wearables
@@ -153,6 +154,7 @@ struct HomeView: View {
                 Task { await model.load() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).faWall()
+            .onAppear { opening?.giveWay() }
         case .empty:
             FAErrorState(
                 title: String(localized: "home.notRegistered.title", defaultValue: "Almost there"),
@@ -160,6 +162,7 @@ struct HomeView: View {
                 retryTitle: String(localized: "action.retry", defaultValue: "Try again")
             ) { Task { await model.load() } }
             .frame(maxWidth: .infinity, maxHeight: .infinity).faWall()
+            .onAppear { opening?.giveWay() }
         case .loaded(let content):
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 HomePage(model: model, content: content, now: context.date, trackDay: trackDay, showsTrackActions: showsTrackActions, plan: plan,

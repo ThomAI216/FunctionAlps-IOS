@@ -17,12 +17,13 @@ struct HomeHero: View {
     let line: String?
     let values: FeelingValues
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
         layout {
             words.frame(maxWidth: .infinity, alignment: .leading)
-            ring
+            ring.arrives(.ring, scale: 0.92)
         }
         .padding(.leading, 20).padding(.trailing, 14)
         .padding(.top, 118)   // under the profile orb
@@ -30,7 +31,9 @@ struct HomeHero: View {
         .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .topLeading)
         .background(alignment: .top) {
             GeometryReader { geo in
-                mountain(width: geo.size.width, extra: max(0, geo.size.height - Self.height)).stretchesOnPull()
+                let extra: CGFloat = max(0, geo.size.height - Self.height)
+                mountain(width: geo.size.width, extra: extra).stretchesOnPull().arrives(.mountain)
+                    .onChange(of: extra, initial: true) { _, extra in tellPicture(width: geo.size.width, extra: extra) }
             }
         }
     }
@@ -40,6 +43,12 @@ struct HomeHero: View {
         if case .home(let hour) = page, width > 0 {
             LivingMountainView(hour: hour, mountain: .at(hour, morning: moment == .morning), width: width, extra: extra)
         }
+    }
+
+    /// Which picture stands here, for the opening that builds it from dots.
+    private func tellPicture(width: CGFloat, extra: CGFloat) {
+        guard let opening, opening.isUp, case .home(let hour) = page, width > 0 else { return }
+        opening.picture = .init(mountain: .at(hour, morning: moment == .morning), width: Double(width), extra: Double(extra), hour: hour)
     }
 
     /// "Mercredi 23 décembre": it opens the page, so it takes a capital in French too.
@@ -52,19 +61,20 @@ struct HomeHero: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(verbatim: day)
                 .font(FATypography.sans(15, relativeTo: .subheadline))
+                .arrives(.greeting, rise: 16)
             // Two lines of their own: a long greeting gets smaller, it never breaks in two.
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: name.isEmpty ? greeting : greeting + ",")
-                if !name.isEmpty { Text(verbatim: name) }
+                Text(verbatim: name.isEmpty ? greeting : greeting + ",").arrives(.greeting, after: 0.11, rise: 26)
+                if !name.isEmpty { Text(verbatim: name).arrives(.greeting, after: 0.22, rise: 26) }
             }
             .font(FATypography.display(35, relativeTo: .largeTitle))
             .lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             if let trackDay {
-                track(trackDay)
+                track(trackDay).arrives(.greeting, after: 0.33, rise: 16)
             } else if let line {
-                Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.top, 4)
+                Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.top, 4).arrives(.greeting, after: 0.33, rise: 16)
             }
         }
         .foregroundStyle(Color.white)

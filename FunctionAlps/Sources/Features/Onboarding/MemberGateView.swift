@@ -11,6 +11,7 @@ struct MemberGateView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
 
     enum Stage: Equatable {
         case loading
@@ -31,7 +32,7 @@ struct MemberGateView: View {
         Group {
             switch stage {
             case .loading:
-                LaunchView()
+                LaunchView().preferredColorScheme(.dark)
             case .failed:
                 GateMessageView(
                     symbol: "wifi.exclamationmark",
@@ -70,13 +71,13 @@ struct MemberGateView: View {
                 if let bundle {
                     ConsentGateView(bundle: bundle) { Task { await resolve() } }
                 } else {
-                    LaunchView()
+                    LaunchView().preferredColorScheme(.dark)
                 }
             case .onboarding:
                 if let member {
                     OnboardingFlowView(member: member) { Task { await resolve() } }
                 } else {
-                    LaunchView()
+                    LaunchView().preferredColorScheme(.dark)
                 }
             case .ready:
                 MainTabView()
@@ -86,6 +87,8 @@ struct MemberGateView: View {
         .environment(\.colorScheme, stage == .ready ? colorScheme : .light)
         .animation(.easeInOut(duration: 0.2), value: stage)
         .task { await resolve() }
+        // A step that has something to say is never kept behind the opening.
+        .onChange(of: stage, initial: true) { _, stage in if stage != .loading, stage != .ready { opening?.giveWay() } }
         .onChange(of: scenePhase) { _, phase in
             // A closed window re-checks when the app comes forward, so a granted access never needs a restart.
             guard phase == .active, case .accessClosed = stage else { return }
