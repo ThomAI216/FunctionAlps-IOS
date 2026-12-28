@@ -15,19 +15,20 @@
 // a key the menu does not offer is dropped, never passed on.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
 import { askAnthropic } from "../_shared/orbi-anthropic.ts"
+import type { Result } from "../food-day/day.ts"
 
 const PRODUCT = Deno.env.get("INFOMANIAK_AI_PRODUCT_ID") ?? Deno.env.get("INFOMANIAK_PRODUCT_ID") ?? "108797"
 const API_KEY = Deno.env.get("INFOMANIAK_AI_API_KEY")
 export const TEXT_MODEL = Deno.env.get("SOVEREIGN_CHAT_MODEL") ?? "Qwen/Qwen3.8-27B-FP8"
 const BASE = `https://api.infomaniak.com/2/ai/${PRODUCT}/openai/v1`
 
-export const LIMITS = { noteChars: 8000, sliders: 24, modules: 40, options: 16, label: 80, key: 40 }
+/** The app's two menus have 8 or 9 sliders and about 25 questions, at most 16 answers each: about 8,000 characters written out, in French. `menuChars` is
+ *  what bounds the cost: without it every label at its longest made 90,000. NoteExtractionTests.swift checks the app's menus against these numbers. */
+export const LIMITS = { noteChars: 8000, sliders: 16, modules: 32, options: 16, label: 80, key: 40, menuChars: 14_000, bodyChars: 60_000 }
 
 export type MenuSlider = { path: string; label: string; words: string[] }
 export type MenuModule = { path: string; title: string; single?: boolean; options: { key: string; label: string }[] }
 export type Menu = { sliders: MenuSlider[]; modules: MenuModule[] }
-export type ExtractInput = { note?: string; locale?: string; menu?: Menu }
-export type ExtractResult = { status: number; body: Record<string, unknown> }
 
 export const SYSTEM_PROMPT = `You read what a member of a functional-nutrition practice said or wrote about their day, and you fill in their daily check-in FOR THEM, exactly as they would have answered it themselves. The words may be English or French.
 
@@ -67,7 +68,8 @@ export function validMenu(raw: unknown): Menu | null {
     modules.push({ path: mod.path, title: mod.title, single: mod.single === true, options: mod.options.map((o) => ({ key: o.key, label: o.label })) })
   }
   if (sliders.length === 0 && modules.length === 0) return null
-  return { sliders, modules }
+  const menu = { sliders, modules }
+  return menuText(menu).length > LIMITS.menuChars ? null : menu
 }
 
 /** The menu written out for the model: one line per question, paths and keys verbatim. */
@@ -114,17 +116,24 @@ function filterToMenu(raw: unknown, menu: Menu): { sliders: Record<string, numbe
   return out
 }
 
-/** `claude`: what claudeFor() answered for the signed-in member. */
-export async function extractFromNote(input: ExtractInput, claude = false): Promise<ExtractResult> {
+/**
+ * `input`: `{ note, menu, locale? }`. `gate`: every question about the member that comes before the paid call (consent, "AI off", the day's count);
+ * what it answers is the refusal. `claude`: claudeFor() of the signed-in member, asked after it.
+ */
+export async function extractFromNote(raw: unknown, ask: { gate?: () => Promise<Result | null>; claude?: () => Promise<boolean> } = {}): Promise<Result> {
   if (!API_KEY) return { status: 500, body: { error: "INFOMANIAK_AI_API_KEY not configured in Supabase secrets" } }
+  const input = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
   const note = typeof input.note === "string" ? input.note.trim() : ""
   if (note.length < 3) return { status: 400, body: { error: "The note is too short or empty" } }
   if (note.length > LIMITS.noteChars) return { status: 413, body: { error: "The note is too long" } }
   const menu = validMenu(input.menu)
   if (!menu) return { status: 400, body: { error: "The menu is missing or malformed" } }
 
+  const refusal = await ask.gate?.()
+  if (refusal) return refusal
+
   const userMessage = `MENU\n${menuText(menu)}\n\nWHAT THE MEMBER SAID ABOUT THEIR DAY:\n"""\n${note}\n"""`
-  if (claude) {
+  if (await ask.claude?.()) {
     const text = await askAnthropic({ name: "checkin-extract", system: SYSTEM_PROMPT, messages: [{ role: "user", content: userMessage }] })
     try {
       if (text) return { status: 200, body: filterAnswers(JSON.parse(stripFences(text)), menu) }
@@ -149,21 +158,21 @@ export async function extractFromNote(input: ExtractInput, claude = false): Prom
       response_format: JSON_OBJECT_FORMAT,
     }),
   })
-  const raw = await resp.text()
+  const text = await resp.text()
   if (!resp.ok) {
-    // Never log the note itself: the status and the provider's reply are enough to debug.
-    console.error("[checkin-extract] Infomaniak error", resp.status, raw.slice(0, 300))
+    // The status only: a provider's error body can quote the member's note.
+    console.error("[checkin-extract] Infomaniak error", resp.status)
     return { status: 502, body: { error: "Extraction failed", status: resp.status } }
-  }
-  const msg = JSON.parse(raw)?.choices?.[0]?.message ?? {}
-  let content = stripFences(String(msg.content ?? ""))
-  if (!content && typeof msg.reasoning === "string") {
-    // Qwen sometimes emits into `reasoning` despite reasoning_effort none (as in meal-analysis.ts).
-    const m = msg.reasoning.match(/\{[\s\S]*\}/)
-    if (m) content = m[0]
   }
   let parsed: unknown = null
   try {
+    const msg = JSON.parse(text)?.choices?.[0]?.message ?? {}
+    let content = stripFences(String(msg.content ?? ""))
+    if (!content && typeof msg.reasoning === "string") {
+      // Qwen sometimes emits into `reasoning` despite reasoning_effort none (as in meal-analysis.ts).
+      const m = msg.reasoning.match(/\{[\s\S]*\}/)
+      if (m) content = m[0]
+    }
     parsed = JSON.parse(content)
   } catch {
     console.error("[checkin-extract] unreadable model output")

@@ -40,6 +40,8 @@ env:
   MEALS: 'analyze-meal retry-meal-analysis'
   # food-day/ also holds what the others import (life.ts, member.ts, ai.ts, http.ts).
   FOOD_LIFE: 'food-day food-life-extract menu-scan kitchen-photo supplement-identify supplement-research'
+  # Who else goes through the door of food-day/ (http.ts, member.ts; checkin-extract also ai.ts), and counts with _shared/ai-count.ts.
+  MEMBER_DOOR: 'analyze-meal preprocess-meal checkin-extract'
   # Reads labels and units with supplement-identify/, and writes its email with _shared/email.ts. verify_jwt stays on.
   SUPPLEMENT_RESEARCH: 'supplement-research'
   # delete-account (GDPR erasure, moved here from FunctionAlps-APP on 2026-11-13) is deliberately NOT in NO_JWT:
@@ -96,6 +98,7 @@ jobs:
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/scoring/'; then LIST="$LIST $SCORING"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/_shared/orbi-anthropic\.ts$'; then LIST="$LIST $FOOD_LIFE $ORBI $MEALS"; fi
             if echo "$CHANGED" | grep -qE '^supabase/functions/food-day/'; then LIST="$LIST $FOOD_LIFE"; fi
+            if echo "$CHANGED" | grep -qE '^supabase/functions/(food-day/[^/]+|_shared/ai-count)\.ts$'; then LIST="$LIST $MEMBER_DOOR"; fi
             LIST="$(echo "$LIST" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
           fi
           echo "list=$LIST" >> "$GITHUB_OUTPUT"

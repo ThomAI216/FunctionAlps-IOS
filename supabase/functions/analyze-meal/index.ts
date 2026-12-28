@@ -30,8 +30,12 @@
 //
 // De-identified: only the image/description leaves; never a name.
 // North-star: a good ESTIMATE to mirror how the body reacts — not clinical precision.
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2"
+import { takeOne } from "../_shared/ai-count.ts"
 import { claudeFor } from "../_shared/orbi-anthropic.ts"
-import { createServiceRoleClient, createUserScopedClient } from "../_shared/meals/supabase.ts"
+import { createServiceRoleClient } from "../_shared/meals/supabase.ts"
+import type { Result } from "../food-day/day.ts"
+import { memberDoor } from "../food-day/http.ts"
 import {
   completionPatch,
   computeProtocolFlags,
@@ -46,20 +50,16 @@ import {
   writeMealPatch,
   type PricedMeal,
 } from "../_shared/meals/meal-analysis.ts"
-import { bytesToBase64, photoPathsFor } from "../_shared/meals/identify-parts.ts"
+import { MEAL_LIMITS, ownStorageUrl } from "../_shared/meals/meal-bounds.ts"
+import { bytesToBase64, MAX_IDENTIFY_IMAGES, photoPathsFor } from "../_shared/meals/identify-parts.ts"
 import { isPhotoOnlyInput, withMealHabits } from "../_shared/meals/habits.ts"
 import { sanitiseStatedItems } from "../_shared/meals/stated-items.ts"
 
 // Same bucket the client uploads to and the retry worker reads from.
 const PHOTO_BUCKET = Deno.env.get("MEAL_PHOTO_BUCKET") ?? "meal-images"
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-}
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } })
+// The door (../food-day/http.ts) turns it into the response.
+const json = (body: unknown, status = 200): Result => ({ status, body })
 
 // WHY the caller's JWT and not the service role, for every write below:
 //
@@ -81,11 +81,16 @@ const json = (body: unknown, status = 200) =>
 // nb_food_aliases, match_food_items, match_food_products), which is not patient
 // data and has always been read that way.
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: CORS })
-  if (!IDENTIFY_CONFIGURED) return json({ error: IDENTIFY_NOT_CONFIGURED }, 500)
+// THE LOGIN IS CHECKED HERE, by the door, before anything else. The function is
+// deployed with verify_jwt off (NO_JWT in the deploy workflow), and until
+// 2026-12-28 a call without a mealLogId asked nobody who they were: anybody
+// could use the model on our key. The cron worker does not come through here.
 
-  let body: {
+Deno.serve(memberDoor("analyze-meal", MEAL_LIMITS.bodyChars, async (raw, session, userId) => {
+  if (!IDENTIFY_CONFIGURED) return json({ error: IDENTIFY_NOT_CONFIGURED }, 500)
+  const me = session as unknown as SupabaseClient
+
+  const body = (raw && typeof raw === "object" ? raw : {}) as {
     imageBase64?: string
     imageBase64s?: string[]
     imageUrl?: string
@@ -104,12 +109,15 @@ Deno.serve(async (req: Request) => {
      *  start the attempt budget again. */
     reanalyze?: boolean
   }
-  try {
-    body = await req.json()
-  } catch {
-    return json({ error: "Invalid JSON" }, 400)
-  }
-  const { imageBase64, imageBase64s, imageUrl, description, mealLogId, reanalyze } = body
+  const { imageBase64, imageBase64s, description, mealLogId, reanalyze } = body
+  if (![imageBase64, body.imageUrl, description, mealLogId].every((v) => v == null || typeof v === "string")) return json({ error: "bad_request" }, 400)
+  if (imageBase64s != null && !(Array.isArray(imageBase64s) && imageBase64s.every((v) => typeof v === "string"))) return json({ error: "bad_request" }, 400)
+  // Only the first MAX_IDENTIFY_IMAGES are ever sent on (identify-parts.ts).
+  if ([imageBase64 ?? "", ...(imageBase64s ?? []).slice(0, MAX_IDENTIFY_IMAGES)].some((v) => v.length > MEAL_LIMITS.imageChars)) return json({ error: "too_large" }, 413)
+  if (description && description.trim().length > MEAL_LIMITS.wordsChars) return json({ error: "too_large" }, 413)
+  // No app sends an address today; a file of our own storage is the only one the model's provider may be told to fetch.
+  const imageUrl = body.imageUrl ? ownStorageUrl(body.imageUrl) ?? undefined : undefined
+  if (body.imageUrl && !imageUrl) return json({ error: "imageUrl not allowed" }, 400)
   // Validated at the boundary, never trusted: names are trimmed and stripped of
   // a glued-on portion, grams must be a positive number, and the list is capped.
   const statedItems = sanitiseStatedItems(body.items)
@@ -122,10 +130,21 @@ Deno.serve(async (req: Request) => {
     return json({ error: "imageBase64, imageBase64s, imageUrl, description or items required" }, 400)
   }
 
-  // Built ONCE, and only when there is a row to write. Without a mealLogId this
-  // function never constructs a client and never touches the database — which is
-  // exactly what makes the rollout safe for the currently shipped app.
-  const db = mealLogId ? createUserScopedClient(req) : null
+  // The member's own session, and only when there is a row to write. Without a
+  // mealLogId no meal row is ever touched — which is exactly what makes the
+  // rollout safe for the currently shipped app.
+  const db = mealLogId ? me : null
+
+  // The day's count, before the claim and before anything is paid for. A "no"
+  // also settles the row: left queued, the retry worker would analyse it a
+  // minute later and the "no" would mean nothing.
+  const refusal = await takeOne(me, "meal")
+  if (refusal) {
+    if (db && mealLogId && refusal.status === 429) {
+      await writeMealPatch(db, mealLogId, needsInputPatch("too many requests today", "DAILY_LIMIT"), "analyze-meal:daily-limit", { onlyIfInFlight: true })
+    }
+    return refusal
+  }
 
   // ── 1. CLAIM ──────────────────────────────────────────────────────────────
   //
@@ -203,6 +222,7 @@ Deno.serve(async (req: Request) => {
         // model changing its mind. Leave the row for the stale-claim sweep.
         return json({ error: "Could not re-read this meal's photos", retryable: true }, 503)
       }
+      if (blob.size > MEAL_LIMITS.imageBytes) return json({ error: "too_large" }, 413)
       reanalyzeImages.push(bytesToBase64(new Uint8Array(await blob.arrayBuffer())))
     }
   }
@@ -216,10 +236,7 @@ Deno.serve(async (req: Request) => {
     statedItems,
   }
   // Asked only once OpenAI has refused: who is signed in, as the auth server says, never the body.
-  const ident = await identifyMeal(identifyInput, async () => {
-    const me = createUserScopedClient(req)
-    return claudeFor(me, (await me.auth.getUser()).data.user?.id)
-  })
+  const ident = await identifyMeal(identifyInput, () => claudeFor(me, userId))
 
   // ── 6. IDENTIFICATION FAILED ──────────────────────────────────────────────
   if (!ident.ok) {
@@ -228,8 +245,8 @@ Deno.serve(async (req: Request) => {
         onlyIfInFlight: true,
       })
     }
-    // The response contract is UNCHANGED: the same 503 UPSTREAM_TIMEOUT
-    // (retryable: true) and 502 bodies this function has returned since v58,
+    // The same 503 UPSTREAM_TIMEOUT (retryable: true) and 502 this function has
+    // returned since v58 (without the provider's words since 2026-12-28),
     // carried out of identifyMeal rather than rebuilt here so they cannot drift.
     return json(ident.response.body, ident.response.status)
   }
@@ -291,7 +308,8 @@ Deno.serve(async (req: Request) => {
       // the row is deliberately left in `pricing`: the worker's stale-claim sweep
       // reclaims it two minutes from now, and someone gets a log line instead of
       // a meal stuck forever with nothing to explain it.
-      return json({ error: "Food resolver failed", details: String(e).slice(0, 300) }, 502)
+      console.error("[analyze-meal] resolver threw:", e instanceof Error ? e.name : "error")
+      return json({ error: "Food resolver failed" }, 502)
     }
   }
 
@@ -335,4 +353,4 @@ Deno.serve(async (req: Request) => {
     coverage_note: meal.coverage_note,
     model: meal.model,
   })
-})
+}))

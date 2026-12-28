@@ -98,7 +98,7 @@ Every patient table: `patient_id uuid not null references patients(id) on delete
 | `member_grocery_recipe(p_recipe uuid, p_portions numeric default null)` | null = look, 0 = take out, else add or change → `{in_list, portions, at_home, to_buy, chf?}`; `chf` is left out when under 60 % of the weight has a price |
 | `member_grocery_tick(p_ref uuid, p_on boolean)` | `{"ok":true}`: a food of a list without a plan, or a `loose` line |
 | `member_menu_avoid()` | what the member's active exclusions leave out, for `menu-scan`: `[{kind, attribute_code, food_item_id, diet_code, food_names}]`, a diet followed by its rules (`kind: "diet_rule"`, `rule`); `[]` = nothing noted. Never the reason, note, author or dates |
-| `member_ai_take(p_feature text)` | boolean; per member per day coach 30, talk 20, menu 10, supplement 15; 1000 for everyone together |
+| `member_ai_take(p_feature text)` | boolean; per member per day coach 30, talk 20, menu 10, supplement 15; 1000 for everyone together. `20261228100000_meal_words_limits.sql` (not applied) adds meal 60, meal_words 200, checkin_words 100, each with a total of its own |
 
 **Pantry sync.** `member_pantry()` first takes off meals logged since the pantry began that were not counted yet (no trigger on the meal log):
 a planned meal = the recipe's ingredients for the household's portions; any other = the resolved foods the member ate. Raw and shopping
