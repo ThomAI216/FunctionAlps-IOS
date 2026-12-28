@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Today's day of the trial, first on Home: its theme, the three steps with what is done, and the way through the fourteen days.
 ///
-/// Off the trial: nothing. Launched but not started yet: one quiet line. Its content could not be read: the error, with a retry. After the
+/// Off the trial: nothing. Not started yet, or its content still on the way: one quiet line in the card's place. Its content could not be read: the error, with a retry. After the
 /// last day it stays on day 14 until its questions are in.
 struct TrialHomeCard: View {
     @Environment(AppDependencies.self) private var dependencies
@@ -10,21 +10,27 @@ struct TrialHomeCard: View {
     var body: some View {
         let track = dependencies.track
         if track.status?.state == .invited {
-            HStack(spacing: 10) {
-                ProgressView().tint(Color.white)
-                Text(String(localized: "track.loading", defaultValue: "Getting your day ready…")).font(FATypography.sans(15, relativeTo: .body))
-            }
-            .foregroundStyle(Color.white)
-            .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-            .background { FuelGround(.green) }
-            .modifier(DeepCardRim())
+            waiting
         } else if let message = track.contentError {
             FACard {
                 FAErrorState(title: String(localized: "track.error.title", defaultValue: "Couldn't load your day"), message: message) { Task { await track.retry() } }
             }
         } else if track.mode != .hidden, let current = TrialDayFace.current(dependencies), let face = TrialDayFace.of(current, dependencies) {
             TrialTodayCard(face: face)
+        } else if track.mode != .hidden, track.status?.state == .active, track.days.isEmpty {
+            waiting
         }
+    }
+
+    private var waiting: some View {
+        HStack(spacing: 10) {
+            ProgressView().tint(Color.white)
+            Text(String(localized: "track.loading", defaultValue: "Getting your day ready…")).font(FATypography.sans(15, relativeTo: .body))
+        }
+        .foregroundStyle(Color.white)
+        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        .background { FuelGround(.green) }
+        .modifier(DeepCardRim())
     }
 }
 

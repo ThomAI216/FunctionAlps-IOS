@@ -111,7 +111,11 @@ struct TrialChanges: View {
                 Circle().fill(Color.white.opacity(0.6)).frame(width: 10, height: 10).position(x: from, y: y)
                 Circle().fill(tone).frame(width: 18, height: 18).position(x: to, y: y)
                 Text(number(change.after)).font(FATypography.sans(14, .semibold, relativeTo: .footnote)).position(x: to, y: y - 21)
-                if abs(to - from) > 34 { Text(number(change.before)).font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.75).position(x: from, y: y - 21) }
+                // Too close to stand side by side, the first figure steps away from the second.
+                let apart = abs(to - from) > 34 ? from : max(12, to + (from <= to ? -34 : 34))
+                if number(change.before) != number(change.after) {
+                    Text(number(change.before)).font(FATypography.sans(13, relativeTo: .footnote)).opacity(0.75).position(x: min(apart, geo.size.width - 12), y: y - 21)
+                }
             }
             .frame(height: 48)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)

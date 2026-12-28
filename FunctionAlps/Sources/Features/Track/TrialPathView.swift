@@ -8,6 +8,7 @@ struct TrialPathView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let step: CGFloat = 74
+    private static func anchor(_ day: Int) -> String { "trial.way.\(day)" }
 
     var body: some View {
         let current = TrialDayFace.current(dependencies) ?? 1
@@ -25,7 +26,7 @@ struct TrialPathView: View {
                     Text(String(localized: "trial.way.line", defaultValue: "Week 1, we get to know you. Week 2, you make it yours."))
                         .font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(Color.white.opacity(0.88)).padding(.top, 6)
                     if typeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 6) { ForEach(faces, id: \.day.day) { button($0, current: current) } }.padding(.top, 20)
+                        VStack(alignment: .leading, spacing: 6) { ForEach(faces, id: \.day.day) { button($0, current: current).id(Self.anchor($0.day.day)) } }.padding(.top, 20)
                     } else {
                         climb(faces, current: current).padding(.top, 26)
                     }
@@ -38,7 +39,7 @@ struct TrialPathView: View {
             .task {
                 // The way is climbed from its foot: today comes into view.
                 try? await Task.sleep(for: .milliseconds(350))
-                withAnimation(.easeOut(duration: 0.6)) { proxy.scrollTo(current, anchor: .center) }
+                withAnimation(.easeOut(duration: 0.6)) { proxy.scrollTo(Self.anchor(current), anchor: .center) }
             }
         }
         .foregroundStyle(Color.white)
@@ -66,6 +67,8 @@ struct TrialPathView: View {
                     for dot in 1..<9 {
                         let u = CGFloat(dot) / 9, e = u * u * (3 - 2 * u), size: CGFloat = walked ? 3.6 : 2.6
                         let at = CGPoint(x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * u)
+                        // The dots stop at the marks.
+                        guard hypot(at.x - from.x, at.y - from.y) > (leg + 1 == current ? 27 : 21), hypot(at.x - to.x, at.y - to.y) > (leg + 2 == current ? 27 : 21) else { continue }
                         context.fill(Path(ellipseIn: CGRect(x: at.x - size / 2, y: at.y - size / 2, width: size, height: size)), with: .color(Color.white.opacity(walked ? 0.95 : 0.4)))
                     }
                 }
@@ -78,10 +81,13 @@ struct TrialPathView: View {
                 button(face, current: current, left: left)
                     .frame(width: width * 0.8, alignment: left ? .trailing : .leading)
                     .position(x: left ? at.x + 22 - width * 0.4 : at.x - 22 + width * 0.4, y: at.y)
-                    .id(face.day.day)
             }
         }
         .frame(height: Self.step * 14)
+        // A placed mark takes the whole climb as its frame, so the page scrolls to these rows instead.
+        .background {
+            VStack(spacing: 0) { ForEach((1...14).reversed(), id: \.self) { Color.clear.frame(height: Self.step).id(Self.anchor($0)) } }
+        }
     }
 
     @ViewBuilder
@@ -118,7 +124,8 @@ struct TrialPathView: View {
         return ZStack {
             if today { Circle().fill(RadialGradient(colors: [face.theme.dot.opacity(0.65), face.theme.dot.opacity(0)], center: .center, startRadius: 8, endRadius: 46)).frame(width: 92, height: 92) }
             if reached {
-                Circle().fill(face.theme.dot.opacity(face.progress.isWhole || today ? 1 : 0.45))
+                // Sized here: the glow behind is wider than the mark.
+                Circle().fill(face.theme.dot.opacity(face.progress.isWhole || today ? 1 : 0.45)).frame(width: side, height: side)
                 if !today { Circle().strokeBorder(face.theme.dot, lineWidth: 2) }
             } else {
                 Circle().strokeBorder(face.theme.dot, lineWidth: 2)
