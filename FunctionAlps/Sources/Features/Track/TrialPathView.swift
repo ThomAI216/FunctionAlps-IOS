@@ -39,9 +39,11 @@ struct TrialPathView: View {
                 .steadyWidth()
                 .reportsUnderClock()
             }
-            .task {
-                // The way is climbed from its foot: today comes into view.
+            .task(id: TrialDayFace.current(dependencies)) {
+                // The way is climbed from its foot: today comes into view, once it is known which day it is.
+                guard let current = TrialDayFace.current(dependencies) else { return }
                 try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled else { return }
                 withAnimation(.easeOut(duration: 0.6)) { proxy.scrollTo(Self.anchor(current), anchor: .center) }
             }
         }
