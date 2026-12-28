@@ -17,7 +17,7 @@ struct LoginView: View {
     // Login-screen palette (from the Expo screen's local constants)
     private let dark = Color(hex: 0x1A1A16)
     private let stone = Color(hex: 0x6B6859)
-    private let stoneLight = Color(hex: 0xA8A79E)
+    private let stoneLight = Color(hex: 0x77756A)
     private let forestS = Color(hex: 0x4A8A5C)
     private let errorRed = Color(hex: 0xC0453A)
     private let fieldBorder = Color(hex: 0x1A1A16, opacity: 0.10)
