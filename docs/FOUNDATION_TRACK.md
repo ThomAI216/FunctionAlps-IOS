@@ -20,6 +20,8 @@ Seeds `track_day`, `track_questionnaire`, `track_question` (migration `supabase/
   articles, actions, texts and questionnaires are unchanged. A thing the app does not know is left out; a day without a plan shows its new actions.
 - Screens: `TrialWelcome` (once), `TrialHomeCard`, `TrialDayPage`, `TrialPathView`, `TrialThingsPane`, `TrialWeek` (day 7), `TrialKeep`
   (day 13: into the member's own plan), `TrialChanges` (day 14: first three days beside the last three). Questions: one to a page.
+- The climb (`TrialPathView`): each day is the orb in the day's colour (owner, 2026-12-28): scattered while the day is not done (to come, or
+  missed), the Rubik's cube today, the weave once the whole day is done (`OrbiGlobeMode.trialDay`, drawn with `OrbiGlobePoints.small`).
 - **No more locked tabs** (Trends after three days, Food with the first meal): each day presents a part of the app instead.
 - **A missed day stays open**: a member may tick any day they have reached (policy `member_self_insert_track_activity`), never one to come.
 - Who gets it, the calls, the review rule and day 15: unchanged. Nobody was on the track when this shipped.

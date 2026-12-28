@@ -1,13 +1,16 @@
 import SwiftUI
 
 /// The fourteen days as a climb, day 1 at the foot (approved mockup, 2026-12-27). A day reached opens again; one to come shows its name.
+/// Each day is the orb in its own colour (owner, 2026-12-28): scattered while it is not done, a Rubik's cube today, the weave once it is done.
 struct TrialPathView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private static let step: CGFloat = 74
+    private static let step: CGFloat = 86
+    /// The room an orb takes on the way; today's is a little larger than it.
+    private static let seat: CGFloat = 56
     private static func anchor(_ day: Int) -> String { "trial.way.\(day)" }
 
     var body: some View {
@@ -68,7 +71,7 @@ struct TrialPathView: View {
                         let u = CGFloat(dot) / 9, e = u * u * (3 - 2 * u), size: CGFloat = walked ? 3.6 : 2.6
                         let at = CGPoint(x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * u)
                         // The dots stop at the marks.
-                        guard hypot(at.x - from.x, at.y - from.y) > (leg + 1 == current ? 27 : 21), hypot(at.x - to.x, at.y - to.y) > (leg + 2 == current ? 27 : 21) else { continue }
+                        guard hypot(at.x - from.x, at.y - from.y) > (leg + 1 == current ? 40 : 32), hypot(at.x - to.x, at.y - to.y) > (leg + 2 == current ? 40 : 32) else { continue }
                         context.fill(Path(ellipseIn: CGRect(x: at.x - size / 2, y: at.y - size / 2, width: size, height: size)), with: .color(Color.white.opacity(walked ? 0.95 : 0.4)))
                     }
                 }
@@ -78,9 +81,10 @@ struct TrialPathView: View {
                 let at = points[face.day.day - 1]
                 let left = at.x > width / 2
                 // The mark stands on the way and the name beside it, on the side with room.
+                let room = (left ? at.x : width - at.x) + Self.seat / 2
                 button(face, current: current, left: left)
-                    .frame(width: width * 0.8, alignment: left ? .trailing : .leading)
-                    .position(x: left ? at.x + 22 - width * 0.4 : at.x - 22 + width * 0.4, y: at.y)
+                    .frame(width: room, alignment: left ? .trailing : .leading)
+                    .position(x: left ? room / 2 : width - room / 2, y: at.y)
             }
         }
         .frame(height: Self.step * 14)
@@ -94,12 +98,11 @@ struct TrialPathView: View {
     private func button(_ face: TrialDayFace, current: Int, left: Bool = false) -> some View {
         let number = face.day.day
         let reached = number <= current
-        let label = HStack(spacing: 12) {
-            if left { name(face, today: number == current) }
-            mark(face, reached: reached, today: number == current)
-            if !left { name(face, today: number == current) }
+        let label = HStack(spacing: 14) {
+            if left { name(face, today: number == current, left: true).opacity(reached ? 1 : 0.8) }
+            mark(face, current: current)
+            if !left { name(face, today: number == current, left: false).opacity(reached ? 1 : 0.8) }
         }
-        .opacity(reached ? 1 : 0.8)
         .contentShape(Rectangle())
         Group {
             if reached { NavigationLink(value: Route.trialDay(number)) { label }.buttonStyle(.plain) } else { label }
@@ -111,33 +114,33 @@ struct TrialPathView: View {
         .accessibilityAddTraits(reached ? .isButton : [])
     }
 
-    private func name(_ face: TrialDayFace, today: Bool) -> some View {
-        Text(face.name)
-            .font(today ? FATypography.display(27, relativeTo: .title2) : FATypography.sans(17, .medium, relativeTo: .body))
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.8)
+    private func name(_ face: TrialDayFace, today: Bool, left: Bool) -> some View {
+        VStack(alignment: left ? .trailing : .leading, spacing: 0) {
+            Text(String(localized: "trial.way.day", defaultValue: "Day \(face.day.day)"))
+                .font(FATypography.sans(13, .medium, relativeTo: .footnote)).foregroundStyle(Color.white.opacity(0.85))
+            Text(face.name)
+                .font(today ? FATypography.display(27, relativeTo: .title2) : FATypography.sans(17, .medium, relativeTo: .body))
+        }
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
     }
 
-    /// Full once the whole day is done, half while something of it is open, a ring for what is to come.
-    private func mark(_ face: TrialDayFace, reached: Bool, today: Bool) -> some View {
-        let side: CGFloat = today ? 44 : 32
-        let ink = Color(hex: 0x10221B)
-        return ZStack {
-            if today { Circle().fill(RadialGradient(colors: [face.theme.dot.opacity(0.65), face.theme.dot.opacity(0)], center: .center, startRadius: 8, endRadius: 46)).frame(width: 92, height: 92) }
-            if reached {
-                // Sized here: the glow behind is wider than the mark.
-                Circle().fill(face.theme.dot.opacity(face.progress.isWhole || today ? 1 : 0.45)).frame(width: side, height: side)
-                if !today { Circle().strokeBorder(face.theme.dot, lineWidth: 2) }
-            } else {
-                Circle().strokeBorder(face.theme.dot, lineWidth: 2)
+    private func mark(_ face: TrialDayFace, current: Int) -> some View {
+        let today = face.day.day == current
+        let colour = face.theme.dot
+        return OrbiGlobe(mode: .trialDay(face.day.day, current: current, whole: face.progress.isWhole), size: today ? 66 : 54,
+                         tone: .color(colour), points: .small, ahead: Double(face.day.day) * 11)
+            .background {
+                if today { Circle().fill(RadialGradient(colors: [colour.opacity(0.4), colour.opacity(0)], center: .center, startRadius: 6, endRadius: 56)).frame(width: 112, height: 112) }
             }
-            if reached, face.progress.isWhole {
-                Image(systemName: "checkmark").font(.system(size: today ? 17 : 13, weight: .bold)).foregroundStyle(ink)
-            } else {
-                Text(verbatim: "\(face.day.day)").font(FATypography.sans(today ? 18 : 14, .semibold, relativeTo: .body)).foregroundStyle(today ? ink : Color.white)
-            }
-        }
-        .frame(width: side, height: side)
-        .frame(width: 44, height: 44)
-        .dynamicTypeSize(...DynamicTypeSize.large)
+            .frame(width: Self.seat, height: Self.seat)
+    }
+}
+
+extension OrbiGlobeMode {
+    /// The orb of a day of the trial: the weave once the whole day is done, the cube while it is today, scattered otherwise.
+    static func trialDay(_ day: Int, current: Int, whole: Bool) -> OrbiGlobeMode {
+        if day > current { return .scattered }
+        if whole { return .wave }
+        return day == current ? .solving : .scattered
     }
 }
