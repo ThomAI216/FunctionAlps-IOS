@@ -327,8 +327,8 @@ never reach a language model (`_shared/wearables/ai-policy.ts`); the scores coun
 - **Before any reading**, `SpokenGuard` uses the coach's lists (`CoachGuard`): emergency, distress, eating disorder = fixed answer, nothing sent, Orbi stops listening. Pregnancy, medicine,
   lab result = fixed answer, and that sentence is left out of what is read. A note typed by hand goes through the same barrier.
 - **To check on a real iPhone:** French recognition (accents, Swiss words, noise), the time to the card (goal 0.3 s) and to the value (goal 1.5 s after the pause), a call during a talk, AirPods.
-- **Known limits:** Orbi writes, he does not speak. The language is the app's: a member who uses the app in English and speaks French is not understood live. `checkin-extract` does not check
-  the member's "AI off" switch (the coach and the food functions do).
+- **Known limits:** Orbi writes, he does not speak. The language is the app's: a member who uses the app in English and speaks French is not understood live.
+  (`checkin-extract` asks for the health consent and the "AI off" switch since 2026-12-28, like the coach and the food functions.)
 
 ## Orbi's widgets (2026-12-23, the owner's approved mockup; branch `claude/eloquent-einstein-ip7l3p`, not shipped; new in iOS, no Expo counterpart)
 

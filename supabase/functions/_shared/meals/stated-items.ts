@@ -70,6 +70,10 @@ export type StatedItem = {
  */
 export const MAX_STATED_ITEMS = 20
 
+/** One food name, and one measure ("2 c. à soupe"): cut there, for the same reason. */
+export const MAX_NAME_CHARS = 120
+export const MAX_VOLUME_CHARS = 40
+
 const toFiniteNumber = (v: unknown): number => {
   const n = typeof v === 'string' ? Number(v) : v
   return typeof n === 'number' && Number.isFinite(n) ? n : 0
@@ -108,14 +112,14 @@ export function sanitiseStatedItems(v: unknown): StatedItem[] {
   for (const raw of v) {
     if (!raw || typeof raw !== 'object') continue
     const r = raw as { name?: unknown; grams?: unknown; estimated_g?: unknown; volume_measure?: unknown }
-    const name = typeof r.name === 'string' ? stripTrailingQuantity(r.name) : ''
+    const name = typeof r.name === 'string' ? stripTrailingQuantity(r.name.slice(0, MAX_NAME_CHARS)) : ''
     if (!name) continue
     // `estimated_g` accepted alongside `grams` because that is the key the
     // preprocess store's own PreprocessItem uses; a caller that forwards its
     // items verbatim should not silently lose every portion.
     const grams = Math.round(toFiniteNumber(r.grams) || toFiniteNumber(r.estimated_g))
     if (grams <= 0) continue
-    const volume = typeof r.volume_measure === 'string' ? r.volume_measure.trim() : ''
+    const volume = typeof r.volume_measure === 'string' ? r.volume_measure.trim().slice(0, MAX_VOLUME_CHARS) : ''
     out.push(volume ? { name, grams, volume_measure: volume } : { name, grams })
     if (out.length >= MAX_STATED_ITEMS) break
   }

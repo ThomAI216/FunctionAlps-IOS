@@ -6,12 +6,26 @@ import Testing
 struct NoteExtractionTests {
     /// What `checkin-extract` accepts; anything over is refused whole.
     private func fits(_ m: NoteExtraction.Menu) -> Bool {
-        m.sliders.count <= 24 && m.modules.count <= 40
+        m.sliders.count <= 16 && m.modules.count <= 32 && written(m) <= 14_000
             && m.sliders.allSatisfy { $0.words.count == 5 && $0.path.count <= 40 && !$0.label.isEmpty && $0.label.count <= 80 && $0.words.allSatisfy { !$0.isEmpty && $0.count <= 80 } }
             && m.modules.allSatisfy { m in
                 m.path.count <= 40 && !m.title.isEmpty && m.title.count <= 80 && (1...16).contains(m.options.count)
                     && m.options.allSatisfy { !$0.key.isEmpty && $0.key.count <= 40 && !$0.label.isEmpty && $0.label.count <= 80 }
             }
+    }
+
+    /// The menu as the server writes it for the model (`menuText`), counted a little generously.
+    private func written(_ m: NoteExtraction.Menu) -> Int {
+        var total = 100
+        for s in m.sliders {
+            total += s.path.count + s.label.count + 10
+            for word in s.words { total += word.count + 4 }
+        }
+        for q in m.modules {
+            total += q.path.count + q.title.count + 25
+            for option in q.options { total += option.key.count + option.label.count + 3 }
+        }
+        return total
     }
 
     @Test("Both menus stay inside the server's limits, without the same path twice")
