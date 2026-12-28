@@ -133,7 +133,8 @@ export async function extractFromNote(raw: unknown, ask: { gate?: () => Promise<
   if (refusal) return refusal
 
   const userMessage = `MENU\n${menuText(menu)}\n\nWHAT THE MEMBER SAID ABOUT THEIR DAY:\n"""\n${note}\n"""`
-  if (await ask.claude?.()) {
+  const claude = await ask.claude?.()
+  if (claude) {
     const text = await askAnthropic({ name: "checkin-extract", system: SYSTEM_PROMPT, messages: [{ role: "user", content: userMessage }] })
     try {
       if (text) return { status: 200, body: filterAnswers(JSON.parse(stripFences(text)), menu) }
@@ -143,6 +144,8 @@ export async function extractFromNote(raw: unknown, ask: { gate?: () => Promise<
   }
   const resp = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
+    // The app waits 30 s in all, and Claude may have used 14 of them.
+    signal: AbortSignal.timeout(claude ? 14_000 : 25_000),
     headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: TEXT_MODEL,

@@ -121,6 +121,9 @@ export interface WebhookEvent {
   rows?: RowBatch
   /** Deauthorisation from the vendor side: mark the account revoked, pull nothing. */
   revoked?: boolean
+  /** Nothing in the message proves who sent it (Withings, at the address without our token). It is then at most a reason to look: the webhook
+   *  function stores none of it, removes and revokes nothing on it, and pulls a short window with the member's own token. */
+  unverified?: boolean
 }
 
 export interface AccountContext {
@@ -146,6 +149,10 @@ export interface VendorAdapter {
   unsubscribe?(tokens: TokenSet, ctx: AccountContext): Promise<void>
   /** After the first exchange: register the user / subscribe to notifications where the vendor needs it. */
   afterConnect?(tokens: TokenSet, ctx: { patientId: string; webhookUrl: string; vendorUserId: string | null }): Promise<Partial<ExchangeResult> & { meta?: Record<string, unknown> }>
+  /** The most bytes one delivery may have (`WEBHOOK_BODY_BYTES` when absent); more is refused with 413, unread. */
+  maxBodyBytes?: number
+  /** Asked before the body is read, where the ADDRESS carries our secret. Throw on a wrong one (→ 401). */
+  admit?(url: URL): void
   /** Verify + parse an inbound webhook. Return [] for a valid ping that carries nothing. Throw on a bad signature. */
   parseWebhook(req: Request, rawBody: string, url: URL): Promise<WebhookEvent[] | "challenge"> | WebhookEvent[] | "challenge"
   /** Answer a verification handshake (some vendors GET a challenge). */
@@ -415,25 +422,49 @@ export function classifyError(e: unknown, attempt: number, jitter?: number): Cla
     return { code: "vendor_4xx", retry: false, delaySeconds: 0, accountStatus: "error" }
   }
   const name = (e as { name?: string })?.name ?? ""
-  if (name === "TypeError" || name === "AbortError" || /network|fetch failed|connection/i.test(String((e as Error)?.message ?? ""))) {
+  if (name === "TypeError" || name === "AbortError" || name === "TimeoutError" || /network|fetch failed|connection/i.test(String((e as Error)?.message ?? ""))) {
     return { code: "network", retry: true, delaySeconds: backoffSeconds(attempt, jitter), accountStatus: "degraded" }
   }
   if (/token_conflict/.test(String((e as Error)?.message ?? ""))) return { code: "token_conflict", retry: true, delaySeconds: 30 }
   return { code: "unknown", retry: attempt < 3, delaySeconds: backoffSeconds(attempt, jitter), accountStatus: "error" }
 }
 
+/** Every call to a vendor goes through here: one that hangs is given up (`TimeoutError`, retried by the queue as a network failure). */
+export const VENDOR_TIMEOUT_MS = 20_000
+/** Token calls are shorter: a refresh may take two of them (Withings: nonce, then token) inside the 30 s lease of `wearable_token_lock`. */
+export const TOKEN_TIMEOUT_MS = 12_000
+export const vendorFetch = (url: string | URL | Request, init: RequestInit = {}, ms = VENDOR_TIMEOUT_MS): Promise<Response> => fetch(url, { ...init, signal: AbortSignal.timeout(ms) })
+
+/** A trigger names a user and a record: a few hundred bytes. Vendors that push the data itself say more in their adapter. */
+export const WEBHOOK_BODY_BYTES = 64 * 1024
+/** The body, or null as soon as it is over `max`: the rest is not read. */
+export async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (Number(req.headers.get("content-length") ?? 0) > max) return null
+  const parts: Uint8Array[] = []
+  let size = 0
+  for await (const part of req.body ?? []) {
+    size += part.length
+    if (size > max) return null
+    parts.push(part)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const p of parts) { out.set(p, at); at += p.length }
+  return out
+}
+
 /** OAuth token endpoint POST with either Basic client auth or client credentials in the body. */
 export async function tokenPost(url: string, params: Record<string, string>, auth: { basic?: { id: string; secret: string }; headers?: Record<string, string> } = {}): Promise<Record<string, unknown>> {
   const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", ...(auth.headers ?? {}) }
   if (auth.basic) headers.Authorization = "Basic " + btoa(`${auth.basic.id}:${auth.basic.secret}`)
-  const resp = await fetch(url, { method: "POST", headers, body: new URLSearchParams(params) })
+  const resp = await vendorFetch(url, { method: "POST", headers, body: new URLSearchParams(params) }, TOKEN_TIMEOUT_MS)
   const text = await resp.text()
   if (!resp.ok) throw new TokenEndpointError(resp.status, text)
   return JSON.parse(text)
 }
 
 export async function getJSON(url: string, headers: Record<string, string>): Promise<Record<string, unknown>> {
-  const resp = await fetch(url, { headers: { Accept: "application/json", ...headers } })
+  const resp = await vendorFetch(url, { headers: { Accept: "application/json", ...headers } })
   const text = await resp.text()
   if (resp.status === 401) throw new UnauthorizedError(text.slice(0, 200))
   if (resp.status === 429) throw new RateLimitedError(resp.headers.get("Retry-After"))

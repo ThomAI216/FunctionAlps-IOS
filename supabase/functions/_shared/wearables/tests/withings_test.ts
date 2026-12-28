@@ -2,8 +2,9 @@
 // gate (sdnn_1/rmssd raw-only), PWV type 91 → 3008 with the unit exponent, provenance on every row, the unsigned notification
 // parser, notify subscribe/revoke, the signed revoke and the WITHINGS_REGION guard. `globalThis.fetch` is stubbed; nothing leaves the box.
 import { assert, assertEquals, assertMatch, assertRejects } from "jsr:@std/assert@1"
-import { RateLimitedError, T, UnauthorizedError, hmacSha256 } from "../core.ts"
-import { _withingsTest, apiBase, isAuthFailure, localDayIn, scaleMeasure, sevenDayChunks, sign, signingString, withings } from "../withings.ts"
+import { RateLimitedError, T, _setKeyForTests, encrypt, UnauthorizedError, hmacSha256 } from "../core.ts"
+import type { AccountRow } from "../core.ts"
+import { _withingsTest, apiBase, isAuthFailure, localDayIn, scaleMeasure, sevenDayChunks, sign, signingString, withings, withingsMoveNotify } from "../withings.ts"
 
 const EU = "https://wbsapi.withings.net"
 const fixture = async (name: string) => JSON.parse(await Deno.readTextFile(new URL(`./fixtures/withings/${name}`, import.meta.url)))
@@ -123,16 +124,76 @@ Deno.test("afterConnect subscribes every appli (W §10); unsubscribe revokes exa
   })
 })
 
-Deno.test("parseWebhook: unsigned form trigger → window + derived eventId; unlink → revoked; empty (HEAD probe) → []", async () => {
+Deno.test("parseWebhook: unsigned form trigger → window + derived eventId, unverified; unlink is no revocation; empty (HEAD probe) → []", async () => {
   const fx = await fixture("notification.form.json")
   const req = new Request("https://f/wearable-vendor-webhook/withings", { method: "POST" })
   const url = new URL(req.url)
   assertEquals(await withings.parseWebhook(req, fx.sleep_update, url), [{
-    vendorUserId: "12345", kind: "appli.44.update", eventId: "44:12345:1789250400:1789277400", windowStart: "2026-09-12", windowEnd: "2026-09-13", revoked: false,
+    vendorUserId: "12345", kind: "appli.44.update", eventId: "44:12345:1789250400:1789277400", windowStart: "2026-09-12", windowEnd: "2026-09-13", unverified: true,
   }])
   const unlink = (await withings.parseWebhook(req, fx.unlink, url)) as { revoked?: boolean; eventId?: string | null }[]
-  assertEquals([unlink[0].revoked, unlink[0].eventId], [true, "46:12345::"])
+  assertEquals([unlink[0].revoked, unlink[0].eventId], [undefined, "46:12345::"])
+  assertEquals(await withings.parseWebhook(req, "userid=1%27or&appli=1", url), [])
   assertEquals(await withings.parseWebhook(req, fx.head_probe, url), [])
+})
+
+const PLAIN = "https://f/functions/v1/wearable-vendor-webhook/withings"
+const TOKEN = { ...CREDS, WITHINGS_WEBHOOK_TOKEN: "tok+en/1", WEARABLE_FUNCTIONS_BASE: "https://f/functions/v1", SUPABASE_URL: "https://f" }
+const SECRET_URL = `${PLAIN}?token=tok%2Ben%2F1`
+
+Deno.test("the address token: right → verified, absent → unverified, wrong → refused; without the secret everything is unverified", async () => {
+  const req = new Request(PLAIN, { method: "POST" }), body = "userid=12345&appli=1&startdate=1789250400&enddate=1789277400"
+  const seen = (u: string) => (withings.parseWebhook(req, body, new URL(u)) as { unverified?: boolean }[])[0].unverified ?? false
+  await withEnv(TOKEN, async () => {
+    assertEquals([seen(SECRET_URL), seen(PLAIN)], [false, true])
+    for (const wrong of ["", "tok+en/2", "tok"]) await assertRejects(async () => { await withings.admit!(new URL(`${PLAIN}?token=${encodeURIComponent(wrong)}`)) }, Error, "mismatch")
+  })
+  assertEquals(seen(SECRET_URL), true)
+})
+
+Deno.test("connect with the secret set: the address with the token, and its fingerprint (never the token) in meta; refused there → the plain address", async () => {
+  await withEnv(TOKEN, async () => {
+    let refuse = false
+    const f = stubFetch((_p, _a, params) => refuse && params.get("callbackurl")!.includes("token") ? { status: 293, error: "callback" } : { status: 0, body: {} })
+    try {
+      const r = await withings.afterConnect!({ accessToken: "at" }, { patientId: "p", webhookUrl: PLAIN, vendorUserId: "12345" })
+      assert(f.calls.every((c) => c.params.callbackurl === SECRET_URL))
+      const meta = r.meta as Record<string, unknown>
+      assertMatch(String(meta.notify_key), /^[0-9a-f]{12}$/)
+      assert(meta.notify_url === PLAIN && !JSON.stringify(meta).includes("tok"))
+      f.calls.length = 0
+      await withings.unsubscribe!({ accessToken: "at" }, { patientId: "p", vendorUserId: "12345", meta })
+      assertEquals([f.calls.length, f.calls[0].params.callbackurl], [6, SECRET_URL])
+      refuse = true
+      assertEquals((await withings.afterConnect!({ accessToken: "at" }, { patientId: "p", webhookUrl: PLAIN, vendorUserId: "12345" })).meta, { notify_applis: [1, 2, 4, 16, 44, 46], notify_url: PLAIN })
+    } finally { f.restore() }
+  })
+})
+
+Deno.test("moving today's account: new address first, old one dropped last, once; one category refused → nothing dropped, nothing written", async () => {
+  const key = new Uint8Array(32).fill(7)
+  _setKeyForTests(1, key)
+  const id = "a1", access = await encrypt("at", { accountId: id, vendor: "withings", tokenType: "access" }, 1)
+  const account = { id, patient_id: "p", vendor: "withings", vendor_user_id: "12345", access_token_enc: access, token_expires_at: null, status: "connected", token_version: 1, meta: { notify_applis: [1, 44], notify_url: PLAIN } } as unknown as AccountRow
+  const writes: Record<string, unknown>[] = []
+  // deno-lint-ignore no-explicit-any
+  const db = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { status: "available" } }) }) }), update: (row: any) => { writes.push(row.meta); return { eq: () => Promise.resolve({ error: null }) } } }) } as any
+  await withEnv(TOKEN, async () => {
+    let refuse44 = true
+    const f = stubFetch((_p, _a, params) => refuse44 && params.get("appli") === "44" ? { status: 293, error: "callback" } : { status: 0, body: {} })
+    try {
+      await assertRejects(() => withingsMoveNotify(db, account), Error, "not every category")
+      assertEquals([writes.length, f.calls.some((c) => c.params.action === "revoke")], [0, false])
+      refuse44 = false
+      f.calls.length = 0
+      assertEquals(await withingsMoveNotify(db, account), true)
+      assertEquals(f.calls.map((c) => [c.params.action, c.params.callbackurl, c.params.appli]), [
+        ..._withingsTest.APPLIS.map((a) => ["subscribe", SECRET_URL, String(a)]), ["revoke", PLAIN, "1"], ["revoke", PLAIN, "44"],
+      ])
+      assertEquals(await withingsMoveNotify(db, { ...account, meta: writes[0] }), false)
+    } finally { f.restore() }
+  })
+  await withEnv({ ...TOKEN, WITHINGS_WEBHOOK_TOKEN: null }, async () => assertEquals(await withingsMoveNotify(db, account), false))
 })
 
 Deno.test("measure scaling: value × 10^unit, exact for negative exponents; local day from the body timezone", () => {

@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2"
 import { type VendorAdapter, type VendorKey, LIVE_STATUSES, oauthRedirectUri, sendsPKCE } from "./core.ts"
 import { adapters } from "./registry.ts"
+import { notifyKey } from "./withings.ts"
 
 /** Secrets each vendor needs beyond `<VENDOR>_CLIENT_ID` / `_CLIENT_SECRET`; `?` marks an optional one. */
 export const VENDOR_EXTRA_SECRETS: Record<VendorKey, string[]> = {
@@ -15,7 +16,7 @@ export const VENDOR_EXTRA_SECRETS: Record<VendorKey, string[]> = {
   whoop: [],
   polar: ["POLAR_WEBHOOKS_ENABLED?", "POLAR_WEBHOOK_SECRET?"],
   garmin: ["GARMIN_WEBHOOK_TOKEN", "GARMIN_PULL_ENABLED?"],
-  withings: ["WITHINGS_REGION?"],
+  withings: ["WITHINGS_WEBHOOK_TOKEN?", "WITHINGS_REGION?"],
   suunto: ["SUUNTO_SUBSCRIPTION_KEY", "SUUNTO_WEBHOOK_SECRET"],
   google: ["GOOGLE_WEBHOOK_SECRET", "GOOGLE_CLOUD_PROJECT_NUMBER?"],
 }
@@ -48,12 +49,12 @@ export function authorizeCheck(a: VendorAdapter, clientId: string | undefined, r
 export async function vendorReadiness(db: SupabaseClient) {
   const redirectUri = oauthRedirectUri()
   const { data: rows } = await db.from("wearable_vendors").select("key, status, data_source_id")
-  const { data: accounts } = await db.from("wearable_vendor_accounts").select("vendor, status, last_successful_sync_at")
-  const out: Record<string, unknown> = {}
+  const { data: accounts } = await db.from("wearable_vendor_accounts").select("vendor, status, last_successful_sync_at, meta")
+  const out: Record<string, unknown> = {}, key = await notifyKey()
   for (const a of Object.values(adapters)) {
     const up = a.key.toUpperCase()
     const row = (rows ?? []).find((r: { key: string }) => r.key === a.key) as { status: string; data_source_id: number } | undefined
-    const mine = ((accounts ?? []) as { vendor: string; status: string; last_successful_sync_at: string | null }[]).filter((r) => r.vendor === a.key)
+    const mine = ((accounts ?? []) as { vendor: string; status: string; last_successful_sync_at: string | null; meta: { notify_key?: string } | null }[]).filter((r) => r.vendor === a.key)
     const lastOk = mine.map((r) => r.last_successful_sync_at).filter((x): x is string => !!x).sort().pop() ?? null
     out[a.key] = {
       status: row?.status ?? "no_row", dataSourceId: row?.data_source_id ?? null,
@@ -61,6 +62,8 @@ export async function vendorReadiness(db: SupabaseClient) {
       authorize: authorizeCheck(a, Deno.env.get(`${up}_CLIENT_ID`) ?? undefined, redirectUri),
       accounts: { total: mine.length, live: mine.filter((r) => LIVE_STATUSES.includes(r.status as never)).length },
       lastSuccessfulSyncAt: lastOk,
+      // How many live accounts notify the address that carries today's WITHINGS_WEBHOOK_TOKEN (the nightly reconcile moves the others).
+      ...(a.key === "withings" ? { atTokenAddress: mine.filter((r) => LIVE_STATUSES.includes(r.status as never) && key !== null && r.meta?.notify_key === key).length } : {}),
     }
   }
   return { redirectUri, platform: secretPresence(PLATFORM_SECRETS), vendors: out }

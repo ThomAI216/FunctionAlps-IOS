@@ -33,6 +33,7 @@
 import {
   type AccountContext, type DailyRow, type EpochRow, type TokenSet, type VendorAdapter, type WebhookEvent,
   T, addDays, compact, dailyDate, dailyMap, dayEndISO, dayOfISO, dayStartISO, epoch, getJSON, hmacSha256, num, offsetMinutes, timingSafeEqual, tokenPost, vendorClient,
+  vendorFetch,
 } from "./core.ts"
 import { log } from "./log.ts"
 
@@ -121,7 +122,7 @@ export const whoop: VendorAdapter = {
 
   async revoke(tokens) {
     // whoop.md §25 — WHOOP states revocation also stops that user's webhooks.
-    await fetch(`${API}/v2/user/access`, { method: "DELETE", headers: { Authorization: `Bearer ${tokens.accessToken}` } })
+    await vendorFetch(`${API}/v2/user/access`, { method: "DELETE", headers: { Authorization: `Bearer ${tokens.accessToken}` } })
   },
 
   async afterConnect(tokens) {

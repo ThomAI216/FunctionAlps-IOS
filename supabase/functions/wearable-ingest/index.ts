@@ -40,6 +40,32 @@ const APPLE_HEALTH_SOURCE_NAME = "apple_health"
 /** Keep in step with `_shared/wearables/core.ts` NORMALIZATION_VERSION (this file stays import-free for the MCP deploy). */
 const NORMALIZATION_VERSION = "2026.09.14"
 
+// How much one phone may send. The app (Swift, WearableService) sends 30 days the first time and, later, everything since three days before its
+// last sync, in ONE request: at most 26 daily rows a day (15 quantities, 11 of a night) and one row per workout, about 350 bytes each. So a first
+// sync is about 900 rows and 0.3 MB, and a phone that comes back after a year 10,000 rows and 3.5 MB. The app cannot cut a request in pieces, and one
+// that is refused comes back larger the next day: hence limits far above that.
+const MAX_BYTES = 8 * 1024 * 1024
+const MAX_ROWS = 20_000
+/** The submission is kept word for word up to this size and this often a day; beyond, only how much it held. The rows themselves are always written. */
+const WHOLE_BYTES = 1024 * 1024
+const WHOLE_A_DAY = 200
+/** Health wakes the app when it has something new, so a busy day is a few hundred syncs. Refused, a day is sent again with the next one. */
+const SYNCS_A_DAY = 1000
+const UPSERT_ROWS = 1000
+
+/** The body, or null as soon as it is over `max` (as `readCapped` in _shared/wearables/core.ts; this file stays import-free). */
+async function readCapped(req: Request, max: number): Promise<string | null> {
+  if (Number(req.headers.get("content-length") ?? 0) > max) return null
+  const decoder = new TextDecoder()
+  let size = 0, out = ""
+  for await (const part of req.body ?? []) {
+    size += part.length
+    if (size > max) return null
+    out += decoder.decode(part, { stream: true })
+  }
+  return out + decoder.decode()
+}
+
 type ProvenanceIn = {
   source_record_id?: string | null
   source_device_id?: string | null
@@ -118,15 +144,18 @@ Deno.serve(async (req: Request) => {
   const patientId = await resolvePatientId(req, db)
   if (!patientId) return json({ error: "Unauthorized" }, 401)
 
+  const sent = await readCapped(req, MAX_BYTES)
+  if (sent === null) return json({ error: "too_large" }, 413)
   let body: { daily?: DailyIn[]; epoch?: EpochIn[]; connection?: ConnectionIn }
   try {
-    body = await req.json()
+    body = JSON.parse(sent) ?? {}
   } catch {
     return json({ error: "Invalid JSON" }, 400)
   }
 
   const dailyIn = Array.isArray(body.daily) ? body.daily : []
   const epochIn = Array.isArray(body.epoch) ? body.epoch : []
+  if (dailyIn.length + epochIn.length > MAX_ROWS) return json({ error: "too_large" }, 413)
   const connection: ConnectionIn | null =
     body.connection === "connected" || body.connection === "disconnected" ? body.connection : null
   if (!dailyIn.length && !epochIn.length && !connection) {
@@ -139,14 +168,24 @@ Deno.serve(async (req: Request) => {
     let epochCount = 0
 
     if (dailyIn.length || epochIn.length) {
-      // 1) The raw submission, verbatim.
+      // Counted from the table only this side writes. A count that cannot be read is no reason to lose a day.
+      const { count } = await db
+        .from("wearable_raw_events")
+        .select("id", { count: "exact", head: true })
+        .eq("patient_id", patientId)
+        .eq("provider", "apple_health")
+        .gte("received_at", new Date(Date.now() - 86_400_000).toISOString())
+      if ((count ?? 0) >= SYNCS_A_DAY) return json({ error: "daily_limit" }, 429)
+      const whole = sent.length <= WHOLE_BYTES && (count ?? 0) < WHOLE_A_DAY
+
+      // 1) The raw submission, verbatim (or its size, see WHOLE_BYTES).
       const { data: rawRow, error: rawErr } = await db
         .from("wearable_raw_events")
         .insert({
           patient_id: patientId,
           provider: "apple_health",
           kind: "native_healthkit",
-          payload: { daily: dailyIn, epoch: epochIn } as unknown as Record<string, unknown>,
+          payload: whole ? { daily: dailyIn, epoch: epochIn } : { not_kept: true, daily: dailyIn.length, epoch: epochIn.length },
         })
         .select("id")
         .single()
@@ -190,16 +229,16 @@ Deno.serve(async (req: Request) => {
           ...provenance(e),
         }))
 
-      if (epochRows.length) {
+      for (let i = 0; i < epochRows.length; i += UPSERT_ROWS) {
         const { error: e } = await db
           .from("wearable_epoch")
-          .upsert(epochRows, { onConflict: "patient_id,data_source_id,data_type_id,start_ts" })
+          .upsert(epochRows.slice(i, i + UPSERT_ROWS), { onConflict: "patient_id,data_source_id,data_type_id,start_ts" })
         if (e) throw new Error(`epoch upsert: ${e.message}`)
       }
-      if (dailyRows.length) {
+      for (let i = 0; i < dailyRows.length; i += UPSERT_ROWS) {
         const { error: e } = await db
           .from("wearable_daily")
-          .upsert(dailyRows, { onConflict: "patient_id,data_source_id,day,data_type_id" })
+          .upsert(dailyRows.slice(i, i + UPSERT_ROWS), { onConflict: "patient_id,data_source_id,day,data_type_id" })
         if (e) throw new Error(`daily upsert: ${e.message}`)
       }
       dailyCount = dailyRows.length

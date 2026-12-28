@@ -190,8 +190,9 @@ syntax check / fallback for the MCP `deploy_edge_function` path; CI does not use
      accepts the stored client credentials (status + webhook list, never a secret). Deliveries are parsed only with
      `POLAR_WEBHOOKS_ENABLED=1` (v3-webhook / v4-data compatibility flag).
    - **Withings** — https://developer.withings.com/dashboard/ (Public Cloud; self-serve). Add BOTH URLs above to the
-     app's Callback URIs (the webhook URL must be listed or `notify subscribe` is refused). No webhook secret
-     (notifications are unsigned; the backend only treats them as a "pull now" hint).
+     app's Callback URIs (the webhook URL must be listed or `notify subscribe` is refused), and a THIRD one, the webhook
+     URL with our token: `…/wearable-vendor-webhook/withings?token=<WITHINGS_WEBHOOK_TOKEN>`. Withings signs nothing, so
+     the address carries the secret, as Garmin's does. See "Withings: the address with a token" below.
    - **Suunto** — https://apizone.suunto.com (sign up, subscribe to "Developer API", file the partner form, sign the
      API agreement; 2–4 weeks). In the profile's OAuth section: app, redirect URI, a client secret YOU choose. Webhook:
      notification URL + a notification secret you choose. Secrets: `SUUNTO_SUBSCRIPTION_KEY` (Profile → Subscriptions),
@@ -248,10 +249,27 @@ A **sixth function**, `wearable-reconcile` (verify_jwt off, `x-report-secret`), 
 | `SUUNTO_SUBSCRIPTION_KEY`, `SUUNTO_WEBHOOK_SECRET` | sync · webhook | from the Suunto partner profile. |
 | `GOOGLE_WEBHOOK_SECRET`, `GOOGLE_CLOUD_PROJECT_NUMBER` | webhook · callback | subscriber registration (Phase 2). |
 | `WITHINGS_REGION=EU` | callback · sync | region pin. |
+| `WITHINGS_WEBHOOK_TOKEN` | webhook · callback · reconcile · disconnect | our own secret in the notification address, letters and digits only (`openssl rand -hex 24`). |
 | `REPORT_SECRET` | sync · reconcile | already set: the Vault `report_secret` pg_cron sends as `x-report-secret`. |
 | `WEARABLE_RAW_RETENTION_DAYS` (optional) | all | default: raw vendor events are kept; set to purge `wearable_raw_events` after N days. |
 | `WEARABLE_DISCONNECT_RAW_RETENTION_DAYS` (optional, default 30) | disconnect | a disconnected vendor's raw events are purged after this window; **erase** purges on the next nightly run. |
 | `WEARABLE_LOG_SALT` (optional) | all | salt for the hashed patient ids in log lines. |
+
+**Withings: the address with a token (2026-12-28).** An unsigned message could disconnect a member and was stored whole for
+anybody. Now a delivery without our token can only queue a short pull (14 days back at most) for a live account; nothing is
+stored or revoked on it, and "unlink" is left to Withings' own answer to the next pull (`reconnect_required`). The order is
+safe at every point; the nightly reconcile pulls the last 3 days in any case:
+1. Deploy. Nothing changes for the connected account: its notifications still come to the old address and still start a pull.
+2. Make the token: `openssl rand -hex 24`.
+3. Withings dashboard → the app → Callback URIs: ADD the address with `?token=<the token>`. Keep the old one.
+4. Supabase → Edge Functions → Secrets: `WITHINGS_WEBHOOK_TOKEN` = the token.
+5. The next night (03:25 UTC) `wearable-reconcile` subscribes each live account at the new address and, only when every category
+   answered there, drops the old one (log `withings.notify_moved`; its answer says `moved: 1`). If Withings refuses, the account
+   stays as it was and is tried again the next night (`withings.notify_not_moved`).
+6. Check: `{"probe":"vendor-readiness"}` → `vendors.withings.atTokenAddress` equals `accounts.live`. Only then remove the old
+   address from the dashboard, if you wish.
+To change the token, do 2 to 6 again; between 4 and 5 the notifications get 401 and the nightly pull brings the data.
+Not verified against Withings: that it accepts a query string in a callback URI (if not, step 5 keeps failing and nothing is lost).
 
 Operator notes: the kill switch is `update wearable_vendors set status = 'paused' where key = '<vendor>'` — every outbound
 call stops, tokens stay, members see "paused"; `available` resumes. `select * from wearable_platform_health` (service role)

@@ -17,6 +17,12 @@
 // either strand plaintext identity in `patients`, create duplicate patient
 // rows, or hand a session an id it does not own.
 //
+// WHAT CHANGED IN v-NEXT (2026-12-28, FunctionAlps-IOS; the other three copies are still to be synced):
+//   `onboardingData` went whole into the member's profile with the service key, so a new user could set their own
+//   `tier`, trial dates or anything else the database keeps from them. Now only the fields of `onboardingFields()`
+//   pass. The three apps send firstName, lastName and email and no onboardingData at all (Swift `registerPatient`,
+//   MEMBERS `ensure-member.ts`, Expo `signUpPatient`); `locale` stays because the morning activation reads it.
+//
 // WHAT CHANGED IN v61 (2026-10-12, FunctionAlps-IOS):
 //   ensureDefaultMorningAction() gives every NEW member the morning activation
 //   ("Morning activation, five minutes") in their morning routine (owner: "pour
@@ -68,7 +74,7 @@ const DEFAULT_CLINIC_ID = "00000000-0000-0000-0000-000000000010"
 
 // ── Sovereign PII crypto (mirror supabase/functions/_shared/sovereign-crypto.ts) ──
 // AES-256-GCM, key = SOVEREIGN_KEK_HEX (32 bytes). Output: base64(iv(12) | ct | tag(16)).
-function hexToBytes(hex: string): Uint8Array {
+function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
   const clean = hex.trim().replace(/^0x/i, "")
   const out = new Uint8Array(clean.length / 2)
   for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.substr(i * 2, 2), 16)
@@ -220,6 +226,15 @@ const MORNING_ROUTINE_CAP = 3
 const NEW_MEMBER_CAP = 2
 const NEW_MEMBER_DAYS = 14
 
+/** What a caller may put in the profile this function writes with the service key: their language. Everything else the member writes
+ *  themselves afterwards, under their own session and the column grants (never tier, funnel_status, trial_*, warmed_at, invite_token,
+ *  visibility_class). A field an app starts to send is added HERE, by name. */
+function onboardingFields(raw: unknown): { locale?: "en" | "fr" } {
+  const locale = raw && typeof raw === "object" ? (raw as Record<string, unknown>).locale : null
+  const lang = typeof locale === "string" ? /^(en|fr)(?:[-_]|$)/i.exec(locale.trim())?.[1].toLowerCase() : null
+  return lang ? { locale: lang as "en" | "fr" } : {}
+}
+
 function localeOf(onboarding: Record<string, unknown> | undefined | null): string | null {
   const value = onboarding?.locale
   return typeof value === "string" ? value : null
@@ -352,7 +367,8 @@ Deno.serve(async (req: Request) => {
     })
   }
 
-  const { firstName, lastName, email, onboardingData } = body
+  const { firstName, lastName, email } = body
+  const onboardingData = onboardingFields(body.onboardingData)
   if (!firstName || !lastName || !email || !email.trim()) {
     return new Response(JSON.stringify({ error: "firstName, lastName, email required" }), {
       status: 400, headers: { ...CORS, "Content-Type": "application/json" },
@@ -434,7 +450,7 @@ Deno.serve(async (req: Request) => {
         }
         await adminClient
           .from("nb_patient_app_profiles")
-          .upsert({ ...(onboardingData ?? {}), patient_id: hashMatch.id }, { onConflict: "patient_id" })
+          .upsert({ ...onboardingData, patient_id: hashMatch.id }, { onConflict: "patient_id" })
         await adminClient.auth.admin.updateUserById(user.id, {
           user_metadata: { patient_id: hashMatch.id, role: "patient" },
         })
@@ -495,11 +511,10 @@ Deno.serve(async (req: Request) => {
     )
   }
 
-  const profileData = onboardingData ?? {}
   const { error: profileError } = await adminClient
     .from("nb_patient_app_profiles")
     .insert({
-      ...profileData,
+      ...onboardingData,
       patient_id: patient.id,
     })
 
@@ -523,7 +538,7 @@ Deno.serve(async (req: Request) => {
   // this function with discovery access and a closed library (the practitioner
   // opens it), never with a patient row and nothing to sign into.
   await ensureDiscoveryAccess(adminClient, patient.id)
-  await ensureDefaultMorningAction(adminClient, patient.id, localeOf(profileData), headerLocale(req.headers.get("Accept-Language")))
+  await ensureDefaultMorningAction(adminClient, patient.id, localeOf(onboardingData), headerLocale(req.headers.get("Accept-Language")))
 
   return new Response(
     JSON.stringify({ patientId: patient.id, created: true }),
