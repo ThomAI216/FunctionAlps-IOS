@@ -18,12 +18,14 @@ Deno.test("no login, or a token that is nobody's: 401 and no provider call", asy
 })
 
 Deno.test("a member, as the old app asks (no mealLogId): the same answer, no meal row touched", async () => {
-  for (const body of [{ description: "eggs" }, { imageBase64: "AAAA", description: "eggs" }, { imageBase64s: ["AAAA", "BBBB"] }, { items: [{ name: "egg", grams: 50 }] }]) {
+  // The member's own words go to the Swiss model; a photo alone or a list of foods may go to OpenAI.
+  const swiss = "api.infomaniak.com", openai = "api.openai.com"
+  for (const [body, host] of [[{ description: "eggs" }, swiss], [{ imageBase64: "AAAA", description: "eggs" }, swiss], [{ imageBase64s: ["AAAA", "BBBB"] }, openai], [{ items: [{ name: "egg", grams: 50 }] }, openai]] as const) {
     const r = await ask(body, member({ model }))
-    assertEquals([r.status, r.paid.map((p) => p.host), writes(r.own)], [200, ["api.openai.com"], []])
+    assertEquals([r.status, r.paid.map((p) => p.host), writes(r.own)], [200, [host], []])
     assertEquals(Object.keys(r.body).sort(), ["confidence", "coverage", "coverage_note", "dish_name", "duplicates_dropped", "items", "micros", "model", "scores", "totals"])
     assertEquals(r.own.filter((c) => c.includes("member_ai_take")), ["POST /rest/v1/rpc/member_ai_take meal"])
-    assertEquals([r.paid[0].body.max_completion_tokens, "max_tokens" in r.paid[0].body], [3000, false])
+    assertEquals(r.paid[0].body[host === openai ? "max_completion_tokens" : "max_tokens"], 3000)
   }
 })
 
