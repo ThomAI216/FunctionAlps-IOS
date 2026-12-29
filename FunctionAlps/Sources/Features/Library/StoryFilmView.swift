@@ -88,9 +88,9 @@ struct StoryFilmView: View {
         GeometryReader { geo in
             ShowVideoSurface(player: player.player, gravity: StoryFilm.fills(geo.size) ? .resizeAspectFill : .resizeAspect)
                 .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .ignoresSafeArea()
+        // Between the status bar and the home bar: there a tall phone fills with 4% off a side, and no line of text is cut.
         .accessibilityHidden(true)
         if failed {
             FAErrorState(title: String(localized: "story.failed", defaultValue: "This video did not load."),
