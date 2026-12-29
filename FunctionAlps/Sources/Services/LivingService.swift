@@ -17,18 +17,19 @@ struct LivingService: Sendable {
 
     func topics() async throws -> LivingTopics { try await json(LivingTopics.self, at: files.url("topics.json")) }
 
+    /// One file a story: its pictures travel inside it (`pack.py`).
     func scene(_ id: String) async throws -> LivingScene {
-        try await json(LivingScene.self, at: files.url("scene.json", scene: id))
+        try await json(LivingScene.self, at: files.url("s/\(id).json"))
     }
 
     /// A scene's pictures by the names it uses, and its atlas.
     func pictures(of scene: LivingScene) async throws -> (files: [String: Data], atlas: Data?) {
-        let names = Set(scene.parts.isEmpty ? [scene.image].compactMap { $0 } : scene.parts.map(\.src))
+        var names = Set(scene.parts.isEmpty ? [scene.image].compactMap { $0 } : scene.parts.map(\.src))
+        for case .area(let l) in scene.life { names.insert(l.src) }
         let loaded = try await withThrowingTaskGroup(of: (String, Data).self) { group in
             for name in names {
-                let url = files.url(name, scene: scene.id)
                 group.addTask {
-                    let bytes = try await data(url)
+                    let bytes = try await picture(name, scene: scene.id)
                     return (name, bytes)
                 }
             }
@@ -37,8 +38,17 @@ struct LivingService: Sendable {
             return all
         }
         var atlas: Data?
-        if let bits = scene.bits { atlas = try await data(files.url(bits.src, scene: scene.id)) }
+        if let bits = scene.bits { atlas = try await picture(bits.src, scene: scene.id) }
         return (loaded, atlas)
+    }
+
+    /// A picture written into the scene's file (`data:image/…;base64,…`), or a file of its own.
+    private func picture(_ name: String, scene id: String) async throws -> Data {
+        guard name.hasPrefix("data:") else { return try await data(files.url(name, scene: id)) }
+        guard let comma = name.firstIndex(of: ","), let bytes = Data(base64Encoded: String(name[name.index(after: comma)...])) else {
+            throw AppError.decoding(detail: "a picture inside \(id)")
+        }
+        return bytes
     }
 
     func thumbURL(_ entry: LivingBankEntry) -> URL? { entry.thumb.flatMap { files.url($0) } }

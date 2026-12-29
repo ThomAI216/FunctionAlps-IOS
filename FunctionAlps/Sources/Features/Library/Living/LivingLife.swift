@@ -97,7 +97,16 @@ enum LivingLife: Decodable, Sendable, Equatable {
         var lat: CGPoint?
     }
 
-    case path(Path), stream(Stream), hover(Hover), arrive(Arrive), spin(Spin), squeeze(Squeeze), line(Line)
+    /// A part of a picture lights up in its steps: the same picture with that part in colour, laid over it.
+    struct Area: Decodable, Sendable, Equatable {
+        let src: String
+        let on: [String]
+        let at: CGPoint
+        let w: Double
+        let h: Double
+    }
+
+    case path(Path), stream(Stream), hover(Hover), arrive(Arrive), spin(Spin), squeeze(Squeeze), line(Line), area(Area)
 
     private enum Keys: String, CodingKey { case t }
 
@@ -111,6 +120,7 @@ enum LivingLife: Decodable, Sendable, Equatable {
         case "spin": self = .spin(try Spin(from: decoder))
         case "squeeze": self = .squeeze(try Squeeze(from: decoder))
         case "line": self = .line(try Line(from: decoder))
+        case "area": self = .area(try Area(from: decoder))
         default: throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "unknown life: \(kind)"))
         }
     }
@@ -123,6 +133,7 @@ enum LivingLife: Decodable, Sendable, Equatable {
         case .hover(let l): l.on ?? []
         case .spin(let l): l.on ?? []
         case .squeeze(let l): l.on ?? []
+        case .area(let l): l.on
         case .arrive, .line: []
         }
     }
@@ -135,7 +146,7 @@ enum LivingLife: Decodable, Sendable, Equatable {
         case .hover(let l): l.rest ?? 0
         case .spin(let l): l.rest ?? 0
         case .squeeze(let l): l.rest ?? 0
-        case .arrive, .line: 0
+        case .arrive, .line, .area: 0
         }
     }
 }

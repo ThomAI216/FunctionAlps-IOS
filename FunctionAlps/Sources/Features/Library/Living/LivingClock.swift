@@ -93,9 +93,15 @@ enum LivingMotion {
 
     // MARK: Life
 
+    /// Everything is lively while the story looks at the whole; a lit part only in its own steps.
+    static func liveliness(_ life: LivingLife, step: String, all: Bool) -> Double {
+        if case .area(let l) = life { return l.on.contains(step) ? 1 : 0 }
+        return all || life.on.contains(step) ? 1 : life.rest
+    }
+
     /// One frame of one line's level and clock. `all`: the story is not looking at one place.
     static func advance(_ state: inout LivingLifeState, _ life: LivingLife, step: String, all: Bool, dt: Double) {
-        let want = all || life.on.contains(step) ? 1 : life.rest
+        let want = liveliness(life, step: step, all: all)
         state.level = mix(state.level, want, 1 - exp(-dt * 4))
         state.clock += dt * state.level
         if case .stream(let l) = life {
@@ -107,7 +113,7 @@ enum LivingMotion {
 
     /// The line as if it had already settled in this step: no movement (Reduce Motion).
     static func settle(_ state: inout LivingLifeState, _ life: LivingLife, step: String, all: Bool) {
-        state.level = all || life.on.contains(step) ? 1 : life.rest
+        state.level = liveliness(life, step: step, all: all)
         if case .stream(let l) = life { state.count = streamTarget(l, step: step, all: all) }
     }
 
@@ -191,7 +197,7 @@ enum LivingMotion {
             let y: Double = Double(l.at.y) + Double(l.by.y) * (1 - k)
             return [LivingSprite(bit: l.bit, at: CGPoint(x: x, y: y),
                                  size: l.size ?? 1, alpha: min(1, k * 2.2), turn: (l.turn ?? 0) + (l.roll ?? 0) * (1 - k))]
-        case .squeeze, .line:
+        case .squeeze, .line, .area:
             return []
         }
     }

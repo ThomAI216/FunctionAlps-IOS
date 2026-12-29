@@ -146,12 +146,32 @@ struct LivingSceneTests {
     func stepEnds() throws {
         var play = LivingPlayback(scene: try scene(LivingFixtures.fibre))
         play.go(0, play: true)
-        #expect(play.tick(dt: 5, view: view))
-        #expect(!play.tick(dt: 1, view: view))
+        let ranOut = play.tick(dt: 5, view: view), again = play.tick(dt: 1, view: view)
+        #expect(ranOut && !again)
         play.pan(CGSize(width: 40, height: 0))
         #expect(!play.story && !play.playing)
         play.toggle()
         #expect(play.story && play.playing && play.index == 0)
+    }
+
+    @Test("A lit part wakes in its own steps only, also when the story looks at the whole")
+    func litPart() throws {
+        let json = #"{"t":"area","src":"data:image/webp;base64,AA==","on":["motor"],"at":[10,20],"w":100,"h":80}"#
+        let life = try JSONDecoder().decode(LivingLife.self, from: Data(json.utf8))
+        #expect(LivingMotion.liveliness(life, step: "motor", all: false) == 1)
+        #expect(LivingMotion.liveliness(life, step: "open", all: true) == 0)
+    }
+
+    @Test("A picture written into the scene's file is read from it")
+    func packed() async throws {
+        let png = try #require(Self.tinyPNG)
+        let inside = "data:image/png;base64," + png.base64EncodedString()
+        let service = LivingService(files: LivingFiles(supabaseURL: URL(string: "https://x.invalid")!),
+                                    fetch: { _ in throw URLError(.badURL) })
+        let packed = try scene(LivingFixtures.walk.replacingOccurrences(of: "base.webp", with: inside)
+            .replacingOccurrences(of: "bits.png", with: inside))
+        let pictures = try await service.pictures(of: packed)
+        #expect(pictures.files[inside] == png && pictures.atlas == png)
     }
 
     @Test("Topics keep a trail, and go back along it")
@@ -162,7 +182,7 @@ struct LivingSceneTests {
         let answers: [String: Data] = [
             "bank.json": Data("[]".utf8),
             "topics.json": Data(#"{"topics":{"insulin":\#(topic),"glucose":\#(topic)},"sources":{}}"#.utf8),
-            "scene.json": Data(LivingFixtures.walk.utf8),
+            "walk.json": Data(LivingFixtures.walk.utf8),
             "base.webp": png,
             "bits.png": png,
         ]

@@ -12,6 +12,8 @@ struct LivingBit: Sendable {
 struct LivingPicture: Sendable {
     let base: CGImage
     let bits: [String: LivingBit]
+    /// The pictures of the parts that light up, by the name the scene uses.
+    let tints: [String: CGImage]
     /// Atlas pixels per unit of the drawing.
     let bitScale: Double
 }
@@ -38,7 +40,11 @@ enum LivingComposer {
                 bits[name] = LivingBit(image: cut, width: a[2], height: a[3], cx: a[4], cy: a[5])
             }
         }
-        return LivingPicture(base: base, bits: bits, bitScale: max(0.1, scene.bits?.scale ?? 1))
+        var tints: [String: CGImage] = [:]
+        for case .area(let l) in scene.life where tints[l.src] == nil {
+            tints[l.src] = files[l.src].flatMap { downsample($0, maxPixel: 1400) }
+        }
+        return LivingPicture(base: base, bits: bits, tints: tints, bitScale: max(0.1, scene.bits?.scale ?? 1))
     }
 
     private static func downsample(_ data: Data, maxPixel: Int) -> CGImage? {

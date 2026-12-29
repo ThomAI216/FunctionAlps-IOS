@@ -27,6 +27,8 @@ struct LivingPainter {
                 line(l, in: context)
             case .squeeze(let l):
                 arcs(l, state, in: context, k: k)
+            case .area(let l):
+                area(l, state, in: context, k: k)
             default:
                 for sprite in sprites { put(sprite, in: context, images: resolved, size: size) }
             }
@@ -46,6 +48,14 @@ struct LivingPainter {
         c.translateBy(x: at.x, y: at.y)
         c.rotate(by: .radians(sprite.turn))
         c.draw(image, in: CGRect(x: -bit.cx * k, y: -bit.cy * k, width: bit.width * k, height: bit.height * k))
+    }
+
+    private func area(_ l: LivingLife.Area, _ state: LivingLifeState, in context: GraphicsContext, k: Double) {
+        guard state.level > 0.01, let tint = picture.tints[l.src] else { return }
+        let corner = play.screen(CGPoint(x: Double(l.at.x) - l.w / 2, y: Double(l.at.y) - l.h / 2))
+        var c = context
+        c.opacity = min(1, state.level * (0.9 + 0.1 * sin(state.clock * 1.7)) * play.lit(l.at) * veil(l.at))
+        c.draw(Image(decorative: tint, scale: 1), in: CGRect(x: corner.x, y: corner.y, width: l.w * k, height: l.h * k))
     }
 
     /// Bits fade out where the drawing does.
