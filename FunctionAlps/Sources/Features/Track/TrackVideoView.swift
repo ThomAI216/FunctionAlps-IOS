@@ -3,18 +3,21 @@ import SwiftUI
 
 /// The day's ~1-minute video, played in the card (AVKit's `VideoPlayer`, no package). Nothing loads until the
 /// member taps play — a video per day must not cost data on every Home open. The first tap reports `onPlay` (the
-/// day's `video` activity). Shown only for a day that has a video (`TrackDayVideo`).
+/// day's `video` activity). Shown only for a day that has a video (`TrackDayVideo`). A page film (`StoryFilm`) opens
+/// full screen instead.
 struct TrackVideoView: View {
     let url: URL
     let onPlay: () -> Void
     @State private var player: AVPlayer?
+    @State private var storyShown = false
+    @State private var storyCounted = false
 
     var body: some View {
         ZStack {
             if let player {
                 VideoPlayer(player: player)
             } else {
-                Button { start(url) } label: { poster }
+                Button { if StoryFilm.isStory(url) { openStory() } else { start(url) } } label: { poster }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "track.video.play", defaultValue: "Play today's video"))
             }
@@ -22,6 +25,16 @@ struct TrackVideoView: View {
         .aspectRatio(16 / 9, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .onDisappear { player?.pause() }
+        .fullScreenCover(isPresented: $storyShown) {
+            StoryFilmView(url: url) { storyShown = false }
+        }
+    }
+
+    private func openStory() {
+        storyShown = true
+        guard !storyCounted else { return }
+        storyCounted = true
+        onPlay()
     }
 
     private func start(_ url: URL) {

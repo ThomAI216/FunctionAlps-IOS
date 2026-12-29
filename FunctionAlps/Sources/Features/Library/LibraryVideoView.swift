@@ -22,7 +22,7 @@ enum PlayerOrientation {
 
 /// A habit's video, played in the app (Thomas, 2026-11-10): our own videos with the app's AVPlayer (as the day's
 /// video), YouTube's with its own embedded player. The player is full width under the header; when the phone turns
-/// it fills the screen.
+/// it fills the screen. A page film (`StoryFilm`) takes the whole screen, upright.
 struct LibraryVideoView: View {
     let video: LibraryVideo
     @Environment(\.dismiss) private var dismiss
@@ -33,6 +33,16 @@ struct LibraryVideoView: View {
     private var landscape: Bool { verticalSizeClass == .compact }
 
     var body: some View {
+        if StoryFilm.isStory(video.url) {
+            StoryFilmView(url: video.url) { dismiss() }
+                .toolbar(.hidden, for: .navigationBar)
+                .toolbar(.hidden, for: .tabBar)
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
         GeometryReader { geo in
             let height = landscape ? geo.size.height : geo.size.width * 9 / 16
             VStack(spacing: 0) {
