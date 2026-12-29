@@ -88,8 +88,8 @@ private struct ArticleCarouselPage: View {
             .accessibilityAddTraits(.isImage)
             .task(id: page.src) {
                 guard let url = URL(string: page.src) else { failed = true; return }
-                let small = LibraryLogic.storageThumbnail(url, width: 1080, height: 1350) ?? url
-                if let got = await RemoteImageCache.shared.image(for: small) { image = got } else { failed = true }
+                // The pages are made at the size they are shown: no resized copy is asked for.
+                if let got = await RemoteImageCache.shared.image(for: url) { image = got } else { failed = true }
             }
     }
 }
