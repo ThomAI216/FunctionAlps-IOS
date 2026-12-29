@@ -24,6 +24,8 @@ final class AppDependencies {
     let library: LibraryService
     /// "The FunctionAlps Show" in the Library (CLINICAL library API + experiment progress).
     let shows: ShowService
+    /// The Library's living scenes: public files, no member data.
+    let living: LivingService
     let profile: ProfileService
     let messaging: MessagingService
     /// "Ask Orbi": questions about the member's own food log (off until `CoachFeature.launched`).
@@ -106,6 +108,7 @@ final class AppDependencies {
         self.checkins = CheckinService(backend: backend, freshness: freshness)
         self.library = LibraryService(backend: backend)
         self.shows = ShowService(backend: backend)
+        self.living = LivingService(files: LivingFiles(supabaseURL: environment.supabaseURL))
         self.profile = ProfileService(backend: backend, members: members)
         self.messaging = MessagingService(backend: backend, members: members)
         self.coach = NutritionCoachService(backend: backend)
