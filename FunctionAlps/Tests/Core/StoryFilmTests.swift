@@ -178,3 +178,20 @@ struct StoryFilmTests {
         #expect(player.playing)
     }
 }
+
+@Suite("Films in the evening")
+struct StoryEveningTests {
+    @Test("Bright by day, dim from the evening to the morning")
+    func hours() {
+        for hour in [5.5, 8, 12, 17.9, 18] { #expect(StoryEvening.amount(at: hour) == 0) }
+        for hour in [21, 23.5, 0, 3, 5.4] { #expect(StoryEvening.amount(at: hour) == 1) }
+    }
+
+    @Test("It comes slowly, and never all at once")
+    func slowly() {
+        let steps = stride(from: 18.0, through: 21.0, by: 0.05).map(StoryEvening.amount(at:))
+        for (now, next) in zip(steps, steps.dropFirst()) { #expect(next >= now && next - now < 0.03) }
+        #expect(abs(StoryEvening.amount(at: 19.5) - 0.5) < 0.001)
+        #expect(StoryEvening.amount(at: .nan) == 0)
+    }
+}

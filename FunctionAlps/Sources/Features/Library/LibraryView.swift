@@ -160,6 +160,7 @@ private struct LibraryScreen: View {
         }
         if !groups.isEmpty { trackSection(groups).id(LibraryViewModel.Anchor.track.rawValue) }
         if !reads.isEmpty { habitsSection(reads).id(LibraryViewModel.Anchor.forYou.rawValue) }
+        LivingShelfSection()
         LibraryWorkoutsSection().id(LibraryViewModel.Anchor.workouts.rawValue)
         if !videos.isEmpty { watchSection(videos).id(LibraryViewModel.Anchor.watch.rawValue) }
         if !topics.isEmpty { topicsSection(topics, proxy: proxy) }
