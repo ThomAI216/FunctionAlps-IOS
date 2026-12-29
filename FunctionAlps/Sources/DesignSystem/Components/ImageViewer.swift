@@ -152,6 +152,13 @@ final class RemoteImageCache {
     private var images: [URL: UIImage] = [:]
     private var inflight: [URL: Task<UIImage?, Never>] = [:]
 
+    /// The resized copy, or the original when the server gives none: resizing is a paid option of the storage, off on 28 December 2026, and every
+    /// picture inside an article had gone missing with it.
+    func image(for url: URL, else original: URL) async -> UIImage? {
+        if let small = await image(for: url) { return small }
+        return url == original ? nil : await image(for: original)
+    }
+
     func image(for url: URL) async -> UIImage? {
         if let hit = images[url] { return hit }
         if let task = inflight[url] { return await task.value }
