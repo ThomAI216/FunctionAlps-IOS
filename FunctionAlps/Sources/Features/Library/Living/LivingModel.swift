@@ -72,16 +72,15 @@ final class LivingModel {
         picture = nil
         playback = nil
         trail = []
-        async let bankRows = service.bank()
         async let topicsFile = service.topics()
         do {
-            let loaded = try await service.scene(id)
+            let rows = try await service.bank()
+            let loaded = try await service.scene(id, in: rows)
             let pictures = try await service.pictures(of: loaded)
             let language = AppLanguage.running
             let composed = await Task.detached(priority: .userInitiated) {
                 LivingComposer.compose(loaded, files: pictures.files, atlas: pictures.atlas, language: language)
             }.value
-            let rows = (try? await bankRows) ?? []
             let file = (try? await topicsFile) ?? .empty
             guard !Task.isCancelled, id == sceneID else { return }
             guard let composed else { throw AppError.decoding(detail: "living picture \(id)") }

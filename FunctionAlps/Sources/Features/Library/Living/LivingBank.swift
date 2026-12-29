@@ -10,6 +10,8 @@ struct LivingBankEntry: Decodable, Sendable, Equatable, Identifiable, Hashable {
     var topics: [String]?
     var to: [String]?
     var live: LivingFlag?
+    /// The story's file: its name carries its fingerprint, so a corrected story is a new file and phones keep the old one.
+    var pack: String?
 
     var isLive: Bool { live?.on == true }
     /// 1 everyday life, 2 how it works, 3 inside the body.

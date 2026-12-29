@@ -180,9 +180,9 @@ struct LivingSceneTests {
         var service = LivingService(files: LivingFiles(supabaseURL: URL(string: "https://x.invalid")!))
         let topic = #"{"title":"T","short":"s","levels":[],"sources":[],"links":[]}"#
         let answers: [String: Data] = [
-            "bank.json": Data("[]".utf8),
+            "bank.json": Data(#"[{"id":"walk","title":{"en":"A","fr":"B"},"live":1,"pack":"s/walk-0a1b.json"},{"id":"gone","title":{"en":"A","fr":"B"},"live":1}]"#.utf8),
             "topics.json": Data(#"{"topics":{"insulin":\#(topic),"glucose":\#(topic)},"sources":{}}"#.utf8),
-            "walk.json": Data(LivingFixtures.walk.utf8),
+            "walk-0a1b.json": Data(LivingFixtures.walk.utf8),
             "base.webp": png,
             "bits.png": png,
         ]
@@ -195,6 +195,9 @@ struct LivingSceneTests {
         let model = LivingModel(service: service, sceneID: "walk")
         await model.load()
         #expect(model.phase == .ready)
+        let reader = service
+        let rows = try await reader.bank()
+        await #expect(throws: AppError.self) { try await reader.scene("gone", in: rows) }
         model.openTopic("insulin")
         model.openTopic("glucose")
         model.openTopic("nothing-known")

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the living scenes' files are: public and read-only, under the library's folder of the project's public storage.
-/// No sign-in and no key: `bank.json`, `topics.json`, `s/<id>.json` (a story with its pictures inside), `img/<id>-s.webp`.
+/// No sign-in and no key: `bank.json`, `topics.json`, `s/<id>-<fingerprint>.json` (a story with its pictures inside; the bank names it), `img/<id>-s.webp`.
 struct LivingFiles: Sendable {
     let root: URL
 

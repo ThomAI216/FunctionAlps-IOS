@@ -17,9 +17,10 @@ struct LivingService: Sendable {
 
     func topics() async throws -> LivingTopics { try await json(LivingTopics.self, at: files.url("topics.json")) }
 
-    /// One file a story: its pictures travel inside it (`pack.py`).
-    func scene(_ id: String) async throws -> LivingScene {
-        try await json(LivingScene.self, at: files.url("s/\(id).json"))
+    /// One file a story: its pictures travel inside it (`pack.py`). The bank says which; a story it does not name is not there.
+    func scene(_ id: String, in bank: [LivingBankEntry]) async throws -> LivingScene {
+        guard let pack = bank.first(where: { $0.id == id })?.pack else { throw AppError.notFound }
+        return try await json(LivingScene.self, at: files.url(pack))
     }
 
     /// A scene's pictures by the names it uses, and its atlas.
