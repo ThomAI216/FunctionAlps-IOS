@@ -81,7 +81,7 @@ struct YourDayCard: View {
     }
 
     private func large(_ day: DialDay, _ next: DialStop, _ clock: Int?, size: CGFloat) -> some View {
-        DayDial(day: day, size: size, lit: lit.intersection(day.kinds), point: clock == nil ? next : nil, now: clock)
+        DayDial(day: day, size: size, lit: lit.intersection(day.kinds), point: clock == nil ? next : nil, now: clock, wakes: true)
             .allowsHitTesting(false)
     }
 

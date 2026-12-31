@@ -18,6 +18,10 @@ enum Route: Hashable {
     case libraryDay(Int)
     /// A habit's video, played in the app (Library → Watch).
     case libraryVideo(LibraryVideo)
+    /// One living scene (Library → Living scenes), by its id in the bank.
+    case living(String)
+    /// All the living scenes, by level.
+    case livingShelf
     /// The mini track of what the practice sent with its messages ("Your practitioner's picks").
     case sentTrack
     /// One personal mini track the practice built for this member (`patient_tracks`), by its id.
@@ -210,6 +214,8 @@ final class AppRouter {
     @ObservationIgnored var orbiWantsMic = false
     /// A message Orbi prepared: Messages opens with it in the composer. Consumed once; never sent by Orbi.
     var pendingMessageDraft: String?
+    /// A question written elsewhere, for Orbi to ask once he is open (`askOrbi(question:)`). Consumed once.
+    @ObservationIgnored var pendingOrbiQuestion: String?
     /// The key a link must carry to open the microphone (`OrbiWidgetState.talkKey`).
     var talkKey: () -> String = { "" }
 
@@ -259,6 +265,11 @@ final class AppRouter {
     /// What the status bar and the system's own pieces follow: the check-in says light by day too, for a phone in dark mode.
     var pageScheme: ColorScheme? {
         if let dark = checkinLook { return dark ? .dark : .light }
+        // The living scenes stay on their own near-white paper, also in dark mode.
+        switch currentPath.last {
+        case .living, .livingShelf: return .light
+        default: break
+        }
         return ground.dark ? .dark : nil
     }
 
@@ -588,6 +599,7 @@ final class AppRouter {
         }
         if case .read = top { return true }
         if case .libraryVideo = top { return true }
+        if case .living = top { return true }   // the story's controls own the bottom edge
         if case .motionLab = top { return true }
         if case .motionTest = top { return true }   // the camera screen owns the bottom edge
         if let top, Self.wearsHomeLook(top) { return true }   // Done and Orbi sit at the bottom of the page
@@ -601,6 +613,7 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter()
     @State private var scroll = PageScroll()
+    @State private var drift = TabDrift()
     @State private var initials = ""
 
     @ViewBuilder
@@ -623,6 +636,7 @@ struct MainTabView: View {
         if router.isAtRoot, router.tab != .profile, !scroll.scrolled.contains(router.tab) {
             ProfileOrb(initials: initials, onDeep: true, unread: router.unreadMessages) { router.tab = .profile }
                 .padding(.trailing, 14).padding(.top, 2)
+                .arrives(.greeting)
                 .transition(.opacity)
         }
     }
@@ -676,6 +690,7 @@ struct MainTabView: View {
         tabs
         .tint(FAColor.brand)
         .preferredColorScheme(router.pageScheme)
+        .overlay { TabCurtain(drift: drift).ignoresSafeArea().allowsHitTesting(false) }
         .overlay(alignment: .bottom) {
             bar
         }
@@ -697,6 +712,7 @@ struct MainTabView: View {
             initials = CareTeamLogic.initials(member.displayName)
         }
         .environment(router)
+        .modifier(MainPagesMotion(router: router, drift: drift))
         // The Library badge: what the practice sent and the member has not opened. One small read on each tab
         // change and whenever the app comes forward; the screens that open an item decrement it at once.
         .task(id: router.tab) {
@@ -774,6 +790,8 @@ struct MainTabView: View {
         case .read(let slug): ReaderView(slug: slug)
         case .libraryDay(let day): LibraryDayView(day: day)
         case .libraryVideo(let video): LibraryVideoView(video: video)
+        case .living(let id): LivingView(sceneID: id)
+        case .livingShelf: LivingShelfPage()
         case .sentTrack: SentTrackView()
         case .personalTrack(let id): PersonalTrackView(trackId: id)
         case .episode(let slug): ShowEpisodeView(slug: slug)

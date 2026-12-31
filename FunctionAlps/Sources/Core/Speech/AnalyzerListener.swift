@@ -79,8 +79,8 @@ final class AnalyzerListener: SpeechListener, @unchecked Sendable {
     func listen() async throws -> AsyncThrowingStream<Heard, any Error> {
         let (stream, words) = AsyncThrowingStream.makeStream(of: Heard.self, throwing: (any Error).self)
         let converter = SoundConverter(to: format)
-        let microphone = MicSource(onSound: { [weak self] sample in
-            if let buffer = converter.convert(sample) { self?.hear(buffer) }
+        let microphone = MicSource(onSound: { [weak self] sound in
+            if let buffer = converter.convert(sound) { self?.hear(buffer) }
         }, onCut: { [weak self] in Task { await self?.stop() } })
         let engine = lock.withLock { () -> Engine in
             self.microphone = microphone

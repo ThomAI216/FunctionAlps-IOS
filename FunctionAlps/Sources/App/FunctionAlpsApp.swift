@@ -46,6 +46,7 @@ struct FunctionAlpsApp: App {
                         if Showcase.screen == .widgets { OrbiWidgetsShowcase() }
                         if Showcase.screen == .orbiGlobe { OrbiGlobeShowcase() }
                         if Showcase.screen == .actionSigns { ActionSignsShowcase() }
+                        if Showcase.screen == .signIn { LoginView().environment(dependencies).environment(dependencies.state) }
                         if let rule = Showcase.morningEndRule { MorningEndView(rule: rule, onAction: { _ in }, onContinue: {}, holds: true) }
                         if Showcase.screen == .supplementWheel { ShowcaseSupplementWheel().environment(dependencies).environment(dependencies.state) }
                     }

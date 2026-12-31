@@ -36,7 +36,7 @@ struct HomeDayCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 if life.read != nil, !told { invitation }
                 if !noneYet, !failed { tally(HomeDay.counts(all)) }
-                list(HomeDay.shown(all, now: now, held: held))
+                list(HomeDay.shown(all, now: now, held: held), tones: .on(moment.look))
                 walked
                 footer(left: HomeDay.left(all, now: now))
             }
@@ -118,7 +118,7 @@ struct HomeDayCard: View {
     }
 
     private func dial(_ day: DialDay, dots: [DialAction], art: FineArtKind?, size: CGFloat) -> some View {
-        DayDial(day: day, size: size, look: .large, actions: dots, now: minuteOfDay)
+        DayDial(day: day, size: size, look: .large, actions: dots, now: minuteOfDay, wakes: true)
             .overlay { DayMiddle(art: art, size: DayDial.innerDiameter(size: size, actions: !dots.isEmpty)) }
             .allowsHitTesting(false)
             .padding(.horizontal, 6)
@@ -148,10 +148,10 @@ struct HomeDayCard: View {
     /// Nothing but the check-in: they have no action of their own yet.
     private var noneYet: Bool { !failed && !waiting && rows.allSatisfy { $0.id == "checkin" } }
 
-    private func list(_ shown: [HomeActionRow]) -> some View {
+    private func list(_ shown: [HomeActionRow], tones: TaskTones) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(shown) { row in
-                HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id)) { tap(row) }
+                HomeDayRow(row: row, done: row.done || held.contains(row.id), justDone: held.contains(row.id), minute: minuteOfDay, tones: tones) { tap(row) }
                     .overlay(alignment: .top) {
                         if row.id != shown.first?.id {
                             Rectangle().fill(Color.white.opacity(0.16)).frame(height: 0.7).padding(.leading, HomeDayRow.mark + HomeDayRow.gap)
@@ -276,7 +276,8 @@ struct HomeDayCard: View {
     }
 }
 
-/// One action under the circle, across the card: its icon is also its tick, then its name, its days in a row and when it is for.
+/// One action under the circle, across the card: its icon stands among loose dots, which weave when it is done; then its name, its days in a
+/// row and when it is for.
 struct HomeDayRow: View {
     static let mark: CGFloat = 40
     static let gap: CGFloat = 13
@@ -285,6 +286,8 @@ struct HomeDayRow: View {
     let done: Bool
     /// Ticked a moment ago: its days in a row light up.
     let justDone: Bool
+    let minute: Int
+    let tones: TaskTones
     let onTap: () -> Void
 
     @Environment(AppRouter.self) private var router
@@ -357,18 +360,9 @@ struct HomeDayRow: View {
     }
 
     private var icon: some View {
-        ZStack {
-            if done {
-                Circle().fill(Color.white)
-                Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hex: 0x12302A))
-            } else {
-                // White: the card takes the colour of the moment, and a coloured sign would sink into its own.
-                Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.6)
-                Image(systemName: row.look.symbol).font(.system(size: 17)).foregroundStyle(Color.white)
-            }
-        }
-        .frame(width: Self.mark, height: Self.mark)
-        .accessibilityHidden(true)
+        TaskOrb(done: done, rush: TaskOrbMath.rush(clock: row.clock, partEnds: row.slot.ends, minute: minute), tones: tones, size: Self.mark,
+                symbol: row.look.symbol, seed: Double(abs(row.title.count * 7 + row.slot.rank * 3) % 11))
+            .foregroundStyle(Color.white)
     }
 
     private var flame: some View {
@@ -383,6 +377,7 @@ struct HomeDayRow: View {
 
     /// Its time, or its part of the day; a page to open says "Start".
     private var when: String {
+        if done { return String(localized: "trial.done", defaultValue: "Done") }
         if row.opensPage, !done { return String(localized: "action.breath.start", defaultValue: "Start") }
         if let clock = row.clock { return DialClock.text(clock) }
         switch row.slot {
@@ -426,6 +421,17 @@ extension HomeActionLook {
         case .food: DialTint.color(.meal)
         case .night: DialTint.color(.sleep)
         case .checkin, .water, .other: DialDots.color
+        }
+    }
+}
+
+private extension HabitSlot {
+    /// When this part of the day is nearly over, in minutes after midnight.
+    var ends: Int {
+        switch self {
+        case .morning: 10 * 60
+        case .midday: 18 * 60
+        case .evening: 22 * 60
         }
     }
 }

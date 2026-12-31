@@ -1,125 +1,158 @@
 import SwiftUI
 
-/// The field with the camera inside it, there from the first moment, and the microphone. Words written turn the microphone into Send.
+/// The foot of the page: the field with the camera inside it, and one button beside it. While he hears them the field is their voice, a wave with the last words
+/// under it and a cross to throw it away; the button is a stop square for as long as there is something to stop (`OrbiVoiceState`).
 struct OrbiComposer: View {
     @Binding var text: String
     let focused: FocusState<Bool>.Binding
-    let listening: Bool
-    /// The words are on their way: nothing more is sent until they are answered.
+    let state: OrbiVoiceState
+    /// The microphone is open, though he may be thinking.
+    let hears: Bool
+    /// He has something to answer first: no photo now.
     let busy: Bool
-    /// The microphone can be tapped, also while he thinks.
-    let talks: Bool
-    let talkLabel: String
-    let onSend: () -> Void
+    /// Heard so far in this turn.
+    let words: String
+    let level: @MainActor () -> Double
+    let bars: @MainActor () -> [Double]
+    let onPress: () -> Void
+    let onCancel: () -> Void
     let onCamera: () -> Void
-    let onTalk: () -> Void
     @Environment(\.orbiPaint) private var paint
 
-    /// White in the evening, Home's green by day.
-    private var fill: Color { paint.dark ? Color.white : paint.theme.button }
-    private var on: Color { paint.dark ? HomeTheme.day.ink : Color.white }
-
-    private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var typed: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// The field gives its place to the voice.
+    private var voice: Bool { hears || state == .opening || state == .writing }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 10) {
-            field
-            if empty { microphone } else { send }
+            HStack(alignment: .bottom, spacing: 0) {
+                if voice { heard } else { field }
+                camera
+            }
+            .frame(minHeight: 56)
+            // The ground's own colour under the glass: the cards scroll behind it.
+            .modifier(CheckinPane(paint: paint, radius: 28, firm: true))
+            OrbiTalkButton(state: state, typed: typed, level: level, action: onPress)
         }
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
     }
 
     private var field: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            TextField("", text: $text, prompt: Text(String(localized: "orbi.write", defaultValue: "Write to Orbi…")).foregroundStyle(paint.soft), axis: .vertical)
-                .focused(focused)
-                .lineLimit(1...5)
-                .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(paint.ink).tint(paint.ink)
-                .padding(.leading, 20).padding(.vertical, 17)
-                .accessibilityLabel(String(localized: "orbi.write", defaultValue: "Write to Orbi…"))
-            Button(action: onCamera) {
-                Image(systemName: "camera").font(.system(size: 20)).foregroundStyle(paint.ink)
-                    .frame(width: 52, height: 56).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-            .accessibilityLabel(String(localized: "orbi.photo.take", defaultValue: "Take a photo"))
-        }
-        .frame(minHeight: 56)
-        // The ground's own colour under the glass: the cards scroll behind it.
-        .modifier(CheckinPane(paint: paint, radius: 28, firm: true))
+        TextField("", text: $text, prompt: Text(String(localized: "orbi.write", defaultValue: "Write to Orbi…")).foregroundStyle(paint.soft), axis: .vertical)
+            .focused(focused)
+            .lineLimit(1...5)
+            .font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(paint.ink).tint(paint.ink)
+            .padding(.leading, 20).padding(.vertical, 17)
+            .accessibilityLabel(String(localized: "orbi.write", defaultValue: "Write to Orbi…"))
     }
 
-    private var microphone: some View {
-        Button(action: onTalk) {
-            Group {
-                if listening {
-                    OrbiDrawing(sketch: .voice, tint: on).frame(width: 34, height: 24)
-                } else {
-                    Image(systemName: "mic").font(.system(size: 22)).foregroundStyle(on)
-                }
-            }
-            .frame(width: 56, height: 56)
-            .background(fill, in: Circle())
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!talks)
-        .accessibilityLabel(talkLabel)
-    }
-
-    private var send: some View {
-        Button(action: onSend) {
-            Image(systemName: "arrow.up").font(.system(size: 20, weight: .semibold)).foregroundStyle(on)
-                .frame(width: 56, height: 56).background(fill.opacity(busy ? 0.5 : 1), in: Circle())
-                .contentShape(Circle())
+    private var camera: some View {
+        Button(action: onCamera) {
+            Image(systemName: "camera").font(.system(size: 20)).foregroundStyle(paint.ink)
+                .frame(width: 52, height: 56).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(busy)
-        .accessibilityLabel(String(localized: "messages.send", defaultValue: "Send message"))
+        .opacity(busy ? 0.45 : 1)
+        .accessibilityLabel(String(localized: "orbi.photo.take", defaultValue: "Take a photo"))
     }
-}
 
-/// While the words come: erase, done, and for a check-in the way to fill it in by hand.
-struct OrbiListeningFoot: View {
-    let writing: Bool
-    let onErase: () -> Void
-    let onDone: () -> Void
-    /// Nil when this is no check-in.
-    let onHand: (() -> Void)?
-    @Environment(\.orbiPaint) private var paint
+    // MARK: The voice
 
-    private var fill: Color { paint.dark ? Color.white : paint.theme.button }
-    private var on: Color { paint.dark ? HomeTheme.day.ink : Color.white }
-
-    var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                OrbiLink(title: String(localized: "orbi.erase", defaultValue: "Erase"), action: onErase).frame(maxWidth: .infinity, alignment: .leading)
-                done
-                Group {
-                    if let onHand { OrbiLink(title: String(localized: "orbi.byHand", defaultValue: "By hand"), action: onHand) } else { Color.clear.frame(height: 44) }
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+    private var heard: some View {
+        HStack(spacing: 0) {
+            cross
+            VStack(alignment: .leading, spacing: 3) {
+                OrbiWave(ink: paint.ink, still: state == .opening || state == .writing, level: level, bars: bars).frame(height: 24)
+                Text(line).font(FATypography.sans(13, relativeTo: .caption)).foregroundStyle(paint.ink)
+                    .lineLimit(1).truncationMode(.head)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text(writing ? String(localized: "note.voice.transcribing", defaultValue: "Writing it down…") : String(localized: "orbi.tapDone", defaultValue: "Tap when you're done"))
-                .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(paint.ink)
+            .padding(.vertical, 6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line)
+            .accessibilityAddTraits(.updatesFrequently)
         }
-        .padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    private var done: some View {
-        Button(action: onDone) {
-            Group {
-                if writing { ProgressView().tint(on) } else { OrbiDrawing(sketch: .voice, tint: on).frame(width: 44, height: 30) }
-            }
-            .frame(width: 76, height: 76)
-            .background(fill, in: Circle())
-            .contentShape(Circle())
+    /// The last words are not thrown away any more once they are being written down.
+    private var cross: some View {
+        Button(action: onCancel) {
+            Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(paint.ink)
+                .frame(width: 48, height: 56).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(writing)
-        .accessibilityLabel(String(localized: "note.voice.stop", defaultValue: "Stop and write it down"))
+        .disabled(state == .writing)
+        .opacity(state == .writing ? 0.45 : 1)
+        .accessibilityLabel(state == .thinking ? String(localized: "orbi.voice.close", defaultValue: "Close the microphone") : String(localized: "orbi.voice.cancel", defaultValue: "Cancel, and send nothing"))
+    }
+
+    private var line: String {
+        switch state {
+        case .opening: String(localized: "orbi.voice.opening", defaultValue: "One moment…")
+        case .writing: String(localized: "note.voice.transcribing", defaultValue: "Writing it down…")
+        case .thinking: String(localized: "orbi.voice.goOn", defaultValue: "Thinking. You can go on.")
+        case .resting, .listening: words.isEmpty ? String(localized: "orbi.voice.listening", defaultValue: "Listening") : words
+        }
+    }
+}
+
+/// The one button beside the field: a microphone, an arrow for written words, a stop square while he hears them or thinks, and a moment of work in between.
+struct OrbiTalkButton: View {
+    let state: OrbiVoiceState
+    let typed: Bool
+    let level: @MainActor () -> Double
+    let action: () -> Void
+    @Environment(\.orbiPaint) private var paint
+
+    static let size: CGFloat = 56
+
+    /// White in the evening, Home's green by day.
+    private var fill: Color { paint.dark ? Color.white : paint.theme.button }
+    private var on: Color { paint.dark ? HomeTheme.day.ink : Color.white }
+    private var sign: OrbiVoiceState.Sign { state.sign(typed: typed) }
+
+    var body: some View {
+        Button(action: action) {
+            shown
+                .frame(width: Self.size, height: Self.size)
+                .background(fill, in: Circle())
+                .background { ring }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(sign == .working)
+        .accessibilityLabel(label)
+    }
+
+    @ViewBuilder
+    private var shown: some View {
+        switch sign {
+        case .microphone: Image(systemName: "mic").font(.system(size: 22)).foregroundStyle(on)
+        case .arrow: Image(systemName: "arrow.up").font(.system(size: 20, weight: .semibold)).foregroundStyle(on)
+        case .stop: RoundedRectangle(cornerRadius: 4.5, style: .continuous).fill(on).frame(width: 18, height: 18)
+        case .working: ProgressView().tint(on)
+        }
+    }
+
+    /// He hears them: it breathes with the voice. He thinks: an arc goes round.
+    @ViewBuilder
+    private var ring: some View {
+        if state == .listening {
+            OrbiVoiceRing(ink: fill, level: level)
+        } else if state == .thinking {
+            OrbiThoughtRing(ink: fill)
+        }
+    }
+
+    private var label: String {
+        switch state {
+        case .resting: typed ? String(localized: "messages.send", defaultValue: "Send message") : String(localized: "life.talk.talk", defaultValue: "Talk to Orbi")
+        case .opening: String(localized: "orbi.voice.cancel", defaultValue: "Cancel, and send nothing")
+        case .listening: String(localized: "orbi.voice.stop", defaultValue: "Stop listening and send")
+        case .writing: String(localized: "note.voice.transcribing", defaultValue: "Writing it down…")
+        case .thinking: String(localized: "orbi.voice.stopAnswer", defaultValue: "Stop the answer")
+        }
     }
 }

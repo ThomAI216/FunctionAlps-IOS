@@ -33,6 +33,7 @@ struct OrbiView: View {
             .onChange(of: model?.sounding.isEmpty) { _, quiet in talk?.hold(.sound, quiet == false) }
             .onReceive(Self.keyboard) { _ in talk?.off() }
             .onChange(of: OrbiCall(count: router.orbiOpenings, active: scenePhase == .active, open: gate == .open && talk != nil), initial: true) { _, call in listen(call) }
+            .onChange(of: gate == .open && model != nil) { _, ready in if ready { askWaiting() } }
     }
 
     var body: some View {
@@ -95,6 +96,13 @@ struct OrbiView: View {
         }
     }
 
+    /// A question that came with the call goes once the choice is made; while another is under way it waits in the field.
+    private func askWaiting() {
+        guard let model, let question = router.takeOrbiQuestion() else { return }
+        history = false
+        if model.waiting { text = question } else { Task { await model.say(question) } }
+    }
+
     /// Said words go on their way; he listens again when they come back (`covered`).
     private func openHistory() { history = true }
 
@@ -125,6 +133,7 @@ struct OrbiView: View {
     /// Closed: nothing more is listened to, and what was said but not finished is not sent. Under the camera he is only covered.
     private func gone() {
         if !router.orbiShown {
+            router.pendingOrbiQuestion = nil
             // What stands on a card already was clear: it is written. A talk of which nothing came goes nowhere.
             if model?.conversation.live.isEmpty != false {
                 talk?.speech.onFinal = { _ in }

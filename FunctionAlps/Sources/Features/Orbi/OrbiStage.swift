@@ -22,22 +22,28 @@ struct OrbiStage: View {
     @State private var awaySince: String?
     /// What they say now stands at the top, with its cards under it.
     @State private var telling = false
-    @State private var pageHeight: CGFloat = 0
     /// Raised to go to the end.
     @State private var toEnd = 0
     @State private var footHeight: CGFloat = 0
     /// While they speak: the turn that was answered when they began. What he answers since then waits.
     @State private var answered: String?
+    /// Coming back lands on the newest turn (`OrbiLanding`).
+    @State private var landing = OrbiLanding()
+    @State private var extent = OrbiLanding.Extent()
+    @State private var behind = false
     @Environment(\.orbiPaint) private var paint
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.groundInk) private var inks
+    @Environment(\.scenePhase) private var scenePhase
 
     private enum Scene: Equatable { case opening, listening, talk }
 
     private static let live = "orbi.live"
     private var speech: LiveSpeech { talk.speech }
     private var words: String { speech.text.all }
-    private var heard: Bool { speech.listening || speech.transcribing }
+    /// The microphone is closed and the last words are on their way; not when they were thrown away.
+    private var writes: Bool { speech.transcribing && !talk.dropping }
+    private var heard: Bool { speech.listening || writes }
 
     /// Something is open in the conversation.
     private var inside: Bool { !model.inside.isEmpty }
@@ -53,10 +59,28 @@ struct OrbiStage: View {
 
     private var live: Bool { said && !inside && scene == .talk }
 
+    /// What the button and the field show.
+    private var state: OrbiVoiceState {
+        OrbiVoiceState(.init(opening: speech.preparing, listening: speech.listening, said: said, writing: writes, waiting: model.waiting))
+    }
+
     /// While he works on an answer he thinks, though the microphone is open.
-    private var mood: OrbiMood { OrbiMood(listening: speech.listening && !(model.waiting && !said), waiting: speech.transcribing || model.waiting) }
+    private var mood: OrbiMood { OrbiMood(listening: speech.listening && !(model.waiting && !said), waiting: writes || model.waiting) }
 
     var body: some View {
+        page
+            .onAppear { come(built: true) }
+            .onChange(of: scenePhase) { _, phase in passed(phase) }
+            // Felt when the microphone opens and when it closes, whoever closed it.
+            .sensoryFeedback(.impact(weight: .light), trigger: speech.listening)
+            .task(id: talk.missed) {
+                guard talk.missed else { return }
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled { talk.forgetMissed() }
+            }
+    }
+
+    private var page: some View {
         VStack(spacing: 0) {
             bar.opacity(inside ? 0 : 1)
             thread.disabled(!open).opacity(inside ? 0.32 : 1).blur(radius: inside ? 9 : 0)
@@ -82,9 +106,6 @@ struct OrbiStage: View {
             try? await Task.sleep(for: .seconds(OrbiVoiceMode.recapAfter))
             if !Task.isCancelled, open, words.isEmpty, text.isEmpty { model.rested() }
         }
-        #if DEBUG
-        .onAppear { if Showcase.screen == .orbiAway { touched = true } }
-        #endif
         .onChange(of: model.conversation.toStart(model.started)?.ref) { _, ref in begin(ref) }
         .onChange(of: model.conversation.exchanges.last?.fixed) { _, reply in if reply != nil { model.closeAll() } }
         .onChange(of: inside) { _, on in if on { focused = false } }
@@ -168,15 +189,25 @@ struct OrbiStage: View {
     private var thread: some View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                page
+                parts
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: scene)
                     .animation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.14), value: model.conversation.items.count)
                     .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 24)
                     .frame(maxWidth: .infinity)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if landing.holds || extent.content == 0 { extent.content = Double($0) } }
                     .seatsOrbi(mood: mood, tone: paint.orb, away: inside, level: { speech.level }, onTap: tapped)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
-            .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in if !touched { touched = true } })
+            .opacity(landing.veiled ? 0 : 1)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { extent.page = Double($0) }
+            .task(id: extent) { await land(proxy) }
+            .task(id: extent.visit) {
+                // Whatever the sizes do, it shows.
+                try? await Task.sleep(for: .seconds(0.4))
+                if !Task.isCancelled { landing.unveil() }
+                try? await Task.sleep(for: .seconds(OrbiLanding.patience))
+                if !Task.isCancelled { landing.leave() }
+            }
+            .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in if !touched { touched = true; landing.leave() } })
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: model.focus) { _, focus in
                 // Nothing jumps in front of them while they speak.
@@ -193,6 +224,7 @@ struct OrbiStage: View {
                 guard on, !away, !far else { return }
                 telling = true
                 touched = false
+                landing.leave()
                 Task { @MainActor in withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { proxy.scrollTo(Self.live, anchor: .top) } }
             }
             .onChange(of: toEnd) { _, _ in
@@ -207,7 +239,7 @@ struct OrbiStage: View {
     }
 
     @ViewBuilder
-    private var page: some View {
+    private var parts: some View {
         switch scene {
         case .opening:
             OrbiOpeningView(name: model.member?.firstName, page: model.page, small: focused, coach: model.coach, onAnswer: { choice in Task { await model.answerCoach(choice) } }, onTry: attempt).transition(.opacity)
@@ -221,7 +253,7 @@ struct OrbiStage: View {
     private var isTelling: Bool { live && (!model.conversation.live.isEmpty || SpokenTurns.plain(words).count > 6) }
 
     /// So that the newest can stand at the top, whatever came before it.
-    private var tall: CGFloat { max(0, pageHeight - 30) }
+    private var tall: CGFloat { max(0, CGFloat(extent.page) - 30) }
 
     private var talkPage: some View {
         let turns = model.conversation.exchanges
@@ -253,16 +285,46 @@ struct OrbiStage: View {
     /// The first words of what they say come into sight at the end.
     private func follow(_ proxy: ScrollViewProxy) {
         touched = false
+        landing.leave()
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { proxy.scrollTo(Self.live, anchor: .bottom) }
     }
 
     /// The newest turn comes to the top; something added further down it comes into view by itself.
     private func go(to focus: String, _ proxy: ScrollViewProxy) {
         touched = false
+        landing.leave()
         let last = model.conversation.exchanges.last
         let first = last?.cards.first?.ref == focus || last?.id == focus || !(last?.cards.contains { $0.ref == focus } ?? false)
         let place = first ? last?.id ?? focus : focus
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { proxy.scrollTo(place, anchor: .top) }
+    }
+
+    // MARK: Coming back
+
+    /// A new page stands at its top, whatever was said before: he was closed, or the camera or the last 24 hours had his place.
+    private func come(built: Bool) {
+        if far { touched = true; return }
+        guard !inside else { return }
+        touched = false
+        landing.come(empty: scene != .talk, built: built)
+        extent.visit += 1
+    }
+
+    /// Another app was in front. The page goes to the newest turn while nobody sees it, and once more when they are back.
+    private func passed(_ phase: ScenePhase) {
+        if phase == .background { behind = true; come(built: false) }
+        if phase == .active, behind { behind = false; come(built: false) }
+    }
+
+    /// At each size the page takes until it is settled; without an animation, and before it shows.
+    private func land(_ proxy: ScrollViewProxy) async {
+        guard landing.goes(extent), let last = model.conversation.exchanges.last?.id else { landing.unveil(); return }
+        proxy.scrollTo(last, anchor: .top)
+        // Its height may follow the page's: one picture later it is there.
+        try? await Task.sleep(for: .milliseconds(40))
+        guard !Task.isCancelled, landing.holds else { return }
+        proxy.scrollTo(last, anchor: .top)
+        landing.unveil()
     }
 
     // MARK: What is open
@@ -303,7 +365,7 @@ struct OrbiStage: View {
     /// What he hears, that he thinks, or what he answered.
     private func spoken(since: String?) -> OrbiAside.Line? {
         if said { return .hears(words) }
-        if speech.transcribing || model.waiting { return .thinks }
+        if writes || model.waiting { return .thinks }
         if let problem = model.problem ?? speech.error { return .trouble(problem) }
         return model.conversation.line(since: since).map { .said($0) }
     }
@@ -338,33 +400,33 @@ struct OrbiStage: View {
         footPieces.background { CheckinFoot(paint: paint, full: 0.45).padding(.top, -18) }
     }
 
-    @ViewBuilder
     private var footPieces: some View {
-        if scene == .listening {
-            OrbiListeningFoot(writing: speech.transcribing, onErase: erase, onDone: { speech.finishTurn() }, onHand: isCheckin ? { byHand() } : nil)
-        } else {
-            VStack(spacing: 0) {
-                if let line = footLine {
-                    Text(line).font(FATypography.sans(14.5, relativeTo: .footnote)).foregroundStyle(inks.ink)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 16).padding(.vertical, 8)
-                        .modifier(CheckinPane(paint: paint, radius: 18, firm: true))
-                        .padding(.horizontal, 16)
-                }
-                if let voiceLine { OrbiVoiceLine(words: voiceLine, listens: talk.listens) }
-                OrbiComposer(text: $text, focused: $focused, listening: speech.listening, busy: model.waiting || speech.transcribing || speech.preparing,
-                             talks: talk.recorder ? !model.waiting && !speech.transcribing && !speech.preparing : true, talkLabel: talkLabel,
-                             onSend: send, onCamera: camera, onTalk: tapped)
+        VStack(spacing: 0) {
+            if let line = footLine {
+                Text(line).font(FATypography.sans(14.5, relativeTo: .footnote)).foregroundStyle(inks.ink)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .modifier(CheckinPane(paint: paint, radius: 18, firm: true))
+                    .padding(.horizontal, 16)
             }
+            if scene == .listening, isCheckin { OrbiLink(title: String(localized: "orbi.byHand", defaultValue: "By hand"), action: byHand) }
+            if let hint { OrbiVoiceLine(words: hint, symbol: "stop.fill") } else if let voiceLine { OrbiVoiceLine(words: voiceLine, symbol: "pause.fill") }
+            OrbiComposer(text: $text, focused: $focused, state: state, hears: speech.listening, busy: model.waiting || speech.transcribing || speech.preparing,
+                         words: said ? words : "", level: { speech.level }, bars: { speech.bars }, onPress: { act(on: .tap(typed: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) },
+                         onCancel: { act(on: .cancel) }, onCamera: camera)
         }
     }
 
-    /// Always plain whether he listens, once they talk with him.
+    /// How to finish, for as long as he hears them.
+    private var hint: String? {
+        guard state == .listening else { return nil }
+        return said || talk.recorder ? String(localized: "orbi.voice.stopSends", defaultValue: "Stop sends what you said") : String(localized: "orbi.voice.stopCloses", defaultValue: "Stop closes the microphone")
+    }
+
+    /// Why he does not listen, once they talk with him.
     private var voiceLine: String? {
         if talk.recorder { return speech.busy ? nil : String(localized: "orbi.voice.recorder", defaultValue: "On this phone, tap each time you want to talk.") }
-        guard talk.mode.on else { return nil }
-        if talk.listens { return scene == .talk ? String(localized: "orbi.voice.listening", defaultValue: "Listening") : nil }
-        return resting
+        return talk.mode.on && !talk.listens ? resting : nil
     }
 
     private var resting: String {
@@ -374,19 +436,36 @@ struct OrbiStage: View {
 
     private var footLine: String? {
         if inside { return nil }
-        if speech.transcribing { return String(localized: "note.voice.transcribing", defaultValue: "Writing it down…") }
+        if state == .writing { return nil }
         // The words come at the end on a phone that cannot write them down by itself.
         if speech.listening, !speech.live { return String(localized: "talk.later", defaultValue: "Your words will show at the end.") }
+        if state == .resting, talk.missed { return String(localized: "orbi.voice.nothing", defaultValue: "I didn't hear anything.") }
         return speech.listening ? nil : speech.error
     }
 
     // MARK: Doing
 
-    /// On him, or on the microphone.
+    /// The button beside the field, and the cross in it.
+    private func act(on event: OrbiVoiceState.Event) {
+        switch state.after(event).act {
+        case .listen: tapped()
+        case .send: send()
+        case .finish: talk.stop()
+        case .drop:
+            talk.drop()
+            // What he answers already goes on, with its cards.
+            if !model.waiting { model.unsaid() }
+        case .stopAnswer:
+            talk.off()
+            model.stopAnswer()
+        case nil: break
+        }
+    }
+
+    /// On him: he listens, or takes what they said as finished and goes on listening.
     private func tapped() {
         if talk.recorder, model.waiting { return }
         focused = false
-        // "I've finished": what they said goes now, and he goes on listening.
         if !talk.recorder, talk.listens, said { speech.finishTurn(); return }
         talk.tap()
     }
@@ -396,11 +475,6 @@ struct OrbiStage: View {
         text = ""
         focused = false
         Task { await model.say(words) }
-    }
-
-    private func erase() {
-        speech.forget()
-        model.unsaid()
     }
 
     private func byHand() {
@@ -420,65 +494,5 @@ struct OrbiStage: View {
         case .menuPhoto: model.aim = OrbiAim(of: "menu")
         case .say: Task { await model.say(item.words) }
         }
-    }
-}
-
-/// What they are telling: one paragraph that grows, Orbi under it, listening, and the cards that come of it, whole, as they talk. He says nothing meanwhile.
-struct OrbiLiveTurn: View {
-    let model: OrbiModel
-    let words: String
-    let seated: Bool
-    @Environment(\.orbiPaint) private var paint
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.groundInk) private var inks
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(words).font(FATypography.sans(16, relativeTo: .body)).lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .modifier(CheckinHush(paint: paint))
-                .accessibilityLabel(String(localized: "coach.a11y.you", defaultValue: "You: \(words)"))
-                .accessibilityAddTraits(.updatesFrequently)
-            listening
-            ForEach(model.unanswered ? [] : model.conversation.live) { card in
-                OrbiCardView(model: model, card: card, subject: .constant(nil)).id(card.ref)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
-            }
-        }
-        .foregroundStyle(inks.ink)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: model.conversation.live.map(\.ref))
-    }
-
-    private var listening: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
-        return layout {
-            OrbiSeat(size: typeSize.isAccessibilitySize ? 84 : 104, taken: seated)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "orbi.bar.listening", defaultValue: "I'm listening")).font(FATypography.display(18, relativeTo: .headline))
-                Text(String(localized: "orbi.voice.tapDone", defaultValue: "Tap me when you've finished")).font(FATypography.sans(14, relativeTo: .footnote))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.leading, -6)
-        .modifier(CheckinHush(paint: paint))
-    }
-}
-
-/// "Listening", "Paused": one small line over the field.
-private struct OrbiVoiceLine: View {
-    let words: String
-    let listens: Bool
-    @Environment(\.groundInk) private var inks
-
-    var body: some View {
-        HStack(spacing: 7) {
-            Image(systemName: listens ? "waveform" : "pause.fill").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
-            Text(words).font(FATypography.sans(14, .medium, relativeTo: .footnote)).multilineTextAlignment(.center)
-        }
-        .foregroundStyle(inks.ink)
-        .padding(.horizontal, 16)
-        .accessibilityElement(children: .combine)
     }
 }

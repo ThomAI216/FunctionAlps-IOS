@@ -336,7 +336,7 @@ struct NutrientsPlace: View {
     var body: some View {
         switch load {
         case .ready(let payload): NutrientsCard(payload: payload, top: top, scoreOpens: scoreOpens, open: open)
-        case .loading: ProgressView().tint(HomeTheme.day.green).frame(maxWidth: .infinity, minHeight: 120)
+        case .loading: FAGatheringOrb(size: 64).frame(maxWidth: .infinity, minHeight: 120)
         case .failed:
             VStack(alignment: .leading, spacing: 4) {
                 Text(String(localized: "nutrients.failed", defaultValue: "The nutrients couldn't be read just now.")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(HomeTheme.day.muted)

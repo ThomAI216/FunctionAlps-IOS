@@ -286,7 +286,8 @@ struct FuelButton: View {
         Button(action: action) {
             ZStack {
                 Text(title).font(FATypography.sans(17, .semibold, relativeTo: .headline)).opacity(busy ? 0 : 1).multilineTextAlignment(.center)
-                if busy { ProgressView().tint(white ? HomeTheme.day.ink : Color.white) }
+                // The dots of the button coil into the small orb while it works.
+                if busy { FAGatheringOrb(size: 34, ink: white ? HomeTheme.day.ink : Color.white) }
             }
         }
         .buttonStyle(LivingButtonStyle(white: white, tone: tone ?? ButtonTone.on(ground.page)))

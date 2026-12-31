@@ -31,30 +31,62 @@ struct OrbiSky: View {
     }
 }
 
-/// The hour's sky, over the whole widget. A picture keeps its colours even where the phone takes a widget's background away (its clear and tinted looks).
-struct OrbiGroundView: View {
+/// What a widget of Orbi stands on: Home's sky of the hour, or one of the day's drawings. On those the words are always white.
+struct OrbiBackdrop: Equatable {
     let ground: OrbiGround
+    let scenery: DayScenery?
+
+    private var drawn: DayScenery? { scenery?.kind == .clouds ? nil : scenery }
+    var dark: Bool { drawn != nil || ground.dark }
+    var ink: Color { dark ? .white : Color(hex: 0x14231F) }
+    var orbColor: Color { drawn == nil ? Color(hex: ground.orb) : .white }
+    var tones: TaskTones { drawn.map { TaskTones.on($0) } ?? (dark ? .violet : .cream) }
+    func picture(tall: Bool) -> String { drawn?.picture(tall: tall) ?? ground.picture }
+}
+
+extension OrbiFace {
+    var look: OrbiBackdrop { OrbiBackdrop(ground: ground, scenery: scenery) }
+}
+
+extension TaskTones {
+    static func on(_ scenery: DayScenery) -> TaskTones {
+        switch scenery.light {
+        case .dawn: .pink
+        case .day: scenery.kind == .silk || scenery.kind == .sea ? .blue : .teal
+        case .afternoon: .green
+        case .dusk: scenery.kind == .silk ? .orange : .violet
+        case .night: scenery.kind == .aurora ? .green : .blue
+        }
+    }
+}
+
+/// The picture behind a widget, over the whole of it. A picture keeps its colours even where the phone takes a widget's background away (its
+/// clear and tinted looks).
+struct WidgetGround: View {
+    /// The name of the picture for a square widget, or for a wide one.
+    let picture: (_ tall: Bool) -> String
 
     var body: some View {
         GeometryReader { g in
-            picture.scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
+            image(picture(g.size.height > g.size.width * 0.7)).scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
         }
         .accessibilityHidden(true)
     }
 
     @ViewBuilder
-    private var picture: some View {
+    private func image(_ name: String) -> some View {
         if #available(iOS 18.0, *) {
-            Image(ground.picture).resizable().widgetAccentedRenderingMode(.fullColor)
+            Image(name).resizable().widgetAccentedRenderingMode(.fullColor)
         } else {
-            Image(ground.picture).resizable()
+            Image(name).resizable()
         }
     }
 }
 
-extension OrbiGround {
-    var ink: Color { dark ? .white : Color(hex: 0x14231F) }
-    var orbColor: Color { Color(hex: orb) }
+struct OrbiGroundView: View {
+    let ground: OrbiBackdrop
+
+    var body: some View { WidgetGround { ground.picture(tall: $0) } }
 }
 
 /// Orbi, still, in one colour: the logo's own shape (the wave's first frame), whatever the hour. Its dots are a little fuller than in the app, where he moves; on the

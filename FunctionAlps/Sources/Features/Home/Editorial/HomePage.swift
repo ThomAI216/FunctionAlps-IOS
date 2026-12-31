@@ -5,6 +5,7 @@ import SwiftUI
 struct HomePage: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
     let model: HomeViewModel
     let content: HomeViewModel.Content
     let now: Date
@@ -75,6 +76,7 @@ struct HomePage: View {
             .task { await Showcase.scroll(proxy, to: "showcase.homeEnd", on: .homeWaitingEvening, anchor: .bottom) }
             #endif
         }
+        .onAppear { opening?.homeStands() }
         .clockVeil(dark: theme.dark)
         .background { Color(page.base).ignoresSafeArea() }
         .onChange(of: page, initial: true) { _, page in router.homeGround = page }
@@ -148,18 +150,22 @@ struct HomePage: View {
     private func under(_ cards: [HomeCard], ask: HomeAsk, workout: ScheduledWorkout?, rows: [HomeActionRow]) -> some View {
         VStack(spacing: 16) {
             HomeOrbiAsk(ask: ask, page: page) { router.askOrbi { router.openCheckin(listening: true) } }.padding(.horizontal, 8)
-            notices
-            checkinCard
-            HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
-                VStack(alignment: .leading, spacing: 8) {
-                    if let hint = card.hint {
-                        Text(hint).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(page.muted)
+            // One group: they arrive together when the app opens.
+            VStack(spacing: 16) {
+                notices
+                checkinCard
+                HomeSupplementMoment(minuteOfDay: minuteOfDay) { ForEach(cards) { card in
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let hint = card.hint {
+                            Text(hint).font(FATypography.sans(13, relativeTo: .footnote)).foregroundStyle(page.muted)
+                        }
+                        block(card, workout: workout, rows: rows)
                     }
-                    block(card, workout: workout, rows: rows)
-                }
-            } }
-            extras
-            Color.clear.frame(height: 1).id("showcase.homeEnd")
+                } }
+                extras
+                Color.clear.frame(height: 1).id("showcase.homeEnd")
+            }
+            .arrives(.cards, rise: 60)
         }
         .padding(.horizontal, Self.margin)
         .padding(.top, 16)

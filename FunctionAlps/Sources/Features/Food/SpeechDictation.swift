@@ -41,11 +41,27 @@ final class SpeechDictation: NSObject {
 
     static var isAvailable: Bool { true }
 
-    /// How loud the voice is now, 0…1, for Orbi's globe.
-    var level: Double {
-        guard listening, let recorder else { return 0 }
+    /// What the recording hears, against the sound of the room. Numbers only.
+    @ObservationIgnored private let meter = VoiceMeter()
+    @ObservationIgnored private var sensed: Date?
+
+    /// How loud the voice is now, 0…1, for Orbi's globe, and its last moments, for the wave.
+    var level: Double { sense() ? meter.level : 0 }
+    var bars: [Double] { sense() ? meter.bars : [] }
+    /// Seconds listened to so far.
+    var heardFor: Double { meter.clock }
+
+    func phase(rest: Double, most: Double) -> SpeechGate.Phase { sense() ? meter.phase(rest: rest, most: most) : .waiting }
+
+    /// Asked by whoever shows it or waits for its end; the time since the last look counts.
+    private func sense() -> Bool {
+        guard listening, let recorder else { return false }
+        let now = Date(), passed: Double = sensed.map { now.timeIntervalSince($0) } ?? 0.02
+        guard passed >= 0.02 else { return true }
+        sensed = now
         recorder.updateMeters()
-        return VoiceMeter.level(decibels: Double(recorder.averagePower(forChannel: 0)))
+        meter.hear(decibels: Double(recorder.averagePower(forChannel: 0)), seconds: min(0.25, passed))
+        return true
     }
 
     func toggle() {
@@ -91,6 +107,8 @@ final class SpeechDictation: NSObject {
             rec.isMeteringEnabled = true
             guard rec.record(forDuration: recordLimit) else { throw CocoaError(.fileWriteUnknown) }
             recorder = rec
+            meter.rest()
+            sensed = nil
             fileURL = url
             listening = true
         } catch {

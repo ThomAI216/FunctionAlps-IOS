@@ -17,12 +17,16 @@ struct HomeHero: View {
     let line: String?
     let values: FeelingValues
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
+
+    /// The day's first opening is running.
+    private var first: Bool { opening?.script?.style == .light }
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
         layout {
             words.frame(maxWidth: .infinity, alignment: .leading)
-            ring
+            ring.arrives(.ring, scale: 0.92)
         }
         .padding(.leading, 20).padding(.trailing, 14)
         .padding(.top, 118)   // under the profile orb
@@ -30,7 +34,10 @@ struct HomeHero: View {
         .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .topLeading)
         .background(alignment: .top) {
             GeometryReader { geo in
-                mountain(width: geo.size.width, extra: max(0, geo.size.height - Self.height)).stretchesOnPull()
+                let extra: CGFloat = max(0, geo.size.height - Self.height)
+                mountain(width: geo.size.width, extra: extra).stretchesOnPull()
+                    // It leaves its mist as the light comes up.
+                    .arrives(.mountain, rise: first ? 34 : 0, scale: first ? 1.07 : 1, mist: first ? 16 : 0)
             }
         }
     }
@@ -52,19 +59,20 @@ struct HomeHero: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(verbatim: day)
                 .font(FATypography.sans(15, relativeTo: .subheadline))
+                .arrives(.greeting, rise: 16)
             // Two lines of their own: a long greeting gets smaller, it never breaks in two.
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: name.isEmpty ? greeting : greeting + ",")
-                if !name.isEmpty { Text(verbatim: name) }
+                Text(verbatim: name.isEmpty ? greeting : greeting + ",").arrives(.greeting, after: 0.11, rise: 26)
+                if !name.isEmpty { Text(verbatim: name).arrives(.greeting, after: 0.22, rise: 26) }
             }
             .font(FATypography.display(35, relativeTo: .largeTitle))
             .lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             if let trackDay {
-                track(trackDay)
+                track(trackDay).arrives(.greeting, after: 0.33, rise: 16)
             } else if let line {
-                Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.top, 4)
+                Text(line).font(FATypography.sans(15, relativeTo: .subheadline)).padding(.top, 4).arrives(.greeting, after: 0.33, rise: 16)
             }
         }
         .foregroundStyle(Color.white)

@@ -6,6 +6,7 @@ import Observation
 /// On a phone that cannot, `SpeechDictation` records as before and the words arrive once, at the end.
 /// It listens only after a tap, and stops by itself after a long silence, after five minutes, and when the app is left.
 /// In a conversation (`turns`) the microphone stays open instead: each rest in the talk hands a turn over (`onTurn`), and the five minutes begin again.
+/// Words count when somebody near the phone says them (`SpeechGate`): a café neither begins a turn nor keeps one open.
 @MainActor
 @Observable
 final class LiveSpeech {
@@ -59,6 +60,12 @@ final class LiveSpeech {
     private var early: Double?
     /// For the tests: a rest of the talk, times this.
     private let pace: Double
+    /// What the microphone measures: a voice near the phone, or only the room.
+    private let meter: VoiceMeter
+    /// Since when words come with nobody near.
+    private var strangers: Date?
+    /// They are not kept longer than this.
+    static let room = 3.0
     private var talk = SpokenTurns()
     /// The first word of what is being said, and the latest.
     private var since: Date?
@@ -86,7 +93,7 @@ final class LiveSpeech {
     /// What is still being heard goes nowhere (`drop`).
     private var dropped = false
 
-    init(recorder: SpeechDictation, breath: Duration = LiveSpeech.breath, silence: Duration = LiveSpeech.silence, turns: Bool = false, pace: Double = 1, languages: LanguageChoice? = nil, patience: SpokenPatience = SpokenPatience(),
+    init(recorder: SpeechDictation, breath: Duration = LiveSpeech.breath, silence: Duration = LiveSpeech.silence, turns: Bool = false, pace: Double = 1, languages: LanguageChoice? = nil, patience: SpokenPatience = SpokenPatience(), meter: VoiceMeter = .shared,
          askMicrophone: @escaping @Sendable () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
          findListener: @escaping @Sendable (HeardLanguage?) async -> (any SpeechListener)? = { await SpeechListeners.best($0?.rawValue ?? ConsentLogic.locale()) }) {
         self.recorder = recorder
@@ -96,6 +103,7 @@ final class LiveSpeech {
         self.pace = pace
         self.languages = languages
         self.patience = patience
+        self.meter = meter
         self.askMicrophone = askMicrophone
         self.findListener = findListener
         recorder.onFinal = { [weak self] words in
@@ -111,7 +119,9 @@ final class LiveSpeech {
     var transcribing: Bool { finishing || recorder.transcribing }
     var error: String? { problem ?? recorder.error }
     /// How loud the voice is now, 0…1, for Orbi's globe.
-    var level: Double { live ? VoiceMeter.shared.level : recorder.level }
+    var level: Double { live ? meter.level : recorder.level }
+    /// Its last moments, for the wave in the field.
+    var bars: [Double] { live ? meter.bars : recorder.bars }
 
     func toggle() {
         if preparing || transcribing { return }
@@ -123,13 +133,6 @@ final class LiveSpeech {
 
     /// "Done": the turn ends now, and he goes on listening.
     func finishTurn() { if turns, live { cut() } else { stop() } }
-
-    /// What was said since the last turn is forgotten; he goes on listening.
-    func forget() {
-        guard turns, live else { drop(); return }
-        _ = talk.cut()
-        settle()
-    }
 
     /// Something happened that is worth their time: the silence is counted anew.
     func stir() { if turns, live, text.all.isEmpty { rest(true) } }
@@ -181,6 +184,7 @@ final class LiveSpeech {
         guard mine == token else { return }
         text = SpokenText()
         talk = SpokenTurns()
+        strangers = nil
         since = nil
         latest = nil
         pause = 0
@@ -215,6 +219,32 @@ final class LiveSpeech {
     private func record() {
         if turns { onEnd(.recorder) }
         if !recorder.listening { recorder.toggle() }
+        if turns { awaitEnd() }
+    }
+
+    /// A phone that writes nothing down while they talk still hears when they have finished. With no voice at all the recording is thrown away.
+    private func awaitEnd() {
+        let rest = SpokenPatience.longest, most = SpeechDictation.storySeconds
+        let silence: Double = Double(self.silence.components.seconds)
+        resting?.cancel()
+        resting = Task { [weak self] in
+            var began = false, tries = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled, let self else { return }
+                guard recorder.listening else {
+                    tries += 1
+                    if began || recorder.error != nil || tries > 300 { return }
+                    continue
+                }
+                began = true
+                switch recorder.phase(rest: rest, most: most) {
+                case .over: recorder.toggle(); return
+                case .waiting where recorder.heardFor >= silence: recorder.cancel(); return
+                case .waiting, .speaking, .tooLong: break
+                }
+            }
+        }
     }
 
     private func startLimit() {
@@ -242,6 +272,7 @@ final class LiveSpeech {
     private func settle() {
         text = SpokenText()
         since = nil
+        strangers = nil
         pause = 0
         told = ""
         startLimit()
@@ -254,6 +285,7 @@ final class LiveSpeech {
         guard turns else { text.take(heard); return }
         let before = text.all
         talk.take(heard)
+        if before.isEmpty, isRoom() { return }
         let now = Date(), after = talk.text
         if after.all != before {
             if before.isEmpty { since = now; early = latest.map { now.timeIntervalSince($0) } } else if let latest { pause = max(pause, now.timeIntervalSince(latest)) }
@@ -263,6 +295,18 @@ final class LiveSpeech {
         text = after
         // Somebody who does not breathe is heard as well.
         if now.timeIntervalSince(toldAt) > Self.steady * pace { tell() }
+    }
+
+    /// The first words of a turn with nobody near the phone are the room's (a table behind, a radio): they wait a moment for a voice, then they are forgotten.
+    private func isRoom() -> Bool {
+        guard !meter.near(within: VoiceMeter.first), !talk.text.all.isEmpty else { strangers = nil; return false }
+        let from = strangers ?? Date()
+        strangers = from
+        if Date().timeIntervalSince(from) > Self.room * pace {
+            _ = talk.cut()
+            strangers = nil
+        }
+        return true
     }
 
     /// The turn before was cut too early: they went on with the same sentence. He waits longer for this person from now on.
@@ -327,7 +371,8 @@ final class LiveSpeech {
                 take(heard)
                 guard text.all != before else { continue }
                 onWords(text.all)
-                if live { rest(true) }
+                // What the room says does not keep the microphone open.
+                if live, before.isEmpty || meter.near() { rest(true) }
             }
         } catch {
             Log.data.error("speech.listen: \(String(describing: error), privacy: .public)")
@@ -396,9 +441,9 @@ final class LiveSpeech {
             breathe()
             if SpokenTurns.goesOn(said) { onPause(said) }
             try? await Task.sleep(for: .seconds((wait - Self.breathing) * pace))
-            // The words in the right language, if it takes no longer than this.
+            // The words in the right language, and those of a voice that still sounds, if it takes no longer than this.
             var waited = 0.0
-            while readings > 0, waited < Self.languagesMost, !Task.isCancelled {
+            while readings > 0 || meter.speaking, waited < Self.languagesMost, !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(50))
                 waited += 0.05
             }
@@ -413,6 +458,7 @@ final class LiveSpeech {
         text = SpokenText()
         text.take(.tentative(words))
         live = listening
+        for place in 0..<90 { meter.hear(decibels: place % 7 == 0 ? -62 : -32 + 14 * sin(Double(place) * 0.9), seconds: VoiceWave.step) }
     }
     #endif
 }

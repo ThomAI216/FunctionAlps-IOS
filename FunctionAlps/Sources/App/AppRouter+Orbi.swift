@@ -27,6 +27,14 @@ extension AppRouter {
         if !talkToOrbi(listening: true) { otherwise() }
     }
 
+    /// A question the member chose or wrote on a page: Orbi opens and asks it. Does nothing where there is no Orbi.
+    func askOrbi(question: String) {
+        guard talkToOrbi(listening: false) else { return }
+        pendingOrbiQuestion = question
+    }
+
+    func takeOrbiQuestion() -> String? { defer { pendingOrbiQuestion = nil }; return pendingOrbiQuestion }
+
     /// The page on screen, by the server's names (`PAGES` in `orbi.ts`).
     var orbiPageName: String {
         let tabName = switch tab {

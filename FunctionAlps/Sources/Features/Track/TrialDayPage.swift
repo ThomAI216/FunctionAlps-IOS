@@ -26,7 +26,7 @@ struct TrialDayPage: View {
                     } else if let message = track.contentError {
                         FACard { FAErrorState(title: String(localized: "track.error.title", defaultValue: "Couldn't load your day"), message: message) { Task { await track.retry() } } }
                     } else {
-                        ProgressView().tint(Color.white).frame(maxWidth: .infinity, minHeight: 300)
+                        FAGatheringOrb(size: 96, onDark: true).frame(maxWidth: .infinity, minHeight: 300)
                     }
                     Color.clear.frame(height: 1).id(FuelSceneAnchor.bottom)
                 }
@@ -126,7 +126,7 @@ private struct TrialDayParts: View {
                             .frame(maxWidth: 230, alignment: .leading)
                     }
                     Spacer(minLength: 0)
-                    TrialMark(done: face.progress.read == true)
+                    TrialMark(done: face.progress.read == true, tones: face.theme.tones)
                 }
             }
         }
@@ -158,7 +158,7 @@ private struct TrialDayParts: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                if done == true { TrialMark(done: true) } else { Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).accessibilityHidden(true) }
+                if done == true { TrialMark(done: true, tones: face.theme.tones) } else { Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).accessibilityHidden(true) }
             }
             .modifier(TrialPane())
             .contentShape(Rectangle())
