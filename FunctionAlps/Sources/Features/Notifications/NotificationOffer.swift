@@ -61,7 +61,7 @@ struct NotificationOfferView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(Color.white)
-        .background { OrbiGroundView(ground: .late).ignoresSafeArea() }
+        .background { OrbiGroundView(ground: OrbiBackdrop(ground: .late, scenery: nil)).ignoresSafeArea() }
         .environment(\.colorScheme, .dark)
     }
 
