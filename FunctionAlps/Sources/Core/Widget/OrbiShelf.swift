@@ -22,5 +22,11 @@ struct OrbiShelf: Sendable {
         write(data)
     }
 
+    /// Whether the phone is unlocked, for a part of the app that cannot ask the system: a note only an unlocked phone lets anybody write.
+    static func isUnlocked() -> Bool {
+        let group = Bundle.main.object(forInfoDictionaryKey: "FA_SHARED_KEYCHAIN_GROUP") as? String
+        return Keychain(service: "com.functionalps.patient.unlocked", group: group).writesWhenUnlocked()
+    }
+
     static func refreshWidgets() { WidgetCenter.shared.reloadAllTimelines() }
 }

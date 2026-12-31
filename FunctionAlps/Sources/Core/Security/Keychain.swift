@@ -56,6 +56,16 @@ struct Keychain: Sendable {
         guard status == errSecSuccess else { throw KeychainError.unexpectedStatus(status) }
     }
 
+    /// Writes a mark the phone accepts only while it is unlocked. It holds nothing.
+    func writesWhenUnlocked() -> Bool {
+        let query = baseQuery("mark")
+        SecItemDelete(query as CFDictionary)
+        var add = query
+        add[kSecValueData as String] = Data([1])
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+    }
+
     func delete(_ account: String) throws {
         let status = SecItemDelete(baseQuery(account) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {

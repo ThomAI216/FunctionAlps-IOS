@@ -24,6 +24,9 @@ final class NotificationService {
         static let askedOnce = "fa.notifications.askedOnce"
         static let workoutReminders = "fa.notifications.workoutReminders"
         static let walks = "fa.notifications.walks"
+        static let health = "fa.notifications.health"
+        static let said = "fa.notifications.said"
+        static let offered = "fa.notifications.offered"
     }
 
     /// "Workout reminders" (Settings → Notifications): on unless the member turns it off. Kept on this phone — the reminders
@@ -31,6 +34,8 @@ final class NotificationService {
     private(set) var workoutRemindersEnabled = true
     /// "Your walks" (Settings → Notifications): on unless turned off, kept on this phone like the workouts.
     private(set) var walksEnabled = true
+    /// "Apple Health" (Settings → Notifications): on unless turned off, kept on this phone.
+    private(set) var healthEnabled = true
     /// The day Orbi will have a question, read from his own file on this phone (`OrbiCoachDiary.reminder`).
     var coachDay: @MainActor () -> String? = { nil }
     /// The calendar as last read, so a toggle re-plans without a new read.
@@ -41,6 +46,7 @@ final class NotificationService {
         self.defaults = defaults
         self.workoutRemindersEnabled = defaults.object(forKey: Key.workoutReminders) as? Bool ?? true
         self.walksEnabled = defaults.object(forKey: Key.walks) as? Bool ?? true
+        self.healthEnabled = defaults.object(forKey: Key.health) as? Bool ?? true
         local.registerCategories()
     }
 
@@ -48,10 +54,20 @@ final class NotificationService {
 
     // MARK: Permission
 
-    /// The system prompt, once, at a moment that makes sense (first meal logged / first check-in / Settings).
-    func askIfNeeded() async {
+    /// At a moment that makes sense (first meal logged, first check-in): Orbi asks first, on his own page, because the phone allows its question only
+    /// once. "Not now" costs nothing: he may ask one more time, two weeks later. `direct`: they touched "Turn on" in Settings.
+    func askIfNeeded(direct: Bool = false) async {
         authorization = await local.authorizationStatus()
         guard authorization == .notDetermined else { return }
+        if !direct {
+            #if DEBUG
+            if Showcase.isOn { return }
+            #endif
+            let before = defaults.array(forKey: Key.offered) as? [Date] ?? []
+            guard NotificationOffer.may(before: before, now: Date()) else { return }
+            defaults.set(before + [Date()], forKey: Key.offered)
+            guard await NotificationOffer.ask() else { return }
+        }
         defaults.set(true, forKey: Key.askedOnce)
         _ = await local.requestAuthorization()
         authorization = await local.authorizationStatus()
@@ -119,7 +135,9 @@ final class NotificationService {
         guard authorization == .authorized || authorization == .provisional else { return }
         if let wearables { lastWearables = wearables }
         let wearables = wearables ?? lastWearables
+        await local.renew(defaults)
         var state = NotificationPlanner.State(now: Date())
+        state.healthReminder = healthEnabled
         state.track = track
         state.supplements = supplements
         state.mealTimes = mealTimes
@@ -138,9 +156,24 @@ final class NotificationService {
             state.unratedRecentMeals = recent.filter { !rated.contains($0.id) }.map { (id: $0.id, loggedAt: $0.loggedAt) }
         }
         if let wearables { state.appleHealthConnected = wearables.isConnected; state.appleHealthLastSync = wearables.lastSyncAt }
-        let plan = NotificationPlanner.respectingQuietHours(NotificationPlanner.plan(prefs: prefs, state: state), prefs: prefs)
+        let full = NotificationPlanner.respectingQuietHours(NotificationPlanner.plan(prefs: prefs, state: state), prefs: prefs)
+        let before = NotificationRhythm.passed(said, now: state.now)
+        let plan = NotificationRhythm.calm(full, said: before)
         await local.apply(plan)
+        said = before.merging(plan.filter { NotificationRhythm.own.contains($0.kind) }.map { ($0.id, $0.fireAt) }) { old, _ in old }
         lastPlanCount = plan.count
+    }
+
+    /// What Orbi said today of his own, and what stands planned. Ids and hours only.
+    private var said: NotificationRhythm.Said {
+        get { defaults.dictionary(forKey: Key.said) as? [String: Date] ?? [:] }
+        set { defaults.set(newValue, forKey: Key.said) }
+    }
+
+    func setHealth(_ on: Bool) {
+        healthEnabled = on
+        defaults.set(on, forKey: Key.health)
+        Task { await replan(snapshot: nil, wearables: nil) }
     }
 
     // MARK: Workout reminders
@@ -152,6 +185,11 @@ final class NotificationService {
         authorization = await local.authorizationStatus()
         let allowed = workoutRemindersEnabled && (authorization == .authorized || authorization == .provisional)
         await local.applyWorkouts(allowed ? entries : [])
+    }
+
+    /// "In an hour" on a workout's reminder.
+    func workoutLater(entryId: String, title: String, body: String, route: String) async {
+        await local.workoutLater(entryId: entryId, title: title, body: body, route: route, at: Date().addingTimeInterval(3600))
     }
 
     func setWorkoutReminders(_ on: Bool) {
@@ -176,7 +214,8 @@ final class NotificationService {
         let now = Date()
         let planned = NotificationPlanner.Planned(id: "walk." + PlanLogic.dayKey(now) + "." + mark, kind: .walk, fireAt: now, title: WalkWords.praise(walk),
                                                   body: WalkWords.question(walk), route: "functionalps://checkin/feel", threadId: "walks")
-        guard NotificationPlanner.respectingQuietHours([planned], prefs: prefs).first?.fireAt == now else { return }
+        guard NotificationPlanner.respectingQuietHours([planned], prefs: prefs).first?.fireAt == now, NotificationRhythm.mayAdd(said: said, now: now) else { return }
+        said[planned.id] = now
         await local.add(planned, now: true)
     }
 
@@ -218,16 +257,15 @@ final class NotificationService {
         await local.supplementFound()
     }
 
-    /// "Later" on a supplement reminder: the same text again in half an hour, unless that lands in quiet hours.
+    /// "In an hour" on a supplement reminder: the same text again, unless that lands in quiet hours.
     func snoozeSupplements(moment: SupplementMoment, day: String, ids: [String]) async {
         guard authorization == .authorized || authorization == .provisional else { return }
-        let names = supplements.filter { ids.contains($0.id) }
-        guard !names.isEmpty else { return }
-        let fireAt = Date().addingTimeInterval(30 * 60)
+        guard !ids.isEmpty else { return }
+        let fireAt = Date().addingTimeInterval(3600)
         let planned = NotificationPlanner.Planned(
             id: LocalNotifications.snoozeIdPrefix + moment.rawValue + "." + day, kind: .supplements, fireAt: fireAt,
-            title: SupplementReminders.title(moment: moment, supplements: names), body: SupplementReminders.body(names),
-            route: SupplementReminders.route, threadId: SupplementReminders.threadId,
+            title: SupplementReminders.title(moment), body: SupplementReminders.body(ids.count),
+            route: SupplementReminders.route(moment), threadId: SupplementReminders.threadId,
             extra: ["moment": moment.rawValue, "day": day, "ids": ids.joined(separator: ",")])
         guard NotificationPlanner.respectingQuietHours([planned], prefs: prefs).first?.fireAt == fireAt else { return }
         await local.add(planned)
@@ -242,8 +280,15 @@ final class NotificationService {
         let state = NotificationPlanner.State(now: Date(), unratedRecentMeals: [(id: id, loggedAt: at)])
         var only = NotificationPlanner.plan(prefs: NotificationPrefs(morningEnabled: false, middayEnabled: false, eveningEnabled: false, mealRemindersEnabled: false, postMealFollowupEnabled: true, weeklySummaryEnabled: false), state: state)
         only = NotificationPlanner.respectingQuietHours(only, prefs: prefs)
-        // apply() removes what is not in the plan — so merge with the pending set by re-adding just this one.
-        for p in only { await local.add(p) }
+        // One question about a meal a day, and three of his own at most: the plan as it stands decides.
+        let before = NotificationRhythm.passed(said, now: Date())
+        let asked = said.filter { $0.key.hasPrefix(NotificationPlanner.Kind.mealReaction.rawValue) && Calendar.current.isDateInToday($0.value) }
+        guard asked.isEmpty, before.count < NotificationRhythm.most - 1 else { return }
+        // apply() removes what is not in the plan, so just this one is added; the next plan counts it.
+        for p in only {
+            said[p.id] = p.fireAt
+            await local.add(p)
+        }
     }
 
     func mealRated(id: String) {
@@ -251,7 +296,7 @@ final class NotificationService {
         local.cancel(id: "\(NotificationPlanner.Kind.mealReaction.rawValue).\(id)")
     }
 
-    /// "Felt fine" tapped on the reaction banner: an 8/10 with zero symptoms, without opening the app.
+    /// "I feel fine" on the notification: 7 out of 10 with zero symptoms, without opening the app.
     func quickFine(mealId: String) {
         mealRated(id: mealId)
         guard let patientId else { return }

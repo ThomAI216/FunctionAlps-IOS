@@ -9,6 +9,7 @@
 // Content-free by rule: title/body carry no health data — the route is the payload.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
+import { wordsFor } from "./words.ts"
 
 const REPORT_SECRET = Deno.env.get("REPORT_SECRET")
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } })
@@ -67,7 +68,7 @@ function categoryEnabled(prefs: Record<string, unknown>, type: string): boolean 
 // MARK: Deliver one row
 
 async function deliver(db: ReturnType<typeof admin>, id: string): Promise<Record<string, unknown>> {
-  const { data: n } = await db.from("patient_notifications").select("id,patient_id,type,title,body,data_json,delivered_at").eq("id", id).maybeSingle()
+  const { data: n } = await db.from("patient_notifications").select("id,patient_id,type,data_json,delivered_at").eq("id", id).maybeSingle()
   if (!n) return { id, skipped: "not_found" }
   if (n.delivered_at) return { id, skipped: "already_delivered" }
   const { data: prefs } = await db.from("patient_notification_preferences").select("*").eq("patient_id", n.patient_id).maybeSingle()
@@ -76,11 +77,15 @@ async function deliver(db: ReturnType<typeof admin>, id: string): Promise<Record
   if (!categoryEnabled(prefs, n.type)) { await db.from("patient_notifications").update({ dismissed_at: new Date().toISOString() }).eq("id", id); return { id, skipped: "category_off" } }
   if (inQuietHours(prefs)) return { id, deferred: "quiet_hours" }  // the sweep retries after the window
 
+  // English when the language cannot be read: the message matters more than its language.
+  const { data: member } = await db.from("patients").select("preferred_language").eq("id", n.patient_id).maybeSingle()
+  const words = wordsFor(String(n.type), member?.preferred_language)
+
   const host = prefs.apns_environment === "sandbox" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com"
   const topic = Deno.env.get("APNS_TOPIC") ?? "com.functionalps.patient"
   const data = (n.data_json ?? {}) as Record<string, unknown>
   const payload = {
-    aps: { alert: { title: n.title, body: n.body }, sound: "default", "thread-id": String(data.collapse ?? n.type), category: n.type, "mutable-content": 0 },
+    aps: { alert: words, sound: "default", "thread-id": String(data.collapse ?? n.type), category: n.type, "mutable-content": 0 },
     route: data.route ?? null, notification_id: n.id, type: n.type,
   }
   const headers: Record<string, string> = {

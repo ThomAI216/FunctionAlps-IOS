@@ -14,6 +14,10 @@ struct OrbiWidgetsShowcase: View {
                 case "medium": column(["07:00", "13:00", "20:00"], medium)
                 case "large": column(["13:00", "20:00"], large)
                 case "lock": lock
+                case "notes": notes([("evening", 1245), ("meal", 810)])
+                case "notes2": notes([("pills", 480), ("orbi", 1110)])
+                case "notes3": notes([("message", 680), ("felt", 910)])
+                case "offer": NotificationOfferView { _ in }
                 case "day-wide": days([(495, false), (1063, false), (720, true), (1290, true)], wide: true)
                 case "day-circle": days([(1063, false), (560, false)], wide: false)
                 case "day-arc": days([(1100, true), (840, true)], wide: false)
@@ -58,6 +62,41 @@ struct OrbiWidgetsShowcase: View {
         let now = YourDayNow(day, at: minute)
         return DayWidgetFace(day: day, minute: minute, title: now.headRow?.name ?? "", sub: now.headRow?.minute.map { String(format: "%d:%02d", $0 / 60, $0 % 60) },
                              greeting: String(localized: "home.greeting.evening", defaultValue: "Good evening"), talk: URL(string: "functionalps://orbi")!)
+    }
+
+    /// The held notifications, as the phone opens them, with the words of the plan itself.
+    private func notes(_ list: [(String, Int)]) -> some View {
+        VStack(spacing: 18) {
+            ForEach(list, id: \.0) { key, minute in
+                NoteCardView(card: Self.note(key, minute), width: 366).clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            }
+        }
+    }
+
+    /// The morning's three, one of them ticked.
+    private static var pills: [OrbiWidgetState.Pill] {
+        let french = ConsentLogic.locale() == "fr"
+        return [.init(id: "d", name: french ? "Vitamine D" : "Vitamin D", at: .morning, taken: true),
+                .init(id: "o", name: french ? "Oméga 3" : "Omega 3", at: .morning, taken: false),
+                .init(id: "b", name: french ? "Magnésium" : "Magnesium", at: .morning, taken: false)]
+    }
+
+    private static func note(_ key: String, _ minute: Int) -> NoteCard {
+        let ground = OrbiGround.at(minute)
+        switch key {
+        case "pills": return NoteCard(title: SupplementReminders.title(.morning), words: "", ground: ground, pills: pills)
+        case "message":
+            let french = ConsentLogic.locale() == "fr"
+            return NoteCard(title: french ? "Un message pour vous" : "A message for you", words: french ? "De votre praticien·ne." : "From your practitioner.", ground: ground)
+        default:
+            let kind: NotificationPlanner.Kind = key == "meal" ? .lunchNotLogged : key == "orbi" ? .orbiCoach : key == "felt" ? .mealReaction : .eveningCheckin
+            let morning = Calendar.current.startOfDay(for: Date())
+            var state = NotificationPlanner.State(now: morning)
+            state.coachDay = ISO8601.dayString(morning)
+            state.unratedRecentMeals = [(id: "m", loggedAt: morning.addingTimeInterval(12 * 3600 + 40 * 60))]
+            let planned = NotificationPlanner.plan(prefs: .default, state: state).first { $0.kind == kind }
+            return NoteCard(title: planned?.title ?? "", words: planned?.body ?? "", ground: ground)
+        }
     }
 
     private func small(_ face: OrbiFace) -> some View { card(face, width: 158, height: 158) { OrbiSmallView(face: face) } }

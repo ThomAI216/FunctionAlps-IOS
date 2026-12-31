@@ -6,34 +6,27 @@ import UserNotifications
 @MainActor
 final class LocalNotifications {
     static let prefix = "fa."
-    static let categoryCheckin = "FA_CHECKIN"
-    static let categoryMeal = "FA_MEAL"
-    static let categoryReaction = "FA_REACTION"
-    static let categorySupplement = "FA_SUPPLEMENT"
-    /// The two buttons on a supplement reminder.
-    static let actionSupplementTaken = "supp.taken"
-    static let actionSupplementLater = "supp.later"
     /// A "Later" snooze lives under this id prefix; `apply` leaves it alone.
     static let snoozeIdPrefix = "supp.later."
 
     private let center = UNUserNotificationCenter.current()
 
+    /// One family of buttons per kind of notification, the server's included (`NoteFamily`).
     func registerCategories() {
-        let checkin = UNNotificationCategory(identifier: Self.categoryCheckin, actions: [
-            UNNotificationAction(identifier: "open", title: String(localized: "notif.action.checkin", defaultValue: "Check in now"), options: [.foreground]),
-        ], intentIdentifiers: [])
-        let meal = UNNotificationCategory(identifier: Self.categoryMeal, actions: [
-            UNNotificationAction(identifier: "open", title: String(localized: "notif.action.log", defaultValue: "Log it"), options: [.foreground]),
-        ], intentIdentifiers: [])
-        let reaction = UNNotificationCategory(identifier: Self.categoryReaction, actions: [
-            UNNotificationAction(identifier: "open", title: String(localized: "notif.action.rate", defaultValue: "Rate it"), options: [.foreground]),
-            UNNotificationAction(identifier: "fine", title: String(localized: "notif.action.fine", defaultValue: "Felt fine"), options: []),
-        ], intentIdentifiers: [])
-        let supplement = UNNotificationCategory(identifier: Self.categorySupplement, actions: [
-            UNNotificationAction(identifier: Self.actionSupplementTaken, title: String(localized: "supp.notif.action.taken", defaultValue: "Taken"), options: []),
-            UNNotificationAction(identifier: Self.actionSupplementLater, title: String(localized: "supp.notif.action.later", defaultValue: "Later"), options: []),
-        ], intentIdentifiers: [])
-        center.setNotificationCategories([checkin, meal, reaction, supplement])
+        center.setNotificationCategories(Set(NoteFamily.allCases.map { family in
+            UNNotificationCategory(identifier: family.rawValue, actions: family.buttons.map { button in
+                UNNotificationAction(identifier: button.rawValue, title: button.title, options: button.staysOutside ? [] : [.foreground])
+            }, intentIdentifiers: [])
+        }))
+    }
+
+    /// The words, the picture and the buttons changed (2026-12-31): what an older build left waiting goes once, and the next plan writes it anew.
+    func renew(_ defaults: UserDefaults) async {
+        let key = "fa.notifications.look", look = 2
+        guard defaults.integer(forKey: key) < look else { return }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.prefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        defaults.set(look, forKey: key)
     }
 
     func authorizationStatus() async -> UNAuthorizationStatus {
@@ -63,10 +56,12 @@ final class LocalNotifications {
         let content = UNMutableNotificationContent()
         content.title = p.title
         content.body = p.body
-        content.sound = .default
+        content.sound = p.kind.isQuiet ? nil : .default
+        content.interruptionLevel = p.kind.isQuiet ? .passive : .active
         content.threadIdentifier = p.threadId
+        content.attachments = [NotificationPicture.attachment(at: now ? Date() : p.fireAt)].compactMap { $0 }
         content.userInfo = ["route": p.route, "kind": p.kind.rawValue].merging(p.extra) { current, _ in current }
-        content.categoryIdentifier = category(for: p.kind)
+        content.categoryIdentifier = p.kind.family.rawValue
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: p.fireAt)
         let trigger: UNNotificationTrigger? = now ? nil : UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         try? await center.add(UNNotificationRequest(identifier: Self.prefix + p.id, content: content, trigger: trigger))
@@ -79,6 +74,8 @@ final class LocalNotifications {
         content.body = String(localized: "supp.search.note.body", defaultValue: "Have a look and add it.")
         content.sound = .default
         content.threadIdentifier = "supplements"
+        content.categoryIdentifier = NoteFamily.words.rawValue
+        content.attachments = [NotificationPicture.attachment(at: Date())].compactMap { $0 }
         content.userInfo = ["route": "functionalps://supplements/add", "kind": "supplement-found"]
         try? await center.add(UNNotificationRequest(identifier: "supplement-found", content: content, trigger: nil))
     }
@@ -88,17 +85,35 @@ final class LocalNotifications {
     func applyWorkouts(_ entries: [ScheduledWorkout], now: Date = Date()) async {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         let plan = WorkoutReminders.plan(entries: entries, pendingIds: pending, now: now)
-        if !plan.removeIds.isEmpty { center.removePendingNotificationRequests(withIdentifiers: plan.removeIds) }
+        let gone = plan.removeIds + WorkoutReminders.laterToDrop(entries: entries, pendingIds: pending)
+        if !gone.isEmpty { center.removePendingNotificationRequests(withIdentifiers: gone) }
         for r in plan.add {
             let content = UNMutableNotificationContent()
             content.title = r.title
             content.body = r.body
             content.sound = .default
             content.threadIdentifier = "workouts"
+            content.categoryIdentifier = NoteFamily.workout.rawValue
+            content.attachments = [NotificationPicture.attachment(at: r.fireAt)].compactMap { $0 }
             content.userInfo = ["route": r.route, "kind": "workout", "entry_id": r.entryId, "session_id": r.sessionId]
             let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: r.fireAt)
             try? await center.add(UNNotificationRequest(identifier: r.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
         }
+    }
+
+    /// "In an hour" on a workout's reminder: the same words again.
+    func workoutLater(entryId: String, title: String, body: String, route: String, at date: Date) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.threadIdentifier = "workouts"
+        content.categoryIdentifier = NoteFamily.workout.rawValue
+        content.attachments = [NotificationPicture.attachment(at: date)].compactMap { $0 }
+        content.userInfo = ["route": route, "kind": "workout", "entry_id": entryId]
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        try? await center.add(UNNotificationRequest(identifier: WorkoutReminders.laterPrefix + entryId.lowercased(), content: content,
+                                                    trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
     }
 
     func cancel(id: String) {
@@ -120,15 +135,5 @@ final class LocalNotifications {
 
     func clearBadge() {
         center.setBadgeCount(0) { _ in }
-    }
-
-    private func category(for kind: NotificationPlanner.Kind) -> String {
-        switch kind {
-        case .morningCheckin, .middayCheckin, .eveningCheckin, .walk: Self.categoryCheckin
-        case .lunchNotLogged, .dinnerNotLogged: Self.categoryMeal
-        case .mealReaction: Self.categoryReaction
-        case .supplements: Self.categorySupplement
-        case .weeklySummary, .wearableStale, .trackMorning, .trackMidday, .trackEvening, .orbiCoach: ""
-        }
     }
 }

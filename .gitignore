@@ -3,7 +3,9 @@
 *.xcworkspace/
 !*.xcworkspace/contents.xcworkspacedata
 FunctionAlps/Widgets/Info.plist
+FunctionAlps/NoteCard/Info.plist
 FunctionAlps/Widgets/*.entitlements
+FunctionAlps/NoteCard/*.entitlements
 DerivedData/
 build/
 .build/

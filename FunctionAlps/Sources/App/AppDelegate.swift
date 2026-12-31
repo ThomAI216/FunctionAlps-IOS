@@ -72,18 +72,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let info = response.notification.request.content.userInfo
         let route = (info["route"] as? String).flatMap(URL.init(string:))
         let notificationId = info["notification_id"] as? String
+        let title = response.notification.request.content.title, body = response.notification.request.content.body, entryId = info["entry_id"] as? String
         let supplementGroup = SupplementReminders.group(moment: info["moment"] as? String, day: info["day"] as? String, ids: info["ids"] as? String)
         completionHandler()
         Task { @MainActor in
-            if let supplementGroup, action == LocalNotifications.actionSupplementTaken || action == LocalNotifications.actionSupplementLater {
+            let button = NoteButton(rawValue: action)
+            if let supplementGroup, button == .taken || button == .inAnHour {
                 Self.handleSupplement(action: action, group: supplementGroup)
+                return
+            }
+            if button == .inAnHour, let entryId, let route {
+                await Self.notifications?.workoutLater(entryId: entryId, title: title, body: body, route: route.absoluteString)
                 return
             }
             Self.handle(action: action, route: route, notificationId: notificationId)
         }
     }
 
-    /// "Taken" logs every supplement of the group without opening the app; "Later" asks again in half an hour.
+    /// "All taken" logs every supplement of the group without opening the app; "In an hour" asks again then.
     @MainActor
     private static func handleSupplement(action: String, group: SupplementReminders.Group) {
         guard let supplements else {
@@ -91,7 +97,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             return
         }
         Task { @MainActor in
-            if action == LocalNotifications.actionSupplementTaken { await supplements.logTaken(group) } else { await supplements.snooze(group) }
+            if action == NoteButton.taken.rawValue { await supplements.logTaken(group) } else { await supplements.snooze(group) }
         }
     }
 
@@ -105,9 +111,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     @MainActor
     private static func handle(action: String, route: URL?, notificationId: String?) {
-        if action == "fine", let route, let mealId = AppRouter.mealId(from: route) {
-            // "Felt fine" from the reaction banner: rated without opening the app.
+        let button = NoteButton(rawValue: action)
+        if button == .fine, let route, let mealId = AppRouter.mealId(from: route) {
+            // "I feel fine" from the notification: rated without opening the app.
             notifications?.quickFine(mealId: mealId)
+            return
+        }
+        if button == .notToday || button?.staysOutside == true || action == UNNotificationDismissActionIdentifier { return }
+        // Each button leads exactly where it says; a touch on the notification itself leads to its own page.
+        if let button, let page = button.page(own: route, talkKey: OrbiShelf.shared.load()?.talkKey ?? "") {
+            go(to: page)
             return
         }
         if route == nil, let notificationId {
@@ -121,7 +134,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }
             return
         }
-        guard let route else { return }
+        if let route { go(to: route) }
+    }
+
+    @MainActor
+    private static func go(to route: URL) {
         if let router {
             // One more turn of the run loop: the tap may land mid-transition (background → foreground),
             // and navigation state must not change while SwiftUI is still committing the last frame.
