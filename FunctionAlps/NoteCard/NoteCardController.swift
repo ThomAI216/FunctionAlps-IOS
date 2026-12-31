@@ -6,7 +6,7 @@ import UserNotificationsUI
 /// The card the phone opens when a notification is held. It talks to nobody: the words come with the notification, the supplements from the shelf
 /// the widgets read, and a tick goes back there. The app writes it the next time it is opened.
 @objc(NoteCardController)
-final class NoteCardController: UIViewController, @preconcurrency UNNotificationContentExtension {
+final class NoteCardController: UIViewController, UNNotificationContentExtension {
     private var host: UIHostingController<NoteCardView>?
     private var card: NoteCard?
     private var moment: OrbiWidgetState.PillMoment?
@@ -23,7 +23,8 @@ final class NoteCardController: UIViewController, @preconcurrency UNNotification
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        if let host, abs(host.rootView.width - view.bounds.width) > 0.5 { show() }
+        // The notification often comes before the card has a width: it is drawn here then (a white, empty card in build 123).
+        if host.map({ abs($0.rootView.width - view.bounds.width) > 0.5 }) ?? true { show() }
     }
 
     /// The names stay behind the lock.

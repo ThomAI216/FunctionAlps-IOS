@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import UserNotifications
 
 /// The widgets as the phone draws them, at the sizes of an iPhone 16 Pro's Home Screen, over the whole screen: the screenshots of the
 /// owner's review. The sample goes through the same rules as a member's day; only the clock is set.
@@ -86,8 +87,28 @@ struct OrbiWidgetsShowcase: View {
         try? await Task.sleep(for: .seconds(2))
         let kind: NotificationPlanner.Kind = withPills ? .supplements : .eveningCheckin
         let card = note(withPills ? "pills" : "evening", 0)
-        await local.add(.init(id: "rehearsal", kind: kind, fireAt: Date(), title: card.title, body: withPills ? SupplementReminders.body(3) : card.words,
-                              route: NotePage.orbi, threadId: "rehearsal", extra: withPills ? ["moment": "morning", "day": today] : [:]), now: true)
+        // Again and again: a banner stays five seconds, and the test needs one to look at and one to hold.
+        for turn in 1...8 {
+            await local.add(.init(id: "rehearsal\(turn)", kind: kind, fireAt: Date(), title: card.title, body: withPills ? SupplementReminders.body(3) : card.words,
+                                  route: NotePage.orbi, threadId: "rehearsal", extra: withPills ? ["moment": "morning", "day": today] : [:]), now: true)
+            let waiting = await UNUserNotificationCenter.current().deliveredNotifications().map { "\($0.request.identifier) \($0.request.content.attachments.map(\.url.lastPathComponent))" }
+            Log.data.notice("rehearsal \(waiting.joined(separator: ", "), privacy: .public)")
+            try? await Task.sleep(for: .seconds(14))
+            // The witness: an ordinary, filled picture. When the phone shows neither, it is the simulator that cannot.
+            if turn == 3, let data = NotificationPicture.picture(), let orb = UIImage(data: data) {
+                let filled = UIGraphicsImageRenderer(size: orb.size).jpegData(withCompressionQuality: 0.9) { ctx in
+                    UIColor.white.setFill()
+                    ctx.fill(CGRect(origin: .zero, size: orb.size))
+                    orb.draw(at: .zero)
+                }
+                let url = FileManager.default.temporaryDirectory.appending(path: "witness.jpg"), content = UNMutableNotificationContent()
+                try? filled.write(to: url)
+                content.title = "Témoin"
+                content.attachments = [try? UNNotificationAttachment(identifier: "witness", url: url)].compactMap { $0 }
+                try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "witness", content: content, trigger: nil))
+                try? await Task.sleep(for: .seconds(14))
+            }
+        }
     }
 
     /// The morning's three, one of them ticked.

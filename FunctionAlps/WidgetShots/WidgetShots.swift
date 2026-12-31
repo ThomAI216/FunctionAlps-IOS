@@ -35,14 +35,27 @@ final class WidgetShots: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments = ["-FAShowcase", "widgets", "-FAPage", page, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_CH"]
             app.launch()
+            // The question comes once, and the banner stays five seconds: both are looked for at the same time.
             let allow = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Autoriser'}")).firstMatch
-            if allow.waitForExistence(timeout: 20) { allow.tap() }
             let banner = board.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
-            guard banner.waitForExistence(timeout: 20) else { save("note-problem-\(name)"); note("note-problem-\(name)"); continue }
-            save("note-\(name)")
+            let end = Date().addingTimeInterval(110)
+            while !banner.exists, Date() < end {
+                if allow.exists { allow.tap() }
+                usleep(300_000)
+            }
+            guard banner.exists else { save("note-problem-\(name)"); note("note-problem-\(name)"); continue }
+            save("note-\(name)-0")
+            usleep(900_000)
+            save("note-\(name)-1")
+            // The next one is held as soon as it stands.
+            while banner.exists, Date() < end { usleep(300_000) }
+            guard banner.waitForExistence(timeout: 40) else { note("note-problem-\(name)-held"); continue }
             banner.press(forDuration: 1.6)
             sleep(4)
-            save("note-\(name)-tenue")
+            save("note-\(name)-2-tenue")
+            sleep(6)
+            save("note-\(name)-3-tenue")
+            note("note-\(name)-3-tenue")
             app.terminate()
             XCUIDevice.shared.press(.home)
             sleep(2)
