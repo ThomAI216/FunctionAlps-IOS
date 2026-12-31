@@ -93,7 +93,7 @@ struct NotificationsSettingsView: View {
             }
             toggleRow(String(localized: "notif.row.mealReminders", defaultValue: "Meal not logged"), sub: String(localized: "notif.row.mealReminders.sub", defaultValue: "Lunch at 13:30 and dinner at 20:15 — only when nothing was logged"), on: $prefs.mealRemindersEnabled)
                 .profileRowLine()
-            toggleRow(String(localized: "notif.row.followup", defaultValue: "How do you feel?"), sub: String(localized: "notif.row.followup.sub", defaultValue: "2½ hours after each meal, once"), on: $prefs.postMealFollowupEnabled)
+            toggleRow(String(localized: "notif.row.followup", defaultValue: "How do you feel?"), sub: String(localized: "notif.row.followup.sub", defaultValue: "2½ hours after a meal, once a day at most"), on: $prefs.postMealFollowupEnabled)
                 .profileRowLine()
             toggleRow(String(localized: "notif.row.workouts", defaultValue: "Workout reminders"),
                       sub: String(localized: "notif.row.workouts.sub", defaultValue: "At the time your practitioner set, or 08:00 when there is none"),
@@ -102,6 +102,10 @@ struct NotificationsSettingsView: View {
             toggleRow(String(localized: "notif.row.walks", defaultValue: "Your walks"),
                       sub: String(localized: "notif.row.walks.sub", defaultValue: "After a meal, or when you walk for long"),
                       on: Binding(get: { service.walksEnabled }, set: { service.setWalks($0) }))
+                .profileRowLine()
+            toggleRow(String(localized: "notif.row.health", defaultValue: "Apple Health"),
+                      sub: String(localized: "notif.row.health.sub", defaultValue: "When your nights and steps stop arriving"),
+                      on: Binding(get: { service.healthEnabled }, set: { service.setHealth($0) }))
                 .profileRowLine(last: true)
         }
     }
@@ -159,7 +163,7 @@ struct NotificationsSettingsView: View {
                     .font(FATypography.sans(17, .semibold, relativeTo: .headline)).foregroundStyle(HomeTheme.day.ink)
                 permissionBody(String(localized: "notif.ask.body", defaultValue: "Your check-ins, meals not logged, how a meal felt, and news from your practitioner."))
                 FuelButton(title: String(localized: "notif.ask.cta", defaultValue: "Turn on notifications")) {
-                    Task { await service.askIfNeeded(); await service.replan(snapshot: nil, wearables: dependencies.wearables) }
+                    Task { await service.askIfNeeded(direct: true); await service.replan(snapshot: nil, wearables: dependencies.wearables) }
                 }
             }
             .fuelPane()

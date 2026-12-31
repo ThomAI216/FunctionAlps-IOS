@@ -27,6 +27,14 @@ enum WorkoutReminders {
         let removeIds: [String]
     }
 
+    /// "In an hour" on a reminder. Its own prefix: the plan above must not take it away, unless the workout is no longer to do.
+    static let laterPrefix = "later.workout."
+
+    static func laterToDrop(entries: [ScheduledWorkout], pendingIds: [String]) -> [String] {
+        let open = Set(entries.filter(\.isOpen).map { laterPrefix + $0.id.lowercased() })
+        return pendingIds.filter { $0.hasPrefix(laterPrefix) && !open.contains($0) }
+    }
+
     static func identifier(entryId: String) -> String { idPrefix + entryId.lowercased() }
 
     /// When an entry reminds: its day at its time, else 08:00. Nil for a junk day.
@@ -42,7 +50,7 @@ enum WorkoutReminders {
     static func body(_ w: ScheduledWorkout) -> String {
         guard let m = w.estMinutes, m > 0 else { return w.title }
         let minutes = String(localized: "action.minutes", defaultValue: "\(m) min")
-        return w.title.isEmpty ? minutes : "\(w.title) · \(minutes)"
+        return (w.title.isEmpty ? minutes : "\(w.title), \(minutes)") + "."
     }
 
     /// The reminders wanted for `entries` at `now`: open entries only, never in the past, within 14 days.
@@ -53,7 +61,7 @@ enum WorkoutReminders {
             guard w.isOpen, let route = ScheduleLogic.route(for: w), let fire = fireDate(w, calendar: calendar),
                   fire > now, fire <= limit, seen.insert(w.id.lowercased()).inserted else { return nil }
             return Request(id: identifier(entryId: w.id), entryId: w.id, sessionId: w.sessionId, fireAt: fire,
-                           title: String(localized: "workout.reminder.title", defaultValue: "Workout today"),
+                           title: String(localized: "workout.reminder.title", defaultValue: "Your workout is ready"),
                            body: body(w), route: route.absoluteString)
         }.sorted { $0.fireAt < $1.fireAt }
     }

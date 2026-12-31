@@ -122,6 +122,7 @@ targets:
           EXCLUDED_SOURCE_FILE_NAMES: ShowcaseSignalContent.json
     dependencies:
       - target: FunctionAlpsWidgets
+      - target: FunctionAlpsNoteCard
     scheme:
       testTargets:
         - FunctionAlpsTests
@@ -179,6 +180,67 @@ targets:
         SKIP_INSTALL: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+
+  # The card a held notification opens: Orbi on the sky of its hour (docs/notifications.md). It shares with the app what the widgets share, and
+  # never talks to the server.
+  FunctionAlpsNoteCard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NoteCard
+      - path: Sources/Features/Notifications/NoteCardView.swift
+      - path: Sources/Core/Widget
+      - path: Sources/Core/Widgets
+      - path: Sources/DesignSystem/FineArt
+        excludes: [FineArt.swift]
+      - path: Sources/Features/Widgets
+        excludes: [OrbiSupplementsView.swift, OrbiWidgetsShowcase.swift]
+      - path: Sources/Core/Security/Keychain.swift
+      - path: Sources/DesignSystem/Components/FAOrbMark.swift
+      - path: Sources/DesignSystem/Globe/TaskOrbMath.swift
+      - path: Sources/DesignSystem/Globe/TaskTones.swift
+      - path: Sources/DesignSystem/Tokens/FAColor.swift
+      - path: Sources/DesignSystem/Tokens/FATypography.swift
+      - path: Sources/Resources/Localizable.xcstrings
+      - path: Sources/Resources/WidgetArt.xcassets
+      - path: Sources/Resources/Fonts/DMSerifDisplay_400Regular.ttf
+      - path: Sources/Resources/Fonts/DMSans_400Regular.ttf
+      - path: Sources/Resources/Fonts/DMSans_500Medium.ttf
+      - path: Sources/Resources/Fonts/DMSans_600SemiBold.ttf
+    info:
+      path: NoteCard/Info.plist
+      properties:
+        CFBundleDisplayName: FunctionAlps
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
+        FA_SHARED_KEYCHAIN_GROUP: $(AppIdentifierPrefix)$(FA_BUNDLE_ID).shared
+        UIAppFonts:
+          - DMSerifDisplay_400Regular.ttf
+          - DMSans_400Regular.ttf
+          - DMSans_500Medium.ttf
+          - DMSans_600SemiBold.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: NoteCardController
+          NSExtensionAttributes:
+            # Every `NoteFamily` (a test holds the two together).
+            UNNotificationExtensionCategory: [FA_CHECKIN, FA_MEAL, FA_REACTION, FA_SUPPLEMENT, FA_WORKOUT, FA_WALK, FA_ORBI, FA_WEEK, FA_HEALTH, FA_WORDS, practitioner_message, report_ready, care_plan_update, meal_needs_input]
+            UNNotificationExtensionInitialContentSizeRatio: 0.72
+            UNNotificationExtensionDefaultContentHidden: true
+            UNNotificationExtensionUserInteractionEnabled: true
+    entitlements:
+      path: NoteCard/FunctionAlpsNoteCard.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(FA_BUNDLE_ID).shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FA_BUNDLE_ID).notecard
+        PRODUCT_NAME: FunctionAlpsNoteCard
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+
 
   # Puts the widgets on a simulator's Home Screen and photographs them (Screenshots workflow, "[widget-screens]"). Not part of the tests.
   FunctionAlpsWidgetShots:

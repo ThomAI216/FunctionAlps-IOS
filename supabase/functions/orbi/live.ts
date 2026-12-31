@@ -75,6 +75,8 @@ const join = <T extends { path: string }>(before: T[], now: T[]) => [...before.f
 const sameName = (a: unknown, b: unknown) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase()
 /** What a card is once this was said: the values that came, over the ones that stood. Whole, as it goes back to the phone. */
 export function onCard(card: Card, now: Act): Act {
+  // Changed by hand while they talk: what stands there stands. What was still empty may be filled; the end of the paragraph is read with all of their words.
+  if (card.touched && card.live) now = Object.fromEntries(Object.entries(now).filter(([k]) => k === "type" || card.act[k] === undefined)) as Act
   const before = card.act, out: Act = { ...before, ...now, ref: card.ref }
   if (now.type === "checkin") {
     out.sliders = join(before.sliders as Slider[] ?? [], now.sliders as Slider[] ?? [])
@@ -111,7 +113,7 @@ const same = (a: Act, b: Act) => JSON.stringify(Object.entries(a).sort()).toLowe
 
 /** The model's cards, checked: closed kinds, their own lists, habits in the gaps, each thing once. Only what changed comes out. */
 export function readCards(raw: unknown, input: Input, now: Moment, habits: Habit[]): { acts: Act[]; gone: string[] } {
-  const value = isObject(raw) ? raw : {}, gone = goneOf(value.gone, input.cards), left = input.cards.filter((c) => !gone.includes(c.ref))
+  const value = isObject(raw) ? raw : {}, gone = goneOf(value.gone, input.cards).filter((r) => !input.cards.some((c) => c.ref === r && c.touched)), left = input.cards.filter((c) => !gone.includes(c.ref)).map((c) => ({ ...c, live: true }))
   const all = (Array.isArray(value.cards) ? value.cards : []).filter(isObject).filter((c) => LOGGED.includes(String(c.type)))
   const read = readActs(all, { ...input, recent: left.map((c) => ({ ref: c.ref, type: c.act.type, about: "" })) }, now.date, now.minute).map((a) => asUsual(a, habits, input, now.minute)).filter(holds).flatMap(bySubject)
   const acts: Act[] = []

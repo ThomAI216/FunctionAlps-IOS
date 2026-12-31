@@ -125,13 +125,9 @@ actor SessionManager {
             try persist(fresh)
             return fresh
         } catch let error as AppError {
-            if case .offline = error { throw error }
-            // Refresh token rejected: the session is gone for good.
-            clearLocal()
-            throw AppError.unauthorized
-        } catch {
-            clearLocal()
-            throw AppError.unauthorized
+            // Only a refused refresh token ends the session. Offline, a server in trouble or an answer nobody can read: it stays, and the next call tries again.
+            if error == .unauthorized { clearLocal() }
+            throw error
         }
     }
 

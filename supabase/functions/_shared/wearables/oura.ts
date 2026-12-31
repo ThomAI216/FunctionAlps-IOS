@@ -18,7 +18,7 @@
 //     returns as `type: "deleted"` is removed the same way (`RowBatch.deletions`).
 //   • Overnight heart rate is written ONCE, from the sleep document's `heart_rate` series (it has a document id, so a
 //     deletion can reach it); `/heartrate` samples with `source: "sleep"` repeat that night and are not written.
-import { type DailyRow, type EpochRow, type RowBatch, type TokenSet, type VendorAdapter, type WebhookEvent, T, RateLimitedError, UnauthorizedError, VendorHttpError, compact, dailyDate, dailyMap, dayEndISO, dayStartISO, env, epoch, getJSON, hmacSha256, num, offsetMinutes, timingSafeEqual, tokenPost, vendorClient, webhookUrl } from "./core.ts"
+import { type DailyRow, type EpochRow, type RowBatch, type TokenSet, type VendorAdapter, type WebhookEvent, T, RateLimitedError, UnauthorizedError, VendorHttpError, compact, dailyDate, dailyMap, dayEndISO, dayStartISO, env, epoch, getJSON, hmacSha256, num, offsetMinutes, timingSafeEqual, tokenPost, vendorClient, webhookUrl, vendorFetch } from "./core.ts"
 import { errorSummary, log } from "./log.ts"
 
 const FN = "oura"
@@ -68,7 +68,7 @@ export const OURA_USER_AGENT = "FunctionAlps/1.0 (+https://functionalps.ch)"
 const UA = { "User-Agent": OURA_USER_AGENT }
 
 async function ouraGet(url: string, tokens: TokenSet): Promise<{ json: Record<string, unknown>; remaining: number | null; retryAfter: string | null }> {
-  const resp = await fetch(url, { headers: { Accept: "application/json", Authorization: `Bearer ${tokens.accessToken}`, ...UA } })
+  const resp = await vendorFetch(url, { headers: { Accept: "application/json", Authorization: `Bearer ${tokens.accessToken}`, ...UA } })
   const text = await resp.text()
   if (resp.status === 401) throw new UnauthorizedError(text.slice(0, 200))
   if (resp.status === 429) throw new RateLimitedError(retryAfterSeconds(resp.headers))
@@ -154,7 +154,7 @@ export const oura: VendorAdapter = {
   async revoke(tokens) {
     // VERIFY: §25 — the revoke URL is documented, the HTTP method is not; POST is the guess. Best effort, never throws.
     try {
-      const r = await fetch(`https://api.ouraring.com/oauth/revoke?access_token=${encodeURIComponent(tokens.accessToken)}`, { method: "POST", headers: UA })
+      const r = await vendorFetch(`https://api.ouraring.com/oauth/revoke?access_token=${encodeURIComponent(tokens.accessToken)}`, { method: "POST", headers: UA })
       if (!r.ok) log("warn", "oura.revoke_failed", { fn: FN, vendor: "oura", status: r.status })
     } catch (e) { log("warn", "oura.revoke_failed", { fn: FN, vendor: "oura", ...errorSummary(e) }) }
   },
@@ -290,7 +290,7 @@ export async function ouraMaintain(): Promise<OuraMaintainResult> {
   if (!token) return { created: 0, renewed: 0, skipped: true }
   const { clientId, clientSecret } = vendorClient("oura")
   const h = { "x-client-id": clientId, "x-client-secret": clientSecret, "Content-Type": "application/json", Accept: "application/json", ...UA }
-  const listResp = await fetch(`${API}/webhook/subscription`, { headers: h })
+  const listResp = await vendorFetch(`${API}/webhook/subscription`, { headers: h })
   if (listResp.status === 429) throw new RateLimitedError(retryAfterSeconds(listResp.headers))
   if (!listResp.ok) throw new VendorHttpError(listResp.status, "oura subscriptions list")
   const existing = (await listResp.json()) as { id: string; data_type: string; event_type: string; expiration_time?: string }[]
@@ -298,13 +298,13 @@ export async function ouraMaintain(): Promise<OuraMaintainResult> {
   const soon = Date.now() + 7 * 86_400_000
   for (const s of existing) {
     if (s.expiration_time && Date.parse(s.expiration_time) < soon) {
-      const r = await fetch(`${API}/webhook/subscription/renew/${s.id}`, { method: "PUT", headers: h })
+      const r = await vendorFetch(`${API}/webhook/subscription/renew/${s.id}`, { method: "PUT", headers: h })
       if (r.ok) renewed++
     }
   }
   for (const data_type of DATA_TYPES) for (const event_type of EVENT_TYPES) {
     if (existing.some((s) => s.data_type === data_type && s.event_type === event_type)) continue
-    const r = await fetch(`${API}/webhook/subscription`, { method: "POST", headers: h, body: JSON.stringify({ callback_url: webhookUrl("oura"), verification_token: token, event_type, data_type }) })
+    const r = await vendorFetch(`${API}/webhook/subscription`, { method: "POST", headers: h, body: JSON.stringify({ callback_url: webhookUrl("oura"), verification_token: token, event_type, data_type }) })
     if (r.ok) created++
     else log("warn", "oura.subscribe_failed", { fn: FN, vendor: "oura", data_type, event_type, status: r.status })
   }

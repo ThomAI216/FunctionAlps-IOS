@@ -162,16 +162,16 @@ enum WalkWords {
 
     static func praise(_ meal: FoundWalk.Meal) -> String {
         switch meal {
-        case .breakfast: String(localized: "walk.notif.breakfast", defaultValue: "You walked after breakfast. Well done")
-        case .lunch: String(localized: "walk.notif.lunch", defaultValue: "You walked after lunch. Well done")
-        case .dinner: String(localized: "walk.notif.dinner", defaultValue: "You walked after dinner. Well done")
+        case .breakfast: String(localized: "walk.notif.breakfast", defaultValue: "A good walk after breakfast")
+        case .lunch: String(localized: "walk.notif.lunch", defaultValue: "A good walk after lunch")
+        case .dinner: String(localized: "walk.notif.dinner", defaultValue: "A good walk after dinner")
         }
     }
 
     static func praise(_ walk: FoundWalk) -> String {
-        if walk.kind == .hike { return String(localized: "walk.notif.hike", defaultValue: "A hike today. Well done") }
+        if walk.kind == .hike { return String(localized: "walk.notif.hike", defaultValue: "A good hike today") }
         if !walk.isLong, let meal = walk.after { return praise(meal) }
-        return String(localized: "walk.notif.long", defaultValue: "A long walk today. Well done")
+        return String(localized: "walk.notif.long", defaultValue: "A good long walk today")
     }
 
     /// The drawing beside it.

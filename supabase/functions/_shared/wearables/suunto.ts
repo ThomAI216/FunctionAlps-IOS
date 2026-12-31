@@ -13,7 +13,7 @@
 // 3100/3106/3112/3113 — they live in `details.avg_hrv_unverified` / `details.hrv_unverified`; recovery Balance → 1000134 as a
 // 0–1 number, StressState → 1000135 as a STRING row (meaning undocumented, never 1000109); every row carries
 // sourceRecordId/sourceResourceType. Still to confirm in the partner portal: PKCE/`state`, the refresh contract, deauthorize.
-import { type DailyRow, type EpochRow, NAMES, RateLimitedError, type RowBatch, type TokenSet, UnauthorizedError, type VendorAdapter, VendorHttpError, type WebhookEvent, T, compact, dailyDate, dailyText, dayOfISO, env, epoch, getJSON, hmacSha256, num, offsetMinutes, timingSafeEqual, tokenPost, vendorClient } from "./core.ts"
+import { type DailyRow, type EpochRow, NAMES, RateLimitedError, type RowBatch, type TokenSet, UnauthorizedError, type VendorAdapter, VendorHttpError, type WebhookEvent, T, compact, dailyDate, dailyText, dayOfISO, env, epoch, getJSON, hmacSha256, num, offsetMinutes, timingSafeEqual, tokenPost, vendorClient, vendorFetch } from "./core.ts"
 import { errorSummary, log } from "./log.ts"
 
 const AUTH = "https://cloudapi-oauth.suunto.com/oauth/authorize"
@@ -246,7 +246,7 @@ export const suunto: VendorAdapter = {
   async revoke(tokens, ctx) {
     const { clientId } = vendorClient("suunto")
     try {
-      const r = await fetch(`${DEAUTHORIZE}?client_id=${encodeURIComponent(clientId)}`, { headers: { Authorization: `Bearer ${tokens.accessToken}` } })
+      const r = await vendorFetch(`${DEAUTHORIZE}?client_id=${encodeURIComponent(clientId)}`, { headers: { Authorization: `Bearer ${tokens.accessToken}` } })
       if (!r.ok) log("warn", "suunto.deauthorize_failed", { fn: FN, vendor: "suunto", account: ctx.accountId ?? null, status: r.status })
     } catch (e) { log("warn", "suunto.deauthorize_failed", { fn: FN, vendor: "suunto", account: ctx.accountId ?? null, ...errorSummary(e) }) }
   },
@@ -254,6 +254,8 @@ export const suunto: VendorAdapter = {
   // VERIFIED — security/webhook-verification.md "Suunto" + 20_WEBHOOK: HMAC-SHA256 over the exact body with the
   // notification secret, LOWERCASE HEX in `X-HMAC-SHA256-Signature`, rejected before any JSON parse. No base64, no
   // case folding. Secret: `SUUNTO_WEBHOOK_SECRET` (D10 secret table; the corpus calls it the "notification secret").
+  // The day's samples and workout summaries come inline.
+  maxBodyBytes: 5 * 1024 * 1024,
   async parseWebhook(req, rawBody): Promise<WebhookEvent[]> {
     const secret = env("SUUNTO_WEBHOOK_SECRET")
     const sig = req.headers.get("X-HMAC-SHA256-Signature") ?? ""

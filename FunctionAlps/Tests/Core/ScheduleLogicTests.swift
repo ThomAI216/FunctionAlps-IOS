@@ -114,7 +114,7 @@ struct ScheduleLogicTests {
         #expect(plan.add.map(\.fireAt) == [Self.at(21, 18), Self.at(22, 8)])
         #expect(plan.add.map(\.id) == ["workout-7c1e0000-0000-4000-8000-000000000001", "workout-7c1e0000-0000-4000-8000-000000000002"])
         #expect(plan.removeIds.isEmpty)
-        #expect(plan.add[0].body.hasPrefix("Strength · "))
+        #expect(plan.add[0].body.hasPrefix("Strength, "))
         #expect(plan.add[0].route == "functionalps://training/\(Self.s1)?entry=7c1e0000-0000-4000-8000-000000000001")
     }
 

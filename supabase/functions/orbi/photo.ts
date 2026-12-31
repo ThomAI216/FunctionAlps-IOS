@@ -11,7 +11,7 @@ import { oneOf } from "../food-day/life.ts"
 import type { Db } from "../food-day/member.ts"
 import { checkImage, type Dish, type Mark, runMenuScan } from "../menu-scan/scan.ts"
 import { type Act, isObject } from "./input.ts"
-import { WORDS } from "./say.ts"
+import { readSay, WORDS } from "./say.ts"
 import type { Speech } from "./tongues.ts"
 
 const KINDS = ["meal", "menu", "supplement", "fridge", "recipe", "other"] as const
@@ -54,7 +54,9 @@ export function dishWhy(dish: Dish, locale: "en" | "fr"): string {
 export async function readMenu(image: unknown, locale: "en" | "fr", lang: Speech, timeZone: unknown, db: Db, options: AiOptions): Promise<Result> {
   const scan = await runMenuScan({ image_base64: image, locale, time_zone: timeZone }, db, options)
   if (scan.status !== 200) return scan
-  const { dishes, nothing_noted } = scan.body as { dishes: Dish[]; nothing_noted?: boolean }
+  const { dishes: read, nothing_noted } = scan.body as { dishes: Dish[]; nothing_noted?: boolean }
+  // A page can be written to be photographed: what does not pass as a sentence of his is no dish.
+  const dishes = read.filter((d) => readSay(d.name, 200) !== null)
   const fitting = [...dishes.filter((d) => d.fit === "best"), ...dishes.filter((d) => d.fit === "good")]
   const act: Act = { type: "menu", picks: fitting.map((d) => ({ ...d, why: dishWhy(d, locale) })), dishes, ...(nothing_noted ? { nothing_noted: true } : {}) }
   const say = [WORDS.menuNone, WORDS.menuOne, WORDS.menuTwo, WORDS.menuThree][fitting.length] ?? WORDS.menuThree

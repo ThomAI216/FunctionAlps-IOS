@@ -36,11 +36,11 @@ const union = <T>(a: T[], b: T[], key: (v: T) => string) => [...new Map([...a, .
 const byName = (f: Food) => f.en
 
 /** From the model, or from the phone with a list already proposed (`before`): only what it says changes. */
-export function readAsk(a: Raw, today: string, minute: number, before: ShopAsk | null = null): ShopAsk {
+export function readAsk(a: Raw, today: string, minute: number, before: ShopAsk | null = null, said?: string): ShopAsk {
   const date = validDate(a.from), last = addDays(today, MOST_DAYS - 1)
   const from = date && date >= today && date <= last ? date : before?.from ?? today
   const slots = [...new Set((Array.isArray(a.slots) ? a.slots : [a.slot]).flatMap((s) => oneOf(SLOTS, s) ?? []))]
-  const dishes = plain(foods(a.dishes, 6)), without = plain(foods(a.without, 10)), add = foods(a.add, 40).map((f) => ({ name: f.name, en: f.en, qty: f.qty, grams: f.grams }))
+  const dishes = plain(foods(a.dishes, 6, said)), without = plain(foods(a.without, 10, said)), add = foods(a.add, 40, said).map((f) => ({ name: f.name, en: f.en, qty: f.qty, grams: f.grams }))
   const told = date !== null || a.days != null || slots.length > 0
   const room = Math.round((Date.parse(last) - Date.parse(from)) / 86_400_000) + 1
   const days = Math.min(between(a.days, 1, 31) ?? before?.days ?? 1, room)
@@ -50,7 +50,7 @@ export function readAsk(a: Raw, today: string, minute: number, before: ShopAsk |
     meals: typeof a.meals === "boolean" ? a.meals : told || (before ? before.meals : dishes.length + add.length === 0),
     people: between(a.people, 1, 20) ?? before?.people ?? null, max_minutes: between(a.max_minutes, 5, 240) ?? before?.max_minutes ?? null, cheap: a.cheap === true || before?.cheap === true,
     dishes: union(before?.dishes ?? [], dishes, byName).filter((d) => !gone(d)).slice(0, 6), without: union((before?.without ?? []).filter((w) => !add.some((f) => names(w.en, f.en))), without, byName).slice(0, 20),
-    have: union(before?.have ?? [], plain(foods(a.have, 30)), byName).slice(0, 40), add: union((before?.add ?? []).filter((f) => !gone(f)), add, byName).slice(0, 40),
+    have: union(before?.have ?? [], plain(foods(a.have, 30, said)), byName).slice(0, 40), add: union((before?.add ?? []).filter((f) => !gone(f)), add, byName).slice(0, 40),
     recipes: [...new Set([...before?.recipes ?? [], ...ids(a.recipes, 12)])],
     not: [...new Set([...before?.not ?? [], ...ids(a.not, 40)])], skip: [...new Set([...before?.skip ?? [], ...(Array.isArray(a.skip) ? a.skip : []).filter((s): s is string => /^\d{4}-\d\d-\d\d (breakfast|lunch|snack|dinner)$/.test(String(s))).slice(0, 28)])],
     dropped: [...new Set([...before?.dropped ?? [], ...ids(a.dropped, 80)])],

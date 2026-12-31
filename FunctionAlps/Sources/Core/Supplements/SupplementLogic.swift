@@ -198,7 +198,7 @@ enum SupplementLogic {
 }
 
 /// The phone's supplement reminders as a pure plan: one grouped notification per moment that has something to
-/// take — "Evening: Iberogast, Magnesium" — only on days something is due, never inside quiet hours, never for
+/// take — "Your evening supplements", "Two to take." and never a name on the locked screen — only on days something is due, never inside quiet hours, never for
 /// a moment already ticked. The scheduler (`LocalNotifications`) turns this into requests.
 ///
 /// What the phone can know: TODAY exactly (`due_today` and the ticks); the days after only for a daily
@@ -207,7 +207,8 @@ enum SupplementLogic {
 /// supplements have no moment, so no reminder; an own one joins only when its reminder is on.
 enum SupplementReminders {
     static let horizonDays = 3
-    static let route = "functionalps://supplements"
+    /// That moment's supplements, to tick.
+    static func route(_ moment: SupplementMoment) -> String { "functionalps://orbi/supplements/\(moment.rawValue)" }
     static let threadId = "supplements"
 
     /// What a grouped notification carries, so its "Taken" button can log each one without opening the app.
@@ -241,8 +242,8 @@ enum SupplementReminders {
                 out.append(NotificationPlanner.Planned(
                     id: "supp.\(moment.rawValue).\(dayKey).\(TrackLogic.hhmm(adjusted).replacingOccurrences(of: ":", with: "")).\(checksum(ids))",
                     kind: .supplements, fireAt: fireAt,
-                    title: title(moment: moment, supplements: due), body: body(due),
-                    route: route, threadId: threadId,
+                    title: title(moment), body: body(due.count),
+                    route: route(moment), threadId: threadId,
                     extra: ["moment": moment.rawValue, "day": dayKey, "ids": ids.joined(separator: ",")]))
             }
         }
@@ -258,16 +259,26 @@ enum SupplementReminders {
         }
     }
 
-    /// "Evening: Iberogast, Magnesium".
-    static func title(moment: SupplementMoment, supplements: [Supplement]) -> String {
-        "\(moment.displayName): " + supplements.map(\.name).joined(separator: ", ")
+    /// "Your evening supplements". Their names stay in the app.
+    static func title(_ moment: SupplementMoment) -> String {
+        switch moment {
+        case .morning: String(localized: "supp.notif.title.morning", defaultValue: "Your morning supplements")
+        case .noon: String(localized: "supp.notif.title.noon", defaultValue: "Your midday supplements")
+        case .evening: String(localized: "supp.notif.title.evening", defaultValue: "Your evening supplements")
+        case .bedtime: String(localized: "supp.notif.title.bedtime", defaultValue: "Your bedtime supplements")
+        case .day: String(localized: "supp.notif.title.day", defaultValue: "Your supplements")
+        }
     }
 
-    /// One supplement → its dose ("20 drops before dinner"); several → how many.
-    static func body(_ supplements: [Supplement]) -> String {
-        if supplements.count == 1, let dose = SupplementLogic.doseText(supplements[0]) { return dose }
-        if supplements.count == 1 { return String(localized: "supp.notif.body.one", defaultValue: "Time for your supplement.") }
-        return String(localized: "supp.notif.body.many", defaultValue: "\(supplements.count) supplements to take.")
+    /// "Three to take."
+    static func body(_ count: Int) -> String {
+        if count == 1 { return String(localized: "supp.notif.body.one", defaultValue: "One to take.") }
+        let spelled = NumberFormatter()
+        spelled.numberStyle = .spellOut
+        spelled.locale = Locale(identifier: ConsentLogic.locale())
+        let words = count <= 10 ? spelled.string(from: count as NSNumber) ?? "\(count)" : "\(count)"
+        let number = words.prefix(1).uppercased() + words.dropFirst()
+        return String(localized: "supp.notif.body.many", defaultValue: "\(number) to take.")
     }
 
     /// What a tapped "Taken" needs, read back from the notification's payload (`Planned.extra`); nil when it is not

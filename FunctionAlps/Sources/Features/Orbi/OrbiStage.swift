@@ -242,7 +242,7 @@ struct OrbiStage: View {
     private var parts: some View {
         switch scene {
         case .opening:
-            OrbiOpeningView(name: model.member?.firstName, page: model.page, small: focused, onTry: attempt).transition(.opacity)
+            OrbiOpeningView(name: model.member?.firstName, page: model.page, small: focused, coach: model.coach, onAnswer: { choice in Task { await model.answerCoach(choice) } }, onTry: attempt).transition(.opacity)
         case .listening:
             OrbiListeningView(model: model, words: words, over: !speech.listening).transition(.opacity)
         case .talk:

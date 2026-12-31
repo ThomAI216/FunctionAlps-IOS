@@ -39,6 +39,7 @@ import { priceSovereign, type Candidate, type ReferenceDb, type SovereignCounts,
 import { matchProtocols, type ProtocolFlag } from "./protocol-foods.ts"
 import { sanitiseCoverage, sanitiseCoverageNote, type Coverage } from "./meal-coverage.ts"
 import { buildIdentifyUserParts, MAX_IDENTIFY_IMAGES } from "./identify-parts.ts"
+import { MEAL_LIMITS } from "./meal-bounds.ts"
 import { askAnthropic, orbiModel } from "../orbi-anthropic.ts"
 import { applyStatedGrams, stripTrailingQuantity, type StatedItem } from "./stated-items.ts"
 
@@ -209,7 +210,6 @@ const SOVEREIGN_UPSTREAM: Upstream = {
 }
 const UPSTREAM: Upstream = IDENTIFY_PROVIDER === "openai" ? OPENAI_UPSTREAM : SOVEREIGN_UPSTREAM
 const API_KEY = UPSTREAM.key
-const TEXT_MODEL = UPSTREAM.textModel
 
 // WHICH SOURCE PRICES THE IDENTIFIED FOODS.
 //   sovereign — THE DEFAULT (Thomas, 2026-11-10: "put everything in a sovereign environment"). The numbers come from
@@ -227,7 +227,6 @@ export const PRICING_SOURCE: PricingSource = PRICING_CHOICE === "openai" && PRIC
   ? "database"
   : "sovereign"
 const PRICING_MODEL = Deno.env.get("OPENAI_PRICING_MODEL") ?? Deno.env.get("OPENAI_MEAL_MODEL") ?? "gpt-5.4-mini"
-const VISION_MODEL = UPSTREAM.visionModel
 
 // THE FALLBACK IS ALWAYS SOVEREIGN. When the primary answers 429 or 5xx, the SAME
 // request goes once more to a model on the Infomaniak product:
@@ -241,17 +240,15 @@ const VISION_MODEL = UPSTREAM.visionModel
 // model; an empty value switches the fallback off; a value equal to a sovereign primary
 // is ignored (same dice). No Infomaniak key, no fallback.
 type Target = { upstream: Upstream; model: string }
-function fallbackTarget(kind: "vision" | "text"): Target | null {
+function fallbackTarget(kind: "vision" | "text", primary: Upstream): Target | null {
   const sovereignPrimary = kind === "vision" ? SOVEREIGN_UPSTREAM.visionModel : SOVEREIGN_UPSTREAM.textModel
   const secondSovereign = kind === "vision" ? "Qwen/Qwen3.8-27B-FP8" : "google/gemma-4-31B-it"
   const raw = Deno.env.get(kind === "vision" ? "SOVEREIGN_VISION_FALLBACK_MODEL" : "SOVEREIGN_TEXT_FALLBACK_MODEL")
-  const model = raw === undefined ? (UPSTREAM.openai ? sovereignPrimary : secondSovereign) : raw.trim()
+  const model = raw === undefined ? (primary.openai ? sovereignPrimary : secondSovereign) : raw.trim()
   if (!model || !SOVEREIGN_UPSTREAM.key) return null
-  if (!UPSTREAM.openai && model === sovereignPrimary) return null
+  if (!primary.openai && model === sovereignPrimary) return null
   return { upstream: SOVEREIGN_UPSTREAM, model }
 }
-const VISION_FALLBACK = fallbackTarget("vision")
-const TEXT_FALLBACK = fallbackTarget("text")
 
 // The two Infomaniak models the sovereign pricing asks, in order: Qwen 3.8 (text), then gemma as the second door.
 // SOVEREIGN_PRICING_MODEL overrides the first.
@@ -260,6 +257,9 @@ const SOVEREIGN_PRICING_TARGETS: SovereignTarget[] = SOVEREIGN_UPSTREAM.key
     .filter(Boolean)
     .map((model) => ({ base: SOVEREIGN_UPSTREAM.base, key: SOVEREIGN_UPSTREAM.key as string, model }))
   : []
+
+// The longest answer paid for. A plate is 66-81 tokens in the measurements above; 20 stated foods with their flags stay under 1,500.
+const MAX_ANSWER_TOKENS = 3000
 
 export const IDENTIFY_CONFIGURED = Boolean(API_KEY)
 /** The refusal both entry points return when the selected provider has no key. */
@@ -344,10 +344,11 @@ export type IdentifySuccess = {
 
 export type IdentifyFailure = {
   ok: false
-  /** The EXACT body + status analyze-meal has returned for this failure since
-   *  v58, carried out of here rather than rebuilt at the call site so the
-   *  response contract cannot drift. May contain model output — it goes to the
-   *  CALLER, never to the database. */
+  /** The body + status analyze-meal returns for this failure (`error`, `code`,
+   *  `retryable`, `status` as since v58), carried out of here rather than rebuilt
+   *  at the call site so the response contract cannot drift. Never the provider's
+   *  error text nor the model's output (`details` and `raw` until 2026-12-28; no
+   *  client read them for anything but an error line). */
   response: { body: Record<string, unknown>; status: number }
   /** Already sanitised, safe for `analysis_last_error`. Built only from status
    *  codes and Error messages — never from `raw`. */
@@ -371,7 +372,9 @@ export type IdentifyResult = IdentifySuccess | IdentifyFailure
  * other member the fallback stays Infomaniak alone, as the published consents say.
  */
 export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Promise<boolean>): Promise<IdentifyResult> {
-  const { imageBase64, imageBase64s, imageUrl, description, statedItems } = input
+  const { imageBase64, imageBase64s, imageUrl, statedItems } = input
+  // analyze-meal refuses longer words at the door. The retry worker reads them off a row the member can write themselves: cut here.
+  const description = input.description?.slice(0, MEAL_LIMITS.wordsChars)
   const stated = statedItems ?? []
 
   // One image or four, the payload is built in exactly one place. At N=1 it is
@@ -384,8 +387,24 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
     : base64s.slice(0, MAX_IDENTIFY_IMAGES).map((b) => `data:image/jpeg;base64,${b}`)
   const userParts = buildIdentifyUserParts({ description, imageUrls, statedItems: stated })
 
-  let model = imageUrls.length ? VISION_MODEL : TEXT_MODEL
-  const fallback = imageUrls.length ? VISION_FALLBACK : TEXT_FALLBACK
+  // The meal exception lets OpenAI see the photo and food names, never the member's own words.
+  // A typed description without a structured list is therefore identified on the sovereign
+  // upstream, whatever MEAL_AI_PROVIDER says (buildIdentifyUserParts drops it when a list exists).
+  const freeText = !stated.length && Boolean(description?.trim())
+  const primary: Upstream = freeText && UPSTREAM.openai ? SOVEREIGN_UPSTREAM : UPSTREAM
+  if (!primary.key) {
+    return {
+      ok: false,
+      response: { status: 500, body: { error: `${primary.keyName} not configured in Supabase secrets` } },
+      technical: sanitiseError(`${primary.keyName} not configured`, "NOT_CONFIGURED"),
+      permanent: false,
+      rateLimited: false,
+      retryAfterS: null,
+      elapsed_ms: 0,
+    }
+  }
+  let model = imageUrls.length ? primary.visionModel : primary.textModel
+  const fallback = fallbackTarget(imageUrls.length ? "vision" : "text", primary)
 
   // RELIABILITY IS PRIORITISED OVER LATENCY here, by explicit decision.
   //
@@ -419,7 +438,7 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
   // ONE attempt with a longer deadline (a vision answer takes seconds, not ~1.2s),
   // and a single late hedge as insurance instead of three calls on every slow
   // photo. 20s keeps the whole request inside the app's 30s request timeout.
-  const openai = IDENTIFY_PROVIDER === "openai"
+  const openai = primary.openai
   const MODEL_DEADLINE_MS = Number(Deno.env.get("ANALYZE_MEAL_TIMEOUT_MS") ?? (openai ? "20000" : "9000"))
   const HEDGE_AFTER_MS = Number(Deno.env.get("ANALYZE_MEAL_HEDGE_MS") ?? (openai ? "10000" : "1800"))
   const HEDGE_2_AFTER_MS = Number(Deno.env.get("ANALYZE_MEAL_HEDGE_2_MS") ?? (openai ? "Infinity" : "3600"))
@@ -436,6 +455,8 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
         // json_object guarantees one JSON object, which the parse below expects.
         response_format: { type: "json_object" },
         reasoning_effort: "none",
+        // Not `max_tokens`: the GPT-5 family refuses that name.
+        max_completion_tokens: MAX_ANSWER_TOKENS,
       }
       : {
         model: m,
@@ -444,6 +465,7 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
           { role: "user", content: userParts },
         ],
         temperature: 0.2,
+        max_tokens: MAX_ANSWER_TOKENS,
         stream: false,
         // Qwen quirk (mirrors chatbot-message / generate-periodic-report):
         // disable thinking-mode so the JSON lands in message.content.
@@ -501,7 +523,7 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
   // The primary's refusal, kept for the error text when the fallback fails too.
   let primaryRefusal: { model: string; status: number } | null = null
   try {
-    resp = await raceModel({ upstream: UPSTREAM, model }, delays)
+    resp = await raceModel({ upstream: primary, model }, delays)
     // 429 or 5xx from the primary: the same request, once, to the sovereign
     // fallback — while there is budget for it. A 4xx that is not 429 means the
     // REQUEST is wrong and would be just as wrong there.
@@ -536,7 +558,7 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
         model = fallback.model
       } catch (e) {
         // The fallback hung or had no budget: the primary's answer stands.
-        console.log(`[identify] fallback ${fallback.model} did not answer: ${String(e).slice(0, 120)}`)
+        console.log(`[identify] fallback ${fallback.model} did not answer: ${e instanceof Error ? e.name : "error"}`)
       }
     }
   } catch (e) {
@@ -555,7 +577,6 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
           code: "UPSTREAM_TIMEOUT",
           retryable: true,
           elapsed_ms: elapsed,
-          details: details.slice(0, 200),
         },
       },
       technical: sanitiseError(details, "UPSTREAM_TIMEOUT"),
@@ -582,9 +603,8 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
       : `vision model returned HTTP ${resp.status}`
     return {
       ok: false,
-      response: { status: 502, body: { error: "Vision model error", status: resp.status, details: raw.slice(0, 500) } },
-      // Note what is NOT here: `raw`. The caller gets the body, the database
-      // gets the status code.
+      response: { status: 502, body: { error: "Vision model error", status: resp.status } },
+      // Note what is NOT here: `raw`, neither for the caller nor for the database.
       technical: sanitiseError(where, "UPSTREAM_HTTP"),
       permanent,
       rateLimited,
@@ -634,10 +654,11 @@ export async function identifyMeal(input: IdentifyInput, mayAnthropic?: () => Pr
   } catch (e) {
     return {
       ok: false,
-      response: { status: 502, body: { error: "Could not parse model output", details: String(e), raw: raw.slice(0, 500) } },
+      response: { status: 502, body: { error: "Could not parse model output" } },
       // Unparseable output is a bad roll of the same dice, not a bad request —
       // the identical input parses fine on the next attempt. Retryable.
-      technical: sanitiseError(e, "PARSE_ERROR"),
+      // The kind of error only: the parser's message quotes the text it could not read.
+      technical: sanitiseError(e instanceof Error ? e.name : "error", "PARSE_ERROR"),
       permanent: false,
       rateLimited: false,
       retryAfterS: null,

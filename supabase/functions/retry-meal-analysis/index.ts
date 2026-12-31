@@ -34,6 +34,9 @@
 //   steer it at a particular patient's row, and every query it runs is
 //   constrained to in-flight statuses, so the ~all-`complete` back catalogue is
 //   unreachable from here.
+//   ⚠ THE ROW ITSELF IS INPUT, though: a member can write their own meal rows. So
+//   a photo is downloaded only from the folder of the meal's owner, and how many
+//   rows one member may have analysed is bounded (_shared/meals/worker-guard.ts).
 import { onAnthropic } from "../_shared/orbi-anthropic.ts"
 import { createServiceRoleClient } from "../_shared/meals/supabase.ts"
 import {
@@ -52,9 +55,11 @@ import {
   sanitiseError,
   staleClaimExhausted,
   writeMealPatch,
+  type MealPatch,
 } from "../_shared/meals/meal-analysis.ts"
 import { bytesToBase64, photoPathsFor } from "../_shared/meals/identify-parts.ts"
 import { isPhotoOnlyInput, withMealHabits } from "../_shared/meals/habits.ts"
+import { DUE_ROWS, fairShare, MEALS_A_DAY, ownPhotoPath } from "../_shared/meals/worker-guard.ts"
 
 const SECRET = Deno.env.get("REPORT_SECRET") ?? ""
 
@@ -132,16 +137,21 @@ Deno.serve(async (req: Request) => {
   // Timestamps are double-quoted inside the filter string because a PostgREST
   // value runs to the next comma or paren and an ISO stamp contains neither —
   // but quoting is the documented way to stop that being a coincidence.
-  const { data: rows, error: pickErr } = await db
+  const due = `and(analysis_status.eq.queued,analysis_attempts.lt.${MAX_ATTEMPTS},` +
+    `or(analysis_next_retry_at.is.null,analysis_next_retry_at.lte."${now.toISOString()}")),` +
+    `and(analysis_status.in.(identifying,pricing),analysis_started_at.lte."${staleBefore}")`
+  // Who is waiting, first: a run takes a few rows of each member, so that one with
+  // hundreds of them neither fills it nor makes the others wait. Then the rows
+  // themselves, under the SAME condition: one may have been finished in between.
+  const { data: waiting, error: waitErr } = await db
+    .from("nb_meal_logs").select("id, patient_id").or(due).order("logged_at", { ascending: true }).limit(DUE_ROWS)
+  const picked = fairShare((waiting ?? []) as { id: string; patient_id: string | null }[], BATCH).map((r) => r.id)
+  const { data: rows, error: pickErr } = waitErr || !picked.length ? { data: [], error: waitErr } : await db
     .from("nb_meal_logs")
     .select("id, patient_id, name, source, photo_url, photo_urls, logged_at, analysis_status, analysis_attempts")
-    .or(
-      `and(analysis_status.eq.queued,analysis_attempts.lt.${MAX_ATTEMPTS},` +
-        `or(analysis_next_retry_at.is.null,analysis_next_retry_at.lte."${now.toISOString()}")),` +
-        `and(analysis_status.in.(identifying,pricing),analysis_started_at.lte."${staleBefore}")`,
-    )
+    .in("id", picked)
+    .or(due)
     .order("logged_at", { ascending: true })
-    .limit(BATCH)
 
   if (pickErr) {
     console.error("[retry-meal-analysis] could not pick work:", pickErr.message)
@@ -149,6 +159,27 @@ Deno.serve(async (req: Request) => {
   }
 
   let claimed = 0, succeeded = 0, failed = 0, needs_input = 0
+
+  // Asked once per member and run; a read that fails throws, and the row waits for the next run untouched.
+  const once = <T>(ask: (patient: string) => Promise<T>) => {
+    const known = new Map<string, Promise<T>>()
+    return (patient: string) => known.get(patient) ?? known.set(patient, ask(patient)).get(patient)!
+  }
+  const loginOf = once(async (patient) => {
+    const { data, error } = await db.from("patients").select("auth_user_id").eq("id", patient).maybeSingle()
+    if (error) throw new Error("owner not read")
+    return (data?.auth_user_id as string | null | undefined) ?? null
+  })
+  const dayFull = once(async (patient) => {
+    const { count, error } = await db
+      .from("nb_meal_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("patient_id", patient)
+      .gt("analysis_attempts", 0)
+      .gte("created_at", new Date(now.getTime() - 86_400_000).toISOString())
+    if (error || count === null) throw new Error("meals not counted")
+    return count >= MEALS_A_DAY
+  })
 
   for (const raw of (rows ?? []) as Row[]) {
     if (Date.now() - startedAt > BUDGET_MS) {
@@ -187,6 +218,30 @@ Deno.serve(async (req: Request) => {
       )
       needs_input++
       console.log(`[retry-meal-analysis] ${raw.id} stale after ${raw.analysis_attempts}/${MAX_ATTEMPTS} attempts -> needs_input`)
+      continue
+    }
+
+    // MAY THIS ROW BE ANALYSED? Before the claim, before any download or model.
+    // Both answers are final: a photo that is not the owner's never becomes theirs,
+    // and a row left queued would come back every minute.
+    let refusal: MealPatch | null = null
+    try {
+      const patient = raw.patient_id
+      if (photoPaths.length) {
+        const owners = patient ? [await loginOf(patient), patient] : []
+        if (!photoPaths.every((p) => ownPhotoPath(p, owners))) refusal = needsInputPatch("no usable photo on this meal", "PHOTO_REFUSED")
+      }
+      if (!refusal && patient && (await dayFull(patient))) refusal = needsInputPatch("too many requests today", "DAILY_LIMIT")
+    } catch (e) {
+      failed++
+      console.error(`[retry-meal-analysis] ${raw.id} left for the next run: ${e instanceof Error ? e.message : "error"}`)
+      continue
+    }
+    if (refusal) {
+      await writeMealPatch(db, raw.id, refusal, "retry:refused", { onlyIfInFlight: true })
+      needs_input++
+      // The code only, never the path.
+      console.log(`[retry-meal-analysis] ${raw.id} needs_input (${String(refusal.analysis_last_error).split(":")[0]})`)
       continue
     }
 
@@ -271,9 +326,9 @@ Deno.serve(async (req: Request) => {
           // needs_input on the first blip would ask a patient to re-describe a meal
           // we can still see.
           //
-          // The path is deliberately kept OUT of the row: it is `<authUid>/<ts>.jpg`
-          // and a uuid is short enough to survive sanitiseError's long-token strip.
-          // Operator logs get it; `analysis_last_error` gets a code.
+          // The path is deliberately kept OUT of the row and of the log: it is
+          // `<authUid>/<ts>.jpg`, and the row's id finds it. `analysis_last_error`
+          // gets a code.
           await writeMealPatch(
             db,
             raw.id,
@@ -282,7 +337,7 @@ Deno.serve(async (req: Request) => {
             { onlyIfInFlight: true },
           )
           failed++
-          console.log(`[retry-meal-analysis] ${raw.id} photo download failed for ${path}: ${dlErr?.message ?? "empty object"}`)
+          console.log(`[retry-meal-analysis] ${raw.id} photo download failed (${dlErr?.name ?? "empty object"})`)
           downloadFailed = true
           break
         }
@@ -311,11 +366,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // Asked only once OpenAI has refused: the account behind the meal's own row.
-    const ident = await identifyMeal(input, async () => {
-      if (!raw.patient_id) return false
-      const { data } = await db.from("patients").select("auth_user_id").eq("id", raw.patient_id).maybeSingle()
-      return onAnthropic(data?.auth_user_id as string | undefined)
-    })
+    const ident = await identifyMeal(input, async () => raw.patient_id !== null && onAnthropic(await loginOf(raw.patient_id)))
 
     if (!ident.ok) {
       const patch = failurePatch(ident, attempts, new Date(), raw.logged_at)

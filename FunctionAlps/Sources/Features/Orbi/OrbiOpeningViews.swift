@@ -6,10 +6,14 @@ struct OrbiOpeningView: View {
     let page: String
     /// The keyboard is up: he makes room.
     let small: Bool
+    /// The question he opens with: then it stands alone, without the things to try.
+    var coach: OrbiCoachAsk?
+    var onAnswer: (OrbiAsk.Choice) -> Void = { _ in }
     let onTry: (OrbiTry) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.orbiPaint) private var paint
     @Environment(\.groundInk) private var inks
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var hour: Double { Double(HomeClock.minuteOfDay()) / 60 }
 
@@ -20,9 +24,38 @@ struct OrbiOpeningView: View {
         return min(312, screen.width * 0.8, screen.height * 0.365)
     }
 
+    /// Beside a question he makes room: every answer and "Not now" stand on the page without scrolling.
+    private var asking: CGFloat { min(globe, 168, UIScreen.main.bounds.height * 0.19) }
+
     var body: some View {
         VStack(spacing: 0) {
-            OrbiSeat(size: globe).padding(.top, 8)
+            OrbiSeat(size: coach == nil ? globe : asking).padding(.top, coach == nil ? 8 : 0)
+            if let coach { question(coach) } else { hello }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: coach)
+        .foregroundStyle(inks.ink)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// His question, large; the answers to tap; and the way out. The microphone may be open meanwhile: their own words answer too.
+    private func question(_ ask: OrbiCoachAsk) -> some View {
+        VStack(spacing: 14) {
+            Text(ask.text).font(FATypography.display(ask.text.count > 70 ? 24 : 27, relativeTo: .largeTitle)).lineSpacing(3)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(String(localized: "coach.a11y.orbi", defaultValue: "Orbi: \(ask.text)")).accessibilityAddTraits(.isHeader)
+            FuelFlow(spacing: 8, centred: true) {
+                ForEach(ask.choices.filter { $0.key != OrbiAsk.skip }) { choice in OrbiPill(title: choice.label, on: false, large: true) { onAnswer(choice) } }
+            }
+            Text(String(localized: "orbi.coach.own", defaultValue: "Or tell me in your own words.")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(inks.muted)
+            if let skip = ask.choices.first(where: { $0.key == OrbiAsk.skip }) { OrbiLink(title: skip.label) { onAnswer(skip) } }
+        }
+        .modifier(CheckinHush(paint: paint))
+        .padding(.top, 4)
+        .transition(.opacity)
+    }
+
+    private var hello: some View {
+        VStack(spacing: 0) {
             Text(OrbiOpening.greeting(hour: hour, name: name)).font(FATypography.display(32, relativeTo: .largeTitle))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -35,8 +68,7 @@ struct OrbiOpeningView: View {
             .modifier(CheckinHush(paint: paint))
             .padding(.top, 22)
         }
-        .foregroundStyle(inks.ink)
-        .frame(maxWidth: .infinity)
+        .transition(.opacity)
     }
 
     private func row(_ item: OrbiTry) -> some View {

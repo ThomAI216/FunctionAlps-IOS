@@ -19,7 +19,8 @@
 //   • PWV → catalogue 3008 (P16 "Best source": the API "explicitly covers BP, body metrics, heart recordings and PWV"; pack index
 //     "PWV/AFib/BP 3008, 3120, 3300–3301"). BP systolic+diastolic share one `source_record_id` and timestamp (P16 "Measurement pairing").
 //   • Region: the app is an EU app, API base `https://wbsapi.withings.net`, `WITHINGS_REGION=EU` (W §3, §4, §7, §26; strategy D10).
-import { type AccountContext, type DailyRow, type EpochRow, type ExchangeResult, type TokenSet, type VendorAdapter, type WebhookEvent, T, RateLimitedError, UnauthorizedError, addDays, compact, daily, dailyDate, dailyMap, daysBetween, env, epoch, hmacSha256, mean, num, unixOf, vendorClient, webhookUrl } from "./core.ts"
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2"
+import { type AccountContext, type AccountRow, type DailyRow, type EpochRow, type ExchangeResult, type TokenSet, type VendorAdapter, type WebhookEvent, T, RateLimitedError, UnauthorizedError, addDays, compact, daily, dailyDate, dailyMap, daysBetween, env, epoch, hmacSha256, mean, num, unixOf, vendorClient, webhookUrl, TOKEN_TIMEOUT_MS, VENDOR_TIMEOUT_MS, markAccount, sha256Hex, timingSafeEqual, vendorFetch, withVendorCall } from "./core.ts"
 import { errorSummary, log } from "./log.ts"
 
 const AUTH = "https://account.withings.com/oauth2_user/authorize2"
@@ -46,13 +47,14 @@ export function apiBase(): string {
 async function wapi(path: string, params: Record<string, string | number>, accessToken?: string): Promise<Record<string, unknown>> {
   const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
-  const r = await fetch(apiBase() + path, { method: "POST", headers, body: new URLSearchParams(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)]))) })
+  const r = await vendorFetch(apiBase() + path, { method: "POST", headers, body: new URLSearchParams(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)]))) }, path === "/v2/signature" || path === "/v2/oauth2" ? TOKEN_TIMEOUT_MS : VENDOR_TIMEOUT_MS)
   const j = (await r.json()) as { status: number; body?: Record<string, unknown>; error?: string }
   // Status table (developer.withings.com/openapi.yaml, read 2026-11-06): 100..102, 200, 401 "Authentication failed",
   // 2555 "Unauthorized" → refresh once, then reconnect; 601 "Too many request" → a rate limit (120 requests/min/app), retried.
   if (isAuthFailure(j.status)) throw new UnauthorizedError(`withings status ${j.status}`)
   if (j.status === 601) throw new RateLimitedError("60")
-  if (j.status !== 0) throw new Error(`withings ${path} status ${j.status}: ${String(j.error ?? "").slice(0, 200)}`)
+  // Not the words for /notify: they can quote the address, and with it our token.
+  if (j.status !== 0) throw new Error(`withings ${path} status ${j.status}${path === "/notify" ? "" : `: ${String(j.error ?? "").slice(0, 200)}`}`)
   return j.body ?? {}
 }
 
@@ -145,6 +147,59 @@ export function localDayIn(unix: number, timeZone: string | null | undefined): s
 
 const warn = (event: string, e: unknown, extra: Record<string, unknown> = {}) => log("warn", event, { fn: "withings", vendor: "withings", ...errorSummary(e), ...extra })
 
+// MARK: - The notification address
+//
+// Withings signs nothing, so the address itself carries a secret of ours: `…/wearable-vendor-webhook/withings?token=<WITHINGS_WEBHOOK_TOKEN>`,
+// as Garmin's does. Three states, safe in any order of deploying, setting the secret and moving the subscriptions:
+//   • secret unset, or a delivery at the old address of an account not moved yet → a hint (`unverified`): a short pull with the member's token;
+//   • the right token → the window it names is pulled. Never a revocation: an unlinked member's next pull is refused by Withings itself, which is
+//     what marks the account `reconnect_required`;
+//   • a wrong token → 401. The old address for an account already moved → ignored (the webhook function reads `meta.notify_key`).
+// The nightly reconcile moves the accounts (`withingsMoveNotify`): the new address first, the old one dropped only once every category answers.
+
+const webhookToken = (): string | null => Deno.env.get("WITHINGS_WEBHOOK_TOKEN") || null
+/** Which token an account's subscriptions carry, without the token: the first 12 hex of its SHA-256 (`meta.notify_key`). */
+export async function notifyKey(): Promise<string | null> {
+  const token = webhookToken()
+  return token ? (await sha256Hex(token)).slice(0, 12) : null
+}
+const withToken = (base: string): string => { const token = webhookToken(); return token ? `${base}?token=${encodeURIComponent(token)}` : base }
+const subscribedApplis = (meta: Record<string, unknown> | null | undefined): number[] => {
+  const known = Array.isArray(meta?.notify_applis) ? (meta.notify_applis as unknown[]).map(Number).filter(Number.isFinite) : []
+  return known.length ? known : APPLIS
+}
+async function subscribeAll(accessToken: string, callbackurl: string): Promise<number[]> {
+  const done: number[] = []
+  for (const appli of APPLIS) {
+    try { await wapi("/notify", { action: "subscribe", callbackurl, appli, comment: "FunctionAlps" }, accessToken); done.push(appli) }
+    catch (e) { warn("withings.subscribe_failed", e, { appli }) }
+  }
+  return done
+}
+async function dropAll(accessToken: string, callbackurl: string, applis: number[]): Promise<void> {
+  for (const appli of applis) {
+    try { await wapi("/notify", { action: "revoke", callbackurl, appli }, accessToken) }
+    catch (e) { warn("withings.unsubscribe_failed", e, { appli }) }
+  }
+}
+
+/** Moves one live account to the address that carries today's token. True = moved now. Nothing is dropped until every category it had answers at
+ *  the new address, so a refusal leaves it exactly as it was, for the next night. */
+export async function withingsMoveNotify(db: SupabaseClient, account: AccountRow): Promise<boolean> {
+  const key = await notifyKey()
+  if (!key || account.meta?.notify_key === key) return false
+  const base = webhookUrl("withings"), before = subscribedApplis(account.meta)
+  return await withVendorCall(db, account, withings, async (tokens, acc) => {
+    const done = await subscribeAll(tokens.accessToken, withToken(base))
+    if (!before.every((a) => done.includes(a))) throw new Error("withings: not every category at the new address yet")
+    await markAccount(db, acc.id, { meta: { ...(acc.meta ?? {}), notify_applis: done, notify_url: base, notify_key: key } })
+    // An address with an earlier token is not known any more; Withings gets 401 there.
+    if (!acc.meta?.notify_key) await dropAll(tokens.accessToken, typeof acc.meta?.notify_url === "string" ? acc.meta.notify_url : base, before)
+    log("info", "withings.notify_moved", { fn: "withings", vendor: "withings", account: acc.id, applis: done })
+    return true
+  })
+}
+
 export const withings: VendorAdapter = {
   key: "withings",
   name: "Withings",
@@ -181,40 +236,46 @@ export const withings: VendorAdapter = {
 
   async afterConnect(tokens, { webhookUrl: url }) {
     // W §10: `POST /notify`, Bearer user token, `action=subscribe`, `callbackurl`, `appli`, `comment`; Withings HEAD-checks the callback (P20).
-    const subscribed: number[] = []
-    for (const appli of APPLIS) {
-      try { await wapi("/notify", { action: "subscribe", callbackurl: url, appli, comment: "FunctionAlps" }, tokens.accessToken); subscribed.push(appli) }
-      catch (e) { warn("withings.subscribe_failed", e, { appli }) }
-    }
-    return { meta: { notify_applis: subscribed, notify_url: url } }
+    let applis = await subscribeAll(tokens.accessToken, withToken(url)), key = await notifyKey()
+    // The address with the token is not among the app's callback URIs yet: the plain one, and the nightly reconcile moves the account later.
+    if (key && applis.length === 0) { applis = await subscribeAll(tokens.accessToken, url); key = null }
+    return { meta: { notify_applis: applis, notify_url: url, ...(key ? { notify_key: key } : {}) } }
   },
 
   async unsubscribe(tokens, ctx) {
     // W §25: "Unsubscribe notification categories using current Withings notify operation for the user" → `notify` `action=revoke` per
     // appli subscribed in afterConnect (meta.notify_applis; the full list when meta is missing). VERIFY: the revoke parameters
     // (`callbackurl`, `appli`) mirror subscribe (W §10); the corpus does not print them.
-    const fromMeta = Array.isArray(ctx.meta?.notify_applis) ? (ctx.meta.notify_applis as unknown[]).map(Number).filter(Number.isFinite) : []
-    const applis = fromMeta.length ? fromMeta : APPLIS
-    let callbackurl = typeof ctx.meta?.notify_url === "string" ? ctx.meta.notify_url : ""
-    if (!callbackurl) { try { callbackurl = webhookUrl("withings") } catch (e) { warn("withings.unsubscribe_no_callback", e); return } }
-    for (const appli of applis) {
-      try { await wapi("/notify", { action: "revoke", callbackurl, appli }, tokens.accessToken) }
-      catch (e) { warn("withings.unsubscribe_failed", e, { appli }) }
-    }
+    let base = typeof ctx.meta?.notify_url === "string" ? ctx.meta.notify_url : ""
+    if (!base) { try { base = webhookUrl("withings") } catch (e) { warn("withings.unsubscribe_no_callback", e); return } }
+    const key = await notifyKey()
+    await dropAll(tokens.accessToken, key && ctx.meta?.notify_key === key ? withToken(base) : base, subscribedApplis(ctx.meta))
   },
 
-  parseWebhook(_req, rawBody): WebhookEvent[] {
+  maxBodyBytes: 16 * 1024,
+  admit(url) {
+    const expected = webhookToken(), given = url.searchParams.get("token")
+    if (expected && given !== null && !timingSafeEqual(given, expected)) throw new Error("withings webhook token mismatch")
+  },
+
+  parseWebhook(_req, rawBody, url): WebhookEvent[] {
+    withings.admit!(url)
     // Unsigned form-encoded trigger (W §10/§11, P20): userid, appli, startdate, enddate, [date, deviceid, action]. Nothing here is a
     // health value; the worker pulls the window with the user's token. Non-POST (Withings' HEAD reachability check) reaches us as an empty body → [].
     const p = Object.fromEntries(new URLSearchParams(rawBody))
-    if (!p.userid) return []
-    const day = (unix: string | undefined) => unix && /^\d+$/.test(unix) ? new Date(Number(unix) * 1000).toISOString().slice(0, 10) : undefined
+    if (!/^\d{1,20}$/.test(p.userid ?? "")) return []
+    const date = /^\d{4}-\d{2}-\d{2}/.test(p.date ?? "") ? p.date.slice(0, 10) : undefined
+    const day = (unix: string | undefined) => unix && /^\d{1,10}$/.test(unix) ? new Date(Number(unix) * 1000).toISOString().slice(0, 10) : undefined
     // VERIFY: the notification carries no stable event id (W §10 field list; provenance doc: "notification hash only schedules pull"),
     // so the dedupe key is the tuple appli:userid:startdate:enddate — a re-delivery of the same window collapses, a new window does not.
     const eventId = `${p.appli ?? "?"}:${p.userid}:${p.startdate ?? p.date ?? ""}:${p.enddate ?? p.date ?? ""}`
-    // VERIFY: appli 46 (user info) with `action=unlink`/`delete` as the revocation signal is from the notification reference, not the corpus.
-    const revoked = p.action === "unlink" || (p.appli === "46" && p.action === "delete")
-    return [{ vendorUserId: String(p.userid), kind: `appli.${p.appli ?? "?"}.${p.action ?? "update"}`, eventId, windowStart: p.date?.slice(0, 10) ?? day(p.startdate), windowEnd: p.date?.slice(0, 10) ?? day(p.enddate), revoked }]
+    // `action=unlink` (appli 46) is not a revocation: nobody signed it. It asks for a pull like any other, and Withings' own answer to that pull says
+    // whether the member is still linked.
+    const verified = webhookToken() !== null && url.searchParams.has("token")
+    return [{
+      vendorUserId: p.userid, kind: `appli.${p.appli ?? "?"}.${p.action ?? "update"}`.slice(0, 40), eventId, windowStart: date ?? day(p.startdate), windowEnd: date ?? day(p.enddate),
+      ...(verified ? {} : { unverified: true }),
+    }]
   },
 
   async fetchRange(tokens, start, end, _ctx: AccountContext) {

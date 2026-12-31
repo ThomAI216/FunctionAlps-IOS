@@ -59,9 +59,9 @@ struct SupabaseAuthClient: Sendable {
         let request = try HTTPRequest.json(.post, url, headers: baseHeaders(), body: Body(refreshToken: refreshToken))
         let response = try await transport.send(request)
         guard response.isSuccess else {
-            // Any refresh failure other than connectivity means the session is dead.
-            let mapped = Self.mapAuthError(response)
-            if case .offline = mapped { throw mapped }
+            // The session is dead only when the server refuses THIS token (400, 401, 403). An outage or a flood (500, 503, 429) says nothing about it:
+            // signing everybody out then would bring them all back to the sign-in at once.
+            guard [400, 401, 403].contains(response.status) else { throw AppError.server(status: response.status) }
             throw AppError.unauthorized
         }
         return try Self.session(from: response.body)

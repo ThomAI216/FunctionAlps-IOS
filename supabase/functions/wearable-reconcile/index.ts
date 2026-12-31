@@ -4,10 +4,11 @@
 // 3 days), on Sundays the longer one (default 14 days) — then the queue is drained right away. Also
 // re-encrypts tokens still under an old key version (rotation path) and releases stale leases.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
-import { type AccountRow, LIVE_STATUSES, currentKeyVersion, json, rotateAccountTokens, serviceClient, vendorClient, vendorStatus } from "../_shared/wearables/core.ts"
+import { type AccountRow, LIVE_STATUSES, currentKeyVersion, json, rotateAccountTokens, serviceClient, vendorClient, vendorFetch, vendorStatus } from "../_shared/wearables/core.ts"
 import { adapter } from "../_shared/wearables/registry.ts"
 import { drainQueue, enqueueAccountWindow } from "../_shared/wearables/worker.ts"
 import { polarRegisterWebhook } from "../_shared/wearables/polar.ts"
+import { withingsMoveNotify } from "../_shared/wearables/withings.ts"
 import { vendorReadiness } from "../_shared/wearables/readiness.ts"
 import { errorSummary, log } from "../_shared/wearables/log.ts"
 
@@ -24,7 +25,7 @@ Deno.serve(async (req) => {
   try { probe = ((await req.clone().json()) as { probe?: string }).probe ?? null } catch { /* no body */ }
   if (probe === "polar-credentials") {
     const { clientId, clientSecret } = vendorClient("polar")
-    const r = await fetch("https://www.polaraccesslink.com/v3/webhooks", { headers: { Authorization: `Basic ${btoa(`${clientId}:${clientSecret}`)}`, Accept: "application/json" } })
+    const r = await vendorFetch("https://www.polaraccesslink.com/v3/webhooks", { headers: { Authorization: `Basic ${btoa(`${clientId}:${clientSecret}`)}`, Accept: "application/json" } })
     let webhooks: unknown = null
     if (r.ok) {
       const j = (await r.json()) as { data?: { id?: string; events?: string[]; url?: string }[] }
@@ -52,7 +53,7 @@ Deno.serve(async (req) => {
   }
   const weekly = new Date().getUTCDay() === 0
   const { data: accounts } = await db.from("wearable_vendor_accounts").select("*").in("status", LIVE_STATUSES)
-  let queued = 0, skipped = 0, rotated = 0
+  let queued = 0, skipped = 0, rotated = 0, moved = 0
   const paused = new Map<string, boolean>()
   for (const account of (accounts ?? []) as AccountRow[]) {
     const a = adapter(account.vendor)
@@ -60,12 +61,16 @@ Deno.serve(async (req) => {
     if (!paused.has(account.vendor)) paused.set(account.vendor, (await vendorStatus(db, account.vendor)) === "paused")
     if (paused.get(account.vendor)) { skipped++; continue }
     try { if (await rotateAccountTokens(db, account)) rotated++ } catch (e) { log("warn", "rotate.failed", { fn: FN, vendor: account.vendor, account: account.id, ...errorSummary(e) }) }
+    if (account.vendor === "withings") {
+      // Once, when WITHINGS_WEBHOOK_TOKEN is set or changed: the notifications go to the address that carries it. The pull below runs either way.
+      try { if (await withingsMoveNotify(db, account)) moved++ } catch (e) { log("warn", "withings.notify_not_moved", { fn: FN, vendor: "withings", account: account.id, ...errorSummary(e) }) }
+    }
     const days = weekly ? (a.reconcile?.weeklyDays ?? 14) : (a.reconcile?.nightlyDays ?? 3)
     const id = await enqueueAccountWindow(db, account, days, "reconcile", 0)
     if (id) queued++
     await db.from("wearable_sync_state").upsert({ account_id: account.id, patient_id: account.patient_id, vendor: account.vendor, last_reconcile_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: "account_id" })
   }
   const drained = await drainQueue(db, { limit: 50, fnName: FN })
-  log("info", "reconcile.done", { fn: FN, accounts: accounts?.length ?? 0, queued, skipped, rotated, keyVersion: currentKeyVersion(), weekly, ...drained })
-  return json({ ok: true, accounts: accounts?.length ?? 0, queued, skipped, rotated, weekly, ...drained })
+  log("info", "reconcile.done", { fn: FN, accounts: accounts?.length ?? 0, queued, skipped, rotated, moved, keyVersion: currentKeyVersion(), weekly, ...drained })
+  return json({ ok: true, accounts: accounts?.length ?? 0, queued, skipped, rotated, moved, weekly, ...drained })
 })

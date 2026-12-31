@@ -92,6 +92,13 @@ private struct FoodScreen: View {
         content
             .mealCaptureHost(capture) { model.captureFinished() }
             .task(id: model.workingToday) { await model.followWorking() }
+            // The camera of a meal, asked for by a notification or a link, also while this page is already on screen.
+            .onChange(of: router.pendingCapture, initial: true) { _, wanted in
+                guard wanted else { return }
+                router.pendingCapture = false
+                section = .logging
+                capture.openCamera()
+            }
             .onChange(of: router.pendingGroceries, initial: true) { _, wanted in
                 if wanted { router.pendingGroceries = false; section = .groceries }
             }
@@ -101,9 +108,6 @@ private struct FoodScreen: View {
         asked
             .onAppear {
                 cameraOff = CameraAccess.current == .denied
-                guard router.pendingCapture else { return }
-                router.pendingCapture = false
-                capture.openCamera()
             }
             // The permission can change in Settings, or at the system's first prompt inside the camera.
             .onChange(of: scenePhase) { _, _ in cameraOff = CameraAccess.current == .denied }

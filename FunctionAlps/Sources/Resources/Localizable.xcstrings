@@ -23959,7 +23959,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check in now"
+            "value": "Check in"
           }
         },
         "fr": {
@@ -23975,29 +23975,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Felt fine"
+            "value": "I feel fine"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ça allait"
-          }
-        }
-      }
-    },
-    "notif.action.log": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log it"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer"
+            "value": "Ça va bien"
           }
         }
       }
@@ -24007,13 +23991,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rate it"
+            "value": "Say more"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Évaluer"
+            "value": "Je précise"
           }
         }
       }
@@ -24135,13 +24119,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Photograph or describe it — 20 seconds."
+            "value": "A photo or a few words is enough."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Photographiez-le ou décrivez-le — 20 secondes."
+            "value": "Une photo ou quelques mots suffisent."
           }
         }
       }
@@ -24151,13 +24135,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dinner not logged"
+            "value": "And dinner?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dîner non enregistré"
+            "value": "Et ce soir ?"
           }
         }
       }
@@ -24167,13 +24151,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Energy, focus, mood and digestion — how did the day actually go?"
+            "value": "Tell Orbi, or tap your answers."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Énergie, concentration, humeur et digestion — comment s'est passée la journée ?"
+            "value": "Dites-le à Orbi, ou touchez vos réponses."
           }
         }
       }
@@ -24183,13 +24167,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look back on your day 🌙"
+            "value": "How was your day?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revenez sur votre journée 🌙"
+            "value": "Comment était votre journée ?"
           }
         }
       }
@@ -24215,13 +24199,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A quick snap now keeps today's picture whole."
+            "value": "A photo or a few words is enough."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un cliché maintenant garde la journée complète."
+            "value": "Une photo ou quelques mots suffisent."
           }
         }
       }
@@ -24231,45 +24215,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No lunch photo yet?"
+            "value": "And lunch?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore de photo du déjeuner ?"
-          }
-        }
-      }
-    },
-    "notif.morning.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How did you sleep, and what does today need? Under a minute."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comment avez-vous dormi, et de quoi cette journée a-t-elle besoin ? Moins d'une minute."
-          }
-        }
-      }
-    },
-    "notif.morning.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Good morning ☀️"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonjour ☀️"
+            "value": "Et ce midi ?"
           }
         }
       }
@@ -24311,13 +24263,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Energy, digestion, bloating — 10 seconds, and it teaches the pattern."
+            "value": "It was your meal of %@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Énergie, digestion, ballonnements — 10 secondes, et le schéma s'apprend."
+            "value": "C'était votre repas de %@."
           }
         }
       }
@@ -24327,13 +24279,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How do you feel after that meal?"
+            "value": "How do you feel?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comment vous sentez-vous après ce repas ?"
+            "value": "Comment vous sentez-vous ?"
           }
         }
       }
@@ -24407,13 +24359,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "2½ hours after each meal, once"
+            "value": "2½ hours after a meal, once a day at most"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 h 30 après chaque repas, une fois"
+            "value": "2 h 30 après un repas, une fois par jour au plus"
           }
         }
       }
@@ -24679,13 +24631,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open FunctionAlps once so your nights and steps catch up."
+            "value": "Open the app once and everything catches up."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez FunctionAlps une fois pour rattraper vos nuits et vos pas."
+            "value": "Ouvrez l'app une fois, et tout se remet à jour."
           }
         }
       }
@@ -24695,13 +24647,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Health hasn't synced for 3 days"
+            "value": "Your nights no longer reach me"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Santé n'a pas synchronisé depuis 3 jours"
+            "value": "Vos nuits ne m'arrivent plus"
           }
         }
       }
@@ -24727,13 +24679,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seven days of meals, check-ins and nights — see what moved."
+            "value": "Seven days, at a glance."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sept jours de repas, de bilans et de nuits — voyez ce qui a bougé."
+            "value": "Sept jours, d'un seul regard."
           }
         }
       }
@@ -24743,13 +24695,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your week at a glance"
+            "value": "Your week is here"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre semaine en un coup d'œil"
+            "value": "Votre semaine est là"
           }
         }
       }
@@ -51410,34 +51362,18 @@
         }
       }
     },
-    "supp.notif.action.later": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Later"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus tard"
-          }
-        }
-      }
-    },
     "supp.notif.action.taken": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taken"
+            "value": "All taken"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pris"
+            "value": "Tout est pris"
           }
         }
       }
@@ -51447,13 +51383,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld supplements to take."
+            "value": "%@ to take."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld compléments à prendre."
+            "value": "%@ à prendre."
           }
         }
       }
@@ -51463,13 +51399,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time for your supplement."
+            "value": "One to take."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "C'est l'heure de votre complément."
+            "value": "Un à prendre."
           }
         }
       }
@@ -56791,13 +56727,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Workout today"
+            "value": "Your workout is ready"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Séance aujourd’hui"
+            "value": "Votre séance vous attend"
           }
         }
       }
@@ -81047,13 +80983,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You walked after breakfast. Well done"
+            "value": "A good walk after breakfast"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez marché après le petit-déjeuner. Bravo"
+            "value": "Belle marche après le petit-déjeuner"
           }
         }
       }
@@ -81063,13 +80999,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You walked after lunch. Well done"
+            "value": "A good walk after lunch"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez marché après le déjeuner. Bravo"
+            "value": "Belle marche après le déjeuner"
           }
         }
       }
@@ -81079,13 +81015,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You walked after dinner. Well done"
+            "value": "A good walk after dinner"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez marché après le dîner. Bravo"
+            "value": "Belle marche après le dîner"
           }
         }
       }
@@ -81271,13 +81207,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A hike today. Well done"
+            "value": "A good hike today"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une randonnée aujourd’hui. Bravo"
+            "value": "Belle randonnée aujourd'hui"
           }
         }
       }
@@ -81287,13 +81223,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A long walk today. Well done"
+            "value": "A good long walk today"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une longue marche aujourd’hui. Bravo"
+            "value": "Belle et longue marche aujourd'hui"
           }
         }
       }
@@ -91234,6 +91170,214 @@
         }
       }
     },
+    "orbi.coach.own": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or tell me in your own words."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou dites-le avec vos mots."
+          }
+        }
+      }
+    },
+    "orbi.coach.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When Orbi speaks first"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand Orbi parle en premier"
+          }
+        }
+      }
+    },
+    "orbi.coach.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One question at a time, twice a day at most, never at night. \"Not now\" holds for the day."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une question à la fois, deux fois par jour au plus, jamais la nuit. « Pas maintenant » vaut pour la journée."
+          }
+        }
+      }
+    },
+    "orbi.coach.reminds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "He may remind me"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il peut me faire signe"
+          }
+        }
+      }
+    },
+    "orbi.coach.reminds.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only \"I have a question for you\", never what about"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement « J'ai une question pour vous », jamais à quel sujet"
+          }
+        }
+      }
+    },
+    "orbi.coach.usual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As a coach"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme un coach"
+          }
+        }
+      }
+    },
+    "orbi.coach.usual.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "He asks what matters to you and comes back to it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il demande ce qui compte pour vous, et il y revient"
+          }
+        }
+      }
+    },
+    "orbi.coach.quiet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quieter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus discret"
+          }
+        }
+      }
+    },
+    "orbi.coach.quiet.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every third day at most"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un jour sur trois au plus"
+          }
+        }
+      }
+    },
+    "orbi.coach.off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not at all"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas du tout"
+          }
+        }
+      }
+    },
+    "orbi.coach.off.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "He listens when you speak to him"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il écoute quand vous lui parlez"
+          }
+        }
+      }
+    },
+    "notif.orbi.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have a question for you"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'ai une question pour vous"
+          }
+        }
+      }
+    },
+    "notif.orbi.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whenever you like."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand vous voulez."
+          }
+        }
+      }
+    },
     "orbi.knows.title": {
       "localizations": {
         "en": {
@@ -94750,6 +94894,342 @@
           "stringUnit": {
             "state": "translated",
             "value": "Au cœur du corps"
+          }
+        }
+      }
+    },
+    "supp.notif.title.morning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your morning supplements"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos compléments du matin"
+          }
+        }
+      }
+    },
+    "supp.notif.title.noon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your midday supplements"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos compléments de midi"
+          }
+        }
+      }
+    },
+    "supp.notif.title.evening": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your evening supplements"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos compléments du soir"
+          }
+        }
+      }
+    },
+    "supp.notif.title.bedtime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your bedtime supplements"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos compléments du coucher"
+          }
+        }
+      }
+    },
+    "supp.notif.title.day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your supplements"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos compléments"
+          }
+        }
+      }
+    },
+    "notif.action.photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a photo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prendre une photo"
+          }
+        }
+      }
+    },
+    "notif.action.hour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In an hour"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans une heure"
+          }
+        }
+      }
+    },
+    "notif.action.start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
+          }
+        }
+      }
+    },
+    "notif.action.answer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répondre"
+          }
+        }
+      }
+    },
+    "notif.action.listen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écouter"
+          }
+        }
+      }
+    },
+    "notif.action.notToday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas aujourd'hui"
+          }
+        }
+      }
+    },
+    "notif.action.week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See my week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir ma semaine"
+          }
+        }
+      }
+    },
+    "notif.action.open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir"
+          }
+        }
+      }
+    },
+    "notif.action.read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the message"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire le message"
+          }
+        }
+      }
+    },
+    "notif.action.see": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir"
+          }
+        }
+      }
+    },
+    "notif.offer.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shall I remind you?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vous le rappelle ?"
+          }
+        }
+      }
+    },
+    "notif.offer.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The evening, your supplements, a word from your practitioner. Three a day from me, at most."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le soir, vos compléments, un mot de votre praticien·ne. Trois par jour de ma part, au plus."
+          }
+        }
+      }
+    },
+    "notif.offer.yes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, please"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oui, volontiers"
+          }
+        }
+      }
+    },
+    "notif.offer.no": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas maintenant"
+          }
+        }
+      }
+    },
+    "notif.row.health": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Santé"
+          }
+        }
+      }
+    },
+    "notif.row.health.sub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When your nights and steps stop arriving"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand vos nuits et vos pas n'arrivent plus"
           }
         }
       }

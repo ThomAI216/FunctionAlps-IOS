@@ -10,13 +10,25 @@
 //   ?lang=fr | en (default: Accept-Language, then en). Anon read is allowed by RLS only for approved, current rows.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
-import { marked } from "npm:marked@15"
+import { Marked } from "npm:marked@15"
 
 const PAGES: Record<string, string> = {
   privacy: "privacy_policy", terms: "terms_of_use", "legal-notice": "legal_notice", "health-data": "health_data_processing", ai: "ai_analysis",
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string))
+
+// The page is public HTML, so the stored markdown renders as markdown only: raw HTML in the source is shown as
+// text, and a link or image keeps its target only when it is a web, mail, phone or relative address.
+const UNSAFE_SCHEME = /^\s*(?!(?:https?|mailto|tel):)[a-z][a-z0-9+.-]*:/i
+const markdown = new Marked({
+  gfm: true,
+  renderer: {
+    html({ text }) { return esc(text) },
+    link({ href, tokens }) { return UNSAFE_SCHEME.test(href) ? this.parser.parseInline(tokens) : false },
+    image({ href, text }) { return UNSAFE_SCHEME.test(href) ? esc(text) : false },
+  },
+})
 
 function shell(title: string, bodyHtml: string, lang: string, slug: string, version: string, effective: string | null): string {
   const other = lang === "fr" ? "en" : "fr"
@@ -53,7 +65,7 @@ Deno.serve(async (req) => {
   const { data, error } = await db.from("consent_definitions").select("title,body_md,version,effective_from")
     .eq("consent_key", key).eq("locale", lang).eq("review_status", "approved").is("superseded_at", null).maybeSingle()
   if (error || !data) return new Response("document unavailable", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } })
-  const bodyHtml = await marked.parse(String(data.body_md), { gfm: true })
+  const bodyHtml = await markdown.parse(String(data.body_md))
   return new Response(shell(String(data.title), bodyHtml, lang, slug, String(data.version), (data.effective_from as string | null) ?? null), {
     status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" },
   })

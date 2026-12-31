@@ -38,6 +38,8 @@
 // `qwen3` alias is retired by Infomaniak on 2026-11-23). The old INFOMANIAK_TEXT_MODEL secret is
 // deliberately NOT read any more, so a forgotten Mistral value cannot keep this on Mistral.
 import { JSON_OBJECT_FORMAT } from "../_shared/json-format.ts"
+import type { Result } from "../food-day/day.ts"
+
 const PRODUCT = Deno.env.get("INFOMANIAK_AI_PRODUCT_ID") ?? Deno.env.get("INFOMANIAK_PRODUCT_ID") ?? "108797"
 const API_KEY = Deno.env.get("INFOMANIAK_AI_API_KEY")
 export const TEXT_MODEL = Deno.env.get("SOVEREIGN_CHAT_MODEL") ?? "Qwen/Qwen3.8-27B-FP8"
@@ -81,15 +83,19 @@ function stripFences(s: string): string {
   return s.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/i, "").trim()
 }
 
-export type PreprocessInput = { transcript?: string; mealType?: string; locale?: string }
-export type PreprocessResult = { status: number; body: Record<string, unknown> }
+/** Typed words, or 90 seconds of speech at a time (about 1500 characters). The same 4000 as analyze-meal (MEAL_LIMITS.wordsChars). */
+export const LIMITS = { transcriptChars: 4000, bodyChars: 32_000 }
 
-export async function preprocessTranscript(input: PreprocessInput): Promise<PreprocessResult> {
+/** `raw`: `{ transcript, mealType?, locale? }`. `gate`: the last question before the paid call (the day's count); what it answers is the refusal. */
+export async function preprocessTranscript(raw: unknown, gate?: () => Promise<Result | null>): Promise<Result> {
   if (!API_KEY) return { status: 500, body: { error: "INFOMANIAK_AI_API_KEY not configured in Supabase secrets" } }
-  const { transcript, mealType, locale } = input
-  if (!transcript || transcript.trim().length < 3) {
+  const { transcript, mealType: meal, locale } = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
+  if (typeof transcript !== "string" || transcript.trim().length < 3) {
     return { status: 400, body: { error: "Transcript is too short or empty" } }
   }
+  if (transcript.trim().length > LIMITS.transcriptChars) return { status: 413, body: { error: "too_large" } }
+  // One word ("breakfast"): it stands in the prompt, so nothing longer is let in.
+  const mealType = typeof meal === "string" && /^[\p{L}_-]{1,20}$/u.test(meal) ? meal : null
   // An unrecognised value is ignored rather than trusted — the same rule
   // generate-score-tip used. Absent locale ⇒ the model falls back to detecting.
   const appLocale = locale === "en" || locale === "fr" ? locale : null
@@ -101,8 +107,12 @@ export async function preprocessTranscript(input: PreprocessInput): Promise<Prep
     ? `Voice transcript for a ${mealType} meal:\n"${transcript.trim()}"`
     : `Voice transcript:\n"${transcript.trim()}"`) + localeLine
 
+  const refusal = await gate?.()
+  if (refusal) return refusal
   const resp = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
+    // The app waits 30 s in all.
+    signal: AbortSignal.timeout(25_000),
     headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: TEXT_MODEL,
@@ -118,26 +128,37 @@ export async function preprocessTranscript(input: PreprocessInput): Promise<Prep
       response_format: JSON_OBJECT_FORMAT,
     }),
   })
-  const raw = await resp.text()
+  const text = await resp.text()
   if (!resp.ok) {
-    console.error("[preprocess-meal] Infomaniak error", resp.status, raw)
-    return { status: 502, body: { error: "Preprocessing failed", status: resp.status, details: raw.slice(0, 500) } }
+    // The status only, in the log and in the answer: a provider's error body can quote the member.
+    console.error("[preprocess-meal] Infomaniak error", resp.status)
+    return { status: 502, body: { error: "Preprocessing failed", status: resp.status } }
   }
-  const msg = JSON.parse(raw)?.choices?.[0]?.message ?? {}
-  let content = stripFences(String(msg.content ?? ""))
-  if (!content && typeof msg.reasoning === "string") {
-    // Qwen sometimes emits into `reasoning` despite reasoning_effort none (as in meal-analysis.ts).
-    const m = msg.reasoning.match(/\{[\s\S]*\}/)
-    if (m) content = m[0]
+  // deno-lint-ignore no-explicit-any
+  let result: any = null
+  try {
+    const msg = JSON.parse(text)?.choices?.[0]?.message ?? {}
+    let content = stripFences(String(msg.content ?? ""))
+    if (!content && typeof msg.reasoning === "string") {
+      // Qwen sometimes emits into `reasoning` despite reasoning_effort none (as in meal-analysis.ts).
+      const m = msg.reasoning.match(/\{[\s\S]*\}/)
+      if (m) content = m[0]
+    }
+    result = JSON.parse(content)
+  } catch {
+    // Said below. The parser's own message quotes the text it could not read: never log it.
   }
-  const result = JSON.parse(content)
+  if (!result || typeof result !== "object") {
+    console.error("[preprocess-meal] unreadable model output")
+    return { status: 502, body: { error: "Preprocessing failed" } }
+  }
 
   return {
     status: 200,
     body: {
       language: result.language ?? "en",
       cleanedTranscript: result.cleaned_transcript ?? transcript.trim(),
-      items: (result.items ?? []).slice(0, 8),
+      items: (Array.isArray(result.items) ? result.items : []).slice(0, 8),
       // `kind` is passed through UNVALIDATED on purpose: the client classifies
       // from the options whenever it is missing or unreadable, and it has to be
       // able to do that anyway for every app still talking to an older deploy.

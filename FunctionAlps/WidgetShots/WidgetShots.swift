@@ -27,6 +27,29 @@ final class WidgetShots: XCTestCase {
         }
     }
 
+    /// A real banner, by day and by night, then held: Apple's own drawing of it, which no page of the app can imitate.
+    func testABanner() throws {
+        continueAfterFailure = true
+        for (name, page, look) in [("jour", "banner", XCUIDevice.Appearance.light), ("nuit", "banner-pills", .dark)] {
+            XCUIDevice.shared.appearance = look
+            let app = XCUIApplication()
+            app.launchArguments = ["-FAShowcase", "widgets", "-FAPage", page, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_CH"]
+            app.launch()
+            let allow = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Autoriser'}")).firstMatch
+            if allow.waitForExistence(timeout: 20) { allow.tap() }
+            let banner = board.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
+            guard banner.waitForExistence(timeout: 20) else { save("note-problem-\(name)"); note("note-problem-\(name)"); continue }
+            save("note-\(name)")
+            banner.press(forDuration: 1.6)
+            sleep(4)
+            save("note-\(name)-tenue")
+            app.terminate()
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+        }
+        XCUIDevice.shared.appearance = .light
+    }
+
     private func openApp(minute: Int) {
         let app = XCUIApplication()
         app.launchArguments = ["-FAShowcase", "today", "-FAWidgetMinute", "\(minute)"] + ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_CH"]

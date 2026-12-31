@@ -30,6 +30,7 @@ extension OrbiModel {
         case .orbiShopping, .orbiShoppingLeft: shops()
         case .orbiVoice, .orbiAway: talks(talk)
         case .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading: unfolds()
+        case .orbiCoach, .orbiCoachFollow, .orbiCoachNext, .orbiCoachEnd: coaches()
         default: break
         }
         focus = nil

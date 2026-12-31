@@ -159,7 +159,7 @@ export class Knowledge {
     for (const [date, facts] of days) if (date > addDays(today, -DAYS_KEPT)) set("day", date, facts)
     if (!days.has(today)) set("day", today, { days: 0 })
     // Told, not counted: it stays.
-    for (const c of this.all) { const day = c.scope === "day" ? put.get(`day ${c.from}`) : undefined; if (day && isObject(c.facts.night)) day.facts = { ...day.facts, night: c.facts.night } }
+    for (const c of this.all) { const day = c.scope === "day" ? put.get(`day ${c.from}`) : undefined; if (day) day.facts = { ...day.facts, ...(isObject(c.facts.night) ? { night: c.facts.night } : {}), ...(isObject(c.facts.coach) ? { coach: c.facts.coach } : {}) } }
     const weeks = new Map<string, Tally>()
     for (let i = 0; i < WEEKS; i++) {
       const week = addDays(first, 7 * i), own = [...days].filter(([d]) => monday(d) === week).map(([, t]) => t)
@@ -186,6 +186,19 @@ export class Knowledge {
     const old = this.of("day", day), facts = { days: 0, ...(old?.facts ?? {}), night }
     this.all = [{ scope: "day", from: day, facts, notes: old?.notes ?? [] }, ...this.all.filter((c) => c !== old)]
     await this.write("night", this.reads.db.rpc("member_orbi_facts_put", { p_rows: [{ scope: "day", period_start: day, facts }] }))
+  }
+
+  /** What he opened with on the last days, and the last day words needed a person (coach.ts): in their own row, so that every phone of theirs keeps the same measure. Topics and a mark, no word. */
+  get coached(): { opened: { topic: string; on: string }[]; rested: string | null } {
+    const days = this.all.filter((c) => c.scope === "day" && isObject(c.facts.coach)).map((c) => ({ on: c.from, coach: c.facts.coach as Raw }))
+    return { opened: days.flatMap(({ on, coach }) => (Array.isArray(coach.opened) ? coach.opened : []).filter((t): t is string => typeof t === "string").map((topic) => ({ topic: topic.slice(0, 60), on }))),
+      rested: days.filter((d) => d.coach.rest === true).map((d) => d.on).sort().at(-1) ?? null }
+  }
+  async markCoach(mark: { opened: string } | { rest: true }, day: string): Promise<void> {
+    const old = this.of("day", day), before = isObject(old?.facts.coach) ? old.facts.coach : {}, had = Array.isArray(before.opened) ? before.opened as string[] : []
+    const coach = "rest" in mark ? { ...before, rest: true } : { ...before, opened: [...new Set([...had, mark.opened])].slice(-6) }, facts = { days: 0, ...(old?.facts ?? {}), coach }
+    this.all = [{ scope: "day", from: day, facts, notes: old?.notes ?? [] }, ...this.all.filter((c) => c !== old)]
+    await this.write("coach", this.reads.db.rpc("member_orbi_facts_put", { p_rows: [{ scope: "day", period_start: day, facts }] }))
   }
 
   get habits(): Habit[] { return readHabits(this.of("habits", GENERAL)?.facts, this.reads.now.date) }

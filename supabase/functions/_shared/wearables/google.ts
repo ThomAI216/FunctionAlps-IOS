@@ -24,6 +24,7 @@
 import {
   type DailyRow, type EpochRow, type ExchangeResult, type TokenSet, type VendorAdapter, type WebhookEvent, T, UnauthorizedError, RateLimitedError, VendorHttpError,
   addDays, compact, dailyDate, dailyMap, daysBetween, dayOfISO, env, epoch, getJSON, num, offsetMinutes, timingSafeEqual, tokenPost, vendorClient,
+  vendorFetch,
 } from "./core.ts"
 import { log } from "./log.ts"
 
@@ -157,7 +158,7 @@ export async function keyset(force = false): Promise<VerifyKey[]> {
   const now = Date.now()
   if (keysetCache && !force && now - keysetCache.fetchedAt < KEYSET_TTL_MS) return keysetCache.keys
   if (keysetCache && force && now - keysetCache.fetchedAt < KEYSET_MIN_REFETCH_MS) return keysetCache.keys
-  const r = await fetch(KEYSET_URL, { headers: { Accept: "application/json" } })
+  const r = await vendorFetch(KEYSET_URL, { headers: { Accept: "application/json" } })
   if (!r.ok) throw new Error(`google keyset ${r.status}`)
   const keys = await parseKeyset(await r.json())
   if (!keys.length) throw new Error("google keyset: no usable P-256 key")
@@ -233,7 +234,7 @@ async function gget(tokens: TokenSet, dt: string, filter: string, pageSize = 100
   let pageToken = ""
   for (let i = 0; i < 20; i++) {
     const q = new URLSearchParams({ pageSize: String(pageSize), filter, ...(pageToken ? { pageToken } : {}) })
-    const r = await fetch(`${API}/users/me/dataTypes/${dt}/dataPoints?${q}`, { headers: bearer(tokens) })
+    const r = await vendorFetch(`${API}/users/me/dataTypes/${dt}/dataPoints?${q}`, { headers: bearer(tokens) })
     if (r.status === 401) throw new UnauthorizedError("google 401")
     if (r.status === 403 || r.status === 404) return out          // scope not granted / type unavailable (corpus §24: not a retry)
     if (r.status === 429) throw new RateLimitedError(r.headers.get("Retry-After"))
@@ -250,7 +251,7 @@ async function gget(tokens: TokenSet, dt: string, filter: string, pageSize = 100
 const ymd = (day: string) => ({ year: +day.slice(0, 4), month: +day.slice(5, 7), day: +day.slice(8, 10) })
 
 async function rollup(tokens: TokenSet, dt: string, day: string): Promise<Record<string, unknown> | null> {
-  const r = await fetch(`${API}/users/me/dataTypes/${dt}/dataPoints:dailyRollUp`, { method: "POST", headers: { ...bearer(tokens), "Content-Type": "application/json" }, body: JSON.stringify({ range: { start: ymd(day), end: ymd(addDays(day, 1)) }, windowSizeDays: 1 }) })
+  const r = await vendorFetch(`${API}/users/me/dataTypes/${dt}/dataPoints:dailyRollUp`, { method: "POST", headers: { ...bearer(tokens), "Content-Type": "application/json" }, body: JSON.stringify({ range: { start: ymd(day), end: ymd(addDays(day, 1)) }, windowSizeDays: 1 }) })
   if (r.status === 401) throw new UnauthorizedError("google 401")
   if (r.status === 429) throw new RateLimitedError(r.headers.get("Retry-After"))
   if (!r.ok) return null
@@ -307,7 +308,7 @@ export const google: VendorAdapter = {
 
   async revoke(tokens) {
     // Corpus §25: Google's OAuth revocation endpoint; revoking the refresh token drops the whole grant.
-    await fetch(REVOKE, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: tokens.refreshToken ?? tokens.accessToken }) })
+    await vendorFetch(REVOKE, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: tokens.refreshToken ?? tokens.accessToken }) })
   },
 
   // `unsubscribe` is deliberately NOT implemented: the Google Health subscriber is PROJECT-level (corpus §10), shared by
@@ -328,7 +329,7 @@ export const google: VendorAdapter = {
       if (existing) {
         meta.subscriber_id = String(existing.name ?? existing.subscriberId ?? existing.id ?? ""); meta.subscriber_status = "existing"
       } else {
-        const r = await fetch(base, { method: "POST", headers: { ...bearer(tokens), "Content-Type": "application/json" }, body: JSON.stringify({ endpointUri: webhookUrl, endpointAuthorization: { secret }, subscriberConfigs: SUBSCRIBER_DATA_TYPES.map((dataType) => ({ dataType })), subscriptionCreatePolicy: "AUTOMATIC" }) })
+        const r = await vendorFetch(base, { method: "POST", headers: { ...bearer(tokens), "Content-Type": "application/json" }, body: JSON.stringify({ endpointUri: webhookUrl, endpointAuthorization: { secret }, subscriberConfigs: SUBSCRIBER_DATA_TYPES.map((dataType) => ({ dataType })), subscriptionCreatePolicy: "AUTOMATIC" }) })
         const text = await r.text()
         if (!r.ok) throw new VendorHttpError(r.status, `subscriber create: ${text.slice(0, 200)}`)
         const s = (text ? JSON.parse(text) : {}) as Record<string, unknown>
@@ -346,6 +347,8 @@ export const google: VendorAdapter = {
     return new Response(null, { status: 204 })
   },
 
+  // A batch of notifications.
+  maxBodyBytes: 1024 * 1024,
   async parseWebhook(req, rawBody): Promise<WebhookEvent[] | "challenge"> {
     // 1. The configured endpoint secret (corpus §11: the unauthenticated verification probe must fail 401/403).
     const expected = `Bearer ${env("GOOGLE_WEBHOOK_SECRET")}`

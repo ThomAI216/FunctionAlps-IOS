@@ -6,6 +6,7 @@ import { LOGS, type Pace } from "./calm.ts"
 import { type Knowledge, knownParts, sentences, shownNotes } from "./contexts.ts"
 import { type Act, type Input, type Raw } from "./input.ts"
 import { noteText } from "./notes.ts"
+import { changesMemory, heardIn, theirWords } from "./own.ts"
 import { line, WORDS } from "./say.ts"
 import { four } from "./tongues.ts"
 
@@ -43,13 +44,15 @@ const ALL = four(/\b(?:tout|everything|all of it)\b/, /\b(?:alles|tutto)\b/)
 export function memoryAct(act: Act, input: Input, known: Knowledge | null): { act: Act | null; say: string | null } {
   if (!known) return { act: null, say: WORDS.noMemory[input.lang] }
   const picked = (act.numbers as number[] ?? []).flatMap((n) => shownNotes(known)[n - 1] ?? [])
+  // Nothing he knows of them goes because a model says so: their own words have to ask for it. A note is put right in their words only.
+  if (act.do === "forget" && !changesMemory(input.text)) return { act: null, say: null }
   switch (act.do) {
     case "forget":
       if (act.all && ALL.test(normalise(input.text))) return { act: { type: "memory", do: "forget", all: true }, say: null }
       return picked.length > 0 ? { act: { type: "memory", do: "forget", items: picked.map(({ id, text }) => ({ id, text })) }, say: null } : { act: null, say: WORDS.notKnown[input.lang] }
     case "correct": {
       const text = noteText(act.text)
-      return picked[0] && text ? { act: { type: "memory", do: "correct", id: picked[0].id, text, was: picked[0].text }, say: null } : { act: null, say: WORDS.notKnown[input.lang] }
+      return picked[0] && text && heardIn(text, `${theirWords(input)}\n${picked[0].text}`) ? { act: { type: "memory", do: "correct", id: picked[0].id, text, was: picked[0].text }, say: null } : { act: null, say: WORDS.notKnown[input.lang] }
     }
     default: {
       const parts = knownParts(known, input.lang, new Map(input.drinks.map((d) => [d.id, d.name])))

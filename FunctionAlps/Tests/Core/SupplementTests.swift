@@ -340,29 +340,29 @@ struct SupplementReminderTests {
     private let iberogast = Supplement(id: "i", name: "Iberogast", doseText: "20 drops before dinner", moments: ["evening"])
     private let magnesium = Supplement(id: "m", name: "Magnesium", doseText: "2 capsules", moments: ["evening", "bedtime"])
 
-    @Test("One grouped reminder per moment, at the member's time: 'Evening: Iberogast, Magnesium'")
+    @Test("One grouped reminder per moment, at the member's time, and never a name on the locked screen")
     func grouped() {
         let today = plan([iberogast, magnesium]).filter { $0.id.contains("2026-11-12") }
         #expect(today.count == 2)
         let evening = today.first { $0.extra["moment"] == "evening" }
-        #expect(evening?.title == "Evening: Iberogast, Magnesium")
-        #expect(evening?.body == "2 supplements to take.")
+        #expect(evening?.title == "Your evening supplements")
+        #expect(evening?.body == "Two to take.")
         #expect(evening?.fireAt == date("2026-11-12 19:00"))
         #expect(evening?.kind == .supplements)
-        #expect(evening?.route == "functionalps://supplements")
+        #expect(evening?.route == "functionalps://orbi/supplements/evening")
         #expect(evening?.extra["ids"] == "i,m")
         #expect(evening?.extra["day"] == "2026-11-12")
         let night = today.first { $0.extra["moment"] == "bedtime" }
-        #expect(night?.title == "Night: Magnesium")
-        #expect(night?.body == "2 capsules")
+        #expect(night?.title == "Your bedtime supplements")
+        #expect(night?.body == "One to take.")
         #expect(night?.fireAt == date("2026-11-12 21:45"))     // 22:00 sits at the quiet window's edge: 15 minutes before
     }
 
-    @Test("A single supplement's body is its dose")
+    @Test("A single supplement: neither its name nor its dose")
     func singleBody() {
         let p = plan([iberogast]).first
-        #expect(p?.title == "Evening: Iberogast")
-        #expect(p?.body == "20 drops before dinner")
+        #expect(p?.title == "Your evening supplements")
+        #expect(p?.body == "One to take.")
     }
 
     @Test("Only on days something is due, and never for a moment already ticked")

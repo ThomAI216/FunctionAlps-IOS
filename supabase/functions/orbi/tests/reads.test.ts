@@ -156,7 +156,7 @@ Deno.test("an answer is held to what was read: no illness, dose, weight loss, li
 Deno.test("a medical question: nothing is read for it, one call, no answer and no list of dishes under the referral", async () => {
   for (const text of ["What can I eat with diabetes, from my fridge?", "Ma ferritine est basse, que manger ce soir ?", "Quelle dose de magnésium prendre ?"]) {
     const { body, sent, log } = await run({ text }, [{ say: "Eat this.", needs: ["pantry"], acts: [{ type: "answer", words: "Eat lentils." }, { type: "kitchen" }, { type: "recipes", query: "lentils" }, { type: "message", words: "I have a question." }] }], { kitchen: true })
-    assert.deepEqual([body.referral, sent.length, body.acts], [true, 1, [{ type: "message", words: "I have a question." }]], text)
+    assert.deepEqual([body.referral, sent.length, body.acts], [true, 1, [{ type: "message", words: text }]], text)
     assert.ok(!log.some((l) => l === "member_pantry" || l === "member_recipes"), text)
   }
 })
