@@ -50,6 +50,7 @@ jobs:
             -only-testing:FunctionAlpsWidgetShots/WidgetShots/testABanner \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual -skipMacroValidation > build/banner.log 2>&1 || true
           grep -E "error:|Test Case|TEST" build/banner.log | tail -20
+          xcrun simctl spawn "$UDID" log show --last 15m --predicate 'process == "FunctionAlpsNoteCard" OR eventMessage CONTAINS "notecard"' > build/notecard.log 2>/dev/null || true
           ls -la shots
       - uses: actions/upload-artifact@v4
         if: always()
@@ -58,4 +59,5 @@ jobs:
           path: |
             FunctionAlps/shots
             FunctionAlps/build/banner.log
+            FunctionAlps/build/notecard.log
           retention-days: 14
