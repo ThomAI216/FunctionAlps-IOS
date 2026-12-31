@@ -6,7 +6,7 @@ import UserNotificationsUI
 /// The card the phone opens when a notification is held. It talks to nobody: the words come with the notification, the supplements from the shelf
 /// the widgets read, and a tick goes back there. The app writes it the next time it is opened.
 @objc(NoteCardController)
-final class NoteCardController: UIViewController, @preconcurrency UNNotificationContentExtension {
+final class NoteCardController: UIViewController, UNNotificationContentExtension {
     private var host: UIHostingController<NoteCardView>?
     private var card: NoteCard?
     private var moment: OrbiWidgetState.PillMoment?

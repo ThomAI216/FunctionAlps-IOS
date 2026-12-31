@@ -111,6 +111,10 @@ struct NotificationRhythmTests {
     func card() throws {
         let plugIns = try #require(Bundle.main.builtInPlugInsURL)
         let info = try #require(NSDictionary(contentsOf: plugIns.appending(path: "FunctionAlpsNoteCard.appex/Info.plist")))
+        // Without Apple's framework in it the phone cannot talk to the card (build 123: white and empty).
+        let card = plugIns.appending(path: "FunctionAlpsNoteCard.appex"), framework = Data("UserNotificationsUI.framework/UserNotificationsUI".utf8)
+        let binaries = try FileManager.default.contentsOfDirectory(at: card, includingPropertiesForKeys: nil).filter { $0.lastPathComponent.hasPrefix("FunctionAlpsNoteCard") }
+        #expect(binaries.contains { (try? Data(contentsOf: $0))?.range(of: framework) != nil })
         let attributes = (info["NSExtension"] as? [String: Any])?["NSExtensionAttributes"] as? [String: Any]
         #expect(Set(attributes?["UNNotificationExtensionCategory"] as? [String] ?? []) == Set(NoteFamily.allCases.map(\.rawValue)))
     }

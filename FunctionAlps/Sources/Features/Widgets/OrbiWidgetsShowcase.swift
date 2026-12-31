@@ -94,6 +94,20 @@ struct OrbiWidgetsShowcase: View {
             let waiting = await UNUserNotificationCenter.current().deliveredNotifications().map { "\($0.request.identifier) \($0.request.content.attachments.map(\.url.lastPathComponent))" }
             Log.data.notice("rehearsal \(waiting.joined(separator: ", "), privacy: .public)")
             try? await Task.sleep(for: .seconds(14))
+            // The witness: an ordinary, filled picture. When the phone shows neither, it is the simulator that cannot.
+            if turn == 3, let data = NotificationPicture.picture(), let orb = UIImage(data: data) {
+                let filled = UIGraphicsImageRenderer(size: orb.size).jpegData(withCompressionQuality: 0.9) { ctx in
+                    UIColor.white.setFill()
+                    ctx.fill(CGRect(origin: .zero, size: orb.size))
+                    orb.draw(at: .zero)
+                }
+                let url = FileManager.default.temporaryDirectory.appending(path: "witness.jpg"), content = UNMutableNotificationContent()
+                try? filled.write(to: url)
+                content.title = "Témoin"
+                content.attachments = [try? UNNotificationAttachment(identifier: "witness", url: url)].compactMap { $0 }
+                try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "witness", content: content, trigger: nil))
+                try? await Task.sleep(for: .seconds(14))
+            }
         }
     }
 
