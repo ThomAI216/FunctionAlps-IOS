@@ -16,6 +16,7 @@ enum NotificationPicture {
             try data.write(to: url)
             return try UNNotificationAttachment(identifier: "orbi", url: url)
         } catch {
+            Log.data.error("notification picture: \(String(describing: error), privacy: .public)")
             try? FileManager.default.removeItem(at: url)
             return nil
         }

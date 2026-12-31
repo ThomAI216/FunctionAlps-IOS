@@ -119,6 +119,7 @@ struct NotificationRhythmTests {
     @Test("The small picture is Orbi alone: nothing behind him")
     func picture() throws {
         let image = try #require(NotificationPicture.picture().flatMap(UIImage.init(data:))?.cgImage)
+        #expect(NotificationPicture.attachment() != nil)
         #expect(![.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo))
         var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let context = try #require(CGContext(data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,

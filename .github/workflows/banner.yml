@@ -46,11 +46,13 @@ jobs:
         run: |
           mkdir -p shots build
           UDID=$(xcrun simctl list devices available | grep -E "iPhone 16 Pro \(|iPhone 17 Pro \(|iPhone 15 Pro \(" | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcodebuild test -project FunctionAlps.xcodeproj -scheme WidgetShots -destination "id=$UDID" -derivedDataPath build/DerivedData \
             -only-testing:FunctionAlpsWidgetShots/WidgetShots/testABanner \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual -skipMacroValidation > build/banner.log 2>&1 || true
           grep -E "error:|Test Case|TEST" build/banner.log | tail -20
-          xcrun simctl spawn "$UDID" log show --last 15m --predicate 'process == "FunctionAlpsNoteCard" OR eventMessage CONTAINS "notecard"' > build/notecard.log 2>/dev/null || true
+          xcrun simctl spawn "$UDID" log show --last 15m --predicate 'process == "FunctionAlpsNoteCard" OR eventMessage CONTAINS "notecard" OR eventMessage CONTAINS "rehearsal" OR eventMessage CONTAINS "notification picture" OR eventMessage CONTAINS[c] "attachment"' > build/notecard.log 2>/dev/null || true
           ls -la shots
       - uses: actions/upload-artifact@v4
         if: always()

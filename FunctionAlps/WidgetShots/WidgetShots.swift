@@ -38,15 +38,18 @@ final class WidgetShots: XCTestCase {
             // The question comes once, and the banner stays five seconds: both are looked for at the same time.
             let allow = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Autoriser'}")).firstMatch
             let banner = board.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
-            let end = Date().addingTimeInterval(90)
+            let end = Date().addingTimeInterval(110)
             while !banner.exists, Date() < end {
                 if allow.exists { allow.tap() }
                 usleep(300_000)
             }
             guard banner.exists else { save("note-problem-\(name)"); note("note-problem-\(name)"); continue }
             save("note-\(name)-0")
-            sleep(1)
+            usleep(900_000)
             save("note-\(name)-1")
+            // The next one is held as soon as it stands.
+            while banner.exists, Date() < end { usleep(300_000) }
+            guard banner.waitForExistence(timeout: 40) else { note("note-problem-\(name)-held"); continue }
             banner.press(forDuration: 1.6)
             sleep(4)
             save("note-\(name)-2-tenue")
