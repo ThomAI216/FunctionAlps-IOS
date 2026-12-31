@@ -1,0 +1,61 @@
+# A real notification on a simulator: Apple's own drawing of the banner, by day and by night, and the card when it is held.
+# Asked for with "[banner-screens]" in the commit message. Apart from screenshots.yml, whose 45 minutes are full.
+name: Banner
+
+on:
+  push:
+    branches: ["claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: banner-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: FunctionAlps
+
+jobs:
+  banner:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[banner-screens]')
+    # Whichever machine is free first gives the pictures.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Generate project
+        run: |
+          . Scripts/install_xcodegen.sh
+          printf 'DEVELOPMENT_TEAM = \n' > Config/Local.xcconfig
+          xcodegen generate
+      - name: Banner
+        env:
+          TEST_RUNNER_SHOTS_DIR: ${{ github.workspace }}/FunctionAlps/shots
+        run: |
+          mkdir -p shots build
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 16 Pro \(|iPhone 17 Pro \(|iPhone 15 Pro \(" | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project FunctionAlps.xcodeproj -scheme WidgetShots -destination "id=$UDID" -derivedDataPath build/DerivedData \
+            -only-testing:FunctionAlpsWidgetShots/WidgetShots/testABanner \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual -skipMacroValidation > build/banner.log 2>&1 || true
+          grep -E "error:|Test Case|TEST" build/banner.log | tail -20
+          ls -la shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banner-${{ matrix.os }}
+          path: |
+            FunctionAlps/shots
+            FunctionAlps/build/banner.log
+          retention-days: 14
