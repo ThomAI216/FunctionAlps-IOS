@@ -143,6 +143,8 @@ targets:
         excludes: [OrbiSupplementsView.swift, OrbiWidgetsShowcase.swift]
       - path: Sources/Core/Security/Keychain.swift
       - path: Sources/DesignSystem/Components/FAOrbMark.swift
+      - path: Sources/DesignSystem/Globe/TaskOrbMath.swift
+      - path: Sources/DesignSystem/Globe/TaskTones.swift
       - path: Sources/DesignSystem/Tokens/FAColor.swift
       - path: Sources/DesignSystem/Tokens/FATypography.swift
       - path: Sources/Resources/Localizable.xcstrings

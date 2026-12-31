@@ -15,13 +15,13 @@ struct OrbiSmallView: View {
         GeometryReader { g in
             let k: CGFloat = min(g.size.width, g.size.height) / 158
             VStack(alignment: .leading, spacing: 0) {
-                OrbiStill(size: 88 * k, color: face.ground.orbColor).padding(.leading, -3 * k)
+                OrbiStill(size: 88 * k, color: face.look.orbColor).padding(.leading, -3 * k)
                 Spacer(minLength: 0)
-                OrbiWidgetWords(text: tellWords, width: 132 * k, height: 28 * k, size: 22 * k, lines: 1, color: face.ground.ink)
+                OrbiWidgetWords(text: tellWords, width: 132 * k, height: 28 * k, size: 22 * k, lines: 1, color: face.look.ink)
             }
             .padding(.top, 10 * k).padding(.leading, 14 * k).padding(.bottom, 13 * k)
             .frame(width: g.size.width, height: g.size.height, alignment: .leading)
-            .background { OrbiGroundView(ground: face.ground) }
+            .background { OrbiGroundView(ground: face.look) }
         }
         .tells(face)
     }
@@ -34,16 +34,16 @@ struct OrbiMediumView: View {
         GeometryReader { g in
             let k: CGFloat = min(g.size.width / 338, g.size.height / 158)
             HStack(spacing: 18 * k) {
-                OrbiStill(size: 126 * k, color: face.ground.orbColor)
+                OrbiStill(size: 126 * k, color: face.look.orbColor)
                 VStack(alignment: .leading, spacing: 14 * k) {
-                    OrbiWidgetWords(text: tellWords, width: 166 * k, height: 34 * k, size: 27 * k, lines: 1, color: face.ground.ink)
-                    OrbiTalkLabel(ground: face.ground, k: k)
+                    OrbiWidgetWords(text: tellWords, width: 166 * k, height: 34 * k, size: 27 * k, lines: 1, color: face.look.ink)
+                    OrbiTalkLabel(ground: face.look, k: k)
                 }
                 Spacer(minLength: 0)
             }
             .padding(.leading, 14 * k)
             .frame(width: g.size.width, height: g.size.height)
-            .background { OrbiGroundView(ground: face.ground) }
+            .background { OrbiGroundView(ground: face.look) }
         }
         .tells(face)
     }
@@ -57,17 +57,17 @@ struct OrbiLargeView: View {
             let k: CGFloat = min(g.size.width / 338, g.size.height / 354)
             VStack(spacing: 0) {
                 HStack(spacing: 14 * k) {
-                    OrbiStill(size: (face.rows.isEmpty ? 150 : 118) * k, color: face.ground.orbColor)
-                    OrbiWidgetWords(text: tellWords, width: 164 * k, height: 72 * k, size: 31 * k, lines: 2, color: face.ground.ink)
+                    OrbiStill(size: (face.rows.isEmpty ? 150 : 118) * k, color: face.look.orbColor)
+                    OrbiWidgetWords(text: tellWords, width: 164 * k, height: 72 * k, size: 31 * k, lines: 2, color: face.look.ink)
                     Spacer(minLength: 0)
                 }
                 .frame(maxHeight: face.rows.isEmpty ? .infinity : nil)
                 if !face.rows.isEmpty { OrbiRows(face: face, k: k, width: g.size.width - 40 * k).padding(.leading, 6 * k).frame(maxHeight: .infinity) }
-                Link(destination: face.talk) { OrbiTalkLabel(ground: face.ground, k: k, width: g.size.width - 28 * k) }
+                Link(destination: face.talk) { OrbiTalkLabel(ground: face.look, k: k, width: g.size.width - 28 * k) }
             }
             .padding(.top, 10 * k).padding(.horizontal, 14 * k).padding(.bottom, 14 * k)
             .frame(width: g.size.width, height: g.size.height)
-            .background { OrbiGroundView(ground: face.ground) }
+            .background { OrbiGroundView(ground: face.look) }
         }
         .widgetURL(face.talk)
     }
@@ -95,7 +95,7 @@ private struct OrbiWidgetWords: View {
 
 /// "Talk", on glass, with Orbi listening in the place of a microphone.
 private struct OrbiTalkLabel: View {
-    let ground: OrbiGround
+    let ground: OrbiBackdrop
     let k: CGFloat
     /// Nil: as wide as its words need.
     var width: CGFloat?
@@ -126,10 +126,10 @@ private struct OrbiRows: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(face.rows) { row in
                 if let link = row.link {
-                    Link(destination: link) { OrbiRowView(row: row, done: row.done, symbol: "arrow.right", ground: face.ground, k: k, width: width) }
+                    Link(destination: link) { OrbiRowView(row: row, done: row.done, symbol: "arrow.right", ground: face.look, k: k, width: width) }
                 } else {
                     Toggle(isOn: row.done, intent: OrbiTickIntent(row: row.id, done: !row.done, day: face.day)) { Text(verbatim: row.text) }
-                        .toggleStyle(OrbiCheckStyle(row: row, ground: face.ground, k: k, width: width))
+                        .toggleStyle(OrbiCheckStyle(row: row, ground: face.look, k: k, width: width))
                 }
             }
         }
@@ -139,7 +139,7 @@ private struct OrbiRows: View {
 
 private struct OrbiCheckStyle: ToggleStyle {
     let row: OrbiRow
-    let ground: OrbiGround
+    let ground: OrbiBackdrop
     let k: CGFloat
     let width: CGFloat
 
@@ -153,7 +153,7 @@ private struct OrbiRowView: View {
     let row: OrbiRow
     let done: Bool
     let symbol: String?
-    let ground: OrbiGround
+    let ground: OrbiBackdrop
     let k: CGFloat
     let width: CGFloat
 
@@ -174,15 +174,16 @@ private struct OrbiRowView: View {
         .accessibilityLabel(row.text)
     }
 
+    @ViewBuilder
     private var check: some View {
-        ZStack {
-            if done { Circle().fill(ground.ink) }
-            Circle().strokeBorder(ground.ink.opacity(done ? 1 : 0.75), lineWidth: 2 * k)
-            if let name = done ? "checkmark" : symbol {
-                Image(systemName: name).font(.system(size: (done ? 13 : 11) * k, weight: .bold)).foregroundStyle(done ? (ground.dark ? Color(hex: 0x14231F) : Color.white) : ground.ink)
-            }
+        if let symbol, !done {
+            // It opens a page.
+            Circle().strokeBorder(ground.ink.opacity(0.75), lineWidth: 2 * k)
+                .overlay { Image(systemName: symbol).font(.system(size: 11 * k, weight: .bold)).foregroundStyle(ground.ink) }
+                .frame(width: 26 * k, height: 26 * k)
+        } else {
+            WidgetTaskMark(done: done, rush: 0.4, tones: ground.tones, size: 30 * k, seed: Double(row.text.count % 7)).frame(width: 30 * k, height: 26 * k)
         }
-        .frame(width: 26 * k, height: 26 * k)
     }
 }
 

@@ -11,10 +11,13 @@ enum SharedSound {
     /// Said by the player: from its first sound until it is closed.
     static func share(_ on: Bool) { playing.withLock { $0 = on } }
 
-    static func openMicrophone() throws {
+    /// `cleaned`: through the phone's voice processing (`VoiceUnit`), which works on a session that records and plays, though nothing plays.
+    static func openMicrophone(cleaned: Bool = false) throws {
         let session = AVAudioSession.sharedInstance()
         if isShared {
             try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
+        } else if cleaned {
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
         } else {
             try session.setCategory(.record, mode: .default)
         }

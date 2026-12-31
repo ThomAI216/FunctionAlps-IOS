@@ -1,114 +1,125 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Mirrors the Expo app's `(auth)/login` look: cream page, the mitochondria texture under a cream veil,
-/// the FA logo, an italic serif headline and a frosted card that walks the email-first flow.
+/// Signing in where the day will begin (owner, 2026-12-28, approved moving mockup "At the mountain"): Home's own picture and ground of the
+/// hour, the orb that gathers over it, and the email-first steps under it. Signed in, the same orb goes over to Home (`OpeningStage.cross`).
+/// Once a step asks for typing the orb steps up and the picture pales, so that every word stands on one quiet colour.
 struct LoginView: View {
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(OpeningStage.self) private var opening: OpeningStage?
     @State private var model: LoginViewModel?
     @State private var showPassword = false
     @State private var showDetails = false
     @State private var legalKey: LegalKey?
+    /// The email field is open: Apple and Google are one tap back.
+    @State private var asksEmail = false
+    /// The hour the page opened in; it does not change under the finger.
+    @State private var look = SignInLook(page: HomeClock.page())
+    /// The orb's place, in the window.
+    @State private var orb: CGRect?
     @FocusState private var focus: Field?
 
     private enum Field { case email, password, confirm, firstName, lastName, phone }
     private struct LegalKey: Identifiable { let id: String }
 
-    // Login-screen palette (from the Expo screen's local constants)
-    private let dark = Color(hex: 0x1A1A16)
-    private let stone = Color(hex: 0x6B6859)
-    private let stoneLight = Color(hex: 0xA8A79E)
-    private let forestS = Color(hex: 0x4A8A5C)
-    private let errorRed = Color(hex: 0xC0453A)
-    private let fieldBorder = Color(hex: 0x1A1A16, opacity: 0.10)
+    /// Something is being typed or read: the words need the room.
+    private var works: Bool { asksEmail || focus != nil || (model.map { $0.flow != .email } ?? false) }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                FAColor.cream.ignoresSafeArea()
-                background(geo.size)
-                ScrollView {
-                    VStack(spacing: 0) {
-                        FALogo(height: 96)
-                            .padding(.top, 18)
-                        headline
-                            .padding(.top, 14)
-                            .padding(.bottom, 22)
-                        if let model { card(model) }
-                        footer
-                            .padding(.top, 16)
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 36)
-                    .frame(maxWidth: 460)
-                    .frame(maxWidth: .infinity)
+        ZStack {
+            SignInGround(look: look, pale: works)
+            SignInOrb(orb: orb.map(OpeningOrb.init))
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    if let model { step(model).modifier(SignInArrival(order: 2)) }
                 }
-                .scrollDismissesKeyboard(.interactively)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 460)
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
+        .animation(.easeInOut(duration: 0.45), value: works)
+        .environment(\.colorScheme, look.dark ? .dark : .light)
+        // The clock stands on the picture, or on the pale ground.
+        .preferredColorScheme(look.dark || !works ? .dark : .light)
         .onAppear {
             if model == nil { model = LoginViewModel(auth: dependencies.auth) }
+            #if DEBUG
+            if Showcase.screen == .signIn, let page = Showcase.nutritionPage {
+                asksEmail = page == "email"
+                if page == "signup" { model?.email = "marie@email.com"; model?.continueWithEmail(); model?.show(.signup) }
+                if page == "login" { model?.email = "marie@email.com"; model?.continueWithEmail() }
+            }
+            #endif
         }
         .sheet(item: $legalKey) { key in
             NavigationStack { LegalDocumentView(key: key.id) }
+                .environment(\.colorScheme, .light).preferredColorScheme(.light)
         }
     }
 
-    // Square texture at 135% of the width, centred at 50% / 55%, under a cream veil
-    // that is solid at the top and bottom so the texture's edges dissolve.
-    private func background(_ size: CGSize) -> some View {
-        let side = size.width * 1.35
-        return ZStack {
-            FABundledImage(name: "mito-mobile", contentMode: .fit)
-                .frame(width: side, height: side)
-                .position(x: size.width / 2, y: size.height * 0.55)
-            LinearGradient(
-                stops: [
-                    .init(color: FAColor.cream, location: 0),
-                    .init(color: FAColor.cream.opacity(0.32), location: 0.32),
-                    .init(color: FAColor.cream.opacity(0.32), location: 0.74),
-                    .init(color: FAColor.cream, location: 1),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-    }
-
-    private var headline: some View {
-        VStack(spacing: 6) {
-            Text(String(localized: "login.welcomeTo", defaultValue: "Welcome to").uppercased())
-                .font(FATypography.callout)
-                .tracking(1)
-                .foregroundStyle(stone)
-            Text(String(localized: "login.headline", defaultValue: "Your Functional Health Space"))
-                .font(.system(size: 27, design: .serif).italic())
-                .foregroundStyle(forestS)
+    private var header: some View {
+        VStack(spacing: 0) {
+            Text(verbatim: "FunctionAlps")
+                .font(FATypography.display(22, relativeTo: .title2))
+                .foregroundStyle(works ? look.ink : Color.white)
+                .shadow(color: Color(hex: 0x0E2018, opacity: works ? 0 : 0.45), radius: 8)
+                .padding(.top, 10)
+                .modifier(SignInArrival(order: 0))
+            Color.clear
+                .frame(width: works ? 84 : 226, height: works ? 84 : 226)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    // It glides when the page rearranges itself, and simply follows the finger that scrolls.
+                    let far: Bool = orb.map { abs($0.width - frame.width) > 8 || abs($0.midY - frame.midY) > 60 } ?? false
+                    withAnimation(far ? .easeInOut(duration: 0.45) : nil) { orb = frame }
+                    opening?.signInOrb = frame
+                }
+                .padding(.top, works ? 6 : 24)
+                .accessibilityHidden(true)
+            if !works {
+                VStack(spacing: 10) {
+                    Text(String(localized: "login.headline", defaultValue: "Your Functional Health Space"))
+                        .font(FATypography.display(36, relativeTo: .largeTitle))
+                        .foregroundStyle(look.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(String(localized: "login.emailLead", defaultValue: "Sign in or create your account."))
+                        .font(FATypography.sans(16, relativeTo: .body))
+                        .foregroundStyle(look.muted)
+                }
                 .multilineTextAlignment(.center)
-                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                // The words begin where the picture has melted into the ground.
+                .padding(.top, 72)
+                .modifier(SignInArrival(order: 1))
+                .transition(.opacity)
+            }
         }
+        .frame(maxWidth: .infinity)
     }
 
-    // MARK: The card, one step at a time
+    // MARK: One step at a time
 
     @ViewBuilder
-    private func card(_ model: LoginViewModel) -> some View {
+    private func step(_ model: LoginViewModel) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             switch model.flow {
             case .email: emailStep(model)
             case .login: loginStep(model)
             case .signup: signupStep(model)
-            case .signupDone: inboxStep(
-                title: String(localized: "signup.done.title", defaultValue: "Check your inbox"),
+            case .signupDone: SignInInbox(
+                look: look, title: String(localized: "signup.done.title", defaultValue: "Check your inbox"),
                 lead: String(localized: "signup.done.lead", defaultValue: "A confirmation email has just been sent to"),
                 email: model.capturedEmail,
                 trail: String(localized: "signup.done.trail", defaultValue: "Click the link to activate your account."),
                 link: nil, onLink: {}
             )
             case .forgot: forgotStep(model)
-            case .forgotSent: inboxStep(
-                title: String(localized: "forgot.sent.title", defaultValue: "Email sent"),
+            case .forgotSent: SignInInbox(
+                look: look, title: String(localized: "forgot.sent.title", defaultValue: "Email sent"),
                 lead: String(localized: "forgot.sent.lead", defaultValue: "If an account exists for"),
                 email: model.capturedEmail,
                 trail: String(localized: "forgot.sent.trail", defaultValue: "a password reset email has been sent."),
@@ -116,34 +127,22 @@ struct LoginView: View {
             )
             }
         }
-        .padding(28)
+        .padding(.top, 22)
         .frame(maxWidth: .infinity)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5))
-        .shadow(color: FAColor.forest.opacity(0.18), radius: 24, y: 12)
         .animation(.easeInOut(duration: 0.2), value: model.flow)
     }
 
-    /// Google · Apple · or the email address.
+    /// Apple · Google · or the email address.
     @ViewBuilder
     private func emailStep(_ model: LoginViewModel) -> some View {
         @Bindable var model = model
-        Text(String(localized: "login.title", defaultValue: "Sign in"))
-            .font(.system(size: 22, design: .serif))
-            .foregroundStyle(dark)
-        Text(String(localized: "login.emailLead", defaultValue: "Sign in or create your account."))
-            .font(.system(size: 13))
-            .foregroundStyle(stoneLight)
-            .padding(.top, 4)
-
-        socialButtons(model)
-            .padding(.top, 18)
-        orDivider
-            .padding(.vertical, 14)
-
-        fieldLabel(String(localized: "login.email", defaultValue: "Email"))
-        field {
-            TextField(String(localized: "login.emailPlaceholder", defaultValue: "marie@email.com"), text: $model.email)
+        if asksEmail {
+            stepTitle(String(localized: "login.title", defaultValue: "Sign in"), String(localized: "login.emailLead", defaultValue: "Sign in or create your account."))
+            fieldLabel(String(localized: "login.email", defaultValue: "Email")).padding(.top, 20)
+            field {
+                TextField(text: $model.email, prompt: prompt(String(localized: "login.emailPlaceholder", defaultValue: "marie@email.com"))) {
+                    Text(String(localized: "login.email", defaultValue: "Email"))
+                }
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
@@ -151,36 +150,55 @@ struct LoginView: View {
                 .submitLabel(.continue)
                 .focused($focus, equals: .email)
                 .onSubmit { model.continueWithEmail() }
-        }
-        errorLine(model)
-        gradientButton(String(localized: "action.continue", defaultValue: "Continue"), busy: model.isSubmitting, enabled: model.canContinue) {
-            model.continueWithEmail()
-        }
-        .padding(.top, 18)
-        Text(String(localized: "login.swiss2", defaultValue: "A Swiss company · your data stays private."))
-            .font(.system(size: 11))
-            .foregroundStyle(stoneLight)
+                // The field exists only now: asked for in the tap, the keyboard would not come.
+                .task { focus = .email }
+            }
+            errorLine(model)
+            mainButton(String(localized: "action.continue", defaultValue: "Continue"), busy: model.isSubmitting, enabled: model.canContinue) {
+                model.continueWithEmail()
+            }
+            .padding(.top, 18)
+            linkButton(String(localized: "login.otherWays", defaultValue: "Other ways to sign in")) {
+                focus = nil
+                asksEmail = false
+            }
+            .padding(.top, 8)
+        } else {
+            socialButtons(model)
+            errorLine(model)
+            Button {
+                asksEmail = true
+            } label: {
+                Text(String(localized: "login.withEmail", defaultValue: "Continue with email"))
+                    .font(FATypography.sans(17, .medium, relativeTo: .body)).foregroundStyle(look.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 6)
+            VStack(spacing: 6) {
+                Text(String(localized: "login.swiss2", defaultValue: "A Swiss company · your data stays private."))
+                Text(String(localized: "login.help", defaultValue: "Use the same account as the FunctionAlps app and members site."))
+            }
+            .font(FATypography.sans(13, relativeTo: .footnote))
+            .foregroundStyle(look.muted)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
-            .padding(.top, 16)
+            .padding(.top, 14)
+        }
     }
 
     @ViewBuilder
     private func loginStep(_ model: LoginViewModel) -> some View {
         @Bindable var model = model
-        Text(String(localized: "login.title", defaultValue: "Sign in"))
-            .font(.system(size: 22, design: .serif))
-            .foregroundStyle(dark)
-        Text(String(localized: "login.welcomeBack", defaultValue: "Welcome back."))
-            .font(.system(size: 13))
-            .foregroundStyle(stoneLight)
-            .padding(.top, 4)
+        stepTitle(String(localized: "login.title", defaultValue: "Sign in"), String(localized: "login.welcomeBack", defaultValue: "Welcome back."))
 
         fieldLabel(String(localized: "login.email", defaultValue: "Email")).padding(.top, 20)
         emailReadOnly(model)
         fieldLabel(String(localized: "login.password", defaultValue: "Password")).padding(.top, 14)
         passwordField($model.password, placeholder: "••••••••", contentType: .password, focusKey: .password, submit: .go) { Task { await model.submit() } }
         errorLine(model)
-        gradientButton(String(localized: "login.submit", defaultValue: "Sign in"), busy: model.isSubmitting, enabled: model.canSubmit) {
+        mainButton(String(localized: "login.submit", defaultValue: "Sign in"), busy: model.isSubmitting, enabled: model.canSubmit) {
             Task { await model.submit() }
         }
         .padding(.top, 18)
@@ -194,14 +212,15 @@ struct LoginView: View {
     private func signupStep(_ model: LoginViewModel) -> some View {
         @Bindable var model = model
         Text(String(localized: "signup.lead", defaultValue: "Not yet a member? Join the FunctionAlps ecosystem."))
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(dark)
+            .font(FATypography.display(24, relativeTo: .title2))
+            .foregroundStyle(look.ink)
+            .fixedSize(horizontal: false, vertical: true)
 
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 fieldLabel(String(localized: "signup.firstName", defaultValue: "First name"))
                 field {
-                    TextField(String(localized: "signup.firstNamePlaceholder", defaultValue: "Marie"), text: $model.firstName)
+                    TextField(text: $model.firstName, prompt: prompt(String(localized: "signup.firstNamePlaceholder", defaultValue: "Marie"))) { Text(String(localized: "signup.firstName", defaultValue: "First name")) }
                         .textContentType(.givenName).textInputAutocapitalization(.words).submitLabel(.next)
                         .focused($focus, equals: .firstName).onSubmit { focus = .lastName }
                 }
@@ -209,7 +228,7 @@ struct LoginView: View {
             VStack(alignment: .leading, spacing: 0) {
                 fieldLabel(String(localized: "signup.lastName", defaultValue: "Last name"))
                 field {
-                    TextField(String(localized: "signup.lastNamePlaceholder", defaultValue: "Dupont"), text: $model.lastName)
+                    TextField(text: $model.lastName, prompt: prompt(String(localized: "signup.lastNamePlaceholder", defaultValue: "Dupont"))) { Text(String(localized: "signup.lastName", defaultValue: "Last name")) }
                         .textContentType(.familyName).textInputAutocapitalization(.words).submitLabel(.next)
                         .focused($focus, equals: .lastName).onSubmit { focus = .phone }
                 }
@@ -219,7 +238,7 @@ struct LoginView: View {
 
         fieldLabel(String(localized: "signup.phone", defaultValue: "Phone")).padding(.top, 14)
         field {
-            TextField("+41 79 123 45 67", text: $model.phone)
+            TextField(text: $model.phone, prompt: prompt("+41 79 123 45 67")) { Text(String(localized: "signup.phone", defaultValue: "Phone")) }
                 .textContentType(.telephoneNumber).keyboardType(.phonePad)
                 .focused($focus, equals: .phone)
         }
@@ -229,19 +248,19 @@ struct LoginView: View {
 
         fieldLabel(String(localized: "login.password", defaultValue: "Password")).padding(.top, 14)
         passwordField($model.password, placeholder: String(localized: "signup.passwordHint", defaultValue: "Min. 8 chars, 1 uppercase, 1 special"), contentType: .newPassword, focusKey: .password, submit: .next) { focus = .confirm }
-        passwordChecklist(model.passwordCheck)
+        SignInPasswordChecklist(look: look, check: model.passwordCheck)
 
         fieldLabel(String(localized: "signup.confirmPassword", defaultValue: "Confirm password")).padding(.top, 14)
         passwordField($model.confirmPassword, placeholder: String(localized: "signup.confirmPlaceholder", defaultValue: "Repeat your password"), contentType: .newPassword, focusKey: .confirm, submit: .done) { focus = nil }
         if !model.confirmPassword.isEmpty, !model.passwordsMatch {
             Text(String(localized: "signup.mismatch", defaultValue: "Passwords do not match."))
-                .font(.system(size: 11.5)).foregroundStyle(errorRed).padding(.top, 4)
+                .font(FATypography.sans(14, relativeTo: .footnote)).foregroundStyle(look.error).padding(.top, 4)
         }
 
         consentRow(model).padding(.top, 16)
 
         errorLine(model)
-        gradientButton(String(localized: "signup.cta", defaultValue: "Create my account"), busy: model.isSubmitting, enabled: model.canSignUp) {
+        mainButton(String(localized: "signup.cta", defaultValue: "Create my account"), busy: model.isSubmitting, enabled: model.canSignUp) {
             Task { await model.signUp() }
         }
         .padding(.top, 18)
@@ -251,16 +270,11 @@ struct LoginView: View {
 
     @ViewBuilder
     private func forgotStep(_ model: LoginViewModel) -> some View {
-        Text(String(localized: "forgot.title", defaultValue: "Reset your password"))
-            .font(.system(size: 22, design: .serif))
-            .foregroundStyle(dark)
-        Text(String(localized: "forgot.lead", defaultValue: "A reset link will be sent to your email address."))
-            .font(.system(size: 13))
-            .foregroundStyle(stoneLight)
-            .padding(.top, 4)
+        stepTitle(String(localized: "forgot.title", defaultValue: "Reset your password"),
+                  String(localized: "forgot.lead", defaultValue: "A reset link will be sent to your email address."))
         fieldLabel(String(localized: "login.email", defaultValue: "Email")).padding(.top, 20)
         emailReadOnly(model)
-        gradientButton(String(localized: "forgot.cta", defaultValue: "Send reset link"), busy: model.isSubmitting, enabled: !model.isSubmitting) {
+        mainButton(String(localized: "forgot.cta", defaultValue: "Send reset link"), busy: model.isSubmitting, enabled: !model.isSubmitting) {
             Task { await model.requestReset() }
         }
         .padding(.top, 18)
@@ -268,107 +282,81 @@ struct LoginView: View {
             .padding(.top, 12)
     }
 
-    /// The two envelope states: sign-up confirmation and the reset link.
-    private func inboxStep(title: String, lead: String, email: String, trail: String, link: String?, onLink: @escaping () -> Void) -> some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Circle().fill(Color(hex: 0x4A8A5C, opacity: 0.16))
-                Image(systemName: "envelope").font(.system(size: 20, weight: .medium)).foregroundStyle(forestS)
-            }
-            .frame(width: 48, height: 48)
-            .padding(.bottom, 14)
-            Text(title).font(.system(size: 22, design: .serif)).foregroundStyle(dark)
-            (Text(lead + " ").foregroundColor(stone) + Text(email).font(.system(size: 13.5, weight: .bold)).foregroundColor(dark) + Text(". " + trail).foregroundColor(stone))
-                .font(.system(size: 13.5))
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .padding(.top, 10)
-            if let link {
-                Button(action: onLink) {
-                    Text(link).font(.system(size: 12)).foregroundStyle(forestS).underline()
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 16)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
     // MARK: Pieces
 
     private func socialButtons(_ model: LoginViewModel) -> some View {
-        VStack(spacing: 10) {
-            Button {
-                Task { await model.signInWithGoogle() }
-            } label: {
-                HStack(spacing: 10) {
-                    Image("GoogleG").resizable().frame(width: 18, height: 18)
-                    Text(String(localized: "login.google", defaultValue: "Continue with Google"))
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(dark)
-                }
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .background(Color.white, in: Capsule())
-                .overlay(Capsule().strokeBorder(fieldBorder, lineWidth: 1))
-            }
-            .disabled(model.isSocialBusy)
-
+        VStack(spacing: 11) {
             SignInWithAppleButton(.continue) { request in
                 model.prepareAppleRequest(request)
             } onCompletion: { result in
                 Task { await model.completeAppleSignIn(result) }
             }
-            .signInWithAppleButtonStyle(.black)
-            .frame(height: 46)
+            .signInWithAppleButtonStyle(look.dark ? .white : .black)
+            .frame(height: 54)
             .clipShape(Capsule())
+            .disabled(model.isSocialBusy)
+
+            Button {
+                Task { await model.signInWithGoogle() }
+            } label: {
+                HStack(spacing: 10) {
+                    Image("GoogleG").resizable().frame(width: 19, height: 19).accessibilityHidden(true)
+                    Text(String(localized: "login.google", defaultValue: "Continue with Google"))
+                        .font(FATypography.sans(18, .medium, relativeTo: .body))
+                        .foregroundStyle(look.ink)
+                }
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(look.dark ? Color.white.opacity(0.16) : Color.white, in: Capsule())
+                .overlay(Capsule().strokeBorder(look.rim, lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
             .disabled(model.isSocialBusy)
         }
         .overlay {
-            if model.isSocialBusy { ProgressView().tint(forestS) }
+            if model.isSocialBusy {
+                ProgressView().tint(look.ink).padding(14).background(look.dark ? Color(hex: 0x1A1440) : Color.white, in: Circle())
+            }
         }
     }
 
-    private var orDivider: some View {
-        HStack(spacing: 10) {
-            Rectangle().fill(Color.black.opacity(0.08)).frame(height: 1)
-            Text(String(localized: "login.or", defaultValue: "or"))
-                .font(.system(size: 12))
-                .foregroundStyle(stoneLight)
-            Rectangle().fill(Color.black.opacity(0.08)).frame(height: 1)
+    private func stepTitle(_ title: String, _ lead: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(FATypography.display(32, relativeTo: .title)).foregroundStyle(look.ink).accessibilityAddTraits(.isHeader)
+            Text(lead).font(FATypography.sans(16, relativeTo: .body)).foregroundStyle(look.muted)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
+
+    private func prompt(_ text: String) -> Text { Text(text).foregroundStyle(look.ink.opacity(0.66)) }
 
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(stone)
+            .font(FATypography.sans(15, .medium, relativeTo: .callout))
+            .foregroundStyle(look.muted)
             .padding(.bottom, 6)
     }
 
     private func field<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
-            .font(.system(size: 13.5))
-            .foregroundStyle(dark)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .frame(minHeight: 44)
-            .background(Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(fieldBorder, lineWidth: 1))
+            .font(FATypography.sans(17, relativeTo: .body))
+            .foregroundStyle(look.ink)
+            .tint(look.ink)
+            .modifier(SignInField(look: look))
     }
 
     /// The captured address, read-only, with "change" back to the email step.
     private func emailReadOnly(_ model: LoginViewModel) -> some View {
         HStack {
-            Text(model.capturedEmail).font(.system(size: 13.5)).foregroundStyle(dark).lineLimit(1)
+            Text(model.capturedEmail).font(FATypography.sans(17, relativeTo: .body)).foregroundStyle(look.ink).lineLimit(1).truncationMode(.middle)
             Spacer()
             Button { model.backToEmail() } label: {
-                Text(String(localized: "login.changeEmail", defaultValue: "change")).font(.system(size: 11.5)).foregroundStyle(forestS).underline()
+                Text(String(localized: "login.changeEmail", defaultValue: "change")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(look.ink).underline()
+                    .frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 14).padding(.vertical, 11).frame(minHeight: 44)
-        .background(Color.white.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(fieldBorder, lineWidth: 1))
+        .modifier(SignInField(look: look))
     }
 
     private func passwordField(_ text: Binding<String>, placeholder: String, contentType: UITextContentType, focusKey: Field, submit: SubmitLabel, onSubmit: @escaping () -> Void) -> some View {
@@ -376,9 +364,9 @@ struct LoginView: View {
             HStack {
                 Group {
                     if showPassword {
-                        TextField(placeholder, text: text)
+                        TextField(text: text, prompt: prompt(placeholder)) { Text(String(localized: "login.password", defaultValue: "Password")) }
                     } else {
-                        SecureField(placeholder, text: text)
+                        SecureField(text: text, prompt: prompt(placeholder)) { Text(String(localized: "login.password", defaultValue: "Password")) }
                     }
                 }
                 .textContentType(contentType)
@@ -391,8 +379,9 @@ struct LoginView: View {
                     showPassword.toggle()
                 } label: {
                     Image(systemName: showPassword ? "eye.slash" : "eye")
-                        .foregroundStyle(stoneLight)
+                        .foregroundStyle(look.muted).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(showPassword
                     ? String(localized: "login.hidePassword", defaultValue: "Hide password")
                     : String(localized: "login.showPassword", defaultValue: "Show password"))
@@ -400,33 +389,16 @@ struct LoginView: View {
         }
     }
 
-    private func passwordChecklist(_ check: OnboardingLogic.PasswordCheck) -> some View {
-        let items: [(Bool, String)] = [
-            (check.length, String(localized: "signup.pw.length", defaultValue: "At least 8 characters")),
-            (check.upper, String(localized: "signup.pw.upper", defaultValue: "One uppercase letter")),
-            (check.special, String(localized: "signup.pw.special", defaultValue: "One special character")),
-        ]
-        return VStack(alignment: .leading, spacing: 3) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                HStack(spacing: 6) {
-                    Image(systemName: item.0 ? "checkmark.circle.fill" : "circle").font(.system(size: 11)).foregroundStyle(item.0 ? forestS : stoneLight)
-                    Text(item.1).font(.system(size: 11.5)).foregroundStyle(item.0 ? forestS : stoneLight)
-                }
-            }
-        }
-        .padding(.top, 8)
-    }
-
     /// The tick that gates account creation (NOT the legal record — that is the consent gate on first launch).
     private func consentRow(_ model: LoginViewModel) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Button { model.consent.toggle() } label: {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(model.consent ? forestS : .clear)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(model.consent ? forestS : fieldBorder, lineWidth: 1.5)
-                    if model.consent { Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white) }
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(model.consent ? look.ink : .clear)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(model.consent ? look.ink : look.ink.opacity(0.6), lineWidth: 1.5)
+                    if model.consent { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(look.dark ? Color(hex: 0x1A1A16) : Color.white) }
                 }
-                .frame(width: 18, height: 18).padding(.top, 1).contentShape(Rectangle())
+                .frame(width: 24, height: 24).padding(10).padding(.leading, -10).padding(.top, -10).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "signup.consent.a11y", defaultValue: "I accept the Terms of Service and the Privacy Policy"))
@@ -434,22 +406,22 @@ struct LoginView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Button { model.consent.toggle() } label: {
                     Text(String(localized: "signup.consent.lead", defaultValue: "By creating my account, I accept the"))
-                        .font(.system(size: 11.5)).foregroundStyle(stone).multilineTextAlignment(.leading)
+                        .font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(look.muted).multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
-                HStack(spacing: 4) {
+                FlowLayout(spacing: 5) {
                     Button { legalKey = LegalKey(id: "terms_of_use") } label: {
-                        Text(String(localized: "signup.consent.terms", defaultValue: "Terms of Service")).font(.system(size: 11.5)).foregroundStyle(forestS).underline()
+                        Text(String(localized: "signup.consent.terms", defaultValue: "Terms of Service")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(look.ink).underline()
                     }
                     .buttonStyle(.plain)
-                    Text(String(localized: "signup.consent.and", defaultValue: "and the")).font(.system(size: 11.5)).foregroundStyle(stone)
+                    Text(String(localized: "signup.consent.and", defaultValue: "and the")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(look.muted)
                     Button { legalKey = LegalKey(id: "privacy_policy") } label: {
-                        Text(String(localized: "signup.consent.privacy", defaultValue: "Privacy Policy")).font(.system(size: 11.5)).foregroundStyle(forestS).underline()
+                        Text(String(localized: "signup.consent.privacy", defaultValue: "Privacy Policy")).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(look.ink).underline()
                     }
                     .buttonStyle(.plain)
                 }
                 Text(String(localized: "signup.consent.trail", defaultValue: "including non-clinical AI analysis of my meals and check-ins."))
-                    .font(.system(size: 11.5)).foregroundStyle(stone).lineSpacing(3)
+                    .font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(look.muted).lineSpacing(3)
             }
         }
     }
@@ -458,60 +430,70 @@ struct LoginView: View {
     private func errorLine(_ model: LoginViewModel) -> some View {
         if let message = model.errorMessage {
             Text(message)
-                .font(.system(size: 12.5))
-                .foregroundStyle(errorRed)
+                .font(FATypography.sans(15, .medium, relativeTo: .callout))
+                .foregroundStyle(look.error)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
                 .accessibilityLabel(String(localized: "login.errorPrefix", defaultValue: "Sign-in error:") + " " + message)
             if BuildInfo.showsTechnicalDetails, let detail = model.errorDetail {
                 DisclosureGroup(isExpanded: $showDetails) {
                     Text(detail)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(stone)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(look.muted)
                         .textSelection(.enabled)
                         .padding(.top, 4)
                 } label: {
                     Text(String(localized: "login.technicalDetails", defaultValue: "Technical details (TestFlight only)"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(stoneLight)
+                        .font(FATypography.sans(14, relativeTo: .footnote))
+                        .foregroundStyle(look.muted)
                 }
-                .tint(stoneLight)
+                .tint(look.muted)
                 .padding(.top, 4)
             }
         }
     }
 
-    private func gradientButton(_ title: String, busy: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    /// While it waits for an answer it is an empty pane with the page's own ink: dimmed glass could not be read.
+    private func mainButton(_ title: String, busy: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
+        let onGlass: Color = look.dark ? Color(hex: 0x1A1A16) : Color.white, full = enabled || busy
+        return Button(action: action) {
             ZStack {
                 if busy {
-                    ProgressView().tint(.white)
+                    FAGatheringOrb(size: 34, ink: onGlass)
                 } else {
                     Text(title)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white)
+                        .font(FATypography.sans(18, .semibold, relativeTo: .body))
+                        .foregroundStyle(full ? onGlass : look.ink.opacity(0.78))
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 46)
-            .background { ButtonGlass() }
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background {
+                if full {
+                    ButtonGlass(white: look.dark)
+                } else {
+                    Capsule().fill(look.field.opacity(0.6)).overlay { Capsule().strokeBorder(look.rim, lineWidth: 1) }
+                }
+            }
             .contentShape(Capsule())
+            .animation(.easeOut(duration: 0.25), value: full)
         }
+        .buttonStyle(SignInButtonStyle())
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.55)
     }
 
     private func linkButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.system(size: 12)).foregroundStyle(stoneLight).underline()
-                .frame(maxWidth: .infinity).contentShape(Rectangle())
+            Text(title).font(FATypography.sans(15, relativeTo: .callout)).foregroundStyle(look.ink).underline()
+                .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
+}
 
-    private var footer: some View {
-        Text(String(localized: "login.help", defaultValue: "Use the same account as the FunctionAlps app and members site."))
-            .font(.system(size: 11))
-            .foregroundStyle(stoneLight)
-            .multilineTextAlignment(.center)
+/// Unlike the plain style it does not dim a button that waits.
+private struct SignInButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.975 : 1).animation(.spring(duration: 0.3), value: configuration.isPressed)
     }
 }
 

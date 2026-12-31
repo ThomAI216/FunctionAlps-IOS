@@ -80,6 +80,12 @@ extension YourDaySnapshot {
     }
 }
 
+/// The names the phone knows the two "Your day" widgets by: changing one would empty it on everybody's Home Screen.
+enum YourDayKind {
+    static let circle = "YourDay", arc = "YourDayArc"
+    static let all = [circle, arc]
+}
+
 /// The day as it stands at one minute. Everything the widget decides is here.
 struct YourDayNow: Equatable, Sendable {
     enum Part: Equatable, Sendable { case morning, day, afternoon, evening, night }
@@ -210,9 +216,9 @@ struct YourDayNow: Equatable, Sendable {
         return passed >= at - early ? .now : .ahead
     }
 
-    /// The minutes of a day at which the picture changes: every five minutes.
-    static func minutes(from minute: Int, count: Int) -> [Int] {
-        let first = (minute / 5 + 1) * 5
-        return [minute] + (0..<max(0, count - 1)).map { first + $0 * 5 }
+    /// The minutes of a day at which the picture changes.
+    static func minutes(from minute: Int, count: Int, step: Int = 5) -> [Int] {
+        let first = (minute / step + 1) * step
+        return [minute] + (0..<max(0, count - 1)).map { first + $0 * step }
     }
 }

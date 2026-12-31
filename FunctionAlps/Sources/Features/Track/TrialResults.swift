@@ -173,7 +173,7 @@ struct TrialKeep: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                TrialMark(done: on, size: 30)
+                TrialMark(done: on, tones: .gold, size: 30)
             }
             .padding(.vertical, 12)
             .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1).accessibilityHidden(true) }

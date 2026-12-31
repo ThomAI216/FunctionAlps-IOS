@@ -4,7 +4,7 @@ import WidgetKit
 /// "Your day" on the phone's first screen: what is left of it, what this moment is for, and the actions still to come.
 struct YourDayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "YourDay", provider: YourDayProvider()) { entry in
+        StaticConfiguration(kind: YourDayKind.circle, provider: YourDayProvider()) { entry in
             YourDayWidgetView(entry: entry)
         }
         .configurationDisplayName(String(localized: "food.life.day", defaultValue: "Your day"))
@@ -14,32 +14,50 @@ struct YourDayWidget: Widget {
     }
 }
 
+/// The same day as an arc, from waking to bed. A widget of its own, so that a member can have either, or both.
+struct YourDayArcWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: YourDayKind.arc, provider: YourDayProvider()) { entry in
+            YourDayWidgetView(entry: entry, arc: true)
+        }
+        .configurationDisplayName(String(localized: "widget.day.arc", defaultValue: "The arc of your day"))
+        .description(String(localized: "widget.day.about", defaultValue: "What is left of your day, and what comes next."))
+        .supportedFamilies([.systemLarge, .systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
 struct YourDayEntry: TimelineEntry {
     let date: Date
     let minute: Int
     /// Nil until the app has been opened once with an account.
     let day: YourDaySnapshot?
+    /// Opens Orbi, listening.
+    let talk: URL
 }
 
 struct YourDayProvider: TimelineProvider {
-    func placeholder(in context: Context) -> YourDayEntry { YourDayEntry(date: Date(), minute: 940, day: .example) }
+    func placeholder(in context: Context) -> YourDayEntry { YourDayEntry(date: Date(), minute: 940, day: .example, talk: Self.talk(Date())) }
 
     func getSnapshot(in context: Context, completion: @escaping (YourDayEntry) -> Void) {
         let now = Date()
-        completion(YourDayEntry(date: now, minute: Self.minute(now), day: context.isPreview ? .example : Self.stored()?.on(Self.key(now))))
+        completion(YourDayEntry(date: now, minute: Self.minute(now), day: context.isPreview ? .example : Self.stored()?.on(Self.key(now)), talk: Self.talk(now)))
     }
 
-    /// Two hours, five minutes at a time; the app asks for a fresh one after every change.
+    /// Three hours, a quarter of an hour at a time: each picture holds many dots, and a widget has little memory. The app asks for a fresh one
+    /// after every change.
     func getTimeline(in context: Context, completion: @escaping (Timeline<YourDayEntry>) -> Void) {
         let now = Date()
         let start = Calendar.current.startOfDay(for: now)
-        let stored = Self.stored()
-        let entries: [YourDayEntry] = YourDayNow.minutes(from: Self.minute(now), count: 25).enumerated().compactMap { index, minute in
+        let stored = Self.stored(), talk = Self.talk(now)
+        let entries: [YourDayEntry] = YourDayNow.minutes(from: Self.minute(now), count: 13, step: 15).enumerated().compactMap { index, minute in
             guard let date = index == 0 ? now : Calendar.current.date(byAdding: .minute, value: minute, to: start) else { return nil }
-            return YourDayEntry(date: date, minute: Self.minute(date), day: stored?.on(Self.key(date)))
+            return YourDayEntry(date: date, minute: Self.minute(date), day: stored?.on(Self.key(date)), talk: talk)
         }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
+
+    private static func talk(_ date: Date) -> URL { OrbiFace.make(OrbiShelf.shared.load(), at: date).talk }
 
     /// The day as the app left it, with the ticks it has not written yet.
     private static func stored() -> YourDaySnapshot? {

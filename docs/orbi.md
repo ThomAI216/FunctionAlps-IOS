@@ -251,7 +251,7 @@ halo around him any more: the globe itself says what he does.
   carries points and threads. `solving`: quarter turns, each landing on the lattice before the next. `wave`: dot for dot `FAOrbMark`.
 - **One set of points.** Every passage (1 to 1.4 s) carries the same points; interrupted, it goes on from where they are; a quarter turn
   under way always finishes first, so the wave can come up to a second after the answer.
-- **The voice**: `LiveSpeech.level` / `SpeechDictation.level` (0…1): the microphone's own power reading (`VoiceMeter`), no sound is kept.
+- **The voice**: `LiveSpeech.level` / `SpeechDictation.level` (0…1): the power of the sound over that of the room (`VoiceMeter`, `SpeechGate`), no sound is kept.
 - **Where**: `OrbiMoodGlobe` in Orbi, the check-in told to Orbi and its dock, "Tell me what you ate", "an ordinary day". Elsewhere
   `FAOrbMark` stays. 30 pictures a second at most, none off screen or in the background; Reduce Motion: a still picture, changes fade.
 - Screenshot `orbi-globe` (the four modes, day and evening). Tests: `Tests/Core/OrbiGlobeTests.swift`.
@@ -320,7 +320,7 @@ lives with the router: opening a page keeps it, the middle button brings it back
   - **Turns** (`SpokenTurns`, `LiveSpeech(turns: true)`; the check-in's own ear is unchanged): the microphone stays open. An "um" is no turn. Each turn settles the recogniser and begins the five minutes
     again; a word begun at that moment is kept, one handed over never comes twice.
   - **Patience** (`SpokenPatience`; owner, builds 96 and 97: "he must wait for the end of the sentence, dynamically"): 3 s of rest end a telling, 4.5 s after "and", a comma, a number, "I want", or in the middle of
-    a list. It follows the person: their longest pause inside the last eight turns and a little more, between 2.5 and 5 s; a telling cut too early (they went on with it) counts as such a pause. A tap on him or
+    a list. It follows the person: their longest pause inside the last eight turns and a little more, between 2.5 and 5 s; a telling cut too early (they went on with it) counts as such a pause. A tap on him, the stop square or
     "that's all" ends it at once; "yes", "the second one" and the like, when they settle something, wait 1.4 s. The pauses are kept on this phone, as numbers.
   - **One paragraph, and the cards as they talk** (`OrbiLiveTurn`, `LiveSpeech.onLive` → `model.tells`): everything said until the real end is one growing paragraph; at each breath, and every five seconds of
     steady talk, it goes on its way and the cards of `conversation.live` come in under it, whole, each to change with a finger or a word. After the first few words the paragraph takes the top of the page and stays
@@ -342,7 +342,19 @@ lives with the router: opening a page keeps it, the middle button brings it back
     finger (no way back), and so do a letter and every consent.
   - **When he does not listen** (`OrbiVoiceMode`, `OrbiTalk`): a tap pauses, another resumes; 60 s without a word and he rests; over something that sounds he rests by himself (a tap: one turn over it) and goes on
     when it is closed; the same behind the camera, the last 24 hours, a consent. Over at once when he closes, the app is left, a call takes the microphone, the keyboard opens. With VoiceOver one tap is one turn.
-    A small line says "Listening", "Paused", or what a tap does. The screen stays lit while he listens.
+    A small line says "Paused", what a tap does, or, while he listens, what the stop square does. The screen stays lit while he listens.
+  - **The states of a talk** (owner, 2026-12-28: "make them like GPT and Claude … a stop sign when it's recording"; `OrbiVoiceState`, pure, read from what the microphone and the question really do;
+    `OrbiComposer`, `OrbiTalkButton`, `OrbiWave`): resting (microphone, an arrow once there are words) → opening → listening (stop square, a ring that breathes with the voice; the field is their voice as a
+    wave, the last words under it, a cross to throw it away) → writing → thinking (stop square, an arc that goes round: a tap stops the answer, `model.stopAnswer()`) → resting. **Stop sends what was said and
+    closes the microphone**, which ends the conversation by itself too; a tap on *him* still ends only the turn, and he goes on listening. Nothing heard: a quiet line, no message (`OrbiTalk.missed`). A light
+    tap in the hand when the microphone opens and closes. The large "done" button and "Erase" of the first words gave way to this one foot; to type while he listens, the cross first. He has no voice, so
+    there is no state for one.
+  - **Less of the room** (`MicSource`, `VoiceUnit`, `SpeechGate`): the microphone goes through Apple's voice processing (the unit under `AVAudioEngine`'s, asked for in C: no Objective-C exception), on a
+    `playAndRecord` session; it falls back to the capture session on any error, without a sound within 1.2 s, and always while something of ours plays (`SharedSound.isShared`). What counts as a voice is
+    measured against the room: the gaps of the last four seconds are its floor, a voice begins 9 dB over it. Words with nobody near neither begin a turn nor keep one open; the wave and the globe do not move
+    for a fan. A turn is five minutes at most, as before. A phone that only records ends by itself after 5 s of rest, and throws a recording away in which nobody spoke for 60 s. Numbers only, no sound kept.
+  - **Coming back** (`OrbiLanding`): the page is built anew each time he opens, or after the camera and the last 24 hours, and a new scroll view stands at its top; the thread only moved when something new was
+    said. Now it goes to the newest turn at every size it takes, unseen until it is there, also after another app, and holds for six seconds against late content; a finger or anything new ends that at once.
   - **Called from a widget** (`OrbiCall`): the call may come before the app is in front (a cold start, the locked screen, Face ID). It is kept until the app is active and the choice about Claude is settled, then
     he listens, in the conversation under way when there is one. A microphone that does not open the first time is tried once more after half a second.
   - The sound stays on the phone, as before; only the words go to him. A phone without live words keeps tap to talk and says so. He answers in writing.

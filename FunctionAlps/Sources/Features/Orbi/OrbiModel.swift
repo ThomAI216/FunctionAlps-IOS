@@ -114,12 +114,6 @@ final class OrbiModel {
 
     // MARK: Saying
 
-    /// The barriers the phone holds itself: words that need a person never leave it. An ordinary ache is not one of them.
-    static func stops(_ text: String) -> CoachGuard.Reason? {
-        let reasons = CoachGuard.reasons(text)
-        return [CoachGuard.Reason.emergency, .selfHarm, .eatingDisorder].first(where: reasons.contains)
-    }
-
     func say(_ raw: String, key: String? = nil) async { await say(raw, photo: nil, key: key) }
 
     /// A photo, with or without words. Orbi says what it is and the member agrees (`confirmPhoto`). `of` "menu": the member said it, and it is read at once.
@@ -183,6 +177,16 @@ final class OrbiModel {
         guard let unsent, !waiting else { return }
         problem = nil
         await send(unsent)
+    }
+
+    /// The stop square while he thinks: the answer is not waited for, and nothing of it is done. What they said stays on the page.
+    func stopAnswer() {
+        guard waiting else { return }
+        asking += 1
+        question?.cancel()
+        (unsent, looking, lookingFor, later) = (nil, nil, nil, "")
+        waiting = false
+        unsaid()
     }
 
     private func send(_ out: Outgoing) async {

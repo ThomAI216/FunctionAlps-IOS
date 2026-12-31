@@ -154,8 +154,11 @@ struct ReaderView: View {
             } else if item.locked || item.bodyMd == nil {
                 lockNote(title: nil, message: lockCopy(item))
             } else if let md = item.bodyMd {
-                ForEach(Array(LibraryMarkdown.parse(md).enumerated()), id: \.offset) { _, block in
-                    MarkdownBlockView(block: block, large: true)
+                ForEach(Array(LibraryMarkdown.pieces(LibraryMarkdown.parse(md)).enumerated()), id: \.offset) { _, piece in
+                    switch piece {
+                    case .block(let block): MarkdownBlockView(block: block, large: true)
+                    case .pages(let pages): ArticleCarousel(pages: pages)
+                    }
                 }
             }
         }
@@ -372,7 +375,7 @@ struct ArticleFigure: View {
             // Inline: a 1600 px render (the originals are ~2 MB); the viewer fetches the original.
             guard let url else { failed = true; return }
             let thumb = LibraryLogic.storageThumbnail(url, width: 1600, height: 1600) ?? url
-            if let image = await RemoteImageCache.shared.image(for: thumb) { inline = image } else { failed = true }
+            if let image = await RemoteImageCache.shared.image(for: thumb, else: url) { inline = image } else { failed = true }
         }
         .fullScreenCover(isPresented: $expanded) {
             FullImageLoader(url: url, fallback: inline, caption: alt)
