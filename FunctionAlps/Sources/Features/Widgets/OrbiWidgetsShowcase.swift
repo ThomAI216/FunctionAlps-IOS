@@ -17,6 +17,7 @@ struct OrbiWidgetsShowcase: View {
                 case "notes": notes([("evening", 1245), ("meal", 810)])
                 case "notes2": notes([("pills", 480), ("orbi", 1110)])
                 case "notes3": notes([("message", 680), ("felt", 910)])
+                case "banner", "banner-pills": Color.clear.task { await Self.rehearse(pills: page == "banner-pills") }
                 case "offer": NotificationOfferView { _ in }
                 case "day-wide": days([(495, false), (1063, false), (720, true), (1290, true)], wide: true)
                 case "day-circle": days([(1063, false), (560, false)], wide: false)
@@ -71,6 +72,22 @@ struct OrbiWidgetsShowcase: View {
                 NoteCardView(card: Self.note(key, minute), width: 366).clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             }
         }
+    }
+
+    /// A real notification on the simulator, for `WidgetShots`: the banner as the phone draws it, and its card when it is held.
+    private static func rehearse(pills withPills: Bool) async {
+        let local = LocalNotifications(), today = OrbiWidgetState.key(Date())
+        local.registerCategories()
+        guard await local.requestAuthorization() else { return }
+        var state = OrbiWidgetState()
+        state.day = today
+        state.pills = [.init(day: today, pills: pills)]
+        OrbiShelf.shared.save(state)
+        try? await Task.sleep(for: .seconds(2))
+        let kind: NotificationPlanner.Kind = withPills ? .supplements : .eveningCheckin
+        let card = note(withPills ? "pills" : "evening", 0)
+        await local.add(.init(id: "rehearsal", kind: kind, fireAt: Date(), title: card.title, body: withPills ? SupplementReminders.body(3) : card.words,
+                              route: NotePage.orbi, threadId: "rehearsal", extra: withPills ? ["moment": "morning", "day": today] : [:]), now: true)
     }
 
     /// The morning's three, one of them ticked.

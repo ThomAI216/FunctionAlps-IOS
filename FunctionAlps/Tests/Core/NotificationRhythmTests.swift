@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import FunctionAlps
 
 @Suite("Notifications — three of Orbi's own a day, and buttons that lead where they say")
@@ -112,6 +113,19 @@ struct NotificationRhythmTests {
         let info = try #require(NSDictionary(contentsOf: plugIns.appending(path: "FunctionAlpsNoteCard.appex/Info.plist")))
         let attributes = (info["NSExtension"] as? [String: Any])?["NSExtensionAttributes"] as? [String: Any]
         #expect(Set(attributes?["UNNotificationExtensionCategory"] as? [String] ?? []) == Set(NoteFamily.allCases.map(\.rawValue)))
+    }
+
+    @MainActor
+    @Test("The small picture is Orbi alone: nothing behind him")
+    func picture() throws {
+        let image = try #require(NotificationPicture.picture().flatMap(UIImage.init(data:))?.cgImage)
+        #expect(![.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo))
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let context = try #require(CGContext(data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        #expect(pixels[3] == 0 && pixels[pixels.count - 1] == 0)                     // the corners are empty
+        #expect(stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] > 200 })  // and he is there
     }
 
     @Test("Orbi asks twice at most, two weeks apart")

@@ -59,7 +59,7 @@ final class LocalNotifications {
         content.sound = p.kind.isQuiet ? nil : .default
         content.interruptionLevel = p.kind.isQuiet ? .passive : .active
         content.threadIdentifier = p.threadId
-        content.attachments = [NotificationPicture.attachment(at: now ? Date() : p.fireAt)].compactMap { $0 }
+        content.attachments = [NotificationPicture.attachment()].compactMap { $0 }
         content.userInfo = ["route": p.route, "kind": p.kind.rawValue].merging(p.extra) { current, _ in current }
         content.categoryIdentifier = p.kind.family.rawValue
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: p.fireAt)
@@ -75,7 +75,7 @@ final class LocalNotifications {
         content.sound = .default
         content.threadIdentifier = "supplements"
         content.categoryIdentifier = NoteFamily.words.rawValue
-        content.attachments = [NotificationPicture.attachment(at: Date())].compactMap { $0 }
+        content.attachments = [NotificationPicture.attachment()].compactMap { $0 }
         content.userInfo = ["route": "functionalps://supplements/add", "kind": "supplement-found"]
         try? await center.add(UNNotificationRequest(identifier: "supplement-found", content: content, trigger: nil))
     }
@@ -94,7 +94,7 @@ final class LocalNotifications {
             content.sound = .default
             content.threadIdentifier = "workouts"
             content.categoryIdentifier = NoteFamily.workout.rawValue
-            content.attachments = [NotificationPicture.attachment(at: r.fireAt)].compactMap { $0 }
+            content.attachments = [NotificationPicture.attachment()].compactMap { $0 }
             content.userInfo = ["route": r.route, "kind": "workout", "entry_id": r.entryId, "session_id": r.sessionId]
             let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: r.fireAt)
             try? await center.add(UNNotificationRequest(identifier: r.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
@@ -109,7 +109,7 @@ final class LocalNotifications {
         content.sound = .default
         content.threadIdentifier = "workouts"
         content.categoryIdentifier = NoteFamily.workout.rawValue
-        content.attachments = [NotificationPicture.attachment(at: date)].compactMap { $0 }
+        content.attachments = [NotificationPicture.attachment()].compactMap { $0 }
         content.userInfo = ["route": route, "kind": "workout", "entry_id": entryId]
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         try? await center.add(UNNotificationRequest(identifier: WorkoutReminders.laterPrefix + entryId.lowercased(), content: content,

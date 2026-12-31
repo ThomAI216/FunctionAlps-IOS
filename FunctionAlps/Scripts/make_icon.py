@@ -1,11 +1,12 @@
-"""Compose the 1024x1024 App Store icon: the FunctionAlps orb on cream (the mountain until 2026-12).
+"""Compose the 1024x1024 app icon: the FunctionAlps orb on white (on cream until 2026-12-31; the owner wants no coloured ground behind Orbi).
 Source: the orb icon of the website, WEBSITE public/favicon-512.png (rasterised from public/favicon.svg,
 the same maths as FAOrbMark / WaveLogo). The shipped icon uses FILL_RATIO 0.74:
   python3 Scripts/make_icon.py ../FunctionAlps-WEBSITE/public/favicon-512.png \
       Sources/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png 0.74
+and, for the phone's dark look (iOS 18, the phone draws the ground itself), the same with "dark" and AppIcon-1024-dark.png.
 Pure Python (no PIL): PNG decode (all filters, palette/RGB/RGBA/gray), alpha
-bbox crop, box-sampled resize, composite on cream, PNG encode.
-usage: make_icon.py SRC DST FILL_RATIO
+bbox crop, box-sampled resize, composite on white (or on nothing), PNG encode.
+usage: make_icon.py SRC DST FILL_RATIO [dark]
 """
 import struct, sys, zlib
 
@@ -52,13 +53,13 @@ def read_png(path):
         for i in range(w*h): v = out[2*i]; px[4*i:4*i+3] = bytes((v, v, v)); px[4*i+3] = out[2*i+1]
     return w, h, px
 
-def write_png(path, w, h, rgb):
+def write_png(path, w, h, rgb, ch=3):
     raw = bytearray()
-    for y in range(h): raw += b'\x00' + rgb[y*w*3:(y+1)*w*3]
+    for y in range(h): raw += b'\x00' + rgb[y*w*ch:(y+1)*w*ch]
     def chunk(t, b): return struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b) & 0xffffffff)
-    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b''))
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6 if ch == 4 else 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b''))
 
-def main(src, dst, fill):
+def main(src, dst, fill, dark=False):
     W, H, px = read_png(src)
     # alpha bbox (alpha > 8)
     x0, y0, x1, y1 = W, H, -1, -1
@@ -77,8 +78,8 @@ def main(src, dst, fill):
     ow, oh = round(bw * scale), round(bh * scale)
     ox, oy = (S - ow) // 2, (S - oh) // 2
     print(f'mark rendered {ow}x{oh} at ({ox},{oy}); margins L/R {ox}/{S-ox-ow}, T/B {oy}/{S-oy-oh}')
-    cream = (0xF5, 0xF0, 0xE8)
-    out = bytearray(cream * (S * S))
+    ch = 4 if dark else 3
+    out = bytearray((0, 0, 0, 0) * (S * S)) if dark else bytearray((255, 255, 255) * (S * S))
     inv = 1 / scale
     for j in range(oh):
         sy0 = y0 + j * inv; sy1 = y0 + (j + 1) * inv
@@ -95,12 +96,13 @@ def main(src, dst, fill):
             if a == 0: continue
             cov = a / (255 * n)   # coverage of this output pixel
             pr, pg, pb = r / a, g / a, b / a
-            o = ((oy + j) * S + (ox + i)) * 3
-            out[o]   = round(pr * cov + cream[0] * (1 - cov))
-            out[o+1] = round(pg * cov + cream[1] * (1 - cov))
-            out[o+2] = round(pb * cov + cream[2] * (1 - cov))
-    write_png(dst, S, S, bytes(out))
+            o = ((oy + j) * S + (ox + i)) * ch
+            if dark:   # lighter dots, seen on the phone's dark ground
+                out[o:o+4] = bytes([*(round(v + (255 - v) * 0.4) for v in (pr, pg, pb)), round(cov * 255)])
+                continue
+            out[o:o+3] = bytes(round(v * cov + 255 * (1 - cov)) for v in (pr, pg, pb))
+    write_png(dst, S, S, bytes(out), ch)
     print('wrote', dst)
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2], float(sys.argv[3]))
+    main(sys.argv[1], sys.argv[2], float(sys.argv[3]), len(sys.argv) > 4 and sys.argv[4] == "dark")
