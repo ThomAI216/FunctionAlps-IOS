@@ -2415,6 +2415,16 @@ struct SupabaseBackend: FunctionAlpsBackend {
     private struct TrackCodeBody: Encodable, Sendable { let pTrackCode: String }
     private struct StartTrackBody: Encodable, Sendable { let pTrackCode: String; let pVia: String }
 
+    func appEntry() async throws -> AppEntry {
+        struct None: Encodable {}
+        return try await rest.rpc("member_app_entry", body: None())
+    }
+
+    func redeemAccessCode(_ code: String) async throws -> AccessCodeAnswer {
+        struct Body: Encodable { let pCode: String }
+        return try await rest.rpc("member_redeem_code", body: Body(pCode: code))
+    }
+
     func startTrack(code: String) async throws {
         _ = try await rest.rpcRaw("member_start_track", body: StartTrackBody(pTrackCode: code, pVia: "ios"))
     }

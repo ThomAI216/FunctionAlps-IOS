@@ -10,6 +10,8 @@ final class AppDependencies {
     let state: AppState
     let auth: AuthService
     let members: MemberService
+    /// The door of the private beta: the codes, and who may come in.
+    let entrance: EntranceService
     /// Bumped by the write paths Home's snapshot reflects; Home reloads on re-appear when it moved or went stale.
     let freshness: DataFreshness
     let dashboard: DashboardService
@@ -94,6 +96,7 @@ final class AppDependencies {
         self.auth = auth
         let members = MemberService(sessions: sessions, backend: backend)
         self.members = members
+        self.entrance = EntranceService(client: EntranceClient(environment: environment, transport: transport), backend: backend)
         self.dashboard = DashboardService(backend: backend)
         self.meals = MealService(backend: backend, freshness: freshness)
         self.mealPlan = MealPlanService(backend: backend, freshness: freshness)

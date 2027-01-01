@@ -116,6 +116,8 @@ enum Showcase {
         /// The app's opening stopped at a second (`-FAOpenAt 3.2`), its kind by `-FAPage light|back|crossing`, its hour by `-FAHour 8`; the sign-in
         /// page (`-FAPage login|signup`); and a change of tab half-way.
         case opening, signIn = "sign-in", tabChange = "tab-change"
+        /// The entrance of the private beta: `-FAPage door|code|demo0…demo3`, and the discovery: `-FAPage 0…7`.
+        case entrance, discovery
         /// "Food that fits your life" (2026-12-22): one scene, the page named by `-FAPage <page>` (`life/day`, `micros`, `recipe/<id>` …), its end with `-FABottom 1`.
         case nutritionPage = "nutrition-page"
         /// A film of the food pages, standing still on its middle beat, over its page: `-FAPage protein` (an `ExplainFilm`).
@@ -125,6 +127,14 @@ enum Showcase {
         case trendsMeals = "trends-meals", scorePage = "score-page", scoreScience = "score-science"
         /// A meal logged with words, drawn; its "How did it go?" with its cards open; its digestion; its nutrients (2026-12-23).
         case mealDrawn = "meal-drawn", mealQuality = "meal-quality", mealFelt = "meal-felt", mealDigestion = "meal-digestion", mealNutrients = "meal-nutrients"
+    }
+
+    static var entrancePlace: EntranceView.Place {
+        switch nutritionPage {
+        case "code": .code
+        case let page? where page.hasPrefix("demo"): .demo(Int(page.dropFirst(4)) ?? 0)
+        default: .door
+        }
     }
 
     /// The screen asked for on the command line, nil in every normal launch.
@@ -304,7 +314,7 @@ enum Showcase {
         let link: String = switch screen {
         case .track where nutritionPage == "day" || nutritionPage == "path": "functionalps://foundation/\(nutritionPage ?? "")"
         case .today, .todayBottom, .checkinDone, .onboarding, .track, .trackQuestionnaire, .bonAppetit,
-             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .opening, .signIn, .tabChange, .actionSigns: "functionalps://home"
+             .morningEndGreen, .morningEndLowEnergy, .homeMidday, .homeTraining, .homeEvening, .homeEveningBottom, .homeRecipe, .homeRecipeEvening, .homeScan, .homeDay, .homeDawn, .homeCopper, .homeNoon, .homeGreen, .homeDusk, .homeNight, .homeWaiting, .homeWaitingEvening, .entrance, .discovery, .homeSupplements, .supplementWheel, .widgets, .orbiGlobe, .opening, .signIn, .tabChange, .actionSigns: "functionalps://home"
         case .orbiAsk, .orbiEmpty, .orbiCards, .orbiPlan, .orbiAche, .orbiOffers, .orbiChoice, .orbiListening, .orbiRecap, .orbiPhoto, .orbiMenu, .orbiKitchen, .orbiWorkout,
              .orbiAnswer, .orbiCheckin, .orbiTold, .orbiKnows, .orbiMessage, .orbiDays, .orbiHistory, .orbiShopping, .orbiShoppingLeft,
              .orbiQuestion, .orbiPlay, .orbiInside, .orbiCooking, .orbiReading, .orbiVoice, .orbiAway, .orbiCoach, .orbiCoachFollow, .orbiCoachNext, .orbiCoachEnd: "functionalps://orbi"

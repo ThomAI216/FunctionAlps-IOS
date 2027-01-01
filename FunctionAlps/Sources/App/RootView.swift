@@ -17,7 +17,7 @@ struct RootView: View {
             case .launching:
                 LaunchView().preferredColorScheme(.dark)
             case .signedOut:
-                LoginView()
+                EntranceView(known: dependencies.entrance.memory.knowsSomebody)
             case .signedIn(let userId):
                 // Access window → consents (18+ first) → onboarding → the tabs. Keyed by user so a
                 // sign-out/sign-in never reuses another member's gate state.

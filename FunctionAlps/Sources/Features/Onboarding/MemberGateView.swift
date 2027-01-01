@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What stands between a signed-in session and the tabs — the Expo root `AuthGate`, in its order:
-/// resolve the member (the `patient-register` rung creates the row on a first sign-in) → the access
+/// resolve the member (the `patient-register` rung creates the row on a first sign-in) → the entrance code of a new account → the access
 /// window (fail-open) → the consent gate (every required tick; the 18+ declaration rides on the Terms
 /// since 2026-09-18, there is no age screen) → onboarding until
 /// CM OS holds the stamp AND the five baseline inputs → `MainTabView`.
@@ -18,6 +18,8 @@ struct MemberGateView: View {
         case failed
         case notRegistered
         case registeredElsewhere(providers: [String])
+        /// A new account without a code (private beta, owner 2027-01-01).
+        case code(AccessCodeAnswer.Refusal?)
         case accessClosed(AppAccess)
         case consent
         case onboarding
@@ -65,6 +67,8 @@ struct MemberGateView: View {
                     secondary: String(localized: "action.retry", defaultValue: "Try again"),
                     onSecondary: { Task { await resolve() } }
                 )
+            case .code(let refused):
+                EntranceInside(refused: refused) { Task { await resolve() } }
             case .accessClosed(let access):
                 AccessClosedView(access: access) { Task { await resolve() } }
             case .consent:
@@ -75,7 +79,7 @@ struct MemberGateView: View {
                 }
             case .onboarding:
                 if let member {
-                    OnboardingFlowView(member: member) { Task { await resolve() } }
+                    DiscoveryView(member: member) { Task { await resolve() } }
                 } else {
                     LaunchView().preferredColorScheme(.dark)
                 }
@@ -119,6 +123,17 @@ struct MemberGateView: View {
             return
         }
         member = m
+
+        // The door. The server decides; when it cannot be asked, whoever was in before stays in.
+        switch await dependencies.entrance.pass(userId: m.userId, onboarded: m.profile?.onboardingCompletedAt != nil) {
+        case .open: break
+        case .needsCode(let refused):
+            stage = .code(refused)
+            return
+        case .unreachable:
+            stage = .failed
+            return
+        }
 
         // Access window and consents do not depend on each other — only on the patient id — so they are read
         // together. Decisions below are still taken in the same order (access first, then consents).

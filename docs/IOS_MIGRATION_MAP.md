@@ -2,6 +2,9 @@
 
 Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked (reason).
 
+
+> 2027-01-01: entrance of the private beta (code, demo) and Orbi's discovery in place of the eight onboarding forms: `docs/ENTRANCE.md`.
+
 ## Milestone 1 — end-to-end proof (PRD §22–23)
 | Criterion | Status | Note |
 |---|---|---|

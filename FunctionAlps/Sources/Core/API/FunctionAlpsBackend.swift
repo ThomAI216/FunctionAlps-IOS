@@ -133,6 +133,11 @@ protocol FunctionAlpsBackend: FoodLifeBackend, KitchenBackend, SupplementScanBac
     /// One `nb_meal_reactions` row — the Expo `saveMealReaction` shape (a row IS the "they answered" signal).
     func saveMealReaction(_ write: MealReactionWrite) async throws
 
+    // MARK: The entrance of the private beta (`member_app_entry`, `member_redeem_code`)
+
+    func appEntry() async throws -> AppEntry
+    func redeemAccessCode(_ code: String) async throws -> AccessCodeAnswer
+
     // MARK: Sign-up + onboarding (patient-register · nb_patient_app_profiles · confirm_member_adult)
 
     /// Edge fn `patient-register` — creates or links the patient row (and stamps `user_metadata.patient_id`) → `.patient(id:)`;
@@ -575,6 +580,9 @@ enum FoodAliasWrite: Sendable, Equatable { case inserted, corroborated }
 
 /// Reads only Trends needs: a backend that does not model them answers "nothing logged", never an error.
 extension FunctionAlpsBackend {
+    // The door stands open in the samples and in the tests that do not speak of it.
+    func appEntry() async throws -> AppEntry { AppEntry(state: "open") }
+    func redeemAccessCode(_ code: String) async throws -> AccessCodeAnswer { AccessCodeAnswer(ok: true, group: "beta") }
     func saveMealCounts(patientId: String, meals: Int, snacks: Int) async throws {}
     func memberReportDoc(reportId: String) async throws -> ReportDocPayload? { nil }
     func memberResourceHTML(resourceId: String) async throws -> String? { nil }

@@ -5,6 +5,15 @@ trial() { D=$1; shift; LANG_CODE=${L:-en}; SIMCTL_CHILD_TZ="$TZONE"; export SIMC
   sleep $(( 13 + SLOW )); xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"; echo "shot $1"; }
 # The opening stopped at a second, the sign-in page, and a change of tab half-way (2026-12-28).
 opening() { trial 1 "$1" -FAShowcase opening -FAPage "$2" -FAOpenAt "$3" -FAHour "$4"; }
+# The entrance of the private beta, its demo, and the discovery (2027-01-01).
+L=fr trial 1 e01-door-fr -FAShowcase entrance -FAPage door
+trial 1 e02-door -FAShowcase entrance -FAPage door
+L=fr trial 1 e03-code-fr -FAShowcase entrance -FAPage code
+for n in 0 1 2 3; do L=fr trial 1 "e1$n-demo-fr" -FAShowcase entrance -FAPage "demo$n"; done
+for n in 0 1 2 3 4 5 6 7; do L=fr trial 1 "e2$n-discovery-fr" -FAShowcase discovery -FAPage "$n"; done
+trial 1 e30-discovery-goals -FAShowcase discovery -FAPage 5
+# The opening, the sign-in page and the widgets, when they change: LOOK_ALL=1.
+if [ -n "${LOOK_ALL:-}" ]; then
 trial 1 p02-to-library -FAShowcase tab-change -FAPage library -FAHour 21
 trial 1 v01-listening -FAShowcase orbi-listening -FAHour 20
 trial 1 v02-listening-day -FAShowcase orbi-listening -FAHour 9
@@ -12,8 +21,6 @@ trial 1 v03-voice -FAShowcase orbi-voice -FAHour 20
 trial 1 v04-newest -FAShowcase orbi-answer -FAHour 20
 trial 1 v05-question -FAShowcase orbi-question -FAHour 9
 L=fr trial 1 v06-listening-fr -FAShowcase orbi-listening -FAHour 20
-# The opening, the sign-in page and the widgets, when they change: LOOK_ALL=1.
-if [ -n "${LOOK_ALL:-}" ]; then
 opening o01-loose light 1.0 8
 opening o02-light light 2.3 8
 opening o03-glide light 2.9 8

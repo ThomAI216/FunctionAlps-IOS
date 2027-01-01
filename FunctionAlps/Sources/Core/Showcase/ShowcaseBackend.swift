@@ -9,7 +9,7 @@ final class ShowcaseBackend: FunctionAlpsBackend, @unchecked Sendable {
     private var eveningDone: Bool { screen == .checkinDone }
 
     func currentPatientId() async throws -> String? { ShowcaseData.patientId }
-    func memberProfile(patientId: String) async throws -> MemberProfile? { ShowcaseData.profile(onboarded: screen != .onboarding) }
+    func memberProfile(patientId: String) async throws -> MemberProfile? { ShowcaseData.profile(onboarded: screen != .onboarding && screen != .discovery) }
     /// Sample words for one screenshot only; the real ones come from the server.
     func orbiConsent(locale: String) async throws -> OrbiConsent? {
         guard screen == .orbiChoice else { return nil }
