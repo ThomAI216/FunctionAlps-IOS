@@ -143,4 +143,34 @@ struct LivingGroundTests {
         #expect(clusters == clustersThere)
         #expect(molecules == moleculesThere)
     }
+
+    /// Owner, 2027-01-02: more molecules in the cloud, fainter, floating up and down, flickering, each with its own fade.
+    @Test func smallMoleculesFloatWithFoodsDots() {
+        for key in LivingMeal.small { #expect(NutrientStructures.skeletons[key] != nil, "\(key)") }
+        for tile in 0..<6 {
+            let all = LivingMeal.floaters(tile: tile), large = LivingMeal.largeAround(tile: tile)
+            #expect(all == LivingMeal.floaters(tile: tile))
+            #expect(all.count >= 15 && all.count <= 40, "\(tile): \(all.count)")
+            #expect(Set(all.map(\.fade)).count == LivingMeal.Fade.allCases.count)
+            for one in all {
+                var low: Double = 1, high: Double = 0, top: Double = .infinity, foot: Double = -.infinity
+                for second in 0..<120 {
+                    let now = LivingMeal.float(one, tile: tile, among: large, at: Double(second))
+                    low = min(low, now.strength); high = max(high, now.strength)
+                    top = min(top, now.y); foot = max(foot, now.y)
+                    // Always behind the words, and inside what the tile draws.
+                    #expect(now.strength >= 0 && now.strength <= 0.62)
+                    #expect(now.y > -40 && now.y < LivingMeal.tile + 2 * LivingMeal.margin + 40)
+                }
+                #expect(foot - top > 8)
+                #expect(high >= low)
+            }
+        }
+        // Each fade goes its own way: one goes out, one never does, one is bright only for a moment.
+        let light: (LivingMeal.Fade) -> [Double] = { fade in (0..<600).map { fade.light(at: Double($0) / 5, chance: 0.4) } }
+        #expect(light(.comeAndGo).min() == 0)
+        #expect((light(.breathe).min() ?? 0) > 0.2)
+        #expect(light(.shine).filter { $0 > 0.8 }.count < 150)
+        for fade in LivingMeal.Fade.allCases { #expect(light(fade).allSatisfy { $0 >= 0 && $0 <= 1.0001 }) }
+    }
 }

@@ -143,7 +143,8 @@ private struct LivingMealView: View {
 
     var body: some View {
         let specks = LivingMeal.specks(tile: tile)
-        let figures = Self.figures(tile)
+        let figures = Self.figures(tile), large = LivingMeal.largeAround(tile: tile)
+        let floaters = LivingMeal.floaters(tile: tile).map { ($0, MoleculeFigure(Self.spot($0), delay: 0)) }
         LivingClock { time in
             Canvas { context, size in
                 var context = context
@@ -153,9 +154,25 @@ private struct LivingMealView: View {
                 for dot in LivingMeal.dots(specks, tile: tile, at: time) { dots.dot(dot.x, dot.y, dot.radius, dot.strength) }
                 dots.fill(context, Self.cream)
                 let moment = MoleculeStage.Moment(time: time, scroll: 0, complete: true)
-                for figure in figures { figure.draw(moment, in: context) }
+                for (floater, figure) in floaters {
+                    let now = LivingMeal.float(floater, tile: tile, among: large, at: time)
+                    guard now.strength > 0.012 else { continue }
+                    figure.draw(at: CGPoint(x: now.x, y: now.y), angle: now.angle, opacity: now.strength, glow: now.glow, ink: Self.cream, in: context)
+                }
+                for (i, figure) in figures.enumerated() {
+                    var breathing = context
+                    breathing.opacity = LivingMeal.breath(i, at: time)
+                    figure.draw(moment, in: breathing)
+                }
             }
         }
+    }
+
+    /// A small one keeps its own proportions, its longer side as long as `size`.
+    private static func spot(_ floater: LivingMeal.Floater) -> MoleculeDriftLayout.Spot {
+        let side = CGFloat(floater.size)
+        return MoleculeDriftLayout.Spot(key: floater.key, depth: .far, center: .zero, size: CGSize(width: side, height: side), tilt: 0, sway: 0, opacity: 1,
+                                        phase: floater.chance)
     }
 
     /// The app's own molecules, drifting as they do on the micronutrient pages.

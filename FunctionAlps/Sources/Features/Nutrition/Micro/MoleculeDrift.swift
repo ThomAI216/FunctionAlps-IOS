@@ -109,8 +109,24 @@ struct MoleculeFigure {
         let place = centre(moment)
         context.translateBy(x: place.x, y: place.y)
         context.rotate(by: .radians(angle(moment.time)))
-        context.opacity = spot.opacity
+        context.opacity *= spot.opacity
         draw(drawn, in: context)
+    }
+
+    /// The same figure where somebody else puts it, lines only, with a soft light around it while it is bright (Food's ground).
+    func draw(at place: CGPoint, angle: Double, opacity: Double, glow: Double, ink: Color, in canvas: GraphicsContext) {
+        var context = canvas
+        context.translateBy(x: place.x, y: place.y)
+        context.rotate(by: .radians(angle))
+        for line in lines {
+            if glow > 0.02 {
+                for (wider, share) in [(4, 0.2), (9, 0.13), (15, 0.08)] as [(CGFloat, Double)] {
+                    context.stroke(line.path, with: .color(ink.opacity(glow * share)), style: StrokeStyle(lineWidth: line.width + wider, lineCap: .round, lineJoin: .round))
+                }
+            }
+            context.stroke(line.path, with: .color(ink.opacity(opacity)), style: StrokeStyle(lineWidth: line.width, lineCap: .round, lineJoin: .round))
+        }
+        context.fill(fill, with: .color(ink.opacity(opacity)))
     }
 
     /// The same figure on its way out of the pill: number `index`, `clock` on the pill's own time.

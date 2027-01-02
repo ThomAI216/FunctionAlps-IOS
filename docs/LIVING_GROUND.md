@@ -8,7 +8,7 @@ The four main pages stand on one ground each, from edge to edge, with no sheet o
 | Home, and the check-in | the hour's (below) | by day none; in the evening and at night a few stars, which drift, breathe and now and then glint. Home alone has the mountain, which melts into the ground |
 | Trends | navy, lighter further down, navy coming back in patches | the tide: the score's own behind the curve (`LivingTide`, placed by the page, `TrendsTop`: from the curve's first points to the way to the explanation, about 650 points down; the ring stays free), then half as strong every 400 points from 840 on |
 | Library | dark green | linked points as a sheet that breathes: strong from the top to about 440, then faint every 760 points |
-| Food | dark red into orange | scattered points with dense clusters at the edges, and the app's own molecules between them; quiet behind the title, half as strong along the left where headings begin |
+| Food | dark red into orange | scattered points with dense clusters at the edges, and the app's own molecules between them: a few large ones, and some twenty small ones a tile that float with the dots, each with its own fade (`LivingCloud`, owner 2027-01-02); quiet behind the title, half as strong along the left where headings begin |
 
 ## Home by the hour (`LivingSky.at`)
 - Light from 5:30 to 17:24, dark otherwise. `LivingHour.isDark` is the one place that says so: the ground, the inks, the picture, `HomeTheme`, and the status bar all ask it.
